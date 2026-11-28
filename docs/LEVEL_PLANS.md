@@ -168,6 +168,23 @@ Sources to cite in the engine tests:
   manifest entries. Add a cirrocumulus cloud for SSM and a session thread (ADR 0016).
 - **The address-change mechanic** from step 3.
 
+## Difficulty in Levels 10–12
+
+Simon, 28 November 2026, after replaying Level 8: its third star was "very well done. I
+know we are aiming at cloud practitioner level but I was stumped for a moment… That's a
+great example of the graduated difficulty I want." The star asks for the bucket and the
+database under one customer managed key, and the player has to infer that the database
+must be replaced with an encrypted copy.
+
+- **Harder than Levels 1–6.** Levels 10–12 can be noticeably harder.
+- **Some objectives hinted at, others left to infer.** The narrator and hints point at
+  some objectives. Others the player works out by investigating: reading traces, cards
+  and the sky, as with Level 8's star.
+- **Still fair.** Everything that is left to infer must be discoverable in the game:
+  - a trace explanation or a card says what the rule is;
+  - the hint ladder still ends in a near answer;
+  - the reference solution and the tests prove it can be done.
+
 ## Level 10, Shared Ground (Tokyo)
 
 From the brief:

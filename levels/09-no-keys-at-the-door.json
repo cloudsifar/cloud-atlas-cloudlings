@@ -2499,7 +2499,7 @@
     },
     {
       "id": "session",
-      "text": "The operator gets a shell through Session Manager",
+      "text": "The admin gets a shell through Session Manager",
       "predicate": {
         "kind": "session-opened",
         "flows": {

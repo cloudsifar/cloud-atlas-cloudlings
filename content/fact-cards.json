@@ -287,7 +287,7 @@
     "simplifications": [
       "ssm:ManagedInstance stands for the permissions in AmazonSSMManagedInstanceCore, and names Session Manager; the managed policy grants them on every resource (*).",
       "Placing Session Manager stands for choosing to use it: in AWS it is always there in a Region. The SSM Agent is assumed to be installed, as it is on Amazon Linux.",
-      "The operator's own permission to start a session (ssm:StartSession) is assumed.",
+      "The admin's own permission to start a session (ssm:StartSession) is assumed.",
       "Interface VPC endpoints are left out: \"Session Manager in the real world\" says what they need."
     ],
     "atlasPage": "TODO(Simon)"

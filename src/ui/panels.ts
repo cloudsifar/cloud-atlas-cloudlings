@@ -728,8 +728,8 @@ export function renderTraceInspector(
           : 'The attacker got through.'
         : kite.kind === 'operator'
           ? good
-            ? 'The operator has a shell.'
-            : 'The operator could not get in: something needs fixing.'
+            ? 'The admin has a shell.'
+            : 'The admin could not get in: something needs fixing.'
           : good
             ? 'The visitor was served.'
             : result.outcome === 'dropped'

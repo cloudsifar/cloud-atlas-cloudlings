@@ -1050,7 +1050,7 @@ function evaluateShell(
         makeStep('request', { kind: 'vpc' }, 'route', {
           result: 'fail',
           ruleRef: 'no public address',
-          explanation: `"${instance.name}" has only a private address, so nothing on the internet can reach it, by SSH or any other way, and there is no bastion host to step through. The operator has no way in.`,
+          explanation: `"${instance.name}" has only a private address, so nothing on the internet can reach it, by SSH or any other way, and there is no bastion host to step through. The admin has no way in.`,
         }),
       ],
     }
@@ -1125,7 +1125,7 @@ function evaluateSshThroughBastion(
   trace.push(
     makeStep('request', atResource(target.id), 'delivery', {
       result: 'pass',
-      explanation: `SSH answers on "${target.name}": the operator has a shell, stepping through "${bastion.name}". It took a public machine with port 22 open, and a private key that must be kept safe.`,
+      explanation: `SSH answers on "${target.name}": the admin has a shell, stepping through "${bastion.name}". It took a public machine with port 22 open, and a private key that must be kept safe.`,
     }),
   )
   const responseTrace: TraceStep[] = []
@@ -1164,7 +1164,7 @@ function evaluateSshThroughBastion(
     () =>
       makeStep('response', { kind: 'ground' }, 'delivery', {
         result: 'pass',
-        explanation: 'The reply leaves through the Internet Gateway and reaches the operator.',
+        explanation: 'The reply leaves through the Internet Gateway and reaches the admin.',
       }),
   ])
   return { outcome: responded ? 'delivered' : 'blocked', trace, responseTrace }
@@ -1196,7 +1196,7 @@ function evaluateSession(
     makeStep('request', atResource(sessionManager.id), 'route', {
       result: 'pass',
       ruleRef: 'HTTPS to Systems Manager',
-      explanation: `The operator asks "${sessionManager.name}" for a shell on "${instance.name}", over HTTPS and signed with their own IAM identity. Nothing connects to the instance itself.`,
+      explanation: `The admin asks "${sessionManager.name}" for a shell on "${instance.name}", over HTTPS and signed with their own IAM identity. Nothing connects to the instance itself.`,
     }),
   ]
   const role = instance.roleId ? findResourceOfKind(scene, 'iam-role', instance.roleId) : undefined
@@ -1219,7 +1219,7 @@ function evaluateSession(
     () =>
       makeStep('backend-response', atResource(instance.id), 'delivery', {
         result: 'pass',
-        explanation: `"${sessionManager.name}" joins the operator to the SSM Agent's own connection: a shell on "${instance.name}", with no inbound port open.`,
+        explanation: `"${sessionManager.name}" joins the admin to the SSM Agent's own connection: a shell on "${instance.name}", with no inbound port open.`,
       }),
   ])
   return { outcome: opened ? 'delivered' : 'blocked', trace, responseTrace }
@@ -1274,6 +1274,11 @@ function managedInstanceStep(
  * subnet's route to the internet. From a private subnet that is a NAT Gateway in a
  * public subnet, whose own subnet's network ACL the connection crosses both ways.
  */
+/** A network ACL step on the SSM Agent's connection, saying which part of it this is. */
+function agentNacl(context: string, step: TraceStep): TraceStep {
+  return { ...step, explanation: `${context} ${step.explanation}` }
+}
+
 function agentChannelChecks(
   scene: Scene,
   instance: Ec2Instance,
@@ -1296,7 +1301,11 @@ function agentChannelChecks(
         'security-group',
         evaluateSecurityGroups(scene, instance.securityGroupIds, 'outbound', endpoints, HTTPS_PORT),
       ),
-    () => naclStep(scene, subnet, 'outbound', SSM_ENDPOINT_ADDRESS, HTTPS_PORT, leg),
+    () =>
+      agentNacl(
+        `The SSM Agent's connection leaves "${subnet.name}" for the Systems Manager endpoints (${SSM_ENDPOINT_ADDRESS}) on HTTPS 443.`,
+        naclStep(scene, subnet, 'outbound', SSM_ENDPOINT_ADDRESS, HTTPS_PORT, leg),
+      ),
   ]
   const reachEndpoints: PendingCheck = () =>
     makeStep(leg, atResource(sessionManager.id), 'delivery', {
@@ -1304,7 +1313,10 @@ function agentChannelChecks(
       explanation: `The SSM Agent on "${instance.name}" reaches the Systems Manager endpoints over HTTPS 443 and keeps the connection open, ready for sessions.`,
     })
   const replyReachesInstance: PendingCheck = () =>
-    naclStep(scene, subnet, 'inbound', SSM_ENDPOINT_ADDRESS, REPRESENTATIVE_EPHEMERAL_PORT, back)
+    agentNacl(
+      `Systems Manager's reply comes back into "${subnet.name}" on an ephemeral port.`,
+      naclStep(scene, subnet, 'inbound', SSM_ENDPOINT_ADDRESS, REPRESENTATIVE_EPHEMERAL_PORT, back),
+    )
   const routeFails = (explanation: string): PendingCheck[] => [
     () => makeStep(leg, atSubnet(subnet), 'route', { result: 'fail', explanation }),
   ]
@@ -1336,9 +1348,19 @@ function agentChannelChecks(
               explanation: `The route table of "${subnet.name}" sends traffic for the internet to "${nat.name}".`,
             }),
           ...(crossesBoundary
-            ? [() => naclStep(scene, natSubnet, 'inbound', instanceIp, HTTPS_PORT, leg)]
+            ? [
+                () =>
+                  agentNacl(
+                    `The SSM Agent's connection reaches "${nat.name}" in "${natSubnet.name}" from the instance, on HTTPS 443.`,
+                    naclStep(scene, natSubnet, 'inbound', instanceIp, HTTPS_PORT, leg),
+                  ),
+              ]
             : []),
-          () => naclStep(scene, natSubnet, 'outbound', SSM_ENDPOINT_ADDRESS, HTTPS_PORT, leg),
+          () =>
+            agentNacl(
+              `"${nat.name}" sends the agent's connection on, out of "${natSubnet.name}", to the Systems Manager endpoints at ${SSM_ENDPOINT_ADDRESS}: a public address outside the VPC.`,
+              naclStep(scene, natSubnet, 'outbound', SSM_ENDPOINT_ADDRESS, HTTPS_PORT, leg),
+            ),
           () =>
             makeStep(leg, atResource(nat.id), 'route', {
               result: 'pass',
@@ -1349,24 +1371,30 @@ function agentChannelChecks(
         ],
         response: [
           () =>
-            naclStep(
-              scene,
-              natSubnet,
-              'inbound',
-              SSM_ENDPOINT_ADDRESS,
-              REPRESENTATIVE_EPHEMERAL_PORT,
-              back,
+            agentNacl(
+              `Systems Manager replies from ${SSM_ENDPOINT_ADDRESS}, outside the VPC, back to "${nat.name}" on an ephemeral port. Network ACLs are stateless, so the reply needs its own inbound rule, from that address or anywhere.`,
+              naclStep(
+                scene,
+                natSubnet,
+                'inbound',
+                SSM_ENDPOINT_ADDRESS,
+                REPRESENTATIVE_EPHEMERAL_PORT,
+                back,
+              ),
             ),
           ...(crossesBoundary
             ? [
                 () =>
-                  naclStep(
-                    scene,
-                    natSubnet,
-                    'outbound',
-                    instanceIp,
-                    REPRESENTATIVE_EPHEMERAL_PORT,
-                    back,
+                  agentNacl(
+                    `"${nat.name}" passes the reply on to the instance, out of "${natSubnet.name}" on an ephemeral port.`,
+                    naclStep(
+                      scene,
+                      natSubnet,
+                      'outbound',
+                      instanceIp,
+                      REPRESENTATIVE_EPHEMERAL_PORT,
+                      back,
+                    ),
                   ),
               ]
             : []),

@@ -97,8 +97,8 @@ const NAMED_RANGES: Option<string>[] = [
 ]
 
 /**
- * The ranges a rule can name here: the fixed ones, plus the operator's own address as
- * it stands now (Level 9), so a rule can let in one address and no other.
+ * The ranges a rule can name here: the fixed ones, plus the admin's own address (the
+ * operator kite's) as it stands now (Level 9), so a rule can let in one address only.
  */
 function rangesFor(state: GameState): Option<string>[] {
   const operators = populationAt(state.level, state.narrationIndex).filter(
@@ -108,7 +108,7 @@ function rangesFor(state: GameState): Option<string>[] {
     ...NAMED_RANGES,
     ...operators.map((kite) => ({
       value: `${kite.ip}/32`,
-      label: `The operator's address (${kite.ip}/32)`,
+      label: `The admin's address (${kite.ip}/32)`,
     })),
   ]
 }
@@ -997,7 +997,7 @@ function resourceCard(state: GameState, resource: Resource, actions: CardActions
         h('p', {
           class: 'note',
           textContent:
-            'The operator asks Systems Manager for a session, signed with their own IAM identity. The SSM Agent on the instance keeps its own connection out to Systems Manager on HTTPS 443, and the session runs over it: no inbound port, no public address, no SSH key.',
+            'The admin asks Systems Manager for a session, signed with their own IAM identity. The SSM Agent on the instance keeps its own connection out to Systems Manager on HTTPS 443, and the session runs over it: no inbound port, no public address, no SSH key.',
         }),
         h('h5', { textContent: 'Managed instances' }),
         h('p', {

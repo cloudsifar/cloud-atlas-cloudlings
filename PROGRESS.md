@@ -134,9 +134,9 @@ Running log. Newest state first; updated at the end of every milestone.
 
 1. **Vitest, the Vite build and lint on Windows, on everything since 18 November**
    (ADRs 0007–0020). In that time the suite has run only on the offline runner
-   (457 tests), and ESLint, Prettier and the project `tsc` were run against the
+   (460 tests), and ESLint, Prettier and the project `tsc` were run against the
    installed packages from the cloud sandbox. On Windows, after `git pull`:
-   `npm ci --ignore-scripts`, then `npm test` (expect 28 test files and **457 passed**),
+   `npm ci --ignore-scripts`, then `npm test` (expect 29 test files and **460 passed**),
    `npm run build` (writes `dist/`, including `dist/sounds/README.md`) and
    `npm run lint`. Read each output, not only the exit code.
 2. **Level 8 played by a person** (ADR 0018): whether the eight steps leave time to
@@ -549,6 +549,26 @@ Two places where the brief's wording was made more exact:
   - **Notes for later.** `docs/LEVEL_PLANS.md` now also holds Simon's Field Guide notes:
     the ten genera with their places in the sky and the metaphor, and a card deck of
     every fact card, CloudTrail included.
+- **Session 3, continued: a fix that stopped Level 9 at step 13 (28 November 2026).**
+  - **The bug.** Simon could not get past step 13. The cards remember each dropdown's
+    last choice. Step 4 chose "The operator's address (203.0.113.25/32)" as the network
+    ACL's inbound Source; after the twist that option no longer existed, so the browser
+    showed "Anywhere (0.0.0.0/0)", but "Add rule" used the remembered old address. The
+    reply rule came out as "ephemeral from 203.0.113.25/32", and the session could never
+    open. The headless runs had missed it, because they always chose every option
+    explicitly.
+  - **The fix** is in `dropdown` (`src/ui/dom.ts`, `resolveChoice`). A remembered choice
+    that is no longer an option is replaced by the option on screen, so what is shown is
+    what is added. It covers every dropdown, including a removed security group or key
+    in a remembered choice. Tested in `tests/ui/dropdown.test.ts`, and replayed
+    headlessly the way a player would, leaving the shown Source as it is.
+  - **Also:**
+    - "operator" is now "admin" wherever players read it: the dropdown, the trace, the
+      objective and Session Manager's card;
+    - every network ACL step on the SSM Agent's connection now says which part of it
+      it is, and why the reply needs its own rule;
+    - `docs/LEVEL_PLANS.md` notes Simon's difficulty goal for Levels 10–12.
+  - 460 tests in 29 files pass offline.
 - **Session 3, continued: a CloudTrail fact card (27 November 2026).** No level plans
   CloudTrail, and the brief doesn't mention it, but Level 8's auditor asks for "every
   use logged". The new `cloudtrail` card covers:

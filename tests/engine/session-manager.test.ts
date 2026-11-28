@@ -349,6 +349,8 @@ describe('a session through Session Manager', () => {
     const reply = failingStep(evaluateFlow(outOnly, operator()))
     expect(reply?.check).toBe('nacl')
     expect(reply?.leg).toBe('backend-response')
+    // The trace says which part of the agent's connection this is, and why it needs a rule.
+    expect(reply?.explanation).toContain('stateless')
     const both = withSessionManager((draft) =>
       useEdgeAcl(
         draft,

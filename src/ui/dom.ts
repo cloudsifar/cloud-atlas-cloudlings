@@ -35,6 +35,21 @@ export function h<K extends keyof HTMLElementTagNameMap>(
 export type Option<T extends string> = { value: T; label: string }
 
 /** A labelled dropdown. `focusKey` lets the screen restore keyboard focus after a redraw. */
+/**
+ * The value a dropdown really holds. A remembered choice that is no longer among the
+ * options (a removed security group, the admin's old address after it changed) cannot
+ * be shown, and a browser then shows the first option instead: the dropdown must hold
+ * that first option too, or "Add" would use a choice the player cannot see.
+ */
+export function resolveChoice<T extends string>(
+  options: Option<T>[],
+  value: T,
+): { value: T; stale: boolean } {
+  if (options.some((option) => option.value === value)) return { value, stale: false }
+  const first = options[0]
+  return first ? { value: first.value, stale: true } : { value, stale: false }
+}
+
 export function dropdown<T extends string>(
   label: string,
   options: Option<T>[],
@@ -44,15 +59,18 @@ export function dropdown<T extends string>(
   disabled = false,
 ): HTMLLabelElement {
   const select = h('select', { disabled, attrs: { 'data-focus-key': focusKey } })
+  const choice = resolveChoice(options, value)
   for (const option of options) {
     select.append(
       h('option', {
         value: option.value,
         textContent: option.label,
-        selected: option.value === value,
+        selected: option.value === choice.value,
       }),
     )
   }
+  // What is shown is what is held: a stale choice is replaced by the one on screen.
+  if (choice.stale) onChange(choice.value)
   select.onchange = () => onChange(select.value as T)
   return h('label', { class: 'field' }, h('span', { textContent: label }), select)
 }
