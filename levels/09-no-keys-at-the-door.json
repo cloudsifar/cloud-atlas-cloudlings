@@ -73,7 +73,7 @@
   "narration": [
     {
       "id": "brief",
-      "text": "No Keys at the Door, Pé na Areia. After last week's breach the shop's admin, in the hat, needs a shell on Web server A to read its logs, and the hooded Cloudling is probing for SSH on port 22. The web servers have only private addresses. Fly and see what each of them finds.",
+      "text": "No Keys at the Door, Pé na Areia. After last week's breach the shop's admin (wearing the hat) needs a shell on Web server A to read its logs, and the hooded Cloudling is probing for SSH on port 22. The web servers have only private addresses. Fly and see what each of them finds.",
       "highlight": "button:fly",
       "advanceWhen": {
         "kind": "run-finished"
@@ -100,7 +100,7 @@
     },
     {
       "id": "edge",
-      "text": "edge-acl stopped both kites: it has no rule for SSH. On a public subnet's card, give edge-acl two rules: inbound, allow SSH from the operator's address; outbound, allow SSH to the VPC, for the hop on to the web server. Then fly.",
+      "text": "edge-acl stopped both kites: it has no rule for SSH. On a public subnet's card, give edge-acl two rules: inbound, allow SSH from the admin's address; outbound, allow SSH to the VPC, for the hop on to the web server. Then fly.",
       "highlight": "subnet:public-a",
       "pulse": ["network-acl:edge-acl"],
       "advanceWhen": {
@@ -134,7 +134,7 @@
     },
     {
       "id": "bastion-sg",
-      "text": "Past edge-acl, the bastion's own security group, bastion-sg, turned the admin away: a new security group starts with no inbound rules. On the bastion's card, allow SSH from the operator's address only. Then fly.",
+      "text": "Past edge-acl, the bastion's own security group, bastion-sg, turned the admin away: a new security group starts with no inbound rules. On the bastion's card, allow SSH from the admin's address only. Then fly.",
       "highlight": "resource:bastion",
       "pulse": ["security-group:sg-bastion"],
       "advanceWhen": {
@@ -189,7 +189,7 @@
     },
     {
       "id": "temptation",
-      "text": "Locked out: every rule names the old address. This is where people widen the rule to anywhere, just for today, and today lasts for years. Session Manager needs no open port at all, so there is no address to keep up with.",
+      "text": "Locked out: every rule names the old address. This is where people widen the rule to anywhere - just for today - and today lasts for years. Session Manager needs no open port at all, so there is no address to keep up with.",
       "advanceWhen": {
         "kind": "acknowledged"
       }
