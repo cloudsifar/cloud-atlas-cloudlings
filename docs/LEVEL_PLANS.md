@@ -295,6 +295,19 @@ For Hatsuyuki Studio (a plan, not built). It gets the coordination Simon describ
 - **Difficulty.** Per "Difficulty in Levels 10–12", leave at least one part to infer.
   The least-privilege role, or the second queue's subscription, are candidates.
 
+**Decided with Simon, 29 November 2026, before the build (ADR 0027):**
+
+- **Approvals are story only.** Kaito, the animation supervisor, approves frames;
+  Cognito groups become a fact card.
+- **★3 is a CloudWatch alarm** on the previews queue's backlog that tells the night
+  shift, because the brief's ★3 (the role's three permissions) is already part of ★2.
+- **The player builds the upload path** first: a gateway endpoint to S3, a role that may
+  write to the frames bucket, and an outbound HTTPS rule.
+- **Left to infer:** the queue in front of the function. The fan-out is discoverable
+  from the bucket's refusal of a second notification.
+- **The new clouds sit outside the VPC,** in a column between it and S3, and the old EBS
+  disks are retired in the story to make room.
+
 ## Level 12, The Grand Atlas (Tokyo)
 
 From the brief:
