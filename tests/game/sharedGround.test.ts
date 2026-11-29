@@ -243,12 +243,32 @@ describe('Level 10 played through', () => {
   })
 
   it('gives every artist words for after the flight, for both jobs', () => {
-    for (const kite of level.population) {
+    const artists = level.population.filter((kite) => kite.kind === 'friendly')
+    expect(artists.map((kite) => kite.id)).toEqual([
+      'green-1',
+      'green-2',
+      'green-3',
+      'green-4',
+      'green-5',
+    ])
+    for (const kite of artists) {
       expect(kite.saysAfter?.delivered).toMatch(/\S/)
       expect(kite.saysAfter?.failed).toMatch(/\S/)
       expect(kite.changes?.saysAfter?.delivered).toMatch(/\S/)
       expect(kite.changes?.saysAfter?.failed).toMatch(/\S/)
     }
+  })
+
+  // The stranger is not an artist and has one job: it arrives at the evening step, after
+  // the artists' second jobs have begun, so there is nothing for it to change into.
+  it('gives the stranger words for after its one flight, in the evening', () => {
+    const strangers = level.population.filter((kite) => kite.kind !== 'friendly')
+    expect(strangers.map((kite) => kite.id)).toEqual(['red-1'])
+    const stranger = strangers[0]
+    expect(stranger?.appearsAt).toBe('leak')
+    expect(stranger?.saysAfter?.delivered).toMatch(/\S/)
+    expect(stranger?.saysAfter?.failed).toMatch(/\S/)
+    expect(stranger?.changes).toBeUndefined()
   })
 
   it('labels each trace by how the flight went', () => {

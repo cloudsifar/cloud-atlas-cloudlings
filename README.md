@@ -27,6 +27,7 @@ npm run lint       # ESLint + Prettier
 
 ```sh
 npm run offline:test    # same test files on Node's test runner (needs a global `tsx`)
+VITEST_MATCHERS=/path/to/node_modules npm run offline:test   # ...with Vitest's own matchers
 npm run offline:build   # esbuild bundle into dist/ (needs esbuild, or ESBUILD_PATH)
 ```
 

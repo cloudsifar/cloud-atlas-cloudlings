@@ -19,6 +19,14 @@ Running log. Newest state first; updated at the end of every milestone.
 
 ## What was verified, and how
 
+- **Vitest on Windows, on 3f15e48** (Simon, 29 November 2026): `npm test`, Vitest
+  4.1.12, 32 test files, **501 of 502 passed**. The failure was real: a Level 10 test
+  looped over every Cloudling, and the stranger has no second job. The offline stand-in
+  had passed it (ADR 0002 addendum). Fixed in the test, and the stand-in now follows
+  Vitest. On the fix, the suite was run offline with **Vitest's own matchers**
+  (`VITEST_MATCHERS`, packages copied from Simon's install): 34 files, 549 passed. The
+  same run on d631837 fails exactly the test `npm test` failed, so it tracks Vitest.
+  **Not yet run:** `npm test`, `npm run build` and `npm run lint` on Windows since.
 - **The first playtest changes** (ADR 0007, 19 November 2026), in the cloud sandbox:
   202 tests pass with `npm run offline:test` (15 new: drop zones, narration rewind,
   `says` and `removalWarnings` validation), and the type-check is clean. ESLint,
@@ -132,13 +140,16 @@ Running log. Newest state first; updated at the end of every milestone.
 
 ## Not verified — do these first
 
-1. **Vitest, the Vite build and lint on Windows, on everything since 18 November**
-   (ADRs 0007–0025). In that time the suite has run only on the offline runner
-   (508 tests), and ESLint, Prettier and the project `tsc` were run against the
-   installed packages from the cloud sandbox. On Windows, after `git pull`:
-   `npm ci --ignore-scripts`, then `npm test` (expect 33 test files and **508 passed**),
-   `npm run build` (writes `dist/`, including `dist/sounds/README.md`) and
-   `npm run lint`. Read each output, not only the exit code.
+1. **Vitest, the Vite build and lint on Windows, on the latest commit.** `npm test` ran
+   on 3f15e48 (501 of 502; the one failure is fixed, see above). Since then the suite
+   has run offline, on the stand-in and on Vitest's own matchers, and ESLint, Prettier
+   and the project `tsc` were run against the installed packages from the cloud
+   sandbox. `npm run build` and `npm run lint` have not run on Windows since 18
+   November (ADRs 0007–0025). On Windows, after `git pull`: `npm ci --ignore-scripts`,
+   then `npm test` (expect 34 test files and **549 passed**, including the 40 cases in
+   `tests/tooling/vitest-shim.test.ts`), `npm run build` (writes `dist/`, including
+   `dist/sounds/README.md`) and `npm run lint`. Read each output, not only the exit
+   code.
 2. **Level 10 replayed by a person** after the revision (ADR 0022):
    - whether the two security group stops (out from `ec2-app-sg`, then in to `efs-sg`)
      read as one connection with two ends;
@@ -241,8 +252,11 @@ Running log. Newest state first; updated at the end of every milestone.
 
 ## Handover: what to build next
 
-Work in this order. Each item is complete only when its tests pass under
-`npm run offline:test` and the level has been played through in a browser.
+Work in this order. Each item is complete only when its tests pass under `npm test`,
+or offline under `npm run offline:test` with `VITEST_MATCHERS` set to a `node_modules`
+folder holding `chai` and `@vitest/expect` (Vitest's own matchers; ADR 0002 addendum),
+and the level has been played through in a browser. The stand-in alone has let a
+failure through before.
 
 **Rules that still apply (brief, Section 2).** AWS correctness first: check each rule
 against the current AWS docs before coding it, and cite the page at the top of the
@@ -755,3 +769,18 @@ Two places where the brief's wording was made more exact:
   - **Checked.** 508 tests in 33 files pass offline, with new `tests/game/names.test.ts`
     (`splitName`, `traceTitles`). Played headlessly to three stars with no console
     errors; the names, the bubble and both traces were checked in screenshots.
+- **Session 3, continued: a test the offline runner passed and Vitest failed (ADR 0002
+  addendum, 29 November 2026).** Simon's `npm test` on 3f15e48 failed "gives every
+  artist words for after the flight, for both jobs": it looped over the whole
+  population, and the stranger, who arrives only at the evening step, has no second job.
+  - **The test** now checks the five artists by id, then the stranger in its own test:
+    words after its one flight, arriving at `leak`, and no `changes`.
+  - **Why it passed offline.** The stand-in's `toMatch` turned undefined into the text
+    "undefined". Nine other gaps of the same kind were found by reading Vitest's matcher
+    source, and all are closed. `tests/tooling/vitest-shim.test.ts` holds 40 cases,
+    each run through the stand-in and through "vitest".
+  - **Vitest's own matchers offline.** `VITEST_MATCHERS=<node_modules>` makes the offline
+    runner use `chai` and `@vitest/expect` themselves (`tools/offline/vitest-real.mjs`).
+  - **Checked.** 549 tests in 34 files pass on both the stand-in and Vitest's own
+    matchers. On Vitest's matchers, d631837 fails the one test `npm test` failed, and
+    the stand-in now fails it too, with Vitest's message.
