@@ -554,6 +554,33 @@ instanceIds}`.
   `FileLedger` in `trace.ts`; `securityGroupIdsOf` in `model.ts`.
 - **Tests.** `tests/engine/storage.test.ts`, `tests/game/sharedGround.test.ts`.
 
+## 20. Sign-in at the load balancer: Amazon Cognito user pools: `flow.ts`
+
+- **Modelled** (ADR 0025).
+  - **The user pool** (`cognito-user-pool`). A Regional directory of the people who may
+    sign in. Which Cloudlings have an account is a kite property, `signedIn`.
+  - **Sign-in on the listener.** A load balancer's `signInUserPoolId` stands for an
+    `authenticate-cognito` action on its HTTPS listener's default rule. A `sign-in` check
+    runs after the listener (and any web ACL), before a target is chosen:
+    - a flow that is `signedIn` passes;
+    - one without an account fails at the load balancer ("never gets past the sign-in
+      page"), so a red kite is foiled there;
+    - it also fails if the pool is missing or the listener is HTTP.
+
+    Health checks are not affected.
+
+  - **Validation.** The pool must exist, and the listener must be HTTPS.
+  - **Edits.** Setting the listener to HTTP drops the sign-in, and so does removing the
+    pool.
+  - **Cost.** 0 coins: Cognito bills by monthly active users, which the game leaves out.
+- **AWS reference.**
+  [Authenticate users using an Application Load Balancer](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/listener-authenticate-users.html).
+  It covers the OIDC or Cognito user pool authenticate action, HTTPS listeners only, and
+  unauthenticated requests sent to sign in or denied. Tokyo is among the Regions.
+- **Code.** `signInStep` in `src/engine/flow.ts`; `setSignIn` and `signInsWith` in
+  `src/game/edits.ts`.
+- **Tests.** `tests/engine/sign-in.test.ts`.
+
 ## Not built yet
 
 DynamoDB, SQS, SNS, Lambda, Route 53, and CloudWatch alarms other than a scaling

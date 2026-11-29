@@ -209,6 +209,10 @@ function evaluateInternetToLoadBalancer(
             ),
         ]
       : []),
+    // Then the listener's rules: an authenticate action, if any, before forwarding.
+    ...(loadBalancer.signInUserPoolId !== undefined
+      ? [() => signInStep(scene, loadBalancer, flow)]
+      : []),
   ])
   if (!reachedLoadBalancer) return { outcome: 'blocked', trace }
 
@@ -250,7 +254,9 @@ function evaluateInternetToLoadBalancer(
           ? `A malicious request reached "${target.name}". Nothing on the way inspected what the kite was carrying.`
           : rate > ORDINARY_RATE * 10
             ? `A flood of ${rate.toLocaleString('en-GB')} requests in five minutes from one address reached "${target.name}". Nothing on the way counted them.`
-            : `A hostile request reached "${target.name}". Its address and port look like anyone's, and nothing on the way turned it away.`,
+            : flow.file
+              ? `Someone outside the studio reached "${target.name}", and nothing on the way asked who they were. Anyone with the address can now ask for "${flow.file.name}".`
+              : `A hostile request reached "${target.name}". Its address and port look like anyone's, and nothing on the way turned it away.`,
     }),
   )
   if (breached) return { outcome: 'breach', trace }
@@ -352,6 +358,40 @@ function internetRouteStep(
     result: 'pass',
     ruleRef: '0.0.0.0/0 → Internet Gateway',
     explanation: `The Internet Gateway lets the kite into the VPC, and subnet "${nodeSubnet.name}" is public: its route table sends 0.0.0.0/0 to the Internet Gateway.`,
+  })
+}
+
+/**
+ * AWS behaviour modelled: an HTTPS listener's rule can authenticate users through an
+ * Amazon Cognito user pool before it forwards (`authenticate-cognito`). A visitor who is
+ * not signed in is sent to the pool's sign-in page; one without an account never gets
+ * past it, so the request never reaches a target. Health checks are not affected.
+ */
+function signInStep(scene: Scene, loadBalancer: LoadBalancer, flow: Flow): TraceStep {
+  const at = atResource(loadBalancer.id)
+  const pool = loadBalancer.signInUserPoolId
+    ? findResourceOfKind(scene, 'cognito-user-pool', loadBalancer.signInUserPoolId)
+    : undefined
+  if (!pool) {
+    return makeStep('request', at, 'sign-in', {
+      result: 'fail',
+      explanation: `"${loadBalancer.name}" signs visitors in with a user pool that is no longer there, so nobody can sign in.`,
+    })
+  }
+  const ruleRef = `sign in with ${pool.name} (Amazon Cognito)`
+  if (loadBalancer.listener !== 'https') {
+    return makeStep('request', at, 'sign-in', {
+      result: 'fail',
+      ruleRef,
+      explanation: `"${loadBalancer.name}" can only sign visitors in on an HTTPS listener: a sign-in over plain HTTP would send passwords and session cookies in the clear.`,
+    })
+  }
+  return makeStep('request', at, 'sign-in', {
+    result: flow.signedIn ? 'pass' : 'fail',
+    ruleRef,
+    explanation: flow.signedIn
+      ? `"${loadBalancer.name}" sends the visitor to sign in with "${pool.name}" (Amazon Cognito) first. They have an account and sign in, so the load balancer forwards the request, with who they are.`
+      : `"${loadBalancer.name}" sends the visitor to sign in with "${pool.name}" (Amazon Cognito) first. The Cloudling has no account there, so it never gets past the sign-in page, and the request never reaches the servers.`,
   })
 }
 

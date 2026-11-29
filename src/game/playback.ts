@@ -73,6 +73,8 @@ const BLOCK_SOUND: Record<CheckKind, SoundId> = {
   'block-public-access': 'blocked-public-access',
   listener: 'timed-out',
   waf: 'blocked-waf',
+  // Turned away at sign-in: an identity check, so the same fizz as IAM.
+  'sign-in': 'blocked-iam',
   'target-selection': 'timed-out',
   delivery: 'timed-out',
   capacity: 'timed-out',

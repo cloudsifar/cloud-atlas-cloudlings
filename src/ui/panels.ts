@@ -715,7 +715,7 @@ export function renderTraceInspector(
         }),
         h('p', {
           class: 'subtitle',
-          textContent: `From ${kite.ip} · port ${kite.port}${kite.payload === 'malicious' ? ' · malicious payload' : ''}`,
+          textContent: `${kite.name ? `${kite.name} · from` : 'From'} ${kite.ip} · port ${kite.port}${kite.payload === 'malicious' ? ' · malicious payload' : ''}`,
         }),
       ),
       h('button', {

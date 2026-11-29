@@ -212,7 +212,7 @@ deployment runs through the three levels:
 ## Level 10, Shared Ground (Tokyo): built
 
 Built 29 November 2026 (ADR 0021), and revised the same day after Simon's plays
-(ADRs 0022, 0023). The brief's version:
+(ADRs 0022–0025). The brief's version:
 
 - **Scene.** Two instances in different zones, each with its own EBS volume. A legacy
   app expects a shared folder, so a file uploaded through one instance is missing
@@ -221,8 +221,17 @@ Built 29 November 2026 (ADR 0021), and revised the same day after Simon's plays
   2049 from the app tier.
 - **★3.** Mount targets in both zones.
 
-As built, the studio's asset servers. Five artists save and fetch frames, and the load
-balancer's turns show that the second server can't see the first one's disk.
+As built, the studio's web app on two app servers ("Studio app A/B"). The artists, each
+named and with a job, save and fetch files, and the load balancer's turns show that one
+server can't see the other's disk:
+
+- Aoi, key animator;
+- Haruto, colour artist;
+- Mei, in-between animator;
+- Ren, colour designer;
+- Sora, background painter.
+
+In the evening a stranger comes looking for the unreleased short (ADR 0025).
 
 - **The narrator.** It explains the problem and the tool, then steps back. The player
   finds the rest from traces, cards and hints.
@@ -239,6 +248,11 @@ balancer's turns show that the second server can't see the first one's disk.
   stars), and the trace says so. A mount target in Private subnet B keeps each
   server's traffic in its own zone (three stars), and nothing the player added has to
   be taken away again.
+- **The evening: sign-in** (ADR 0025). A red kite arrives at step 5, and the load
+  balancer forwards it to the app (a breach). The narrator names Cognito: the player
+  places the `studio-artists` user pool and sets the listener's Sign-in. The artists
+  have accounts; the stranger never gets past the sign-in page. It is the level's
+  second objective.
 - **No custom network ACL.** The first version put `app-acl` on the private subnets,
   so the cross-zone mount was blocked. Opening it earned two stars, and then cost ★2
   once the mount target made the rules unnecessary. Simon found that incoherent
@@ -256,11 +270,19 @@ From the brief:
 - **★3.** The role holds only `sqs:Receive` on the queue, `s3:Read` on the bucket and
   `dynamodb:Write` on the table.
 
-For Hatsuyuki Studio (a plan, not built):
+For Hatsuyuki Studio (a plan, not built). It gets the coordination Simon described
+(ADR 0025): roles, a workflow record and monitoring.
 
 - **Start from Level 10's solved studio**, as Levels 8 and 9 start from the level
-  before: the asset servers, `studio-files` with a mount target in each zone, and
-  `efs-sg`.
+  before: the two app servers, `studio-files` with a mount target in each zone, `efs-sg`,
+  and sign-in with `studio-artists`.
+- **Roles.** Cognito groups (animators, colour, supervisors) give each sign-in a role,
+  and the app decides what each may do. A supervisor approves finished work; an
+  artist's "approve" is refused. The same artists return, and a supervisor joins them.
+- **The workflow record.** DynamoDB holds each file's metadata and its status (in
+  progress, in review, approved).
+- **CloudWatch.** An alarm on the queue's backlog when the night's renders pile up, so
+  the studio sees the rain building before it floods.
 - **The story.** When a frame is approved, the asset servers upload it to the studio's
   frames bucket. Each upload must:
   - make a preview the director reviews in the morning (Lambda writing to DynamoDB);
@@ -285,7 +307,8 @@ From the brief:
 - **Kites.** Every red kite seen so far.
 
 Decided (ADR 0021): the launch is Hatsuyuki Studio's premiere site for the winter short,
-which ties the finale to the region. It is still the brief's full build from an empty
+which ties the finale to the region. This is where the separate web front end belongs
+(S3 and CloudFront), as Simon asked (ADR 0025). It is still the brief's full build from an empty
 VPC; the studio's name, the winter theme and its artists in the crowd carry the
 continuity, and the trailer and stills can live in S3.
 

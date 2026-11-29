@@ -52,6 +52,12 @@ export type Flow = {
    * the same run saved, in the same place: see `FileLedger`.
    */
   file?: { action: 'write' | 'read'; name: string }
+  /**
+   * The visitor has an account in the user pool a load balancer signs people in with,
+   * and signs in (Level 10's artists). Without it, a load balancer that asks for sign-in
+   * never forwards the request.
+   */
+  signedIn?: boolean
 }
 
 /**
@@ -79,6 +85,8 @@ export type CheckKind =
   | 'listener'
   /** An AWS WAF web ACL inspecting the request (waf.ts). */
   | 'waf'
+  /** The load balancer's sign-in with an Amazon Cognito user pool (Level 10). */
+  | 'sign-in'
   | 'target-selection'
   | 'iam'
   /** AWS KMS: may the caller use the key that protects the data? (kms.ts) */

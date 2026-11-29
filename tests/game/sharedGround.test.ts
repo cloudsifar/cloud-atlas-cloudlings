@@ -1,5 +1,6 @@
-// Level 10, Shared Ground (ADR 0021): played through the way a player plays it, with the
-// game's own edits and flights, step by step.
+// Level 10, Shared Ground (ADRs 0021-0025): played through the way a player plays it,
+// with the game's own edits and flights, step by step. Hatsuyuki Studio's artists share
+// files through the studio's web app; in the evening a stranger comes looking.
 //
 // AWS behaviour behind the steps (tests/engine/storage.test.ts has the rules):
 // - An EBS volume is in one Availability Zone and is attached to one instance there, so
@@ -13,6 +14,9 @@
 // - The instances' security group must allow NFS (TCP 2049) out to the mount target,
 //   and the mount target's group must allow it in from the instances' group.
 //   https://docs.aws.amazon.com/efs/latest/ug/network-access.html
+// - An Application Load Balancer can sign visitors in with an Amazon Cognito user pool
+//   before forwarding, on an HTTPS listener only (tests/engine/sign-in.test.ts).
+//   https://docs.aws.amazon.com/elasticloadbalancing/latest/application/listener-authenticate-users.html
 
 import { describe, expect, it } from 'vitest'
 import type { Scene } from '../../src/engine'
@@ -25,6 +29,7 @@ import {
   removeSecurityGroupRule,
   setCopiesDisk,
   setSharedFolder,
+  setSignIn,
   validSubnetsFor,
 } from '../../src/game/edits'
 import { sharedFolderReachable } from '../../src/engine'
@@ -87,7 +92,11 @@ describe('Level 10 played through', () => {
     // flight is out of date. What they saved in the morning is still on the disks.
     expect(stepId(store)).toBe('efs')
     expect(store.getState().lastRunIsCurrent).toBe(false)
-    expect(level.population.map((kite) => kite.changes?.atStep)).toEqual(ARTISTS.map(() => 'efs'))
+    expect(
+      level.population.filter((kite) => kite.kind === 'friendly').map((k) => k.changes?.atStep),
+    ).toEqual(ARTISTS.map(() => 'efs'))
+    // The stranger isn't here yet: they turn up in the evening.
+    expect(populationAt(level, store.getState().narrationIndex).map((k) => k.id)).toEqual(ARTISTS)
     expect(
       validSubnetsFor(store.getState().scene, entry('studio-files').resource).map((s) => s.id),
     ).toEqual(['private-a', 'private-b'])
@@ -99,8 +108,8 @@ describe('Level 10 played through', () => {
     edit((scene) => setSharedFolder(scene, 'asset-a', 'studio-files'))
     edit((scene) => setSharedFolder(scene, 'asset-b', 'studio-files'))
     expect(mountedBy(store.getState().scene, 'studio-files')).toEqual([
-      'Asset server A',
-      'Asset server B',
+      'Studio app A',
+      'Studio app B',
     ])
     // A file system that servers mount cannot be taken away under them.
     expect(removeResource(store.getState().scene, 'studio-files')).toBe(store.getState().scene)
@@ -146,14 +155,14 @@ describe('Level 10 played through', () => {
     )
     run = fly(store)
     expect(outcomes(run)).toEqual({
-      'green-1': 'delivered', // uploads frame 13
-      'green-2': 'delivered', // fetches frame 13, just uploaded
-      'green-3': 'dropped', // frame 12 is still only on disk-a
-      'green-4': 'delivered', // uploads colour key 4
-      'green-5': 'dropped', // colour key 3 is still only on disk-b
+      'green-1': 'delivered', // Aoi uploads key frame 13
+      'green-2': 'delivered', // Haruto fetches key frame 13, just uploaded
+      'green-3': 'dropped', // Mei: key frame 12 is still only on disk-a
+      'green-4': 'delivered', // Ren uploads colour key 4
+      'green-5': 'dropped', // Sora: colour key 3 is still only on disk-b
     })
     expect(stop(run, 'green-3')?.explanation).toMatch(
-      /still only on "disk-a", "Asset server A"'s own disk: nobody has copied it/,
+      /still only on "disk-a", "Studio app A"'s own disk: nobody has copied it/,
     )
     expect(stop(run, 'green-5')?.explanation).toMatch(/still only on "disk-b"/)
 
@@ -172,6 +181,35 @@ describe('Level 10 played through', () => {
         ?.result.trace.find((step) => step.leg === 'backend-request')?.ruleRef
     expect(route('green-1')).toBe('mount target in this zone')
     expect(route('green-3')).toBe('mount target in another zone')
+    // Every artist is served, but the winter short isn't safe yet: the level isn't done.
+    expect(run.stars.works).toBe(false)
+    expect(run.objectives.map((objective) => objective.met)).toEqual([true, false])
+
+    // Evening: a stranger has found the app's address, and the load balancer forwards
+    // anyone. Their kite reaches Studio app A: a breach.
+    expect(stepId(store)).toBe('leak')
+    expect(store.getState().lastRunIsCurrent).toBe(false)
+    run = fly(store)
+    expect(outcomes(run)['red-1']).toBe('breach')
+    expect(served(run, 'red-1')).toEqual({ kind: 'resource', id: 'asset-a' })
+    expect(stop(run, 'red-1')?.explanation).toMatch(/nothing on the way asked who they were/)
+    const breach = run.kiteRuns.find((each) => each.kite.id === 'red-1')
+    expect(breach && landedLabel(breach.kite, breach.result.outcome)).toBe(
+      'got into the studio app, weeks before the premiere',
+    )
+    expect(stepId(store)).toBe('leak')
+
+    // The studio's user pool, and sign-in on the listener: the artists sign in and go
+    // through; the stranger has no account and never gets past the sign-in page.
+    edit((scene) => placeFromPalette(scene, entry('studio-artists')))
+    edit((scene) => setSignIn(scene, 'alb', 'studio-artists'))
+    run = fly(store)
+    const safe = {
+      ...Object.fromEntries(ARTISTS.map((id) => [id, 'delivered'])),
+      'red-1': 'blocked',
+    }
+    expect(outcomes(run)).toEqual(safe)
+    expect(stop(run, 'red-1')?.check).toBe('sign-in')
     expect(stepId(store)).toBe('wrap')
 
     // Least privilege judges outbound rules from this level on (ADR 0024): the load
@@ -191,14 +229,14 @@ describe('Level 10 played through', () => {
     )
     edit((scene) => removeSecurityGroupRule(scene, 'sg-efs', 'outbound', 0))
     run = fly(store)
-    expect(outcomes(run)).toEqual(Object.fromEntries(ARTISTS.map((id) => [id, 'delivered'])))
+    expect(outcomes(run)).toEqual(safe)
     expect(run.stars).toEqual({ works: true, leastPrivilege: true, wellArchitected: false })
 
     // A mount target in Private subnet B keeps server B's traffic in its own zone. No
     // rule the player added becomes unnecessary: there is nothing to take away again.
     edit((scene) => addMountTarget(scene, 'studio-files', 'private-b'))
     run = fly(store)
-    expect(outcomes(run)).toEqual(Object.fromEntries(ARTISTS.map((id) => [id, 'delivered'])))
+    expect(outcomes(run)).toEqual(safe)
     expect(route('green-3')).toBe('mount target in this zone')
     expect(run.stars).toEqual({ works: true, leastPrivilege: true, wellArchitected: true })
     expect(store.getState().scene).toEqual(level.referenceSolution)
@@ -220,14 +258,15 @@ describe('Level 10 played through', () => {
     const labels = Object.fromEntries(
       run.kiteRuns.map((each) => [each.kite.id, landedLabel(each.kite, each.result.outcome)]),
     )
-    expect(labels['green-3']).toBe('has frame 12 at last, for the in-betweens')
+    expect(labels['green-3']).toBe('has key frame 12 at last, for the in-betweens')
     expect(labels['green-5']).toBe('has colour key 3 at last, for the backgrounds')
-    expect(labels['green-1']).toBe('uploaded storyboard frame 13')
+    expect(labels['green-1']).toBe('uploaded key frame 13')
+    expect(labels['red-1']).toBe('stopped at the sign-in page')
     // And while it is still waiting, it says so.
     const waiting = runLevel(level, setCopiesDisk(level.referenceSolution, 'asset-a', false), end)
     const third = waiting.kiteRuns.find((each) => each.kite.id === 'green-3')
     expect(third && landedLabel(third.kite, third.result.outcome)).toBe(
-      'still needs frame 12 to draw the in-betweens',
+      'still needs key frame 12 for the in-betweens',
     )
   })
 
@@ -243,14 +282,14 @@ describe('Level 10 played through', () => {
     expect([...filesSavedBefore(level, efs - 1)]).toEqual([])
     const saved = filesSavedBefore(level, efs)
     expect(Object.fromEntries([...saved].map(([store, names]) => [store, [...names]]))).toEqual({
-      'disk-a': ['storyboard frame 12'],
+      'disk-a': ['key frame 12'],
       'disk-b': ['colour key 3'],
     })
     // The afternoon's jobs: two artists still wait for the morning's files.
     expect(populationAt(level, efs).map((kite) => kite.file)).toEqual([
-      { action: 'write', name: 'storyboard frame 13' },
-      { action: 'read', name: 'storyboard frame 13' },
-      { action: 'read', name: 'storyboard frame 12' },
+      { action: 'write', name: 'key frame 13' },
+      { action: 'read', name: 'key frame 13' },
+      { action: 'read', name: 'key frame 12' },
       { action: 'write', name: 'colour key 4' },
       { action: 'read', name: 'colour key 3' },
     ])

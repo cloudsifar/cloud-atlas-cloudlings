@@ -19,7 +19,7 @@ import type {
   AutoScalingGroup,
   WafRule,
 } from '../engine'
-import { securityGroupIdsOf } from '../engine'
+import { resourcesOfKind, securityGroupIdsOf } from '../engine'
 import type { PaletteEntry } from '../levels'
 
 function edit(scene: Scene, change: (draft: Scene) => void): Scene {
@@ -183,8 +183,11 @@ export function removeResource(scene: Scene, id: string): Scene {
     draft.resources = draft.resources.filter((resource) => resource.id !== id)
 
     for (const resource of draft.resources) {
-      if (resource.kind === 'load-balancer')
+      if (resource.kind === 'load-balancer') {
         resource.targetIds = resource.targetIds.filter((target) => target !== id)
+        // Without its user pool, the listener has nobody to sign in with: it forwards again.
+        if (resource.signInUserPoolId === id) delete resource.signInUserPoolId
+      }
       if (resource.kind === 'ec2-instance' && resource.roleId === id) resource.roleId = null
       if (resource.kind === 'waf-web-acl' && resource.loadBalancerId === id)
         resource.loadBalancerId = null
@@ -286,7 +289,28 @@ export function setListener(
 ): Scene {
   return changeResource(scene, 'load-balancer', loadBalancerId, (loadBalancer) => {
     loadBalancer.listener = listener
+    // AWS only authenticates on HTTPS listeners: plain HTTP loses the sign-in.
+    if (listener !== 'https') delete loadBalancer.signInUserPoolId
   })
+}
+
+/**
+ * Level 10: the load balancer's listener signs visitors in with this Amazon Cognito user
+ * pool before forwarding (`authenticate-cognito`), or `null` for nobody signing in. Only
+ * an HTTPS listener can.
+ */
+export function setSignIn(scene: Scene, loadBalancerId: string, userPoolId: string | null): Scene {
+  return changeResource(scene, 'load-balancer', loadBalancerId, (loadBalancer) => {
+    if (userPoolId === null) delete loadBalancer.signInUserPoolId
+    else if (loadBalancer.listener === 'https') loadBalancer.signInUserPoolId = userPoolId
+  })
+}
+
+/** The load balancers that sign visitors in with this user pool. */
+export function signInsWith(scene: Scene, userPoolId: string): string[] {
+  return resourcesOfKind(scene, 'load-balancer')
+    .filter((loadBalancer) => loadBalancer.signInUserPoolId === userPoolId)
+    .map((loadBalancer) => loadBalancer.name)
 }
 
 export function setTargetRegistered(

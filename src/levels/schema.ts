@@ -65,7 +65,7 @@ export type Kite = {
   /**
    * What it says instead once its kite has landed, if what it wants has changed by then
    * (Level 10: "Is frame 12 in yet?" makes no sense once the artist has it). `delivered`
-   * when its kite got through, `failed` when it did not. Until the next flight lands, or
+   * when its kite got through (for a red kite, a breach), `failed` when it did not. Until the next flight lands, or
    * after any change to the sky, it says `says` again.
    */
   saysAfter?: { delivered: string; failed: string }
@@ -87,6 +87,22 @@ export type Kite = {
    * the kite flies from there.
    */
   moves?: { atStep: string; ip: string; groundPosition?: number; says?: string; label?: string }
+  /**
+   * Who the Cloudling is, when the story gives it a name and a job (Level 10's artists:
+   * "Aoi, storyboard artist"). Shown under its trace's heading, and in a user pool's members.
+   */
+  name?: string
+  /**
+   * The Cloudling has an account in the user pool the load balancer signs people in with
+   * (Level 10's artists). See `Flow.signedIn`.
+   */
+  signedIn?: boolean
+  /**
+   * The Cloudling is not in the sky until the narrator reaches step `appearsAt` (Level
+   * 10's stranger, who turns up in the evening). Reaching that step makes the last flight
+   * out of date, as a move does.
+   */
+  appearsAt?: string
   /**
    * The Cloudling's next job, from narrator step `atStep` on (Level 10: the artist who
    * uploaded frame 12 at step 1 uploads frame 13 from step 3). What it did before has
@@ -173,6 +189,8 @@ export const PULSE_SECTIONS = [
   'subnet-network-acl',
   'shared-folder',
   'copy-disk',
+  'sign-in',
+  'user-pool',
   'web-acl-rules',
   'database-multi-az',
   'bucket-bpa',

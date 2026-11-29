@@ -51,9 +51,12 @@ export function coinsFor(resource: Resource): number {
     case 'efs-file-system':
       // Charged for what it stores, not for its mount targets.
       return 2
+    // A Cognito user pool charges by monthly active users; the game leaves that out
+    // (SIMPLIFICATIONS).
     case 'internet-gateway':
     case 'iam-role':
     case 'session-manager':
+    case 'cognito-user-pool':
       return 0
   }
 }

@@ -56,6 +56,7 @@ export function kiteToFlow(kite: Kite, sequence: number): Flow {
     rate: kite.rate,
     sequence,
     ...(kite.file ? { file: kite.file } : {}),
+    ...(kite.signedIn ? { signedIn: true } : {}),
     ...(kite.kind === 'operator' ? { shell: kite.via ? { jumpHostId: kite.via } : {} } : {}),
   }
 }
@@ -70,31 +71,33 @@ export function populationAt(level: Level, narrationIndex: number): Kite[] {
     const step = level.narration.findIndex((candidate) => candidate.id === atStep)
     return step >= 0 && narrationIndex >= step
   }
-  return level.population.map((kite) => {
-    let now = kite
-    if (kite.moves && reached(kite.moves.atStep)) {
-      const { ip, groundPosition, says, label } = kite.moves
-      now = {
-        ...now,
-        ip,
-        ...(groundPosition === undefined ? {} : { groundPosition }),
-        ...(says === undefined ? {} : { says }),
-        ...(label === undefined ? {} : { label }),
+  return level.population
+    .filter((kite) => kite.appearsAt === undefined || reached(kite.appearsAt))
+    .map((kite) => {
+      let now = kite
+      if (kite.moves && reached(kite.moves.atStep)) {
+        const { ip, groundPosition, says, label } = kite.moves
+        now = {
+          ...now,
+          ip,
+          ...(groundPosition === undefined ? {} : { groundPosition }),
+          ...(says === undefined ? {} : { says }),
+          ...(label === undefined ? {} : { label }),
+        }
       }
-    }
-    if (kite.changes && reached(kite.changes.atStep)) {
-      const { file, label, says, saysAfter, labelAfter } = kite.changes
-      now = {
-        ...now,
-        ...(file === undefined ? {} : { file }),
-        ...(label === undefined ? {} : { label }),
-        ...(says === undefined ? {} : { says }),
-        ...(saysAfter === undefined ? {} : { saysAfter }),
-        ...(labelAfter === undefined ? {} : { labelAfter }),
+      if (kite.changes && reached(kite.changes.atStep)) {
+        const { file, label, says, saysAfter, labelAfter } = kite.changes
+        now = {
+          ...now,
+          ...(file === undefined ? {} : { file }),
+          ...(label === undefined ? {} : { label }),
+          ...(says === undefined ? {} : { says }),
+          ...(saysAfter === undefined ? {} : { saysAfter }),
+          ...(labelAfter === undefined ? {} : { labelAfter }),
+        }
       }
-    }
-    return now
-  })
+      return now
+    })
 }
 
 /**
@@ -103,9 +106,15 @@ export function populationAt(level: Level, narrationIndex: number): Kite[] {
  */
 export function landedLabel(kite: Kite, outcome: FlowResult['outcome']): string {
   if (!kite.labelAfter) return kite.label
-  return outcome === 'delivered'
-    ? kite.labelAfter.delivered
-    : (kite.labelAfter.failed ?? kite.label)
+  return gotThrough(outcome) ? kite.labelAfter.delivered : (kite.labelAfter.failed ?? kite.label)
+}
+
+/**
+ * Whether a kite got where it was going: delivered, or, for a red kite, a breach. Its
+ * words and label after the flight follow this (`saysAfter.delivered`, `labelAfter`).
+ */
+export function gotThrough(outcome: FlowResult['outcome']): boolean {
+  return outcome === 'delivered' || outcome === 'breach'
 }
 
 /**

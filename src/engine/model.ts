@@ -136,6 +136,12 @@ export type LoadBalancer = {
   listener: 'http' | 'https'
   /** Ids of registered EC2 instances. */
   targetIds: string[]
+  /**
+   * Level 10: the listener's default rule authenticates first (`authenticate-cognito`),
+   * with this Amazon Cognito user pool, and forwards only signed-in users. HTTPS
+   * listeners only, as in AWS.
+   */
+  signInUserPoolId?: string
 }
 
 export type Ec2Instance = {
@@ -229,6 +235,13 @@ export type DatabaseEncryption = { kind: 'none' } | { kind: 'kms'; keyId: string
  * them with `keyId: null`.
  */
 export type KmsKey = { kind: 'kms-key'; id: string; name: string }
+
+/**
+ * An Amazon Cognito user pool (Level 10): a Regional directory of the people who may
+ * sign in. A load balancer can send visitors to sign in with it before it forwards
+ * their requests. Who is a member is a property of the Cloudlings (`Flow.signedIn`).
+ */
+export type CognitoUserPool = { kind: 'cognito-user-pool'; id: string; name: string }
 
 /**
  * AWS Systems Manager Session Manager, in the high band (Level 9). In AWS it is always
@@ -352,6 +365,7 @@ export type Resource =
   | SessionManager
   | EbsVolume
   | EfsFileSystem
+  | CognitoUserPool
 
 export type ResourceKind = Resource['kind']
 

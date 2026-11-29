@@ -55,6 +55,8 @@ export const GENUS_OF: Record<ResourceKind, CloudGenus> = {
   'session-manager': 'cirrocumulus',
   'ebs-volume': 'wisp',
   'efs-file-system': 'mist',
+  // Identity, like IAM: who you are lives in the cirrus at the top of the sky.
+  'cognito-user-pool': 'cirrus',
 }
 
 /** Which band of sky each kind of cloud belongs to. 'vertical' spans every band. */
@@ -74,6 +76,7 @@ export const BAND_OF: Record<ResourceKind, SkyBand> = {
   'session-manager': 'high',
   'ebs-volume': 'mid',
   'efs-file-system': 'mid',
+  'cognito-user-pool': 'high',
 }
 
 /**
@@ -271,10 +274,24 @@ export function layoutScene(scene: Scene): SceneLayout {
         )
         break
       }
-      case 'session-manager': {
-        // The control layer above everything: after the roles and keys in the high band.
+      case 'cognito-user-pool': {
+        // Regional and managed, like the roles and keys: after them in the high band.
         const index =
-          resourcesOfKind(scene, 'iam-role').length + resourcesOfKind(scene, 'kms-key').length
+          resourcesOfKind(scene, 'iam-role').length +
+          resourcesOfKind(scene, 'kms-key').length +
+          resourcesOfKind(scene, 'cognito-user-pool').indexOf(resource)
+        clouds[resource.id] = centred(
+          { x: 330 + index * 170 + 50, y: (SKY.high.top + SKY.high.bottom) / 2 },
+          resource.kind,
+        )
+        break
+      }
+      case 'session-manager': {
+        // The control layer above everything: after the roles, keys and pools in the high band.
+        const index =
+          resourcesOfKind(scene, 'iam-role').length +
+          resourcesOfKind(scene, 'kms-key').length +
+          resourcesOfKind(scene, 'cognito-user-pool').length
         clouds[resource.id] = centred(
           { x: 330 + index * 170 + 60, y: (SKY.high.top + SKY.high.bottom) / 2 },
           resource.kind,

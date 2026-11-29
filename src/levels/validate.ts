@@ -65,6 +65,7 @@ const RESOURCE_FIELDS: Record<ResourceKind, Record<string, 'string' | 'boolean' 
   },
   'iam-role': { statements: 'object' },
   'kms-key': {},
+  'cognito-user-pool': {},
 }
 
 /** Cloudlings must use the address ranges reserved for documentation (RFC 5737). */
@@ -285,6 +286,12 @@ export function validateLevel(value: unknown, knownFactCardIds: string[]): strin
       errors.push(`${path}.labelAfter: expected { delivered, failed? } labels`)
     if (labelProblem(kite.changes?.labelAfter))
       errors.push(`${path}.changes.labelAfter: expected { delivered, failed? } labels`)
+    if (kite.appearsAt !== undefined && !stepIds.has(kite.appearsAt))
+      errors.push(`${path}.appearsAt: there is no narrator step "${kite.appearsAt}"`)
+    if (kite.name !== undefined && (typeof kite.name !== 'string' || kite.name === ''))
+      errors.push(`${path}.name: expected who the Cloudling is`)
+    if (kite.signedIn !== undefined && typeof kite.signedIn !== 'boolean')
+      errors.push(`${path}.signedIn: expected true or false`)
     if (kite.changes !== undefined) {
       if (!stepIds.has(kite.changes.atStep))
         errors.push(`${path}.changes.atStep: there is no narrator step "${kite.changes.atStep}"`)

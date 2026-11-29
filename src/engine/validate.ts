@@ -170,6 +170,22 @@ export function validateScene(scene: Scene): SceneProblem[] {
           if (!resourceIds.has(targetId))
             broken(resource.id, `"${resource.name}" has a target that does not exist.`)
         }
+        if (resource.signInUserPoolId !== undefined) {
+          if (
+            !scene.resources.some(
+              (each) => each.id === resource.signInUserPoolId && each.kind === 'cognito-user-pool',
+            )
+          )
+            broken(
+              resource.id,
+              `"${resource.name}" signs visitors in with a user pool that does not exist.`,
+            )
+          if (resource.listener !== 'https')
+            misconfigured(
+              resource.id,
+              `"${resource.name}" can only sign visitors in on an HTTPS listener.`,
+            )
+        }
         break
       }
       case 'ec2-instance':
@@ -331,6 +347,7 @@ export function validateScene(scene: Scene): SceneProblem[] {
         break
       case 'internet-gateway':
       case 'kms-key':
+      case 'cognito-user-pool':
         break
     }
   }

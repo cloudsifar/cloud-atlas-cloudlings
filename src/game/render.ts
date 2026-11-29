@@ -23,7 +23,7 @@ import {
   type ResourceKind,
   type Scene,
 } from '../engine'
-import { letterSegments, type Kite, type Level, type RegionCode } from '../levels'
+import { gotThrough, letterSegments, type Kite, type Level, type RegionCode } from '../levels'
 import { drawArt, drawArtAt, drawArtBetween, regionArtId } from './art'
 import { canStartConnection } from './edits'
 import { CHECK_LABELS } from './labels'
@@ -638,6 +638,21 @@ function drawConnections(context: CanvasRenderingContext2D, model: SkyViewModel)
   context.setLineDash([])
   context.lineWidth = 1.3
   context.strokeStyle = 'rgba(96, 116, 176, 0.9)'
+  // And from a user pool down to the load balancer that signs people in with it (Level 10).
+  for (const loadBalancer of resourcesOfKind(scene, 'load-balancer')) {
+    const pool = loadBalancer.signInUserPoolId
+      ? layout.clouds[loadBalancer.signInUserPoolId]
+      : undefined
+    const to = layout.clouds[loadBalancer.id]
+    if (!pool || !to) continue
+    const start = { x: centreOf(pool).x, y: pool.y + pool.height - 6 }
+    const end = { x: centreOf(to).x + 40, y: to.y + 8 }
+    if (drawArtBetween(context, 'construct.cirrus-thread', start, end)) continue
+    context.beginPath()
+    context.moveTo(start.x, start.y)
+    context.bezierCurveTo(start.x + 10, start.y + 40, end.x - 20, end.y - 40, end.x, end.y)
+    context.stroke()
+  }
   for (const instance of resourcesOfKind(scene, 'ec2-instance')) {
     const role = instance.roleId ? layout.clouds[instance.roleId] : undefined
     const to = layout.clouds[instance.id]
@@ -1347,6 +1362,16 @@ function drawClouds(
         11,
         'center',
         protection?.text ?? '#57536a',
+      )
+    if (resource.kind === 'cognito-user-pool')
+      caption(
+        context,
+        'Amazon Cognito user pool',
+        centreOf(rect).x,
+        labelY + 13,
+        10,
+        'center',
+        '#57536a',
       )
     if (resource.kind === 'kms-key')
       caption(
@@ -2353,7 +2378,7 @@ function drawSpeech(
   const landed = phase === 'ending' || phase === 'done'
   const words =
     landed && script && kite.saysAfter
-      ? script.kiteRun.result.outcome === 'delivered'
+      ? gotThrough(script.kiteRun.result.outcome)
         ? kite.saysAfter.delivered
         : kite.saysAfter.failed
       : kite.says

@@ -40,6 +40,8 @@ import {
   removeMountTarget,
   setCopiesDisk,
   setSharedFolder,
+  setSignIn,
+  signInsWith,
   replaceDatabaseWithEncryptedCopy,
   roleStatementProblem,
   setBucketEncryption,
@@ -626,6 +628,7 @@ const KIND_SUBTITLE: Record<Resource['kind'], string> = {
   'session-manager': 'Shell access with no open port, through Systems Manager',
   'ebs-volume': 'Block storage for one instance, in one zone',
   'efs-file-system': 'A shared file system for instances in every zone',
+  'cognito-user-pool': 'Who may sign in: the studio’s user directory',
 }
 
 /**
@@ -783,6 +786,29 @@ function resourceCard(state: GameState, resource: Resource, actions: CardActions
         'listener-fact',
         'link',
       )
+      // Level 10: an authenticate action on the listener, with a Cognito user pool.
+      const pools = resourcesOfKind(scene, 'cognito-user-pool')
+      const signIn =
+        pools.length > 0 || resource.signInUserPoolId !== undefined
+          ? dropdown(
+              'Sign-in',
+              [
+                { value: '', label: 'Nobody signs in: forward every request' },
+                ...pools.map((pool) => ({
+                  value: pool.id,
+                  label: `Sign in with ${pool.name} (Amazon Cognito) first`,
+                })),
+              ],
+              resource.signInUserPoolId ?? '',
+              (value) =>
+                actions.edit((current) =>
+                  setSignIn(current, resource.id, value === '' ? null : value),
+                ),
+              'sign-in',
+              locked || resource.listener !== 'https',
+            )
+          : null
+      if (signIn) attention(signIn.firstElementChild, actions, `sign-in:${resource.id}`)
       body.append(
         h('p', {
           class: 'note',
@@ -790,6 +816,20 @@ function resourceCard(state: GameState, resource: Resource, actions: CardActions
         }),
         listener,
         listenerFact,
+        ...(signIn
+          ? [
+              signIn,
+              h('p', {
+                class: 'note',
+                textContent:
+                  resource.listener !== 'https'
+                    ? 'Only an HTTPS listener can sign visitors in.'
+                    : resource.signInUserPoolId
+                      ? 'Visitors who are not signed in are sent to the user pool’s sign-in page first. Only people with an account get through to the targets.'
+                      : 'Every request that reaches the listener is forwarded, whoever sent it.',
+              }),
+            ]
+          : []),
         attention(
           h('h5', { textContent: 'Targets (receive requests on HTTP 80)' }),
           actions,
@@ -1215,6 +1255,48 @@ function resourceCard(state: GameState, resource: Resource, actions: CardActions
           ),
           '.',
         ),
+      )
+      break
+    }
+    case 'cognito-user-pool': {
+      // Level 10: the studio's sign-in, used by the load balancer's listener.
+      const users = signInsWith(scene, resource.id)
+      const members = populationAt(level, state.narrationIndex)
+        .filter((kite) => kite.signedIn)
+        // "Aoi, key animator" reads as "Aoi (key animator)" in a list of names.
+        .map((kite) => (kite.name ?? kite.label).replace(/^([^,]+), (.+)$/, '$1 ($2)'))
+      body.append(
+        h('p', {
+          class: 'note',
+          textContent: `Regional · in ${REGION_NAMES[level.region]} (${level.region}) · outside the VPC, like IAM`,
+        }),
+        h('p', {
+          textContent:
+            'The studio’s user directory: everyone who may sign in, with their passwords. Cognito shows them a sign-in page and checks who they are; the load balancer can send visitors here before it forwards anything.',
+        }),
+        h('h5', { textContent: 'Members' }),
+        h('p', {
+          class: 'note',
+          textContent:
+            members.length > 0 ? `${listNames(members)}.` : 'Nobody in the sky has an account.',
+        }),
+        attention(
+          h('h5', { textContent: 'Signs visitors in for' }),
+          actions,
+          `user-pool:${resource.id}`,
+        ),
+        h('p', {
+          class: 'note',
+          textContent:
+            users.length > 0
+              ? `${listNames(users)}. Removing the pool turns sign-in off there.`
+              : 'Nothing yet. Choose it under Sign-in on the load balancer’s card.',
+        }),
+        h('p', {
+          class: 'note',
+          textContent:
+            'Cognito can also put members into groups (animators, colour, supervisors), which the app can read to decide what each may do.',
+        }),
       )
       break
     }

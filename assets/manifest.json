@@ -81,6 +81,16 @@
       "priority": 1,
       "description": "IAM role: wispy cirrus in the high band; a thread runs down from it to the clouds that wear it."
     },
+    "cloud.cirrus.cognito-user-pool": {
+      "file": null,
+      "width": 130,
+      "height": 50,
+      "anchor": [0.5, 0.5],
+      "highlight": null,
+      "group": "Clouds",
+      "priority": 1,
+      "description": "Amazon Cognito user pool: cirrus in the high band, like IAM, because identity lives at the top of the sky. A thread runs down to the load balancer that signs visitors in with it (Level 10)."
+    },
     "cloud.altostratus.rds-database": {
       "file": null,
       "width": 124,

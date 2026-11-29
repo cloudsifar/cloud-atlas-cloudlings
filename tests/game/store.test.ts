@@ -166,11 +166,22 @@ describe('the flight that completes a level stays on show', () => {
     it(`keeps the result of the last flight in ${slug}`, () => {
       const level = LEVELS.find((candidate) => candidate.slug === slug)
       if (!level) throw new Error(`no level ${slug}`)
-      const store = createStore({ ...level, narration: level.narration.slice(-1) })
+      // Start from the last step, or from the step where a Cloudling turns up (Level 10's
+      // stranger), so every Cloudling the objectives need is in the sky.
+      const arrivals = level.population
+        .filter((kite) => kite.appearsAt !== undefined)
+        .map((kite) => level.narration.findIndex((step) => step.id === kite.appearsAt))
+      const from = Math.min(level.narration.length - 1, ...arrivals)
+      const narration = level.narration.slice(from)
+      const store = createStore({ ...level, narration })
       store.applyEdit(() => structuredClone(level.referenceSolution))
-      store.startRun()
-      store.finishRun()
-      expect(store.getState().narrationIndex).toBe(1)
+      // One flight per remaining step, until the flight that completes the level.
+      for (let flight = 0; flight < narration.length; flight++) {
+        store.startRun()
+        store.finishRun()
+        if (store.getState().narrationIndex === narration.length) break
+      }
+      expect(store.getState().narrationIndex).toBe(narration.length)
       expect(store.getState().lastRunIsCurrent).toBe(true)
       expect(store.getState().lastRun?.stars).toEqual({
         works: true,

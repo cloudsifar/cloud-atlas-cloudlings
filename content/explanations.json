@@ -46,5 +46,9 @@
   "efs-file-system": {
     "label": "EFS file system",
     "placement": "Drop the file system in a private subnet: its first mount target goes there. It is Regional, so the mist stretches across both zones; each zone reaches it through a mount target of its own."
+  },
+  "cognito-user-pool": {
+    "label": "Cognito user pool",
+    "placement": "A user pool is Regional and outside the VPC, like IAM: drop it in the top band of the sky. Then choose it under Sign-in on the load balancer's card."
   }
 }

@@ -9,6 +9,7 @@ export const CHECK_LABELS: Record<CheckKind, string> = {
   'security-group': 'Security group',
   listener: 'Listener',
   waf: 'AWS WAF',
+  'sign-in': 'Sign-in',
   'target-selection': 'Target choice',
   iam: 'IAM',
   kms: 'KMS key',

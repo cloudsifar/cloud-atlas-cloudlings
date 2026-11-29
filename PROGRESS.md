@@ -133,10 +133,10 @@ Running log. Newest state first; updated at the end of every milestone.
 ## Not verified — do these first
 
 1. **Vitest, the Vite build and lint on Windows, on everything since 18 November**
-   (ADRs 0007–0024). In that time the suite has run only on the offline runner
-   (497 tests), and ESLint, Prettier and the project `tsc` were run against the
+   (ADRs 0007–0025). In that time the suite has run only on the offline runner
+   (502 tests), and ESLint, Prettier and the project `tsc` were run against the
    installed packages from the cloud sandbox. On Windows, after `git pull`:
-   `npm ci --ignore-scripts`, then `npm test` (expect 31 test files and **497 passed**),
+   `npm ci --ignore-scripts`, then `npm test` (expect 32 test files and **502 passed**),
    `npm run build` (writes `dist/`, including `dist/sounds/README.md`) and
    `npm run lint`. Read each output, not only the exit code.
 2. **Level 10 replayed by a person** after the revision (ADR 0022):
@@ -148,6 +148,9 @@ Running log. Newest state first; updated at the end of every milestone.
      of each server's disk, and traces staying readable after a change;
    - the second star's outbound rules (ADR 0024): whether the findings make narrowing
      `alb-sg` and removing `efs-sg`'s default rule clear enough;
+   - the evening (ADR 0025): the stranger's breach, placing the user pool, the listener's
+     Sign-in setting, the thread from the pool to the load balancer, and the artists'
+     names and jobs;
    - delivered kites coming back to hand, in Level 10 and one earlier level;
    - the side panel keeping its stars when a level completes (Level 9 too);
    - how the mist, the wisps and the mount target markers read.
@@ -355,13 +358,20 @@ in EFS, then works out from the traces (the narrator steps back after step 3) th
 - the NFS connection needs a security group rule at each end;
 - the second zone needs its own mount target.
 
+In the evening a stranger comes looking for the unreleased short, and the load balancer
+must sign visitors in with an Amazon Cognito user pool (ADR 0025).
+
 Still open for it: the fact cards' `atlasPage` links (`TODO(Simon)`), and final art for
-the wisp and the mist.
+the wisp, the mist and the user pool's cirrus.
 
 **Level 11, Rain on Demand (next).** See **`docs/LEVEL_PLANS.md`**: it starts from Level
-10's solved studio, and adds the frames bucket and the SNS, SQS, Lambda and DynamoDB
-pipeline. Those four services are new to the engine; build them first, with tests
-citing the AWS docs.
+10's solved studio, and adds:
+
+- the frames bucket and the SNS, SQS, Lambda and DynamoDB pipeline;
+- Cognito groups for roles, with only supervisors able to approve;
+- a CloudWatch alarm on the queue's backlog.
+
+Those services are new to the engine; build them first, with tests citing the AWS docs.
 
 **Smaller jobs, any time.**
 
@@ -710,3 +720,27 @@ Two places where the brief's wording was made more exact:
     card, Security group and Chaining security groups (now also covering outbound).
     "Surviving the loss of an Availability Zone" is gone, as no zone goes down. 497
     tests pass offline; checked headlessly on the results card and the final traces.
+- **Session 3, continued: Level 10's studio, artists and sign-in (ADR 0025, 29 November
+  2026).** Simon found the level too simplified: no front end, no authentication, and
+  anyone could reach an unreleased film's frames. Agreed split: sign-in and the story
+  in Level 10; roles, a workflow database and CloudWatch in Level 11.
+  - **Engine.** An Amazon Cognito user pool, and sign-in on an HTTPS listener (a
+    `sign-in` check before forwarding, for HTTPS only, health checks untouched). Kites
+    gain `name`, `signedIn` and `appearsAt`, and a breach counts as getting through for
+    after-flight words and labels.
+  - **Sky and cards.** The pool is a cirrus in the top band, with a thread to the load
+    balancer. Its card lists the members and what signs in with it. The load
+    balancer's card has a Sign-in setting.
+  - **The level.**
+    - The asset servers are now "Studio app A/B", the studio's web app.
+    - Five named artists have jobs and goals: Aoi, Haruto, Mei, Ren and Sora. They work
+      on key frames rather than storyboards, for accuracy.
+    - A sixth step, the evening: a stranger arrives, breaches, and the player adds
+      sign-in.
+    - A second objective keeps the short secret. The load balancer is open to edit.
+  - **Docs.** ENGINE section 20, SIMPLIFICATIONS rows 68–70, THREATS, LEVEL_AUTHORING,
+    and LEVEL_PLANS (Level 11's roles, workflow record and CloudWatch; Level 12's front
+    end).
+  - **Checked.** 502 tests pass offline, with new `tests/engine/sign-in.test.ts`.
+    Played headlessly from the morning to three stars, including the stranger's breach
+    and sign-in, with no console errors.

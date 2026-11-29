@@ -145,6 +145,12 @@ it out (Level 10 starts `ec2-app-sg` with no outbound rules, so the player adds 
 ACLs only come into it when a server's mount target is in another subnet, and then both
 ways.
 
+Sign-in (Level 10). An Amazon Cognito user pool is `{ "kind": "cognito-user-pool", "id":
+"studio-artists", "name": "studio-artists" }`, in the top band. A load balancer signs
+visitors in with it when it has `"signInUserPoolId": "studio-artists"`, on an HTTPS
+listener only. Kites with `"signedIn": true` get through; the rest are stopped by the
+`sign-in` check, so a red kite's objective is `flows-stopped` with `"by": "sign-in"`.
+
 An AWS WAF web ACL (Level 7) protects one load balancer:
 
 ```json
@@ -240,6 +246,12 @@ frame 12." }`. What the Cloudling says when clicked once its kite has landed, if
   The kite's label in its trace, which is always of a landed flight, when the result
   changes what it should say. `failed` left out keeps `label`. `changes` may carry its
   own.
+- `name` (optional, Level 10): who the Cloudling is, "Aoi, key animator". Shown under its
+  trace's heading and in a user pool's members.
+- `signedIn` (optional, Level 10): the Cloudling has an account in the user pool a load
+  balancer signs visitors in with.
+- `appearsAt` (optional, Level 10): the Cloudling is not in the sky until that narrator
+  step (the evening's stranger). Reaching it marks the last flight out of date.
 - `rate` (optional) is how many requests the Cloudling sends in five minutes. Leave it
   out for an ordinary visitor (counted as 20). A flood sets it high (Level 7: 3000);
   above ten times the ordinary rate it is drawn as a flock of kites. Only a WAF
@@ -364,7 +376,8 @@ The predicates available today (`src/engine/predicates.ts`):
 Select kites with `{ "intent": "legitimate" }`, `{ "intent": "hostile" }` or
 `{ "flowIds": ["green-1"] }`. Values for `by`: `route`, `nacl`, `security-group`,
 `listener`, `waf`, `target-selection`, `iam`, `block-public-access`, `bucket-policy`,
-`delivery` (a file not found where the server looked, Level 10).
+`delivery` (a file not found where the server looked, Level 10), `sign-in` (a visitor with
+no account in the load balancer's user pool, Level 10).
 
 **Order matters.** When the kites land, the objectives tick one at a time, a second
 apart, in the order they are listed here (ADR 0011). List them in the order the player

@@ -92,6 +92,20 @@
     ],
     "atlasPage": "TODO(Simon)"
   },
+  "cognito-user-pool": {
+    "title": "Amazon Cognito user pool",
+    "body": "A user pool is a directory of the people who may sign in to an application: their accounts, passwords and sign-in settings. Cognito shows them a sign-in page and checks who they are, so the application never has to keep passwords itself.",
+    "points": [
+      "An Application Load Balancer can sign visitors in with a user pool before it forwards anything: an authenticate action on an HTTPS listener. Anyone without an account never reaches the servers.",
+      "Authentication is who you are; authorisation is what you may do. Members can be put into groups, such as supervisors, which the application can read to decide what each person may do.",
+      "A user pool can also let people sign in with a company directory or a social login, and can require multi-factor authentication."
+    ],
+    "simplifications": [
+      "Sign-in is one check at the load balancer: a Cloudling has an account or it doesn't. Sign-in pages, passwords, tokens, app clients and multi-factor authentication are left out.",
+      "Cognito's pricing, by monthly active users, is left out."
+    ],
+    "atlasPage": "TODO(Simon)"
+  },
   "nat-gateway": {
     "title": "NAT Gateway",
     "body": "A one-way door. It sits in a public subnet and lets resources in private subnets start connections out to the internet. It never lets the internet start a connection in. It lives in one Availability Zone, and it is charged by the hour and by the gigabyte.",

@@ -158,7 +158,10 @@ export function createStore(level: Level): Store {
     const someoneMoves =
       stepId !== undefined &&
       level.population.some(
-        (kite) => kite.moves?.atStep === stepId || kite.changes?.atStep === stepId,
+        (kite) =>
+          kite.moves?.atStep === stepId ||
+          kite.changes?.atStep === stepId ||
+          kite.appearsAt === stepId,
       )
     state = {
       ...state,

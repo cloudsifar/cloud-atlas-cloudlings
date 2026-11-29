@@ -2,14 +2,13 @@
   "id": 10,
   "slug": "shared-ground",
   "title": "Shared Ground",
-  "concept": "An EBS volume belongs to one instance in one zone, so servers behind a load balancer cannot share it. An EFS file system can be mounted by servers in every zone at once, each through a mount target in its own zone, over NFS (TCP 2049): out through the servers' security group, in through the mount target's. Files already on the servers' own disks stay there until each server copies them across.",
+  "concept": "An EBS volume belongs to one instance in one zone, so servers behind a load balancer cannot share it. An EFS file system can be mounted by servers in every zone at once, each through a mount target in its own zone, over NFS (TCP 2049): out through the servers' security group, in through the mount target's. Files already on the servers' own disks stay there until each server copies them across. And an app only the studio should see signs people in first: the load balancer checks an Amazon Cognito user pool before it forwards.",
   "guidance": "hints",
   "judgeOutboundRules": true,
   "region": "ap-northeast-1",
   "azs": 2,
   "lockedIds": [
     "igw",
-    "alb",
     "rt-public",
     "rt-private",
     "nacl-default",
@@ -43,13 +42,20 @@
           ]
         }
       ]
+    },
+    {
+      "resource": {
+        "kind": "cognito-user-pool",
+        "id": "studio-artists",
+        "name": "studio-artists"
+      }
     }
   ],
   "removableIds": [],
   "narration": [
     {
       "id": "brief",
-      "text": "Shared Ground, Tokyo, one winter morning. Hatsuyuki Studio is animating a winter short, and its artists swap frames through an asset server behind the load balancer: two servers, one in each zone, each saving to its own EBS disk. Fly and see who comes back with nothing.",
+      "text": "Shared Ground, Tokyo, one winter morning. Hatsuyuki Studio is animating a winter short, secret until its premiere. Its artists share their work through the studio's web app: two app servers behind the load balancer, one per zone, each saving files to its own EBS disk. Click an artist to hear what they need, then fly.",
       "highlight": "button:fly",
       "advanceWhen": {
         "kind": "run-finished"
@@ -57,15 +63,15 @@
     },
     {
       "id": "what-happened",
-      "text": "Frames went missing. Each server saves to its own EBS volume, and a volume belongs to one instance in one zone. When the load balancer sends the next artist to the other server, the frame is not there. The servers need one shared folder.",
-      "highlight": "resource:disk-b",
+      "text": "Mei and Sora came back with nothing. Aoi's key frame 12 was saved on Studio app A's own disk, and an EBS volume belongs to one instance in one zone. When the load balancer sent Mei to Studio app B, the frame wasn't there. Ren's colour key went the other way. The servers need one shared folder.",
+      "highlight": "resource:disk-a",
       "advanceWhen": {
         "kind": "acknowledged"
       }
     },
     {
       "id": "efs",
-      "text": "By the afternoon the artists have moved on to their next jobs. An EFS file system is one folder that servers in every zone mount at once, over NFS (TCP 2049). Drag it into a private subnet. On each server's card, set its shared folder to it and copy its disk across, so the morning's work comes too. Then fly.",
+      "text": "By the afternoon the artists have moved on, but Mei and Sora are still waiting. An EFS file system is one folder that servers in every zone mount at once, over NFS (TCP 2049). Drag it into a private subnet. On each server's card, set its shared folder to it and copy its disk across. Then fly.",
       "highlight": "palette:studio-files",
       "pulse": [
         "shared-folder:asset-a",
@@ -106,8 +112,24 @@
       }
     },
     {
+      "id": "leak",
+      "text": "Evening, and word of the short has got out. A stranger has found the app's address, and the load balancer forwards anyone who asks. Make visitors sign in first: the tray has an Amazon Cognito user pool with every artist's account, and the load balancer can check it before forwarding. Then fly.",
+      "highlight": "palette:studio-artists",
+      "pulse": ["sign-in:alb"],
+      "advanceWhen": {
+        "kind": "run-finished",
+        "predicate": {
+          "kind": "flows-stopped",
+          "flows": {
+            "flowIds": ["red-1"]
+          },
+          "by": "sign-in"
+        }
+      }
+    },
+    {
       "id": "wrap",
-      "text": "One shared folder, and every artist sees the same frames. [EFS](card:efs-file-system) is Regional, but each zone reaches it through a mount target of its own. Missing a star? From here on, outbound rules count for least privilege too. And which zone's mount target does Asset server B use?",
+      "text": "Only the studio's own artists get in now, and they all see the same files. [EFS](card:efs-file-system) keeps one folder, with a mount target in each zone; [Cognito](card:cognito-user-pool) signs people in before the load balancer forwards. Missing a star? Outbound rules count now. And which mount target does app B use?",
       "advanceWhen": {
         "kind": "level-complete"
       }
@@ -256,7 +278,7 @@
       {
         "kind": "ec2-instance",
         "id": "asset-a",
-        "name": "Asset server A",
+        "name": "Studio app A",
         "subnetId": "private-a",
         "securityGroupIds": ["sg-app"],
         "roleId": null,
@@ -266,7 +288,7 @@
       {
         "kind": "ec2-instance",
         "id": "asset-b",
-        "name": "Asset server B",
+        "name": "Studio app B",
         "subnetId": "private-b",
         "securityGroupIds": ["sg-app"],
         "roleId": null,
@@ -296,35 +318,37 @@
       "destinationId": "alb",
       "port": 443,
       "payload": "clean",
+      "name": "Aoi, key animator",
+      "signedIn": true,
       "file": {
         "action": "write",
-        "name": "storyboard frame 12"
+        "name": "key frame 12"
       },
-      "label": "uploads storyboard frame 12",
-      "says": "I'm uploading frame 12: the snow falling on the bridge.",
+      "label": "uploads key frame 12",
+      "says": "I'm uploading key frame 12: the snow falling on the bridge.",
       "saysAfter": {
-        "delivered": "Frame 12 is uploaded. On to frame 13.",
-        "failed": "My upload didn't go through. Frame 12 is still on my desk."
+        "delivered": "Key frame 12 is up. On to 13.",
+        "failed": "My upload didn't go through. Key frame 12 is still on my desk."
       },
       "labelAfter": {
-        "delivered": "uploaded storyboard frame 12",
-        "failed": "couldn't upload storyboard frame 12"
+        "delivered": "uploaded key frame 12",
+        "failed": "couldn't upload key frame 12"
       },
       "changes": {
         "atStep": "efs",
         "file": {
           "action": "write",
-          "name": "storyboard frame 13"
+          "name": "key frame 13"
         },
-        "label": "uploads storyboard frame 13",
-        "says": "Frame 12 went up this morning. I'm uploading frame 13: the bridge at dusk.",
+        "label": "uploads key frame 13",
+        "says": "Key frame 12 went up this morning. Now key frame 13: the bridge at dusk.",
         "saysAfter": {
-          "delivered": "Frame 13 is uploaded. On to frame 14.",
-          "failed": "My upload didn't go through. Frame 13 is still on my desk."
+          "delivered": "Key frame 13 is up. On to 14.",
+          "failed": "My upload didn't go through. Key frame 13 is still on my desk."
         },
         "labelAfter": {
-          "delivered": "uploaded storyboard frame 13",
-          "failed": "couldn't upload storyboard frame 13"
+          "delivered": "uploaded key frame 13",
+          "failed": "couldn't upload key frame 13"
         }
       }
     },
@@ -336,35 +360,37 @@
       "destinationId": "alb",
       "port": 443,
       "payload": "clean",
+      "name": "Haruto, colour artist",
+      "signedIn": true,
       "file": {
         "action": "read",
-        "name": "storyboard frame 12"
+        "name": "key frame 12"
       },
-      "label": "fetches frame 12 to colour it",
-      "says": "Is frame 12 in yet? It's next in my pile to colour.",
+      "label": "fetches key frame 12 to colour it",
+      "says": "Is key frame 12 in yet? It's next in my pile to colour.",
       "saysAfter": {
-        "delivered": "Got frame 12. Colouring it now.",
-        "failed": "No frame 12 for me. I can't start colouring."
+        "delivered": "Got key frame 12. Colouring it now.",
+        "failed": "No key frame 12 for me. I can't start colouring."
       },
       "labelAfter": {
-        "delivered": "got frame 12 to colour it",
-        "failed": "couldn't get frame 12 to colour it"
+        "delivered": "got key frame 12 to colour it",
+        "failed": "couldn't get key frame 12 to colour it"
       },
       "changes": {
         "atStep": "efs",
         "file": {
           "action": "read",
-          "name": "storyboard frame 13"
+          "name": "key frame 13"
         },
-        "label": "fetches frame 13 to colour it",
-        "says": "Frame 12 is coloured. Is frame 13 in yet?",
+        "label": "fetches key frame 13 to colour it",
+        "says": "Key frame 12 is coloured. Is key frame 13 in yet?",
         "saysAfter": {
-          "delivered": "Got frame 13. Colouring it now.",
-          "failed": "No frame 13 for me. I can't start colouring."
+          "delivered": "Got key frame 13. Colouring it now.",
+          "failed": "No key frame 13 for me. I can't start colouring."
         },
         "labelAfter": {
-          "delivered": "got frame 13 to colour it",
-          "failed": "couldn't get frame 13 to colour it"
+          "delivered": "got key frame 13 to colour it",
+          "failed": "couldn't get key frame 13 to colour it"
         }
       }
     },
@@ -376,34 +402,36 @@
       "destinationId": "alb",
       "port": 443,
       "payload": "clean",
+      "name": "Mei, in-between animator",
+      "signedIn": true,
       "file": {
         "action": "read",
-        "name": "storyboard frame 12"
+        "name": "key frame 12"
       },
-      "label": "fetches frame 12 to draw the in-betweens",
-      "says": "Frame 12, please. I draw the in-betweens tonight.",
+      "label": "fetches key frame 12 for the in-betweens",
+      "says": "Key frame 12, please. I draw the in-betweens tonight: every drawing between it and frame 13.",
       "saysAfter": {
-        "delivered": "Got frame 12. On to the in-betweens.",
-        "failed": "Still no frame 12, and the in-betweens are due tonight."
+        "delivered": "Got key frame 12. On to the in-betweens.",
+        "failed": "Still no key frame 12, and the in-betweens are due tonight."
       },
       "labelAfter": {
-        "delivered": "got frame 12 for the in-betweens",
-        "failed": "couldn't get frame 12 for the in-betweens"
+        "delivered": "got key frame 12 for the in-betweens",
+        "failed": "couldn't get key frame 12 for the in-betweens"
       },
       "changes": {
         "atStep": "efs",
         "file": {
           "action": "read",
-          "name": "storyboard frame 12"
+          "name": "key frame 12"
         },
-        "label": "still needs frame 12 to draw the in-betweens",
-        "says": "I still haven't got frame 12, and the in-betweens are due tonight.",
+        "label": "still needs key frame 12 for the in-betweens",
+        "says": "I still haven't got key frame 12, and the in-betweens are due tonight.",
         "saysAfter": {
-          "delivered": "Got frame 12 at last. On to the in-betweens.",
-          "failed": "Still no frame 12. The in-betweens will be late."
+          "delivered": "Got key frame 12 at last. On to the in-betweens.",
+          "failed": "Still no key frame 12. The in-betweens will be late."
         },
         "labelAfter": {
-          "delivered": "has frame 12 at last, for the in-betweens"
+          "delivered": "has key frame 12 at last, for the in-betweens"
         }
       }
     },
@@ -415,14 +443,16 @@
       "destinationId": "alb",
       "port": 443,
       "payload": "clean",
+      "name": "Ren, colour designer",
+      "signedIn": true,
       "file": {
         "action": "write",
         "name": "colour key 3"
       },
       "label": "uploads colour key 3",
-      "says": "I'm uploading colour key 3: the lilac evening sky over the river.",
+      "says": "I'm uploading colour key 3: the lilac evening sky over the river. It sets the colours for the whole scene.",
       "saysAfter": {
-        "delivered": "Colour key 3 is uploaded. On to colour key 4.",
+        "delivered": "Colour key 3 is up. On to colour key 4.",
         "failed": "My upload didn't go through. Colour key 3 is still on my desk."
       },
       "labelAfter": {
@@ -436,9 +466,9 @@
           "name": "colour key 4"
         },
         "label": "uploads colour key 4",
-        "says": "Colour key 3 went up this morning. I'm uploading colour key 4: snow on the rooftops at dawn.",
+        "says": "Colour key 3 went up this morning. Now colour key 4: snow on the rooftops at dawn.",
         "saysAfter": {
-          "delivered": "Colour key 4 is uploaded.",
+          "delivered": "Colour key 4 is up.",
           "failed": "My upload didn't go through. Colour key 4 is still on my desk."
         },
         "labelAfter": {
@@ -455,12 +485,14 @@
       "destinationId": "alb",
       "port": 443,
       "payload": "clean",
+      "name": "Sora, background painter",
+      "signedIn": true,
       "file": {
         "action": "read",
         "name": "colour key 3"
       },
-      "label": "fetches colour key 3 to paint the backgrounds",
-      "says": "Is colour key 3 in? The backgrounds are waiting for it.",
+      "label": "fetches colour key 3 for the backgrounds",
+      "says": "Is colour key 3 in? I paint the river backgrounds to match it.",
       "saysAfter": {
         "delivered": "Got colour key 3. Painting the backgrounds.",
         "failed": "No colour key 3. The backgrounds will have to wait."
@@ -475,7 +507,7 @@
           "action": "read",
           "name": "colour key 3"
         },
-        "label": "still needs colour key 3 to paint the backgrounds",
+        "label": "still needs colour key 3 for the backgrounds",
         "says": "I still haven't got colour key 3. The backgrounds are waiting.",
         "saysAfter": {
           "delivered": "Got colour key 3 at last. Painting the backgrounds.",
@@ -485,18 +517,54 @@
           "delivered": "has colour key 3 at last, for the backgrounds"
         }
       }
+    },
+    {
+      "id": "red-1",
+      "kind": "hostile",
+      "groundPosition": 5,
+      "ip": "198.51.100.66",
+      "destinationId": "alb",
+      "port": 443,
+      "payload": "clean",
+      "name": "A stranger, not from the studio",
+      "appearsAt": "leak",
+      "file": {
+        "action": "read",
+        "name": "key frame 12"
+      },
+      "label": "hunting for frames of the winter short",
+      "labelAfter": {
+        "delivered": "got into the studio app, weeks before the premiere",
+        "failed": "stopped at the sign-in page"
+      },
+      "says": "Found it: Hatsuyuki Studio's app. Let's see the winter short before anyone else does.",
+      "saysAfter": {
+        "delivered": "I'm in! Nobody even asked who I was.",
+        "failed": "A sign-in page. No account, no frames."
+      }
     }
   ],
   "events": [],
   "objectives": [
     {
       "id": "same-files",
-      "text": "Every artist gets the frame they ask for, whichever server answers",
+      "text": "Every artist gets the file they ask for, whichever server answers",
       "predicate": {
         "kind": "flows-delivered",
         "flows": {
           "flowIds": ["green-1", "green-2", "green-3", "green-4", "green-5"]
         }
+      }
+    },
+    {
+      "id": "only-artists",
+      "text": "The winter short stays secret: anyone who isn't a studio artist is stopped at sign-in",
+      "predicate": {
+        "kind": "flows-stopped",
+        "flows": {
+          "flowIds": ["red-1"]
+        },
+        "by": "sign-in"
       }
     }
   ],
@@ -520,6 +588,15 @@
         "highlight": "resource:asset-a"
       },
       "nearAnswer": "On ec2-app-sg, add an outbound rule: NFS 2049 to efs-sg. On efs-sg, add an inbound rule: NFS 2049 from ec2-app-sg. On each server's card, tick the copy of its disk into studio-files. For the third star, give the file system a mount target in Private subnet B on its card."
+    },
+    {
+      "objectiveId": "only-artists",
+      "nudge": "Click the stranger's red kite and follow it: did anything ask who they were before the load balancer forwarded them?",
+      "pointer": {
+        "text": "A load balancer can make every visitor sign in before it forwards anything: an Amazon Cognito user pool keeps the accounts, and the HTTPS listener checks them.",
+        "highlight": "resource:alb"
+      },
+      "nearAnswer": "Drag the studio-artists user pool from the tray into the top band of the sky. Then, on the load balancer's card, set Sign-in to studio-artists."
     }
   ],
   "factCards": [
@@ -527,7 +604,8 @@
     "efs-file-system",
     "concept-moving-to-shared-storage",
     "security-group",
-    "concept-security-group-chaining"
+    "concept-security-group-chaining",
+    "cognito-user-pool"
   ],
   "referenceSolution": {
     "vpc": {
@@ -690,12 +768,13 @@
         "subnetIds": ["public-a", "public-b"],
         "securityGroupIds": ["sg-alb"],
         "listener": "https",
-        "targetIds": ["asset-a", "asset-b"]
+        "targetIds": ["asset-a", "asset-b"],
+        "signInUserPoolId": "studio-artists"
       },
       {
         "kind": "ec2-instance",
         "id": "asset-a",
-        "name": "Asset server A",
+        "name": "Studio app A",
         "subnetId": "private-a",
         "securityGroupIds": ["sg-app"],
         "roleId": null,
@@ -707,7 +786,7 @@
       {
         "kind": "ec2-instance",
         "id": "asset-b",
-        "name": "Asset server B",
+        "name": "Studio app B",
         "subnetId": "private-b",
         "securityGroupIds": ["sg-app"],
         "roleId": null,
@@ -742,6 +821,11 @@
             "securityGroupIds": ["sg-efs"]
           }
         ]
+      },
+      {
+        "kind": "cognito-user-pool",
+        "id": "studio-artists",
+        "name": "studio-artists"
       }
     ]
   }

@@ -5,6 +5,7 @@ export {
   populationAt,
   filesSavedBefore,
   landedLabel,
+  gotThrough,
   type KiteRun,
   type LevelRun,
   type Stars,
