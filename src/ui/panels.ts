@@ -27,6 +27,7 @@ import {
   playedTicks,
   spriteIdOf,
   settledFrom,
+  traceTitles,
   type GameState,
   type LogEntry,
 } from '../game'
@@ -701,6 +702,7 @@ export function renderTraceInspector(
     )
   })
 
+  const titles = traceTitles(kite, landedLabel(kite, result.outcome))
   return h(
     'div',
     { class: 'config-card trace-card', attrs: { role: 'dialog', 'aria-label': 'Kite journey' } },
@@ -710,13 +712,8 @@ export function renderTraceInspector(
       h(
         'div',
         null,
-        h('h3', {
-          textContent: `${kite.kind === 'hostile' ? 'Red kite' : kite.kind === 'operator' ? 'Box kite' : 'Green kite'}: ${landedLabel(kite, result.outcome)}`,
-        }),
-        h('p', {
-          class: 'subtitle',
-          textContent: `${kite.name ? `${kite.name} · from` : 'From'} ${kite.ip} · port ${kite.port}${kite.payload === 'malicious' ? ' · malicious payload' : ''}`,
-        }),
+        h('h3', { textContent: titles.heading }),
+        h('p', { class: 'subtitle', textContent: titles.subtitle }),
       ),
       h('button', {
         type: 'button',

@@ -134,9 +134,9 @@ Running log. Newest state first; updated at the end of every milestone.
 
 1. **Vitest, the Vite build and lint on Windows, on everything since 18 November**
    (ADRs 0007–0025). In that time the suite has run only on the offline runner
-   (502 tests), and ESLint, Prettier and the project `tsc` were run against the
+   (508 tests), and ESLint, Prettier and the project `tsc` were run against the
    installed packages from the cloud sandbox. On Windows, after `git pull`:
-   `npm ci --ignore-scripts`, then `npm test` (expect 32 test files and **502 passed**),
+   `npm ci --ignore-scripts`, then `npm test` (expect 33 test files and **508 passed**),
    `npm run build` (writes `dist/`, including `dist/sounds/README.md`) and
    `npm run lint`. Read each output, not only the exit code.
 2. **Level 10 replayed by a person** after the revision (ADR 0022):
@@ -150,7 +150,8 @@ Running log. Newest state first; updated at the end of every milestone.
      `alb-sg` and removing `efs-sg`'s default rule clear enough;
    - the evening (ADR 0025): the stranger's breach, placing the user pool, the listener's
      Sign-in setting, the thread from the pool to the load balancer, and the artists'
-     names and jobs;
+     names and jobs (each name under its Cloudling, at the top of its bubble and in its
+     trace's heading);
    - delivered kites coming back to hand, in Level 10 and one earlier level;
    - the side panel keeping its stars when a level completes (Level 9 too);
    - how the mist, the wisps and the mount target markers read.
@@ -744,3 +745,13 @@ Two places where the brief's wording was made more exact:
   - **Checked.** 502 tests pass offline, with new `tests/engine/sign-in.test.ts`.
     Played headlessly from the morning to three stars, including the stranger's breach
     and sign-in, with no console errors.
+- **Session 3, continued: the artists' names in the sky (ADR 0025 addendum, 29 November
+  2026).** Simon: the story named the artists, but the sky only said "green kite".
+  - Each named Cloudling has its first name on the grass beneath it ("A stranger" in
+    red), its speech bubble starts with the name in bold, and its trace's heading leads
+    with it ("Mei: couldn't get key frame 12 for the in-betweens"). The small print
+    gives the role and the kite: "In-between animator · green kite from …".
+  - Unnamed Cloudlings in the other levels are unchanged.
+  - **Checked.** 508 tests in 33 files pass offline, with new `tests/game/names.test.ts`
+    (`splitName`, `traceTitles`). Played headlessly to three stars with no console
+    errors; the names, the bubble and both traces were checked in screenshots.

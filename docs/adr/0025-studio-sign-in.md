@@ -96,3 +96,11 @@ servers and fetch frames of an unreleased film.
     stars.
   - `tests/game/store.test.ts`: the completing flight stays on show, now starting from
     the stranger's step.
+
+**Addendum, 29 November 2026: names in the sky.** The artists' names were only in the
+trace's small print, so the player met "Green kite" where the story said "Aoi". A named
+Cloudling now shows its first name (the part of `name` before the first comma,
+`splitName` in `src/game/labels.ts`) under it on the ground, in bold at the top of its
+speech bubble, and at the start of its trace's heading (`traceTitles`). The role and the
+kite's colour move to the trace's small print. Unnamed Cloudlings keep "Green kite",
+"Red kite" or "Box kite". Tested in `tests/game/names.test.ts`.

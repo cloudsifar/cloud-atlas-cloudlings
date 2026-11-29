@@ -2,6 +2,7 @@
 // sky, the trace inspector and the hints all use the same words.
 
 import type { CheckKind, FlowOutcome } from '../engine'
+import type { Kite } from '../levels'
 
 export const CHECK_LABELS: Record<CheckKind, string> = {
   route: 'Route',
@@ -24,4 +25,39 @@ export const OUTCOME_LABELS: Record<FlowOutcome, string> = {
   blocked: 'Blocked',
   dropped: 'Timed out',
   breach: 'Breach',
+}
+
+/**
+ * A Cloudling's name as the sky shows it. Level 10 names its artists "Aoi, key animator":
+ * the part before the first comma goes under the Cloudling and leads the trace heading,
+ * the rest is the role, shown in the trace's small print.
+ */
+export function splitName(name: string): { first: string; role?: string } {
+  const comma = name.indexOf(', ')
+  if (comma <= 0) return { first: name.trim() }
+  const role = name.slice(comma + 2).trim()
+  return role
+    ? { first: name.slice(0, comma).trim(), role }
+    : { first: name.slice(0, comma).trim() }
+}
+
+const KIND_NAMES: Record<Kite['kind'], string> = {
+  friendly: 'Green kite',
+  hostile: 'Red kite',
+  operator: 'Box kite',
+}
+
+/**
+ * The trace inspector's heading and small print for a kite. A named Cloudling's heading
+ * leads with its name ("Aoi: uploads key frame 12"); an unnamed one keeps its kite's colour.
+ */
+export function traceTitles(kite: Kite, landed: string): { heading: string; subtitle: string } {
+  const kind = KIND_NAMES[kite.kind]
+  const where = `${kite.ip} · port ${kite.port}${kite.payload === 'malicious' ? ' · malicious payload' : ''}`
+  if (!kite.name) return { heading: `${kind}: ${landed}`, subtitle: `From ${where}` }
+  const { first, role } = splitName(kite.name)
+  const lead = role
+    ? `${role.charAt(0).toUpperCase()}${role.slice(1)} · ${kind.toLowerCase()}`
+    : kind
+  return { heading: `${first}: ${landed}`, subtitle: `${lead} from ${where}` }
 }

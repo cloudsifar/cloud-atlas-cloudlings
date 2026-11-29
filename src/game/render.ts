@@ -26,7 +26,7 @@ import {
 import { gotThrough, letterSegments, type Kite, type Level, type RegionCode } from '../levels'
 import { drawArt, drawArtAt, drawArtBetween, regionArtId } from './art'
 import { canStartConnection } from './edits'
-import { CHECK_LABELS } from './labels'
+import { CHECK_LABELS, splitName } from './labels'
 import {
   bandOf,
   centreOf,
@@ -1770,6 +1770,19 @@ function drawKiteAndCloudling(
     model.time,
     model.level.region,
   )
+  // A named Cloudling (Level 10's artists) carries its first name on the grass beneath it,
+  // so the player can tell Aoi from Mei without opening a trace (Simon: the story named
+  // them, the sky only said "green kite").
+  if (kite.name)
+    caption(
+      context,
+      splitName(kite.name).first,
+      feet.x,
+      feet.y + 13,
+      11,
+      'center',
+      hostile ? '#7c1d1d' : '#2f3b2b',
+    )
   const rest = script?.rest ?? { x: feet.x + 22, y: feet.y - 92 }
   const standing = !frame
     ? model.standingBreaches.find((breach) => breach.kiteId === kite.id)
@@ -2384,10 +2397,15 @@ function drawSpeech(
       : kite.says
 
   context.save()
+  // A named speaker's bubble starts with who is talking, in bold, as in a comic.
+  const speaker = kite.name ? splitName(kite.name).first : undefined
+  context.font = `bold 12px ${CAPTION_FONT}`
+  const speakerWidth = speaker ? context.measureText(speaker).width : 0
   context.font = `13px ${CAPTION_FONT}`
   const lines = wrapText(context, words, 170)
-  const width = Math.max(...lines.map((line) => context.measureText(line).width)) + 22
-  const height = lines.length * 17 + 14
+  const width = Math.max(speakerWidth, ...lines.map((line) => context.measureText(line).width)) + 22
+  const firstRow = speaker ? 1 : 0
+  const height = (lines.length + firstRow) * 17 + 14
   const tipY = feet.y - 72
   // Centred over the speaker's head and above its kite, so the bubble never sits over
   // the Cloudling beside it (Simon, Level 10: a bubble to the left of its speaker read
@@ -2421,7 +2439,12 @@ function drawSpeech(
   context.fillStyle = hostile ? '#7c1d1d' : '#2f3b2b'
   context.textAlign = 'left'
   context.textBaseline = 'middle'
-  lines.forEach((line, row) => context.fillText(line, x + 11, y + 15 + row * 17))
+  if (speaker) {
+    context.font = `bold 12px ${CAPTION_FONT}`
+    context.fillText(speaker, x + 11, y + 15)
+    context.font = `13px ${CAPTION_FONT}`
+  }
+  lines.forEach((line, row) => context.fillText(line, x + 11, y + 15 + (row + firstRow) * 17))
   context.restore()
 }
 

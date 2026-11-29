@@ -246,8 +246,11 @@ frame 12." }`. What the Cloudling says when clicked once its kite has landed, if
   The kite's label in its trace, which is always of a landed flight, when the result
   changes what it should say. `failed` left out keeps `label`. `changes` may carry its
   own.
-- `name` (optional, Level 10): who the Cloudling is, "Aoi, key animator". Shown under its
-  trace's heading and in a user pool's members.
+- `name` (optional, Level 10): who the Cloudling is, "Aoi, key animator". The part before
+  the first comma is the first name: shown on the grass under the Cloudling, at the top of
+  its speech bubble and at the start of its trace's heading. The rest is the role, in the
+  trace's small print. Also listed in a user pool's members. Keep first names short (a
+  word or two) so they fit between neighbours, 112 px apart.
 - `signedIn` (optional, Level 10): the Cloudling has an account in the user pool a load
   balancer signs visitors in with.
 - `appearsAt` (optional, Level 10): the Cloudling is not in the sky until that narrator
