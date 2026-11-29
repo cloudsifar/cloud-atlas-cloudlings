@@ -30,7 +30,14 @@ import {
   type GameState,
   type LogEntry,
 } from '../game'
-import { FACT_CARDS, REGION_NAMES, textSegments, type KiteRun, type PaletteEntry } from '../levels'
+import {
+  FACT_CARDS,
+  landedLabel,
+  REGION_NAMES,
+  textSegments,
+  type KiteRun,
+  type PaletteEntry,
+} from '../levels'
 import explanations from '../../content/explanations.json'
 import { button, h } from './dom'
 
@@ -704,7 +711,7 @@ export function renderTraceInspector(
         'div',
         null,
         h('h3', {
-          textContent: `${kite.kind === 'hostile' ? 'Red kite' : kite.kind === 'operator' ? 'Box kite' : 'Green kite'}: ${kite.label}`,
+          textContent: `${kite.kind === 'hostile' ? 'Red kite' : kite.kind === 'operator' ? 'Box kite' : 'Green kite'}: ${landedLabel(kite, result.outcome)}`,
         }),
         h('p', {
           class: 'subtitle',

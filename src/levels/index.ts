@@ -4,6 +4,7 @@ export {
   kiteToFlow,
   populationAt,
   filesSavedBefore,
+  landedLabel,
   type KiteRun,
   type LevelRun,
   type Stars,

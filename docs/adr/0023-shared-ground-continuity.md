@@ -64,6 +64,26 @@
   the read says that instead.
 - **Step 1** now opens "Shared Ground, Tokyo, one winter morning".
 
+**Added the same evening** (Simon, after finishing the level). "Green kite: still needs
+colour key 3 to paint the backgrounds" should say it has it, once it has. And "What you
+learned … Surviving the loss of an Availability Zone" was "a bit of a stretch": no zone
+goes down, the lesson is data not being shared.
+
+- **Labels follow the result.** A kite's `labelAfter` (and its job's) gives the trace's
+  label once it has landed: "has frame 12 at last, for the in-betweens", "uploaded
+  storyboard frame 13", or "couldn't …" when it failed.
+- **What you learned:**
+  - EBS volume;
+  - EFS file system;
+  - a new card, "Moving files to shared storage" (rsync from each server, DataSync and
+    its EBS limit, copy before switching);
+  - Security group;
+  - Chaining security groups, which now notes that chaining works outbound too and
+    that each end of a connection must agree.
+
+  "Surviving the loss of an Availability Zone" is gone: the EFS card covers why each
+  zone gets its own mount target.
+
 **Consequences.**
 
 - **Simplifications.** SIMPLIFICATIONS row 64 now says files are kept between narrator

@@ -30,7 +30,7 @@ import {
 import { sharedFolderReachable } from '../../src/engine'
 import { layoutScene, SKY } from '../../src/game/layout'
 import { createStore, type Store } from '../../src/game/store'
-import { filesSavedBefore, LEVELS, populationAt, runLevel } from '../../src/levels'
+import { filesSavedBefore, landedLabel, LEVELS, populationAt, runLevel } from '../../src/levels'
 
 const level = LEVELS.find((candidate) => candidate.slug === 'shared-ground')
 if (!level) throw new Error('Level 10 is missing')
@@ -211,6 +211,31 @@ describe('Level 10 played through', () => {
       expect(kite.changes?.saysAfter?.delivered).toMatch(/\S/)
       expect(kite.changes?.saysAfter?.failed).toMatch(/\S/)
     }
+  })
+
+  it('labels each trace by how the flight went', () => {
+    // Simon: once the artist waiting for frame 12 has it, its trace should say so.
+    const end = level.narration.length
+    const run = runLevel(level, level.referenceSolution, end)
+    const labels = Object.fromEntries(
+      run.kiteRuns.map((each) => [each.kite.id, landedLabel(each.kite, each.result.outcome)]),
+    )
+    expect(labels['green-3']).toBe('has frame 12 at last, for the in-betweens')
+    expect(labels['green-5']).toBe('has colour key 3 at last, for the backgrounds')
+    expect(labels['green-1']).toBe('uploaded storyboard frame 13')
+    // And while it is still waiting, it says so.
+    const waiting = runLevel(level, setCopiesDisk(level.referenceSolution, 'asset-a', false), end)
+    const third = waiting.kiteRuns.find((each) => each.kite.id === 'green-3')
+    expect(third && landedLabel(third.kite, third.result.outcome)).toBe(
+      'still needs frame 12 to draw the in-betweens',
+    )
+  })
+
+  it('lists what the level teaches, and not a zone outage it never has', () => {
+    expect(level.factCards).toContain('concept-moving-to-shared-storage')
+    expect(level.factCards).toContain('concept-security-group-chaining')
+    expect(level.factCards).not.toContain('concept-static-stability')
+    expect(level.events).toEqual([])
   })
 
   it('remembers the morning: from step 3, what the morning saved is on the disks', () => {

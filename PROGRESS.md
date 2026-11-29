@@ -134,9 +134,9 @@ Running log. Newest state first; updated at the end of every milestone.
 
 1. **Vitest, the Vite build and lint on Windows, on everything since 18 November**
    (ADRs 0007–0024). In that time the suite has run only on the offline runner
-   (495 tests), and ESLint, Prettier and the project `tsc` were run against the
+   (497 tests), and ESLint, Prettier and the project `tsc` were run against the
    installed packages from the cloud sandbox. On Windows, after `git pull`:
-   `npm ci --ignore-scripts`, then `npm test` (expect 31 test files and **495 passed**),
+   `npm ci --ignore-scripts`, then `npm test` (expect 31 test files and **497 passed**),
    `npm run build` (writes `dist/`, including `dist/sounds/README.md`) and
    `npm run lint`. Read each output, not only the exit code.
 2. **Level 10 replayed by a person** after the revision (ADR 0022):
@@ -703,3 +703,10 @@ Two places where the brief's wording was made more exact:
   - **Checked.** 495 tests pass offline. Played headlessly: one star with both findings
     named, two after fixing them on the cards, three with the second mount target. No
     console errors.
+- **Session 3, continued: Level 10's labels and lessons (ADR 0023, 29 November 2026).**
+  - **Labels.** A kite's trace label now follows the result (`labelAfter`): "has frame
+    12 at last" once the artist has it.
+  - **What you learned.** It now lists EBS, EFS, a new "Moving files to shared storage"
+    card, Security group and Chaining security groups (now also covering outbound).
+    "Surviving the loss of an Availability Zone" is gone, as no zone goes down. 497
+    tests pass offline; checked headlessly on the results card and the final traces.

@@ -83,17 +83,29 @@ export function populationAt(level: Level, narrationIndex: number): Kite[] {
       }
     }
     if (kite.changes && reached(kite.changes.atStep)) {
-      const { file, label, says, saysAfter } = kite.changes
+      const { file, label, says, saysAfter, labelAfter } = kite.changes
       now = {
         ...now,
         ...(file === undefined ? {} : { file }),
         ...(label === undefined ? {} : { label }),
         ...(says === undefined ? {} : { says }),
         ...(saysAfter === undefined ? {} : { saysAfter }),
+        ...(labelAfter === undefined ? {} : { labelAfter }),
       }
     }
     return now
   })
+}
+
+/**
+ * A kite's label in its trace. A trace is always of a flight that has landed, so the
+ * label may say how it went (`labelAfter`, Level 10).
+ */
+export function landedLabel(kite: Kite, outcome: FlowResult['outcome']): string {
+  if (!kite.labelAfter) return kite.label
+  return outcome === 'delivered'
+    ? kite.labelAfter.delivered
+    : (kite.labelAfter.failed ?? kite.label)
 }
 
 /**

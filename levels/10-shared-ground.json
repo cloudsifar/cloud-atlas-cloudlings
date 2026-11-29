@@ -306,6 +306,10 @@
         "delivered": "Frame 12 is uploaded. On to frame 13.",
         "failed": "My upload didn't go through. Frame 12 is still on my desk."
       },
+      "labelAfter": {
+        "delivered": "uploaded storyboard frame 12",
+        "failed": "couldn't upload storyboard frame 12"
+      },
       "changes": {
         "atStep": "efs",
         "file": {
@@ -317,6 +321,10 @@
         "saysAfter": {
           "delivered": "Frame 13 is uploaded. On to frame 14.",
           "failed": "My upload didn't go through. Frame 13 is still on my desk."
+        },
+        "labelAfter": {
+          "delivered": "uploaded storyboard frame 13",
+          "failed": "couldn't upload storyboard frame 13"
         }
       }
     },
@@ -338,6 +346,10 @@
         "delivered": "Got frame 12. Colouring it now.",
         "failed": "No frame 12 for me. I can't start colouring."
       },
+      "labelAfter": {
+        "delivered": "got frame 12 to colour it",
+        "failed": "couldn't get frame 12 to colour it"
+      },
       "changes": {
         "atStep": "efs",
         "file": {
@@ -349,6 +361,10 @@
         "saysAfter": {
           "delivered": "Got frame 13. Colouring it now.",
           "failed": "No frame 13 for me. I can't start colouring."
+        },
+        "labelAfter": {
+          "delivered": "got frame 13 to colour it",
+          "failed": "couldn't get frame 13 to colour it"
         }
       }
     },
@@ -370,6 +386,10 @@
         "delivered": "Got frame 12. On to the in-betweens.",
         "failed": "Still no frame 12, and the in-betweens are due tonight."
       },
+      "labelAfter": {
+        "delivered": "got frame 12 for the in-betweens",
+        "failed": "couldn't get frame 12 for the in-betweens"
+      },
       "changes": {
         "atStep": "efs",
         "file": {
@@ -381,6 +401,9 @@
         "saysAfter": {
           "delivered": "Got frame 12 at last. On to the in-betweens.",
           "failed": "Still no frame 12. The in-betweens will be late."
+        },
+        "labelAfter": {
+          "delivered": "has frame 12 at last, for the in-betweens"
         }
       }
     },
@@ -402,6 +425,10 @@
         "delivered": "Colour key 3 is uploaded. On to colour key 4.",
         "failed": "My upload didn't go through. Colour key 3 is still on my desk."
       },
+      "labelAfter": {
+        "delivered": "uploaded colour key 3",
+        "failed": "couldn't upload colour key 3"
+      },
       "changes": {
         "atStep": "efs",
         "file": {
@@ -413,6 +440,10 @@
         "saysAfter": {
           "delivered": "Colour key 4 is uploaded.",
           "failed": "My upload didn't go through. Colour key 4 is still on my desk."
+        },
+        "labelAfter": {
+          "delivered": "uploaded colour key 4",
+          "failed": "couldn't upload colour key 4"
         }
       }
     },
@@ -434,6 +465,10 @@
         "delivered": "Got colour key 3. Painting the backgrounds.",
         "failed": "No colour key 3. The backgrounds will have to wait."
       },
+      "labelAfter": {
+        "delivered": "got colour key 3 for the backgrounds",
+        "failed": "couldn't get colour key 3 for the backgrounds"
+      },
       "changes": {
         "atStep": "efs",
         "file": {
@@ -445,6 +480,9 @@
         "saysAfter": {
           "delivered": "Got colour key 3 at last. Painting the backgrounds.",
           "failed": "Still no colour key 3. The backgrounds will have to wait."
+        },
+        "labelAfter": {
+          "delivered": "has colour key 3 at last, for the backgrounds"
         }
       }
     }
@@ -484,7 +522,13 @@
       "nearAnswer": "On ec2-app-sg, add an outbound rule: NFS 2049 to efs-sg. On efs-sg, add an inbound rule: NFS 2049 from ec2-app-sg. On each server's card, tick the copy of its disk into studio-files. For the third star, give the file system a mount target in Private subnet B on its card."
     }
   ],
-  "factCards": ["efs-file-system", "ebs-volume", "security-group", "concept-static-stability"],
+  "factCards": [
+    "ebs-volume",
+    "efs-file-system",
+    "concept-moving-to-shared-storage",
+    "security-group",
+    "concept-security-group-chaining"
+  ],
   "referenceSolution": {
     "vpc": {
       "cidr": "10.0.0.0/16"

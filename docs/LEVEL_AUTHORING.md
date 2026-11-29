@@ -236,6 +236,10 @@ carries a complete resource with a fixed id (for example the bucket `photos`).
 frame 12." }`. What the Cloudling says when clicked once its kite has landed, if what
   it wants has changed by then. Until a flight lands, and after any change to the sky,
   it says `says`.
+- `labelAfter` (optional, Level 10): `{ "delivered": "has frame 12 at last", "failed": "…" }`.
+  The kite's label in its trace, which is always of a landed flight, when the result
+  changes what it should say. `failed` left out keeps `label`. `changes` may carry its
+  own.
 - `rate` (optional) is how many requests the Cloudling sends in five minutes. Leave it
   out for an ordinary visitor (counted as 20). A flood sets it high (Level 7: 3000);
   above ten times the ordinary rate it is drawn as a flock of kites. Only a WAF

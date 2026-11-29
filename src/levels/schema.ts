@@ -70,6 +70,12 @@ export type Kite = {
    */
   saysAfter?: { delivered: string; failed: string }
   /**
+   * The kite's label in its trace once it has landed, when the result changes what it
+   * says (Level 10: "still needs frame 12" becomes "has frame 12 at last"). `failed`
+   * left out keeps `label`.
+   */
+  labelAfter?: { delivered: string; failed?: string }
+  /**
    * For the operator: the bastion host it would SSH through to reach an instance that
    * has only a private address. Ignored once Session Manager is in the sky.
    */
@@ -93,6 +99,7 @@ export type Kite = {
     label?: string
     says?: string
     saysAfter?: { delivered: string; failed: string }
+    labelAfter?: { delivered: string; failed?: string }
   }
 }
 

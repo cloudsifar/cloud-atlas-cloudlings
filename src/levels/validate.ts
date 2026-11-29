@@ -276,6 +276,15 @@ export function validateLevel(value: unknown, knownFactCardIds: string[]): strin
     }
     if (kite.file !== undefined && fileProblem(kite.file))
       errors.push(`${path}.file: expected { action: "write" or "read", name }`)
+    const labelProblem = (after: { delivered?: unknown; failed?: unknown } | undefined) =>
+      after !== undefined &&
+      (typeof after.delivered !== 'string' ||
+        after.delivered === '' ||
+        (after.failed !== undefined && (typeof after.failed !== 'string' || after.failed === '')))
+    if (labelProblem(kite.labelAfter))
+      errors.push(`${path}.labelAfter: expected { delivered, failed? } labels`)
+    if (labelProblem(kite.changes?.labelAfter))
+      errors.push(`${path}.changes.labelAfter: expected { delivered, failed? } labels`)
     if (kite.changes !== undefined) {
       if (!stepIds.has(kite.changes.atStep))
         errors.push(`${path}.changes.atStep: there is no narrator step "${kite.changes.atStep}"`)

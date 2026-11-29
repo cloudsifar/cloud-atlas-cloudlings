@@ -128,6 +128,23 @@
     "title": "Chaining security groups",
     "body": "Instead of allowing an address range, a rule can name another security group. \"Allow HTTP from the load balancer's group\" stays correct however many load balancer nodes there are and whatever their addresses. Each tier trusts only the tier in front of it.",
     "simplifications": [],
+    "atlasPage": "TODO(Simon)",
+    "points": [
+      "It works outbound too: a load balancer's group can send only to its targets' group, and a server's group only to the group of the file system or database it uses.",
+      "Each end of a connection has its own group, and both must agree: out through the sender's, in through the receiver's. The replies need no rules, because security groups are stateful."
+    ]
+  },
+  "concept-moving-to-shared-storage": {
+    "title": "Moving files to shared storage",
+    "body": "Pointing servers at a new shared folder doesn't bring the files already on their own disks. Until someone copies them across, anything saved before the move is still only where it was saved, and only that server can see it.",
+    "points": [
+      "For a handful of files, each server copies its own disk into the folder it has mounted, for example with rsync. The copy is ordinary NFS traffic from that server, so it needs the same security group rules as everything else.",
+      "For a large move, AWS DataSync copies into EFS from NFS or SMB file shares. It can't read an EBS volume directly, so the disk would have to be shared over NFS first.",
+      "Copy first, check, then switch the servers over, so nobody is left asking for a file that stayed behind."
+    ],
+    "simplifications": [
+      "In the game the copy is one setting on the server's card, made instantly before every flight."
+    ],
     "atlasPage": "TODO(Simon)"
   },
   "concept-roles-not-keys": {
