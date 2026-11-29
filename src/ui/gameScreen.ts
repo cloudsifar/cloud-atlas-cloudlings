@@ -309,7 +309,9 @@ export function mountGameScreen(
     const layout = layoutScene(state.scene)
     const floating: (HTMLElement | null)[] = []
 
-    const showingRun = state.lastRun !== null && state.lastRunIsCurrent && !flying
+    // A Cloudling's last journey stays open to read after a change, marked as such, so the
+    // player can keep following it while fixing what stopped it (Simon, Level 10).
+    const showingRun = state.lastRun !== null && !flying
     const kiteRun = !showingRun
       ? undefined
       : selectedCrowdKite && state.lastRun?.crowd
@@ -318,11 +320,16 @@ export function mountGameScreen(
     let card: HTMLElement | null = null
     let cardAnchorX = 640
     if (kiteRun) {
-      card = renderTraceInspector(kiteRun, state.scene, () => {
-        selectedKiteId = null
-        selectedCrowdKite = null
-        draw()
-      })
+      card = renderTraceInspector(
+        kiteRun,
+        state.scene,
+        () => {
+          selectedKiteId = null
+          selectedCrowdKite = null
+          draw()
+        },
+        !state.lastRunIsCurrent,
+      )
       cardAnchorX = 0 // the trace card always sits on the right, clear of the Cloudlings
     } else if (openCard && !flying) {
       card = renderConfigCard(openCard, state, {

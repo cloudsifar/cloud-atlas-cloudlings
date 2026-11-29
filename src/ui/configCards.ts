@@ -38,6 +38,7 @@ import {
   mountedBy,
   addMountTarget,
   removeMountTarget,
+  setCopiesDisk,
   setSharedFolder,
   replaceDatabaseWithEncryptedCopy,
   roleStatementProblem,
@@ -874,6 +875,36 @@ function resourceCard(state: GameState, resource: Resource, actions: CardActions
               : 'The application saves and fetches its files on this server’s own disk: no other server can see them.',
           }),
         )
+        // Moving to a shared folder leaves what is already on the disk behind, unless the
+        // server copies it across (Level 10).
+        if (resource.sharedFolderId && volume) {
+          const folderName =
+            fileSystems.find((each) => each.id === resource.sharedFolderId)?.name ?? 'it'
+          const box = h('input', {
+            type: 'checkbox',
+            checked: resource.copiesDiskToSharedFolder === true,
+            disabled: locked,
+            attrs: { 'data-focus-key': 'copy-disk' },
+          })
+          box.onchange = () =>
+            actions.edit((current) => setCopiesDisk(current, resource.id, box.checked))
+          body.append(
+            attention(
+              h(
+                'label',
+                { class: 'check' },
+                box,
+                `Copy the files on ${volume.name} into ${folderName}`,
+              ),
+              actions,
+              `copy-disk:${resource.id}`,
+            ),
+            h('p', {
+              class: 'note',
+              textContent: `Before the artists arrive, the server copies its own disk into the shared folder (in AWS, rsync from the volume to the mounted folder). It runs over the server's NFS connection, so it needs the same rules as the artists' files. AWS DataSync can't read an EBS volume directly; for a large move you would share the disk over NFS first.`,
+            }),
+          )
+        }
       }
       break
     }

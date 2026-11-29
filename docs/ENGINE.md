@@ -489,7 +489,17 @@ only the S3 access decision applies.
     a `FileLedger`: the names saved on each store (a volume or a file system). The kites
     fly in order, so a write before a read on the same store is found, and a read
     anywhere else is not. A failed read is `dropped` at the store, and the explanation
-    names where the file was saved.
+    names where the file was saved, or, for a file still on a server's own disk when the
+    reader looks in the shared folder, that nobody copied it (or that the copy could not
+    get through).
+  - **Files from earlier steps** (`filesSavedBefore` in `src/levels/run.ts`, ADR 0023). A
+    kite's `changes` give it its next job from a narrator step on. Once any Cloudling has
+    moved on, the run's ledger starts with what the earlier jobs saved, flown once
+    against the level's starting sky.
+  - **Copying a disk across** (`copiesDiskToSharedFolder` on an instance). Before the
+    kites fly, each server set to copy adds its EBS volume's files to the file system it
+    mounts, if `sharedFolderReachable` says its NFS connection opens both ways. The copy
+    is made afresh for every flight.
   - **The NFS connection** (TCP 2049, `NFS_PORT`), after the request has reached the
     instance:
     1. the mount target in the instance's own zone, or the first in a zone that is up

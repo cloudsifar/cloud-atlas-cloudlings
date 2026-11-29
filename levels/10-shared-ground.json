@@ -2,7 +2,7 @@
   "id": 10,
   "slug": "shared-ground",
   "title": "Shared Ground",
-  "concept": "An EBS volume belongs to one instance in one zone, so servers behind a load balancer cannot share it. An EFS file system can be mounted by servers in every zone at once, each through a mount target in its own zone, over NFS (TCP 2049): out through the servers' security group, in through the mount target's.",
+  "concept": "An EBS volume belongs to one instance in one zone, so servers behind a load balancer cannot share it. An EFS file system can be mounted by servers in every zone at once, each through a mount target in its own zone, over NFS (TCP 2049): out through the servers' security group, in through the mount target's. Files already on the servers' own disks stay there until each server copies them across.",
   "guidance": "hints",
   "region": "ap-northeast-1",
   "azs": 2,
@@ -49,7 +49,7 @@
   "narration": [
     {
       "id": "brief",
-      "text": "Shared Ground, Tokyo. Hatsuyuki Studio is animating a winter short, and its artists swap frames through an asset server behind the load balancer: two servers, one in each zone, each saving to its own EBS disk. Fly and see who comes back with nothing.",
+      "text": "Shared Ground, Tokyo, one winter morning. Hatsuyuki Studio is animating a winter short, and its artists swap frames through an asset server behind the load balancer: two servers, one in each zone, each saving to its own EBS disk. Fly and see who comes back with nothing.",
       "highlight": "button:fly",
       "advanceWhen": {
         "kind": "run-finished"
@@ -65,9 +65,14 @@
     },
     {
       "id": "efs",
-      "text": "An EFS file system is one folder that servers in every zone can mount at once, over NFS (TCP 2049). Drag it from the tray into a private subnet, set each server's shared folder to it on the server's card, and fly.",
+      "text": "By the afternoon the artists have moved on to their next jobs. An EFS file system is one folder that servers in every zone mount at once, over NFS (TCP 2049). Drag it into a private subnet. On each server's card, set its shared folder to it and copy its disk across, so the morning's work comes too. Then fly.",
       "highlight": "palette:studio-files",
-      "pulse": ["shared-folder:asset-a", "shared-folder:asset-b"],
+      "pulse": [
+        "shared-folder:asset-a",
+        "shared-folder:asset-b",
+        "copy-disk:asset-a",
+        "copy-disk:asset-b"
+      ],
       "advanceWhen": {
         "kind": "run-finished",
         "predicate": {
@@ -300,6 +305,19 @@
       "saysAfter": {
         "delivered": "Frame 12 is uploaded. On to frame 13.",
         "failed": "My upload didn't go through. Frame 12 is still on my desk."
+      },
+      "changes": {
+        "atStep": "efs",
+        "file": {
+          "action": "write",
+          "name": "storyboard frame 13"
+        },
+        "label": "uploads storyboard frame 13",
+        "says": "Frame 12 went up this morning. I'm uploading frame 13: the bridge at dusk.",
+        "saysAfter": {
+          "delivered": "Frame 13 is uploaded. On to frame 14.",
+          "failed": "My upload didn't go through. Frame 13 is still on my desk."
+        }
       }
     },
     {
@@ -319,6 +337,19 @@
       "saysAfter": {
         "delivered": "Got frame 12. Colouring it now.",
         "failed": "No frame 12 for me. I can't start colouring."
+      },
+      "changes": {
+        "atStep": "efs",
+        "file": {
+          "action": "read",
+          "name": "storyboard frame 13"
+        },
+        "label": "fetches frame 13 to colour it",
+        "says": "Frame 12 is coloured. Is frame 13 in yet?",
+        "saysAfter": {
+          "delivered": "Got frame 13. Colouring it now.",
+          "failed": "No frame 13 for me. I can't start colouring."
+        }
       }
     },
     {
@@ -338,6 +369,19 @@
       "saysAfter": {
         "delivered": "Got frame 12. On to the in-betweens.",
         "failed": "Still no frame 12, and the in-betweens are due tonight."
+      },
+      "changes": {
+        "atStep": "efs",
+        "file": {
+          "action": "read",
+          "name": "storyboard frame 12"
+        },
+        "label": "still needs frame 12 to draw the in-betweens",
+        "says": "I still haven't got frame 12, and the in-betweens are due tonight.",
+        "saysAfter": {
+          "delivered": "Got frame 12 at last. On to the in-betweens.",
+          "failed": "Still no frame 12. The in-betweens will be late."
+        }
       }
     },
     {
@@ -355,8 +399,21 @@
       "label": "uploads colour key 3",
       "says": "I'm uploading colour key 3: the lilac evening sky over the river.",
       "saysAfter": {
-        "delivered": "Colour key 3 is uploaded. The background painters can have it.",
+        "delivered": "Colour key 3 is uploaded. On to colour key 4.",
         "failed": "My upload didn't go through. Colour key 3 is still on my desk."
+      },
+      "changes": {
+        "atStep": "efs",
+        "file": {
+          "action": "write",
+          "name": "colour key 4"
+        },
+        "label": "uploads colour key 4",
+        "says": "Colour key 3 went up this morning. I'm uploading colour key 4: snow on the rooftops at dawn.",
+        "saysAfter": {
+          "delivered": "Colour key 4 is uploaded.",
+          "failed": "My upload didn't go through. Colour key 4 is still on my desk."
+        }
       }
     },
     {
@@ -376,6 +433,19 @@
       "saysAfter": {
         "delivered": "Got colour key 3. Painting the backgrounds.",
         "failed": "No colour key 3. The backgrounds will have to wait."
+      },
+      "changes": {
+        "atStep": "efs",
+        "file": {
+          "action": "read",
+          "name": "colour key 3"
+        },
+        "label": "still needs colour key 3 to paint the backgrounds",
+        "says": "I still haven't got colour key 3. The backgrounds are waiting.",
+        "saysAfter": {
+          "delivered": "Got colour key 3 at last. Painting the backgrounds.",
+          "failed": "Still no colour key 3. The backgrounds will have to wait."
+        }
       }
     }
   ],
@@ -408,10 +478,10 @@
       "objectiveId": "same-files",
       "nudge": "Click an artist who came back with nothing and follow the kite: which check stopped it, and whose rule was it?",
       "pointer": {
-        "text": "An NFS connection (TCP 2049) needs a rule at each end: out through the servers' security group, and in through the mount target's.",
+        "text": "An NFS connection (TCP 2049) needs a rule at each end: out through the servers' security group, and in through the mount target's. And the morning's files stay on each server's own disk until that server copies them across.",
         "highlight": "resource:asset-a"
       },
-      "nearAnswer": "On ec2-app-sg, add an outbound rule: NFS 2049 to efs-sg. On efs-sg, add an inbound rule: NFS 2049 from ec2-app-sg. For the third star, give the file system a mount target in Private subnet B on its card."
+      "nearAnswer": "On ec2-app-sg, add an outbound rule: NFS 2049 to efs-sg. On efs-sg, add an inbound rule: NFS 2049 from ec2-app-sg. On each server's card, tick the copy of its disk into studio-files. For the third star, give the file system a mount target in Private subnet B on its card."
     }
   ],
   "factCards": ["efs-file-system", "ebs-volume", "security-group", "concept-static-stability"],
@@ -593,7 +663,8 @@
         "roleId": null,
         "size": "small",
         "healthy": true,
-        "sharedFolderId": "studio-files"
+        "sharedFolderId": "studio-files",
+        "copiesDiskToSharedFolder": true
       },
       {
         "kind": "ec2-instance",
@@ -604,7 +675,8 @@
         "roleId": null,
         "size": "small",
         "healthy": true,
-        "sharedFolderId": "studio-files"
+        "sharedFolderId": "studio-files",
+        "copiesDiskToSharedFolder": true
       },
       {
         "kind": "ebs-volume",

@@ -5,6 +5,7 @@ import {
   crowdTimeline,
   evaluateFlow,
   expandAutoScalingGroups,
+  sharedFolderReachable,
   simulateCrowd,
   type CrowdRecord,
   evaluateObjectives,
@@ -65,19 +66,75 @@ export function kiteToFlow(kite: Kite, sequence: number): Flow {
  * move has happened.
  */
 export function populationAt(level: Level, narrationIndex: number): Kite[] {
+  const reached = (atStep: string) => {
+    const step = level.narration.findIndex((candidate) => candidate.id === atStep)
+    return step >= 0 && narrationIndex >= step
+  }
   return level.population.map((kite) => {
-    if (!kite.moves) return kite
-    const step = level.narration.findIndex((candidate) => candidate.id === kite.moves?.atStep)
-    if (step < 0 || narrationIndex < step) return kite
-    const { ip, groundPosition, says, label } = kite.moves
-    return {
-      ...kite,
-      ip,
-      ...(groundPosition === undefined ? {} : { groundPosition }),
-      ...(says === undefined ? {} : { says }),
-      ...(label === undefined ? {} : { label }),
+    let now = kite
+    if (kite.moves && reached(kite.moves.atStep)) {
+      const { ip, groundPosition, says, label } = kite.moves
+      now = {
+        ...now,
+        ip,
+        ...(groundPosition === undefined ? {} : { groundPosition }),
+        ...(says === undefined ? {} : { says }),
+        ...(label === undefined ? {} : { label }),
+      }
     }
+    if (kite.changes && reached(kite.changes.atStep)) {
+      const { file, label, says, saysAfter } = kite.changes
+      now = {
+        ...now,
+        ...(file === undefined ? {} : { file }),
+        ...(label === undefined ? {} : { label }),
+        ...(says === undefined ? {} : { says }),
+        ...(saysAfter === undefined ? {} : { saysAfter }),
+      }
+    }
+    return now
   })
+}
+
+/**
+ * The files already saved when the narrator is at `narrationIndex` (Level 10). Once a
+ * Cloudling has moved on to its next job (`changes`), its earlier jobs have happened: they
+ * are flown once against the level's starting sky, and whatever they saved is where it
+ * was saved. With no job changed yet, nothing has been saved.
+ */
+export function filesSavedBefore(level: Level, narrationIndex: number): FileLedger {
+  const steps = level.population
+    .map((kite) =>
+      kite.changes
+        ? level.narration.findIndex((candidate) => candidate.id === kite.changes?.atStep)
+        : -1,
+    )
+    .filter((step) => step >= 0 && step <= narrationIndex)
+  const files: FileLedger = new Map()
+  if (steps.length === 0) return files
+  const before = Math.min(...steps) - 1
+  populationAt(level, before).forEach((kite, index) => {
+    if (kite.file) evaluateFlow(level.initialScene, kiteToFlow(kite, index), files)
+  })
+  return files
+}
+
+/**
+ * Before the flight, each server set to copy its disk into the file system it mounts does
+ * so, if its NFS connection opens (Level 10). The copy is made afresh for every flight
+ * from what is on the disks, so taking the setting away takes the copies away too.
+ */
+function copyDisksAcross(scene: Scene, files: FileLedger): void {
+  for (const instance of scene.resources) {
+    if (instance.kind !== 'ec2-instance' || !instance.copiesDiskToSharedFolder) continue
+    const folder = instance.sharedFolderId
+    const disk = scene.resources.find(
+      (resource) => resource.kind === 'ebs-volume' && resource.instanceId === instance.id,
+    )
+    if (folder === undefined || !disk || !sharedFolderReachable(scene, instance)) continue
+    const copied = new Set([...(files.get(folder) ?? []), ...(files.get(disk.id) ?? [])])
+    files.set(folder, copied)
+  }
 }
 
 /**
@@ -89,8 +146,10 @@ export function runLevel(
   scene: Scene,
   narrationIndex = level.narration.length,
 ): LevelRun {
-  // One ledger for the whole run, so a kite can fetch what an earlier kite saved.
-  const files: FileLedger = new Map()
+  // One ledger for the whole run, so a kite can fetch what an earlier kite saved. It starts
+  // with what the Cloudlings' earlier jobs saved, and the copies the servers make.
+  const files = filesSavedBefore(level, narrationIndex)
+  copyDisksAcross(scene, files)
   const kiteRuns = populationAt(level, narrationIndex).map((kite, index) => {
     const flow = kiteToFlow(kite, index)
     return { kite, flow, result: evaluateFlow(scene, flow, files) }

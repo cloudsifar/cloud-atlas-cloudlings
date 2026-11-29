@@ -136,7 +136,9 @@ system is Regional:
 At most one mount target per zone, each in an existing subnet and wearing existing
 groups. In a palette entry, give it `"mountTargets": []` and its group in the entry's
 `securityGroups`: the drop subnet gets the first mount target, wearing those groups.
-An instance mounts it with `"sharedFolderId": "studio-files"`. The mount target's group
+An instance mounts it with `"sharedFolderId": "studio-files"`, and
+`"copiesDiskToSharedFolder": true` copies its own EBS volume's files into it before each
+flight (over its NFS connection, so the same rules apply). The mount target's group
 must allow `nfs` (2049) in from the instances' group, and the instances' group must let
 it out (Level 10 starts `ec2-app-sg` with no outbound rules, so the player adds it); network
 ACLs only come into it when a server's mount target is in another subnet, and then both
@@ -224,6 +226,11 @@ carries a complete resource with a fixed id (for example the bucket `photos`).
   otherwise the kite is dropped there. A load balancer takes turns through its nodes
   and then its targets (two nodes, two targets: kites 1 and 2 reach the first target,
   3 and 4 the second), so order the writes and reads to show what you mean.
+- `changes` (optional, Level 10): `{ "atStep": "efs", "file": {…}, "label": "…", "says":
+"…", "saysAfter": {…} }`. The Cloudling's next job from that narrator step on. Its
+  earlier job has then happened: whatever it saved is already where it was saved
+  (`filesSavedBefore`, flown against `initialScene`), and the last flight is marked out
+  of date, as for `moves`.
 - `saysAfter` (optional, Level 10): `{ "delivered": "Got frame 12.", "failed": "Still no
 frame 12." }`. What the Cloudling says when clicked once its kite has landed, if what
   it wants has changed by then. Until a flight lands, and after any change to the sky,

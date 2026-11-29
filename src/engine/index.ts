@@ -12,7 +12,7 @@ export {
   MYSQL_PORT,
 } from './ports'
 export { cidrContains, addressInSubnet } from './address'
-export { evaluateFlow, healthyTargets, ENGINE_PORT } from './flow'
+export { evaluateFlow, healthyTargets, sharedFolderReachable, ENGINE_PORT } from './flow'
 export { evaluateKeyUse, needsKeyCheck } from './kms'
 export {
   expandAutoScalingGroups,

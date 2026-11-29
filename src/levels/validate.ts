@@ -267,6 +267,26 @@ export function validateLevel(value: unknown, knownFactCardIds: string[]): strin
           errors.push(`${path}.saysAfter.${ending}: expected the words once its kite has landed`)
       }
     }
+    const fileProblem = (file: unknown): boolean => {
+      if (typeof file !== 'object' || file === null) return true
+      const { action, name } = file as { action?: unknown; name?: unknown }
+      return (action !== 'write' && action !== 'read') || typeof name !== 'string' || name === ''
+    }
+    if (kite.file !== undefined && fileProblem(kite.file))
+      errors.push(`${path}.file: expected { action: "write" or "read", name }`)
+    if (kite.changes !== undefined) {
+      if (!stepIds.has(kite.changes.atStep))
+        errors.push(`${path}.changes.atStep: there is no narrator step "${kite.changes.atStep}"`)
+      if (kite.changes.file !== undefined && fileProblem(kite.changes.file))
+        errors.push(`${path}.changes.file: expected { action: "write" or "read", name }`)
+      for (const ending of ['delivered', 'failed'] as const) {
+        const words: unknown = kite.changes.saysAfter?.[ending]
+        if (kite.changes.saysAfter !== undefined && (typeof words !== 'string' || words === ''))
+          errors.push(
+            `${path}.changes.saysAfter.${ending}: expected the words once its kite has landed`,
+          )
+      }
+    }
     if (kite.rate !== undefined && !(Number.isInteger(kite.rate) && kite.rate > 0))
       errors.push(`${path}.rate: expected the requests sent in five minutes, a whole number`)
     if (

@@ -654,6 +654,8 @@ export function renderTraceInspector(
   kiteRun: KiteRun,
   scene: Scene,
   onClose: () => void,
+  /** The flight was before the latest change: shown, with a note (Simon, Level 10). */
+  stale = false,
 ): HTMLElement {
   const { kite, result } = kiteRun
   const steps = [...result.trace, ...(result.responseTrace ?? [])]
@@ -717,6 +719,13 @@ export function renderTraceInspector(
         attrs: { 'aria-label': 'Close', 'data-focus-key': 'card-close' },
       }),
     ),
+    stale
+      ? h('p', {
+          class: 'note stale-trace',
+          textContent:
+            'This is from your last flight. Things have changed since, so fly again to see what happens now.',
+        })
+      : null,
     h(
       'p',
       { class: `outcome ${good ? 'good' : 'bad'}` },

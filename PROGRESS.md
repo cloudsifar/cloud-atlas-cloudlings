@@ -133,10 +133,10 @@ Running log. Newest state first; updated at the end of every milestone.
 ## Not verified — do these first
 
 1. **Vitest, the Vite build and lint on Windows, on everything since 18 November**
-   (ADRs 0007–0022). In that time the suite has run only on the offline runner
-   (488 tests), and ESLint, Prettier and the project `tsc` were run against the
+   (ADRs 0007–0023). In that time the suite has run only on the offline runner
+   (490 tests), and ESLint, Prettier and the project `tsc` were run against the
    installed packages from the cloud sandbox. On Windows, after `git pull`:
-   `npm ci --ignore-scripts`, then `npm test` (expect 31 test files and **488 passed**),
+   `npm ci --ignore-scripts`, then `npm test` (expect 31 test files and **490 passed**),
    `npm run build` (writes `dist/`, including `dist/sounds/README.md`) and
    `npm run lint`. Read each output, not only the exit code.
 2. **Level 10 replayed by a person** after the revision (ADR 0022):
@@ -144,6 +144,8 @@ Running log. Newest state first; updated at the end of every milestone.
      read as one connection with two ends;
    - whether the cross-zone trace and the wrap step lead to the second mount target;
    - whether the bubbles now read as their speaker's, and the words after a flight;
+   - the story between steps (ADR 0023): the artists' next jobs from step 3, the copy
+     of each server's disk, and traces staying readable after a change;
    - delivered kites coming back to hand, in Level 10 and one earlier level;
    - the side panel keeping its stars when a level completes (Level 9 too);
    - how the mist, the wisps and the mount target markers read.
@@ -666,3 +668,21 @@ Two places where the brief's wording was made more exact:
   should, and a rerun showed him the same. A stopped friendly kite now drops to the
   ground beside its Cloudling, in every level. Simon's narrator text for Level 10's step
   4 is kept in the level generator.
+- **Session 3, continued: Level 10's story moves on (ADR 0023, 29 November 2026).**
+  Simon asked for continuity between steps, a disk copy as a lesson, and traces that
+  stay readable after an edit.
+  - **Traces.** A Cloudling's last journey still opens after any change, with a note
+    that it is from the last flight.
+  - **Next jobs.** A kite's `changes` give it its next job from a narrator step. From
+    step 3, artists 1, 2 and 4 are on frame 13 and colour key 4, while 3 and 5 still
+    need the morning's frame 12 and colour key 3.
+  - **The morning's files.** `filesSavedBefore` flies the earlier jobs against the
+    starting sky, so those files are on the disks.
+  - **The copy.** Each server's card offers to copy its disk into the file system it
+    mounts. It is made before each flight over the server's own NFS connection, and the
+    narrator mentions it at step 3.
+  - **Docs.** SIMPLIFICATIONS rows 64 and 67, ENGINE section 19, LEVEL_AUTHORING and the
+    EFS card.
+  - **Checked.** 490 tests pass offline. Played headlessly through every stage to three
+    stars, with the morning's trace readable at step 3 and again after an edit at
+    step 4, and no console errors.

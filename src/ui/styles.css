@@ -593,6 +593,12 @@ button.remove {
   border-color: var(--bad);
   background: #fbecea;
 }
+.stale-trace {
+  padding: 5px 8px;
+  border-radius: 4px;
+  border: 1px dashed var(--rule);
+  background: #f4f1e8;
+}
 .trace .leg-heading {
   font-family: var(--heading-font);
   font-size: 15px;

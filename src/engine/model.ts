@@ -160,6 +160,13 @@ export type Ec2Instance = {
    * this instance mounts there. Left out, the folder is on the instance's own EBS volume.
    */
   sharedFolderId?: string
+  /**
+   * Level 10: before the flight, the instance copies the files on its own EBS volume into
+   * the file system it mounts (rsync from the volume to the mounted folder). The copy runs
+   * over the instance's own NFS connection, so it needs the same rules as any file
+   * traffic. Only meaningful with `sharedFolderId` and an EBS volume.
+   */
+  copiesDiskToSharedFolder?: boolean
 }
 
 /**

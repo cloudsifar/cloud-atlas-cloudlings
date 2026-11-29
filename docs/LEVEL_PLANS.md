@@ -203,8 +203,8 @@ deployment runs through the three levels:
 
 ## Level 10, Shared Ground (Tokyo): built
 
-Built 29 November 2026 (ADR 0021), and revised the same day after Simon's first play
-(ADR 0022). The brief's version:
+Built 29 November 2026 (ADR 0021), and revised the same day after Simon's plays
+(ADRs 0022, 0023). The brief's version:
 
 - **Scene.** Two instances in different zones, each with its own EBS volume. A legacy
   app expects a shared folder, so a file uploaded through one instance is missing
@@ -218,6 +218,11 @@ balancer's turns show that the second server can't see the first one's disk.
 
 - **The narrator.** It explains the problem and the tool, then steps back. The player
   finds the rest from traces, cards and hints.
+- **The story moves on** (ADR 0023). Step 1 is the morning: each server saves to its
+  own disk. From step 3 the artists are on their next jobs (frame 13, colour key 4),
+  two still wait for the morning's frame 12 and colour key 3, and those files are
+  still on the disks. The narrator says to copy each server's disk across when
+  setting its shared folder.
 - **Hinted at:** the NFS connection needs a rule at each end. `ec2-app-sg` starts with
   no outbound rules and `efs-sg` with no inbound rules. The traces stop at each in turn,
   for every artist at once, and the EFS card says what a mount target's group needs.

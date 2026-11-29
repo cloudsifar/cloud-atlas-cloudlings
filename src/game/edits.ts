@@ -132,8 +132,24 @@ export function setSharedFolder(
   return edit(scene, (draft) => {
     const instance = draft.resources.find((each) => each.id === instanceId)
     if (instance?.kind !== 'ec2-instance') return
-    if (fileSystemId === null) delete instance.sharedFolderId
-    else instance.sharedFolderId = fileSystemId
+    if (fileSystemId === null) {
+      // Back on its own disk, there is nothing to copy anywhere.
+      delete instance.sharedFolderId
+      delete instance.copiesDiskToSharedFolder
+    } else instance.sharedFolderId = fileSystemId
+  })
+}
+
+/**
+ * Level 10: whether a server copies the files on its own EBS volume into the file system
+ * it mounts before the artists arrive. Only a server that mounts a file system can.
+ */
+export function setCopiesDisk(scene: Scene, instanceId: string, copies: boolean): Scene {
+  return edit(scene, (draft) => {
+    const instance = draft.resources.find((each) => each.id === instanceId)
+    if (instance?.kind !== 'ec2-instance' || instance.sharedFolderId === undefined) return
+    if (copies) instance.copiesDiskToSharedFolder = true
+    else delete instance.copiesDiskToSharedFolder
   })
 }
 

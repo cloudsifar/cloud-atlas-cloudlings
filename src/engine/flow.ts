@@ -1050,6 +1050,20 @@ function sharedFolderChecks(
   return { ...nothing, answer: fileStep(scene, instance, volume.id, file, files) }
 }
 
+/**
+ * Whether an instance's NFS connection to the file system it mounts opens, both ways:
+ * the mount target it would use, its security groups, and the network ACLs on the way
+ * there and back. Used for the copy an instance makes of its own disk before a flight
+ * (`copiesDiskToSharedFolder`), which needs the same connection as any file traffic.
+ */
+export function sharedFolderReachable(scene: Scene, instance: Ec2Instance): boolean {
+  if (instance.sharedFolderId === undefined) return false
+  const call = sharedFolderChecks(scene, instance, { action: 'read', name: '' }, new Map())
+  // No request checks means there was no mount target to connect to.
+  if (call.request.length === 0) return false
+  return [...call.request, ...call.response].every((check) => check().result === 'pass')
+}
+
 /** The NFS connection from an instance to a mount target, there and back. */
 function mountChecks(
   scene: Scene,
@@ -1158,11 +1172,25 @@ function fileStep(
       ([id, names]) => id !== storeId && names.has(file.name),
     )?.[0]
     const elsewhereResource = elsewhere ? findResource(scene, elsewhere) : undefined
+    // A file still on a server's own disk, when the reader looks in the shared folder:
+    // nobody copied it across, or the copy could not get through (Level 10).
+    const owner =
+      elsewhereResource?.kind === 'ebs-volume'
+        ? findResourceOfKind(scene, 'ec2-instance', elsewhereResource.instanceId)
+        : undefined
+    const notCopied =
+      elsewhereResource?.kind === 'ebs-volume' && store?.kind === 'efs-file-system'
+        ? owner?.sharedFolderId === store.id && owner.copiesDiskToSharedFolder === true
+          ? ` "${owner.name}" is set to copy its disk into "${storeName}" before the artists arrive, but its copy could not reach "${storeName}" over NFS either.`
+          : ` It is still only on "${elsewhereResource.name}", ${owner ? `"${owner.name}"` : 'a server'}'s own disk: nobody has copied it into "${storeName}".`
+        : undefined
     return makeStep('backend-request', at, 'delivery', {
       result: 'fail',
-      explanation: elsewhereResource
-        ? `"${file.name}" is not on "${storeName}": it was saved to "${elsewhereResource.name}", which "${instance.name}" cannot see.${elsewhereResource.kind === 'ebs-volume' ? ' An EBS volume belongs to one instance in one zone.' : ''} The Cloudling comes back with nothing.`
-        : `"${file.name}" is not on "${storeName}": nobody has managed to save it anywhere yet. If its upload was turned away earlier in this flight, there is nothing to fetch. The Cloudling comes back with nothing.`,
+      explanation: notCopied
+        ? `"${file.name}" is not on "${storeName}".${notCopied} The Cloudling comes back with nothing.`
+        : elsewhereResource
+          ? `"${file.name}" is not on "${storeName}": it was saved to "${elsewhereResource.name}", which "${instance.name}" cannot see.${elsewhereResource.kind === 'ebs-volume' ? ' An EBS volume belongs to one instance in one zone.' : ''} The Cloudling comes back with nothing.`
+          : `"${file.name}" is not on "${storeName}": nobody has managed to save it anywhere yet. If its upload was turned away earlier in this flight, there is nothing to fetch. The Cloudling comes back with nothing.`,
     })
   }
 }

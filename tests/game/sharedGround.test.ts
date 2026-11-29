@@ -22,12 +22,14 @@ import {
   mountedBy,
   placeFromPalette,
   removeResource,
+  setCopiesDisk,
   setSharedFolder,
   validSubnetsFor,
 } from '../../src/game/edits'
+import { sharedFolderReachable } from '../../src/engine'
 import { layoutScene, SKY } from '../../src/game/layout'
 import { createStore, type Store } from '../../src/game/store'
-import { LEVELS, runLevel } from '../../src/levels'
+import { filesSavedBefore, LEVELS, populationAt, runLevel } from '../../src/levels'
 
 const level = LEVELS.find((candidate) => candidate.slug === 'shared-ground')
 if (!level) throw new Error('Level 10 is missing')
@@ -80,8 +82,11 @@ describe('Level 10 played through', () => {
     expect(stepId(store)).toBe('what-happened')
     store.acknowledgeNarration()
 
-    // The file system goes in a private subnet; its first mount target goes with it.
+    // By the afternoon the artists have moved on to their next jobs, so the morning's
+    // flight is out of date. What they saved in the morning is still on the disks.
     expect(stepId(store)).toBe('efs')
+    expect(store.getState().lastRunIsCurrent).toBe(false)
+    expect(level.population.map((kite) => kite.changes?.atStep)).toEqual(ARTISTS.map(() => 'efs'))
     expect(
       validSubnetsFor(store.getState().scene, entry('studio-files').resource).map((s) => s.id),
     ).toEqual(['private-a', 'private-b'])
@@ -101,7 +106,10 @@ describe('Level 10 played through', () => {
 
     // The studio's app tier lets nothing out: every NFS connection is refused at the
     // servers' own security group, so no artist gets anything, reads and writes alike.
+    // The copies the servers are set to make can't get through either.
+    edit((scene) => setCopiesDisk(scene, 'asset-a', true))
     run = fly(store)
+    edit((scene) => setCopiesDisk(scene, 'asset-a', false))
     for (const id of ARTISTS) {
       expect(outcomes(run)[id]).toBe('blocked')
       expect(stop(run, id)?.check).toBe('security-group')
@@ -126,14 +134,35 @@ describe('Level 10 played through', () => {
     expect(stop(run, 'green-1')?.explanation).toMatch('efs-sg')
     expect(stepId(store)).toBe('investigate')
 
-    // NFS in from the servers' group: the connection opens at both ends, and every
-    // artist gets their frame. Server B reaches across to the mount target in zone a.
+    // NFS in from the servers' group: the connection opens at both ends. The afternoon's
+    // work goes through, but the two artists still waiting for the morning's files find
+    // they are only on the servers' own disks.
     edit((scene) =>
       addSecurityGroupRule(scene, 'sg-efs', 'inbound', {
         ports: 'nfs',
         peer: { kind: 'security-group', securityGroupId: 'sg-app' },
       }),
     )
+    run = fly(store)
+    expect(outcomes(run)).toEqual({
+      'green-1': 'delivered', // uploads frame 13
+      'green-2': 'delivered', // fetches frame 13, just uploaded
+      'green-3': 'dropped', // frame 12 is still only on disk-a
+      'green-4': 'delivered', // uploads colour key 4
+      'green-5': 'dropped', // colour key 3 is still only on disk-b
+    })
+    expect(stop(run, 'green-3')?.explanation).toMatch(
+      /still only on "disk-a", "Asset server A"'s own disk: nobody has copied it/,
+    )
+    expect(stop(run, 'green-5')?.explanation).toMatch(/still only on "disk-b"/)
+
+    // Server A copies its disk across: frame 12 reaches the artist on server B.
+    edit((scene) => setCopiesDisk(scene, 'asset-a', true))
+    run = fly(store)
+    expect(outcomes(run)['green-3']).toBe('delivered')
+    expect(outcomes(run)['green-5']).toBe('dropped')
+    // And server B: colour key 3 reaches the artist on server A. Every artist is served.
+    edit((scene) => setCopiesDisk(scene, 'asset-b', true))
     run = fly(store)
     expect(outcomes(run)).toEqual(Object.fromEntries(ARTISTS.map((id) => [id, 'delivered'])))
     const route = (id: string) =>
@@ -155,11 +184,58 @@ describe('Level 10 played through', () => {
     expect(store.getState().scene).toEqual(level.referenceSolution)
   })
 
-  it('gives every artist words for after the flight', () => {
+  it('gives every artist words for after the flight, for both jobs', () => {
     for (const kite of level.population) {
       expect(kite.saysAfter?.delivered).toMatch(/\S/)
       expect(kite.saysAfter?.failed).toMatch(/\S/)
+      expect(kite.changes?.saysAfter?.delivered).toMatch(/\S/)
+      expect(kite.changes?.saysAfter?.failed).toMatch(/\S/)
     }
+  })
+
+  it('remembers the morning: from step 3, what the morning saved is on the disks', () => {
+    const efs = level.narration.findIndex((step) => step.id === 'efs')
+    expect([...filesSavedBefore(level, efs - 1)]).toEqual([])
+    const saved = filesSavedBefore(level, efs)
+    expect(Object.fromEntries([...saved].map(([store, names]) => [store, [...names]]))).toEqual({
+      'disk-a': ['storyboard frame 12'],
+      'disk-b': ['colour key 3'],
+    })
+    // The afternoon's jobs: two artists still wait for the morning's files.
+    expect(populationAt(level, efs).map((kite) => kite.file)).toEqual([
+      { action: 'write', name: 'storyboard frame 13' },
+      { action: 'read', name: 'storyboard frame 13' },
+      { action: 'read', name: 'storyboard frame 12' },
+      { action: 'write', name: 'colour key 4' },
+      { action: 'read', name: 'colour key 3' },
+    ])
+  })
+
+  it('copies a disk only over a working NFS connection, and afresh for each flight', () => {
+    const scene = structuredClone(level.referenceSolution)
+    const server = (id: string) => {
+      const found = scene.resources.find((each) => each.id === id)
+      if (found?.kind !== 'ec2-instance') throw new Error(`no ${id}`)
+      return found
+    }
+    expect(sharedFolderReachable(scene, server('asset-a'))).toBe(true)
+    // Without efs-sg's inbound rule, the copy can't reach the file system.
+    const closed = structuredClone(scene)
+    const group = closed.securityGroups.find((each) => each.id === 'sg-efs')
+    if (group) group.inbound = []
+    const closedServer = closed.resources.find((each) => each.id === 'asset-a')
+    expect(
+      closedServer?.kind === 'ec2-instance' && sharedFolderReachable(closed, closedServer),
+    ).toBe(false)
+    // Untick server A's copy, and frame 12 is no longer in the shared folder.
+    const run = runLevel(level, setCopiesDisk(scene, 'asset-a', false))
+    expect(run.kiteRuns.find((each) => each.kite.id === 'green-3')?.result.outcome).toBe('dropped')
+    // A server back on its own disk has nothing to copy.
+    const back = setSharedFolder(scene, 'asset-a', null)
+    const backServer = back.resources.find((each) => each.id === 'asset-a')
+    expect(backServer?.kind === 'ec2-instance' && backServer.copiesDiskToSharedFolder).toBe(
+      undefined,
+    )
   })
 
   it('leaves the network ACLs out of it: the private subnets use the default one', () => {

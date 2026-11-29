@@ -81,6 +81,19 @@ export type Kite = {
    * the kite flies from there.
    */
   moves?: { atStep: string; ip: string; groundPosition?: number; says?: string; label?: string }
+  /**
+   * The Cloudling's next job, from narrator step `atStep` on (Level 10: the artist who
+   * uploaded frame 12 at step 1 uploads frame 13 from step 3). What it did before has
+   * happened: the files its earlier job saved are already where they were saved, as if
+   * the earlier jobs had flown against the level's starting sky (`runLevel`).
+   */
+  changes?: {
+    atStep: string
+    file?: { action: 'write' | 'read'; name: string }
+    label?: string
+    says?: string
+    saysAfter?: { delivered: string; failed: string }
+  }
 }
 
 /** A cloud the player may add. Its id is fixed so kites and objectives can refer to it. */
@@ -152,6 +165,7 @@ export const PULSE_SECTIONS = [
   'network-acl',
   'subnet-network-acl',
   'shared-folder',
+  'copy-disk',
   'web-acl-rules',
   'database-multi-az',
   'bucket-bpa',

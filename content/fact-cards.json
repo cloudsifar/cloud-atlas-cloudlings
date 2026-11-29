@@ -82,11 +82,12 @@
       "A mount target is a network interface in a subnet, with its own security groups. They must let NFS (TCP 2049) in from the instances that mount it; the instances' groups must let it out.",
       "Give each zone its own mount target. An instance can mount through another zone's, but every read and write then crosses between zones, which is charged, and the folder fails if that zone does.",
       "Network ACLs only matter when the mount target is in a different subnet from the instance, and then both ways: NFS runs over TCP, so the replies must get back too, or the connection never opens.",
+      "Moving to EFS leaves the files already on each server's disk behind until they are copied across: for a few files, each server copies its own disk into the mounted folder (rsync). AWS DataSync can copy into EFS, but it can't read an EBS volume directly: the disk would have to be shared over NFS first.",
       "Use EFS for files that many servers share. EBS stays the right disk for one instance; S3 for objects reached over HTTPS."
     ],
     "simplifications": [
       "A server with no mount target in its own zone uses another zone's. In AWS the file system's DNS name only gives a server the mount target in its own zone; the EFS mount helper can fall back to another zone's, if the server's role may look the mount targets up.",
-      "Files are only the ones saved in the same flight: nothing is copied over from the old disks. In AWS you would copy them across first, for example with AWS DataSync.",
+      "Every flight replays the same afternoon: what the morning saved is on the disks, the servers' copies are made afresh before each flight, and the afternoon's uploads are not kept for the next one.",
       "Storage classes, throughput modes, access points and EFS One Zone are left out."
     ],
     "atlasPage": "TODO(Simon)"
