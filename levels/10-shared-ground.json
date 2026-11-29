@@ -88,7 +88,7 @@
     },
     {
       "id": "investigate",
-      "text": "From here the narrator steps back. Click an artist who came back empty-handed and follow the kite: the trace names what stopped it, and where. Fix that and fly again, until every artist gets their frame. The hints are there if you need them.",
+      "text": "From here I will leave you to figure it out. Click an artist who came back empty-handed and follow the kite: the trace names what stopped it, and where. Fix that and fly again, until every artist gets their frame. The hints are there if you need them.",
       "highlight": "button:fly",
       "advanceWhen": {
         "kind": "run-finished",

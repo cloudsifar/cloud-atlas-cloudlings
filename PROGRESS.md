@@ -659,3 +659,10 @@ Two places where the brief's wording was made more exact:
   - **Checked.** 488 tests pass offline. Played headlessly to three stars: every artist
     stopped at `ec2-app-sg`, then at `efs-sg`, then delivered, with server B crossing
     zones. Then the third star, with the side panel keeping it. No console errors.
+- **Session 3, continued: a failed kite falls to the ground (ADR 0022, 29 November
+  2026).** With delivered kites now back in hand, a failed friendly kite that only
+  sagged back to its Cloudling looked like a success, and Simon read step 1 of Level 10
+  as five successes. Simon's own build, run headlessly, fails artists 3 and 5 as it
+  should, and a rerun showed him the same. A stopped friendly kite now drops to the
+  ground beside its Cloudling, in every level. Simon's narrator text for Level 10's step
+  4 is kept in the level generator.

@@ -83,6 +83,13 @@
   in every level are now centred above their speaker and its kite.
 - **Kites come back.** In every level, after the rain, a delivered kite fades back
   into its Cloudling's hand. This changes the brief's Section 5 at Simon's request.
+- **A failed kite falls to the ground** (added the same evening). With delivered kites
+  back in hand, a friendly kite that only sagged back to its Cloudling (26 px lower)
+  looked the same: on his first try of the revision, Simon saw "all 5 cloudlings
+  received a response and celebrated" at step 1, where artists 3 and 5 fail. His own
+  build, run headlessly here, failed them both every time, as do the source and the
+  tests; a rerun showed him the same. Now a stopped friendly kite drops to the ground
+  beside its Cloudling on a slack string: up is an answer, on the ground is none.
 - **The store.** A Cloudling's move is matched only against a real step, and a test
   in `tests/game/store.test.ts` checks that the completing flight stays on show in
   Levels 8, 9 and 10.

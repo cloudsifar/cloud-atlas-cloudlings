@@ -1907,15 +1907,20 @@ function drawKiteAndCloudling(
           model.time,
         )
       } else {
-        // A stopped friendly kite is the player's misconfiguration: it sags back to its Cloudling.
-        const position = lerp(bumped, { x: rest.x, y: rest.y + 26 }, late)
-        drawString(context, hand, position, 0.4 + late * 0.4, model.time)
+        // A stopped friendly kite is the player's misconfiguration: it falls to the ground
+        // beside its Cloudling, on a slack string. Now that a delivered kite comes back to
+        // the hand (ADR 0022), a kite that only sagged looked the same as one that got its
+        // answer (Simon, Level 10: "all 5 cloudlings received a response"). Up is an
+        // answer; on the ground is none.
+        const ground = { x: rest.x + 8, y: feet.y - 12 }
+        const position = lerp(bumped, ground, late)
+        drawString(context, hand, position, 0.4 + late * 0.6, model.time)
         kites(
           position.x,
           position.y,
           late === 0 ? caughtState(script.stoppedBy) : 'flying',
-          model.reducedMotion ? 0 : model.time,
-          1 - late * 0.1,
+          model.reducedMotion || late >= 1 ? 0 : model.time,
+          1 - late * 0.15,
         )
       }
       break
