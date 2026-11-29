@@ -583,5 +583,5 @@ instanceIds}`.
 
 ## Not built yet
 
-DynamoDB, SQS, SNS, Lambda, Route 53, and CloudWatch alarms other than a scaling
-policy's. See `PROGRESS.md`.
+DynamoDB, SQS, SNS, Lambda, Route 53, CloudFront (planned for Level 12, ADR 0026), and
+CloudWatch alarms other than a scaling policy's. See `PROGRESS.md`.

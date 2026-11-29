@@ -239,8 +239,8 @@ Running log. Newest state first; updated at the end of every milestone.
 ## Not started (from the brief)
 
 - Engine: instance failure outside an AZ failure, RDS read replicas,
-  DynamoDB, SQS, SNS, Lambda, Route 53,
-  CloudWatch alarms other than a scaling policy's (e.g. publishing to SNS),
+  DynamoDB, SQS, SNS, Lambda, Route 53, CloudFront (ADR 0026), a whole-application
+  failure event, CloudWatch alarms other than a scaling policy's (e.g. publishing to SNS),
   DynamoDB gateway endpoint flows, and the cost penalty for idle oversized instances.
 - Levels 11–12.
 - Demo Mode, Field Guide, About screen, phone path, link
@@ -402,7 +402,14 @@ Those services are new to the engine; build them first, with tests citing the AW
 
 ## Conflicts between the brief and AWS documentation
 
-One, found with Level 7:
+Two, found with Levels 7 and 12:
+
+- **Level 12's HTTPS and its S3 "back soon" page** (ADR 0026, planned). The brief asks
+  for HTTPS and for Route 53 failover to an S3 static website page, and Section 16 puts
+  CloudFront out of scope. S3 website endpoints do not support HTTPS:
+  https://docs.aws.amazon.com/AmazonS3/latest/userguide/WebsiteEndpoints.html. Simon
+  added CloudFront (29 November 2026), so the page is served from a private bucket
+  through CloudFront with origin access control.
 
 - **Where WAF sits on a load balancer's path.** The brief (Section 7) lists the
   ALB's checks as security group, then WAF web ACL, then listener. The engine reads
@@ -784,3 +791,11 @@ Two places where the brief's wording was made more exact:
   - **Checked.** 549 tests in 34 files pass on both the stand-in and Vitest's own
     matchers. On Vitest's matchers, d631837 fails the one test `npm test` failed, and
     the stand-in now fails it too, with Vitest's message.
+- **Session 3, continued: Level 12 planned (ADR 0026, 29 November 2026).** Simon played
+  Level 10 through: "brilliant. The best level so far", and the stranger arriving at step
+  5 "much better than having him stand there from the start". Level 12 becomes premiere
+  night: the short premieres online and a screening's seats go on sale, from a new VPC
+  kept apart from the studio's production one. CloudFront is added against brief
+  Section 16, because S3 website endpoints serve HTTP only. Audience accounts and signed
+  URLs are left as fact cards. Simon plans to release with 12 levels. The plan is in
+  LEVEL_PLANS; nothing in the engine has changed. Level 11 is next.
