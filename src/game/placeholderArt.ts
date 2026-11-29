@@ -110,6 +110,30 @@ export const SILHOUETTES: Record<Exclude<SpriteShape, 'cirrus' | 'net'>, Ellipse
       [0.72, 0.5, 0.25, 0.28],
     ],
   ],
+  // Not a cloud: an EBS volume, a small dense wisp tied beneath its instance.
+  wisp: [
+    [
+      [0.3, 0.6, 0.26, 0.32],
+      [0.55, 0.45, 0.28, 0.4],
+      [0.76, 0.62, 0.22, 0.3],
+    ],
+  ],
+  // Not a cloud: an EFS file system, a long low mist the instances in both zones dip into.
+  mist: [
+    [
+      [0.06, 0.55, 0.09, 0.36],
+      [0.15, 0.63, 0.09, 0.3],
+      [0.24, 0.55, 0.09, 0.36],
+      [0.32, 0.63, 0.09, 0.3],
+      [0.41, 0.55, 0.09, 0.36],
+      [0.5, 0.63, 0.09, 0.3],
+      [0.59, 0.55, 0.09, 0.36],
+      [0.68, 0.63, 0.09, 0.3],
+      [0.76, 0.55, 0.09, 0.36],
+      [0.85, 0.63, 0.09, 0.3],
+      [0.94, 0.55, 0.09, 0.36],
+    ],
+  ],
   // High rippled "mackerel sky": rows of small, regular puffs, the control layer
   // above everything (Session Manager).
   cirrocumulus: [

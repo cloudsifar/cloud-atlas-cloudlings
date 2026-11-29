@@ -18,7 +18,9 @@ import {
   webAclFor,
   type Ec2Instance,
   type LoadBalancer,
+  type EfsFileSystem,
   type IamRole,
+  type MountTarget,
   type RdsDatabase,
   type S3Bucket,
   type Scene,
@@ -33,6 +35,7 @@ import {
   HTTP_PORT,
   HTTPS_PORT,
   MYSQL_PORT,
+  NFS_PORT,
   POSTGRESQL_PORT,
   REPRESENTATIVE_EPHEMERAL_PORT,
   SSH_PORT,
@@ -45,6 +48,7 @@ import { evaluateSecurityGroups, type ConnectionPeer } from './securityGroups'
 import type {
   CheckKind,
   CheckOutcome,
+  FileLedger,
   Flow,
   FlowResult,
   Leg,
@@ -95,7 +99,11 @@ function naclStep(
  * Throws only for source/destination pairings the game does not model, which
  * the level validator rules out before a level can ship.
  */
-export function evaluateFlow(authoredScene: Scene, flow: Flow): FlowResult {
+export function evaluateFlow(
+  authoredScene: Scene,
+  flow: Flow,
+  files: FileLedger = new Map(),
+): FlowResult {
   // Auto Scaling groups become ordinary instances first (see autoScaling.ts).
   const scene = expandAutoScalingGroups(authoredScene)
   const destination = findResource(scene, flow.destination.id)
@@ -114,7 +122,7 @@ export function evaluateFlow(authoredScene: Scene, flow: Flow): FlowResult {
   if (flow.source.kind === 'internet') {
     switch (destination.kind) {
       case 'load-balancer':
-        return evaluateInternetToLoadBalancer(scene, flow, flow.source.ip, destination)
+        return evaluateInternetToLoadBalancer(scene, flow, flow.source.ip, destination, files)
       case 's3-bucket':
         return evaluateInternetToBucket(flow, destination)
       case 'ec2-instance':
@@ -145,6 +153,7 @@ function evaluateInternetToLoadBalancer(
   flow: Flow,
   clientIp: string,
   loadBalancer: LoadBalancer,
+  files: FileLedger,
 ): FlowResult {
   const trace: TraceStep[] = []
   const sequence = flow.sequence ?? 0
@@ -247,6 +256,13 @@ function evaluateInternetToLoadBalancer(
   if (breached) return { outcome: 'breach', trace }
 
   // Any work the application does before it can answer (e.g. storing an upload).
+  if (flow.file) {
+    // Saving or fetching a file in the application's shared folder (Level 10).
+    const call = sharedFolderChecks(scene, target, flow.file, files)
+    if (!runChecks(trace, call.request)) return { outcome: 'blocked', trace }
+    if (!runChecks(trace, [call.answer])) return { outcome: 'dropped', trace }
+    if (!runChecks(trace, call.response)) return { outcome: 'blocked', trace }
+  }
   const database = flow.backendCall
     ? findResourceOfKind(scene, 'rds-database', flow.backendCall.destinationId)
     : undefined
@@ -931,6 +947,207 @@ function evaluateInternetToPrivateResource(name: string): FlowResult {
         explanation: `"${name}" has only a private address (10.0.x.x). Nothing on the internet can route to a private address, so the kite drifts along the VPC border and finds no gate.`,
       }),
     ],
+  }
+}
+
+// ---------------------------------------------------------------------------
+// The application's shared folder: an EBS volume, or an EFS file system (Level 10)
+// ---------------------------------------------------------------------------
+
+/**
+ * AWS behaviour modelled:
+ * - An EBS volume lives in one Availability Zone and attaches to one instance there.
+ *   Only that instance sees what is on it.
+ * - An EFS file system is Regional and can be mounted by instances in every zone at
+ *   once; they all see the same files. An instance reaches it over NFS (TCP 2049)
+ *   through a mount target: the one in its own zone if there is one, otherwise one in
+ *   another zone, which works but crosses zones. The instance's security group must
+ *   let NFS out, the mount target's must let it in, and network ACLs are crossed both
+ *   ways only when the mount target is in another subnet.
+ *
+ * The file operation itself is the `answer`: a write records the file in the run's
+ * ledger, a read finds it only if an earlier flight saved it to the same place.
+ */
+function sharedFolderChecks(
+  scene: Scene,
+  instance: Ec2Instance,
+  file: NonNullable<Flow['file']>,
+  files: FileLedger,
+): { request: PendingCheck[]; answer: PendingCheck; response: PendingCheck[] } {
+  const leg: Leg = 'backend-request'
+  const nothing = { request: [], response: [] }
+  const fail =
+    (at: ResourceRef, check: CheckKind, explanation: string): PendingCheck =>
+    () =>
+      makeStep(leg, at, check, { result: 'fail', explanation })
+
+  if (instance.sharedFolderId !== undefined) {
+    const fileSystem = findResourceOfKind(scene, 'efs-file-system', instance.sharedFolderId)
+    if (!fileSystem) {
+      return {
+        ...nothing,
+        answer: fail(
+          atResource(instance.id),
+          'route',
+          `"${instance.name}" mounts a file system that is no longer there.`,
+        ),
+      }
+    }
+    const subnet = requireSubnet(scene, instance.subnetId)
+    const reachable = fileSystem.mountTargets.filter(
+      (target) => !subnetIsDown(scene, requireSubnet(scene, target.subnetId)),
+    )
+    const mountTarget =
+      reachable.find(
+        (target) =>
+          requireSubnet(scene, target.subnetId).availabilityZone === subnet.availabilityZone,
+      ) ?? reachable[0]
+    if (!mountTarget) {
+      return {
+        ...nothing,
+        answer: fail(
+          atResource(fileSystem.id),
+          'route',
+          `"${fileSystem.name}" has no mount target ${fileSystem.mountTargets.length > 0 ? 'in a zone that is up' : 'yet'}, so "${instance.name}" has nothing to connect to. Each zone reaches EFS through a mount target in one of its subnets.`,
+        ),
+      }
+    }
+    return {
+      ...mountChecks(scene, instance, fileSystem, mountTarget),
+      answer: fileStep(scene, instance, fileSystem.id, file, files),
+    }
+  }
+
+  const volume = resourcesOfKind(scene, 'ebs-volume').find(
+    (candidate) => candidate.instanceId === instance.id,
+  )
+  if (!volume) {
+    return {
+      ...nothing,
+      answer: fail(
+        atResource(instance.id),
+        'delivery',
+        `"${instance.name}" has no disk for its shared folder: no EBS volume is attached, and it mounts no file system.`,
+      ),
+    }
+  }
+  return { ...nothing, answer: fileStep(scene, instance, volume.id, file, files) }
+}
+
+/** The NFS connection from an instance to a mount target, there and back. */
+function mountChecks(
+  scene: Scene,
+  instance: Ec2Instance,
+  fileSystem: EfsFileSystem,
+  mountTarget: MountTarget,
+): { request: PendingCheck[]; response: PendingCheck[] } {
+  const leg: Leg = 'backend-request'
+  const back: Leg = 'backend-response'
+  const subnet = requireSubnet(scene, instance.subnetId)
+  const targetSubnet = requireSubnet(scene, mountTarget.subnetId)
+  const instanceIp = addressInSubnet(subnet)
+  const targetIp = addressInSubnet(targetSubnet)
+  const crosses = targetSubnet.id !== subnet.id
+  const sameZone = targetSubnet.availabilityZone === subnet.availabilityZone
+  const mountPeer: ConnectionPeer = {
+    ip: targetIp,
+    securityGroupIds: mountTarget.securityGroupIds,
+    description: `the mount target of "${fileSystem.name}" in "${targetSubnet.name}"`,
+  }
+  return {
+    request: [
+      () =>
+        makeStep(leg, atResource(fileSystem.id), 'route', {
+          result: 'pass',
+          ruleRef: sameZone ? 'mount target in this zone' : 'mount target in another zone',
+          explanation: sameZone
+            ? `"${instance.name}" reaches "${fileSystem.name}" through its mount target in "${targetSubnet.name}", in its own zone.`
+            : `"${fileSystem.name}" has no mount target in zone ${subnet.availabilityZone}, so "${instance.name}" mounts it through the one in "${targetSubnet.name}", in zone ${targetSubnet.availabilityZone}. That works, but every read and write crosses between zones, which AWS charges for, and the folder now depends on that zone too.`,
+        }),
+      () =>
+        makeStep(
+          leg,
+          atResource(instance.id),
+          'security-group',
+          evaluateSecurityGroups(scene, instance.securityGroupIds, 'outbound', mountPeer, NFS_PORT),
+        ),
+      ...(crosses
+        ? [
+            () => naclStep(scene, subnet, 'outbound', targetIp, NFS_PORT, leg),
+            () => naclStep(scene, targetSubnet, 'inbound', instanceIp, NFS_PORT, leg),
+          ]
+        : []),
+      () =>
+        makeStep(
+          leg,
+          atResource(fileSystem.id),
+          'security-group',
+          evaluateSecurityGroups(
+            scene,
+            mountTarget.securityGroupIds,
+            'inbound',
+            instancePeer(scene, instance),
+            NFS_PORT,
+          ),
+        ),
+    ],
+    response: crosses
+      ? [
+          () =>
+            naclStep(
+              scene,
+              targetSubnet,
+              'outbound',
+              instanceIp,
+              REPRESENTATIVE_EPHEMERAL_PORT,
+              back,
+            ),
+          () => naclStep(scene, subnet, 'inbound', targetIp, REPRESENTATIVE_EPHEMERAL_PORT, back),
+        ]
+      : [],
+  }
+}
+
+/** Saving or fetching the file where this instance's shared folder lives. */
+function fileStep(
+  scene: Scene,
+  instance: Ec2Instance,
+  storeId: string,
+  file: NonNullable<Flow['file']>,
+  files: FileLedger,
+): PendingCheck {
+  return () => {
+    const store = findResource(scene, storeId)
+    const storeName = store?.name ?? storeId
+    const onVolume = store?.kind === 'ebs-volume'
+    const at = atResource(storeId)
+    if (file.action === 'write') {
+      const saved = files.get(storeId) ?? new Set<string>()
+      saved.add(file.name)
+      files.set(storeId, saved)
+      return makeStep('backend-request', at, 'delivery', {
+        result: 'pass',
+        explanation: onVolume
+          ? `"${instance.name}" saves "${file.name}" to "${storeName}", its own EBS volume. Only "${instance.name}" can see what is on it.`
+          : `"${instance.name}" saves "${file.name}" to "${storeName}". Every server that mounts it sees the same files.`,
+      })
+    }
+    if (files.get(storeId)?.has(file.name)) {
+      return makeStep('backend-request', at, 'delivery', {
+        result: 'pass',
+        explanation: `"${instance.name}" finds "${file.name}" on "${storeName}".`,
+      })
+    }
+    const elsewhere = [...files.entries()].find(
+      ([id, names]) => id !== storeId && names.has(file.name),
+    )?.[0]
+    const elsewhereResource = elsewhere ? findResource(scene, elsewhere) : undefined
+    return makeStep('backend-request', at, 'delivery', {
+      result: 'fail',
+      explanation: elsewhereResource
+        ? `"${file.name}" is not on "${storeName}": it was saved to "${elsewhereResource.name}", which "${instance.name}" cannot see.${elsewhereResource.kind === 'ebs-volume' ? ' An EBS volume belongs to one instance in one zone.' : ''} The Cloudling comes back with nothing.`
+        : `"${file.name}" is not on "${storeName}": nothing has saved it there yet. The Cloudling comes back with nothing.`,
+    })
   }
 }
 

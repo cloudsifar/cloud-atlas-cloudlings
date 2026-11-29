@@ -10,12 +10,14 @@ import {
   ORDINARY_RATE,
   resolveRoute,
   resourcesOfKind,
+  securityGroupIdsOf,
   groupInstances,
   runningCount,
   type AutoScalingGroup,
   type AvailabilityZone,
   type CheckKind,
   type CrowdRecord,
+  type EfsFileSystem,
   type RdsDatabase,
   type Resource,
   type ResourceKind,
@@ -491,18 +493,6 @@ function drawContainers(context: CanvasRenderingContext2D, model: SkyViewModel):
       context.stroke()
     }
     context.restore()
-    if (custom && acl)
-      caption(
-        context,
-        `network ACL: ${acl.name}`,
-        rect.x + rect.width - 8,
-        rect.y + 10,
-        10,
-        'right',
-        '#8a4b12',
-      )
-
-    caption(context, subnet.name, rect.x + 8, rect.y + 10, 11, 'left', '#57536a')
     if (subnet.band === 'low') {
       // "Public" is a fact about routing, so the label follows the route table. It sits
       // in the corner away from the middle of the VPC, where a load balancer spanning
@@ -518,6 +508,32 @@ function drawContainers(context: CanvasRenderingContext2D, model: SkyViewModel):
         isPublic ? '#2f6b3a' : '#8a5a2b',
       )
     }
+  }
+}
+
+/**
+ * Each subnet's name, and its custom network ACL's name, along the top of its cell. They
+ * are drawn after the clouds, so a security group's outline that reaches the top of a
+ * busy cell (Level 10's servers, sitting high above their storage) passes under the
+ * labels' halo instead of through the letters.
+ */
+function drawSubnetLabels(context: CanvasRenderingContext2D, model: SkyViewModel): void {
+  const { scene, layout } = model
+  for (const subnet of scene.subnets) {
+    const rect = layout.subnets[subnet.id]
+    if (!rect) continue
+    const acl = scene.networkAcls.find((candidate) => candidate.id === subnet.networkAclId)
+    if (acl !== undefined && !acl.isDefault)
+      caption(
+        context,
+        `network ACL: ${acl.name}`,
+        rect.x + rect.width - 8,
+        rect.y + 10,
+        10,
+        'right',
+        '#8a4b12',
+      )
+    caption(context, subnet.name, rect.x + 8, rect.y + 10, 11, 'left', '#57536a')
   }
 }
 
@@ -1240,15 +1256,18 @@ function drawClouds(
       const slots = storm ? resource.max : Math.ceil(resource.max / Math.max(1, zones.length))
       drawFleet(context, { ...rect, y }, view, slots, look, model.reducedMotion ? 0 : time)
     } else {
+      if (resource.kind === 'efs-file-system') drawMountDips(context, scene, layout, resource, y)
       drawCloud(context, GENUS_OF[resource.kind], rect.x, y, rect.width, rect.height, look)
     }
     context.restore()
+    if (resource.kind === 'efs-file-system')
+      drawMountTargets(context, scene, layout, resource, y, rect.height)
     if (resource.kind === 'kms-key' && protection)
       drawKeyGlyph(context, { x: centreOf(rect).x, y: y + rect.height / 2 }, protection.colour)
 
     // Security groups: a pencilled outline traced around each cloud that wears one.
-    if ('securityGroupIds' in resource) {
-      resource.securityGroupIds.forEach((groupId, layer) => {
+    {
+      securityGroupIdsOf(resource).forEach((groupId, layer) => {
         const style =
           OUTLINE_STYLES[
             scene.securityGroups.findIndex((group) => group.id === groupId) % OUTLINE_STYLES.length
@@ -1299,6 +1318,11 @@ function drawClouds(
           '#8a4b12',
         )
       }
+    } else if (resource.kind === 'efs-file-system') {
+      // On the mist itself, so nothing hangs below the mid band.
+      caption(context, `${resource.name} · EFS`, centreOf(rect).x, y + rect.height / 2 + 4, 12)
+    } else if (resource.kind === 'ebs-volume') {
+      caption(context, `${resource.name} · EBS`, centreOf(rect).x + 4, y + rect.height + 9, 10)
     } else if (resource.kind === 'waf-web-acl') {
       // Beside the net's end, inside the public subnet, above its route label.
       caption(
@@ -1575,6 +1599,81 @@ function drawStandingBreach(
     model.time,
     0.9,
   )
+}
+
+/**
+ * An instance that keeps its shared folder on an EFS file system dips into the mist: a
+ * fine dashed line from the bottom of its cloud down to its mount target (brief, Section 6).
+ */
+function drawMountDips(
+  context: CanvasRenderingContext2D,
+  scene: Scene,
+  layout: SceneLayout,
+  fileSystem: EfsFileSystem,
+  mistY: number,
+): void {
+  context.save()
+  context.strokeStyle = 'rgba(92, 104, 140, 0.8)'
+  context.lineWidth = 1.4
+  context.setLineDash([3, 3])
+  for (const instance of resourcesOfKind(scene, 'ec2-instance')) {
+    if (instance.sharedFolderId !== fileSystem.id) continue
+    const cloud = layout.clouds[instance.id]
+    if (!cloud) continue
+    // The dip ends at the mount target the server uses: its own zone's if there is one,
+    // so a server reaching across zones shows as a slanted line (the engine's choice in
+    // sharedFolderChecks, without the zone outages, which the kites show).
+    const zone = scene.subnets.find((each) => each.id === instance.subnetId)?.availabilityZone
+    const zoneOf = (subnetId: string) =>
+      scene.subnets.find((each) => each.id === subnetId)?.availabilityZone
+    const target =
+      fileSystem.mountTargets.find((each) => zoneOf(each.subnetId) === zone) ??
+      fileSystem.mountTargets[0]
+    const cell = target ? layout.subnets[target.subnetId] : undefined
+    const end = cell ? mountTargetX(cell) : cloud.x + cloud.width / 2
+    context.beginPath()
+    context.moveTo(cloud.x + cloud.width / 2, cloud.y + cloud.height - 4)
+    context.lineTo(end, mistY + 4)
+    context.stroke()
+  }
+  context.restore()
+}
+
+/** Where a subnet's mount target sits along the mist: left of its column's centre. */
+function mountTargetX(cell: { x: number; width: number }): number {
+  return cell.x + cell.width / 2 - 70
+}
+
+/**
+ * A mount target is a small marker inside the mist, in its subnet's column, captioned
+ * with its zone, so the player can see which zones reach the file system in their own
+ * zone.
+ */
+function drawMountTargets(
+  context: CanvasRenderingContext2D,
+  scene: Scene,
+  layout: SceneLayout,
+  fileSystem: EfsFileSystem,
+  mistY: number,
+  mistHeight: number,
+): void {
+  const middle = mistY + mistHeight / 2
+  for (const target of fileSystem.mountTargets) {
+    const subnet = scene.subnets.find((each) => each.id === target.subnetId)
+    const cell = layout.subnets[target.subnetId]
+    if (!subnet || !cell) continue
+    const x = mountTargetX(cell)
+    context.save()
+    context.fillStyle = '#f3efe3'
+    context.strokeStyle = '#4a5578'
+    context.lineWidth = 1.5
+    context.beginPath()
+    context.roundRect(x - 7, middle - 6, 14, 12, 3)
+    context.fill()
+    context.stroke()
+    context.restore()
+    caption(context, `mount target · AZ ${subnet.availabilityZone}`, x + 11, middle + 1, 10, 'left')
+  }
 }
 
 /** Where a session's kite hangs from: Session Manager's cloud, if this is a session. */
@@ -2331,6 +2430,7 @@ export function drawSky(context: CanvasRenderingContext2D, model: SkyViewModel):
   }
   const crowdFrame = model.crowd ? crowdFrameAt(model.crowd, model.runTime) : null
   drawClouds(context, model, burstFor, crowdFrame)
+  drawSubnetLabels(context, model)
   drawSkywayCaption(context, model)
   drawOutage(context, model)
   drawHighlight(context, model)

@@ -38,5 +38,13 @@
   "session-manager": {
     "label": "Session Manager",
     "placement": "Session Manager lives in the high band with the other managed services, outside the VPC. It reaches managed instances over a connection their own SSM Agent opens, so nothing has to open an inbound port."
+  },
+  "ebs-volume": {
+    "label": "EBS volume",
+    "placement": "An EBS volume hangs beneath the instance it is attached to: it lives in that instance's zone, and only that instance can see it."
+  },
+  "efs-file-system": {
+    "label": "EFS file system",
+    "placement": "Drop the file system in a private subnet: its first mount target goes there. It is Regional, so the mist stretches across both zones; each zone reaches it through a mount target of its own."
   }
 }

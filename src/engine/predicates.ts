@@ -68,6 +68,10 @@ export type Predicate =
   | { kind: 'security-groups-closed-to'; ports: PortOption }
   /** No security group or network ACL rule, in or out, names this port option. */
   | { kind: 'no-rule-names'; ports: PortOption }
+  /** The file system has a mount target in every Availability Zone the VPC uses (Level 10). */
+  | { kind: 'mount-targets-in-every-az'; fileSystemId: string }
+  /** Each of these instances keeps its shared folder on this file system (Level 10). */
+  | { kind: 'instances-mount'; fileSystemId: string; instanceIds: string[] }
   /** The Auto Scaling group's subnets span at least this many Availability Zones. */
   | { kind: 'group-spans-zones'; groupId: string; zones: number }
   /** The RDS database is Multi-AZ: it keeps a standby in another Availability Zone. */
@@ -342,6 +346,22 @@ export function evaluatePredicate(
         group.inbound.every((rule) => !portOptionCovers(rule.ports, port)),
       )
     }
+    case 'mount-targets-in-every-az': {
+      const fileSystem = findResourceOfKind(scene, 'efs-file-system', predicate.fileSystemId)
+      if (!fileSystem) return false
+      const covered = new Set(
+        fileSystem.mountTargets.flatMap((target) => {
+          const subnet = scene.subnets.find((each) => each.id === target.subnetId)
+          return subnet ? [subnet.availabilityZone] : []
+        }),
+      )
+      return scene.subnets.every((subnet) => covered.has(subnet.availabilityZone))
+    }
+    case 'instances-mount':
+      return predicate.instanceIds.every(
+        (id) =>
+          findResourceOfKind(scene, 'ec2-instance', id)?.sharedFolderId === predicate.fileSystemId,
+      )
     case 'no-rule-names':
       return (
         scene.securityGroups.every((group) =>

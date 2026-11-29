@@ -35,6 +35,10 @@ export type CloudGenus =
   | 'cirrocumulus'
   /** Not a cloud: AWS WAF is a woven net slung beneath the load balancer (brief, Section 6). */
   | 'net'
+  /** Not a cloud: an EBS volume is a small dense wisp beneath its instance (brief, Section 6). */
+  | 'wisp'
+  /** Not a cloud: an EFS file system is a shared mist the instances dip into (brief, Section 6). */
+  | 'mist'
 
 export const GENUS_OF: Record<ResourceKind, CloudGenus> = {
   'internet-gateway': 'stratocumulus',
@@ -49,6 +53,8 @@ export const GENUS_OF: Record<ResourceKind, CloudGenus> = {
   'waf-web-acl': 'net',
   'kms-key': 'cirrostratus',
   'session-manager': 'cirrocumulus',
+  'ebs-volume': 'wisp',
+  'efs-file-system': 'mist',
 }
 
 /** Which band of sky each kind of cloud belongs to. 'vertical' spans every band. */
@@ -66,6 +72,8 @@ export const BAND_OF: Record<ResourceKind, SkyBand> = {
   'waf-web-acl': 'low',
   'kms-key': 'high',
   'session-manager': 'high',
+  'ebs-volume': 'mid',
+  'efs-file-system': 'mid',
 }
 
 /**
@@ -106,6 +114,8 @@ function subnetRect(subnet: Subnet): Rect {
 /** The final-art entry (assets/manifest.json) a resource is drawn with. */
 export function spriteIdOf(kind: ResourceKind): keyof typeof manifest.sprites {
   if (kind === 'waf-web-acl') return 'construct.waf-net'
+  if (kind === 'ebs-volume') return 'construct.ebs-wisp'
+  if (kind === 'efs-file-system') return 'construct.efs-mist'
   return `cloud.${GENUS_OF[kind]}.${kind}` as keyof typeof manifest.sprites
 }
 
@@ -144,9 +154,13 @@ export function layoutScene(scene: Scene): SceneLayout {
   const lowCentreY = (SKY.low.top + SKY.low.bottom) / 2
   const midCentreY = (SKY.mid.top + SKY.mid.bottom) / 2
 
-  // A database shares the private subnets with the web servers: they move up, so the
-  // database and its caption fit below them (Level 8).
-  const sharingWithDatabase = resourcesOfKind(scene, 'rds-database').length > 0
+  // Instances sit high in the band when something shares it below them: a database and
+  // its caption (Level 8), or their storage (an EBS wisp beside each, an EFS mist along
+  // the bottom, Level 10).
+  const sharingWithDatabase =
+    resourcesOfKind(scene, 'rds-database').length > 0 ||
+    resourcesOfKind(scene, 'ebs-volume').length > 0 ||
+    resourcesOfKind(scene, 'efs-file-system').length > 0
   // Resources sharing a subnet are spread side by side.
   const placeInSubnet = (kind: 'ec2-instance' | 'nat-gateway') => {
     for (const subnet of scene.subnets) {
@@ -169,9 +183,14 @@ export function layoutScene(scene: Scene): SceneLayout {
           )
         } else if (kind === 'ec2-instance') {
           const offset = (index - (members.length - 1) / 2) * 120
+          // A server with an EBS wisp at its lower right moves left a little, so the
+          // pair sits nearer the middle of the cell.
+          const disk = resourcesOfKind(scene, 'ebs-volume').some(
+            (volume) => volume.instanceId === resource.id,
+          )
           clouds[resource.id] = centred(
             {
-              x: rect.x + rect.width / 2 + offset,
+              x: rect.x + rect.width / 2 + offset - (disk ? 16 : 0),
               y: sharingWithDatabase ? SKY.mid.top + 36 : midCentreY + 4,
             },
             kind,
@@ -186,6 +205,30 @@ export function layoutScene(scene: Scene): SceneLayout {
   }
   placeInSubnet('ec2-instance')
   placeInSubnet('nat-gateway')
+
+  // An EBS volume hangs off the lower right of its instance: tied to it, in its zone.
+  for (const volume of resourcesOfKind(scene, 'ebs-volume')) {
+    const instance = clouds[volume.instanceId]
+    if (!instance) continue
+    const { width, height } = spriteSize('ebs-volume')
+    clouds[volume.id] = {
+      x: instance.x + instance.width - 14,
+      y: instance.y + instance.height - height + 4,
+      width,
+      height,
+    }
+  }
+  // An EFS file system is a long mist along the bottom of the mid band, across both
+  // zones: it is Regional, whichever zones have a mount target.
+  for (const fileSystem of resourcesOfKind(scene, 'efs-file-system')) {
+    const { height } = spriteSize('efs-file-system')
+    clouds[fileSystem.id] = {
+      x: SKY.vpc.x + 40,
+      y: SKY.mid.bottom - height - 4,
+      width: SKY.vpc.width - 80,
+      height,
+    }
+  }
 
   scene.resources.forEach((resource) => {
     switch (resource.kind) {

@@ -19,6 +19,7 @@ import type {
   AutoScalingGroup,
   WafRule,
 } from '../engine'
+import { securityGroupIdsOf } from '../engine'
 import type { PaletteEntry } from '../levels'
 
 function edit(scene: Scene, change: (draft: Scene) => void): Scene {
@@ -49,7 +50,9 @@ export function validSubnetsFor(scene: Scene, of: ResourceKind | Resource): Subn
   const publicInstance = typeof of !== 'string' && of.kind === 'ec2-instance' && of.publicAddress
   if (kind === 'nat-gateway' || publicInstance)
     return scene.subnets.filter((subnet) => subnet.band === 'low')
-  if (kind === 'ec2-instance') return scene.subnets.filter((subnet) => subnet.band === 'mid')
+  // An EFS file system dropped in a private subnet gets its first mount target there.
+  if (kind === 'ec2-instance' || kind === 'efs-file-system')
+    return scene.subnets.filter((subnet) => subnet.band === 'mid')
   return []
 }
 
@@ -66,6 +69,12 @@ export function placeFromPalette(scene: Scene, entry: PaletteEntry, subnetId?: s
     if (resource.kind === 'nat-gateway' || resource.kind === 'ec2-instance') {
       resource.subnetId = subnetId ?? validSubnetsFor(draft, resource)[0]?.id ?? ''
     }
+    if (resource.kind === 'efs-file-system' && resource.mountTargets.length === 0) {
+      // Its first mount target goes where it was dropped, wearing the tray's group.
+      const where = subnetId ?? validSubnetsFor(draft, resource)[0]?.id
+      const groupIds = (entry.securityGroups ?? []).map((group) => group.id)
+      if (where) resource.mountTargets = [{ subnetId: where, securityGroupIds: groupIds }]
+    }
     if (resource.kind === 'waf-web-acl') {
       // Dropped in the low band, a web ACL is associated with the load balancer there.
       resource.loadBalancerId =
@@ -80,6 +89,54 @@ export function placeFromPalette(scene: Scene, entry: PaletteEntry, subnetId?: s
   })
 }
 
+/**
+ * Adds a mount target in a subnet, wearing the same security groups as the file system's
+ * other mount targets. Refused (no change) where a zone already has one: EFS allows one
+ * mount target per Availability Zone.
+ */
+export function addMountTarget(scene: Scene, fileSystemId: string, subnetId: string): Scene {
+  return edit(scene, (draft) => {
+    const fileSystem = draft.resources.find((each) => each.id === fileSystemId)
+    const subnet = draft.subnets.find((each) => each.id === subnetId)
+    if (fileSystem?.kind !== 'efs-file-system' || !subnet) return
+    const zoneTaken = fileSystem.mountTargets.some(
+      (target) =>
+        draft.subnets.find((each) => each.id === target.subnetId)?.availabilityZone ===
+        subnet.availabilityZone,
+    )
+    if (zoneTaken) return
+    const groupIds = fileSystem.mountTargets[0]?.securityGroupIds ?? []
+    fileSystem.mountTargets.push({ subnetId, securityGroupIds: [...groupIds] })
+  })
+}
+
+export function removeMountTarget(scene: Scene, fileSystemId: string, subnetId: string): Scene {
+  return edit(scene, (draft) => {
+    const fileSystem = draft.resources.find((each) => each.id === fileSystemId)
+    if (fileSystem?.kind !== 'efs-file-system') return
+    fileSystem.mountTargets = fileSystem.mountTargets.filter(
+      (target) => target.subnetId !== subnetId,
+    )
+  })
+}
+
+/**
+ * Where an instance's application keeps its shared folder: an EFS file system it mounts,
+ * or (null) its own EBS volume.
+ */
+export function setSharedFolder(
+  scene: Scene,
+  instanceId: string,
+  fileSystemId: string | null,
+): Scene {
+  return edit(scene, (draft) => {
+    const instance = draft.resources.find((each) => each.id === instanceId)
+    if (instance?.kind !== 'ec2-instance') return
+    if (fileSystemId === null) delete instance.sharedFolderId
+    else instance.sharedFolderId = fileSystemId
+  })
+}
+
 export function moveToSubnet(scene: Scene, resourceId: string, subnetId: string): Scene {
   return edit(scene, (draft) => {
     const resource = draft.resources.find((candidate) => candidate.id === resourceId)
@@ -89,10 +146,21 @@ export function moveToSubnet(scene: Scene, resourceId: string, subnetId: string)
 }
 
 /** Removes a cloud and everything that only made sense while it existed. */
+/** The instances whose shared folder is on this EFS file system. */
+export function mountedBy(scene: Scene, fileSystemId: string): string[] {
+  return scene.resources
+    .filter(
+      (resource) => resource.kind === 'ec2-instance' && resource.sharedFolderId === fileSystemId,
+    )
+    .map((resource) => resource.name)
+}
+
 export function removeResource(scene: Scene, id: string): Scene {
   // A key that still encrypts something stays: AWS only schedules a key's deletion
   // (7 to 30 days), and data under a deleted key can never be read again.
   if (keyUsers(scene, id).length > 0) return scene
+  // A file system still mounted stays: unmount it from each server first.
+  if (mountedBy(scene, id).length > 0) return scene
   return edit(scene, (draft) => {
     const removed = draft.resources.find((resource) => resource.id === id)
     if (!removed) return
@@ -116,11 +184,10 @@ export function removeResource(scene: Scene, id: string): Scene {
       )
     }
     // Security groups that nothing wears and no rule mentions go with their cloud.
-    if ('securityGroupIds' in removed) {
-      for (const groupId of removed.securityGroupIds) {
-        const worn = draft.resources.some(
-          (resource) =>
-            'securityGroupIds' in resource && resource.securityGroupIds.includes(groupId),
+    {
+      for (const groupId of securityGroupIdsOf(removed)) {
+        const worn = draft.resources.some((resource) =>
+          securityGroupIdsOf(resource).includes(groupId),
         )
         const mentioned = draft.securityGroups.some((group) =>
           [...group.inbound, ...group.outbound].some(
@@ -185,9 +252,7 @@ export function removeSecurityGroupRule(
     // removed bastion host's group would linger with no card to open it by (Level 9).
     if (removed?.peer.kind !== 'security-group') return
     const named = removed.peer.securityGroupId
-    const worn = draft.resources.some(
-      (resource) => 'securityGroupIds' in resource && resource.securityGroupIds.includes(named),
-    )
+    const worn = draft.resources.some((resource) => securityGroupIdsOf(resource).includes(named))
     const mentioned = draft.securityGroups.some((group) =>
       [...group.inbound, ...group.outbound].some(
         (rule) => rule.peer.kind === 'security-group' && rule.peer.securityGroupId === named,

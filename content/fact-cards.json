@@ -57,6 +57,36 @@
     ],
     "atlasPage": "TODO(Simon)"
   },
+  "ebs-volume": {
+    "title": "EBS volume",
+    "body": "Amazon EBS is block storage: a disk for one EC2 instance. A volume is created in one Availability Zone and attached to an instance in that zone, and only that instance can read or write it. It keeps its data when the instance stops, and snapshots copy it to S3 for backup.",
+    "points": [
+      "A volume and its instance must be in the same Availability Zone.",
+      "Without Multi-Attach (a special case for some volume types), a volume is attached to one instance at a time.",
+      "Servers behind a load balancer each have their own volumes, so files saved on one are not on the others.",
+      "Encryption is chosen when a volume is created; an unencrypted volume cannot be encrypted in place."
+    ],
+    "simplifications": [
+      "Each server's one EBS volume stands for all of its disks: the root volume it boots from and any data volumes are drawn as one.",
+      "Sizes, volume types and IOPS are left out."
+    ],
+    "atlasPage": "TODO(Simon)"
+  },
+  "efs-file-system": {
+    "title": "EFS file system",
+    "body": "Amazon EFS is a shared file system: many instances, in every Availability Zone of the Region, mount the same files at once over NFS. Each zone reaches it through a mount target, one per zone, in one of that zone's subnets. It grows and shrinks with what you store, and you pay for what you store.",
+    "points": [
+      "A mount target is a network interface in a subnet, with its own security groups. They must let NFS (TCP 2049) in from the instances that mount it; the instances' groups must let it out.",
+      "Give each zone its own mount target. An instance can mount through another zone's, but every read and write then crosses between zones, which is charged, and the folder fails if that zone does.",
+      "Network ACLs only matter when the mount target is in a different subnet from the instance: traffic within a subnet is never checked by them.",
+      "Use EFS for files that many servers share. EBS stays the right disk for one instance; S3 for objects reached over HTTPS."
+    ],
+    "simplifications": [
+      "Files are only the ones saved in the same flight: nothing is copied over from the old disks. In AWS you would copy them across first, for example with AWS DataSync.",
+      "Storage classes, throughput modes, access points and EFS One Zone are left out."
+    ],
+    "atlasPage": "TODO(Simon)"
+  },
   "nat-gateway": {
     "title": "NAT Gateway",
     "body": "A one-way door. It sits in a public subnet and lets resources in private subnets start connections out to the internet. It never lets the internet start a connection in. It lives in one Availability Zone, and it is charged by the hour and by the gigabyte.",

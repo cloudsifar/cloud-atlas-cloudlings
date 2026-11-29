@@ -10,9 +10,9 @@ Running log. Newest state first; updated at the end of every milestone.
       `docs/SIMPLIFICATIONS.md`
 - [x] **Milestone 2** — Levels 1–3 playable with placeholder art
 - [ ] **Milestone 3** — in progress: Levels 4 (Skyway), 5 (Crowd Day), 6 (Storm Front),
-      7 (The Wrong Kite), 8 (Under Lock) and 9 (No Keys at the Door) finished; Levels
-      10–12 and the rest of the engine to do, planned in `docs/LEVEL_PLANS.md`. See
-      "Handover: what to build next" below
+      7 (The Wrong Kite), 8 (Under Lock), 9 (No Keys at the Door) and 10 (Shared
+      Ground) finished; Levels 11–12 and the rest of the engine to do, planned in
+      `docs/LEVEL_PLANS.md`. See "Handover: what to build next" below
 - [ ] Milestone 4 — shell (partly started: start screen, level select with ticks and stars,
       Guided Run from Level 1 with "Next level", settings)
 - [ ] Milestone 5 — finish
@@ -133,13 +133,18 @@ Running log. Newest state first; updated at the end of every milestone.
 ## Not verified — do these first
 
 1. **Vitest, the Vite build and lint on Windows, on everything since 18 November**
-   (ADRs 0007–0020). In that time the suite has run only on the offline runner
-   (460 tests), and ESLint, Prettier and the project `tsc` were run against the
+   (ADRs 0007–0021). In that time the suite has run only on the offline runner
+   (483 tests), and ESLint, Prettier and the project `tsc` were run against the
    installed packages from the cloud sandbox. On Windows, after `git pull`:
-   `npm ci --ignore-scripts`, then `npm test` (expect 29 test files and **460 passed**),
+   `npm ci --ignore-scripts`, then `npm test` (expect 31 test files and **483 passed**),
    `npm run build` (writes `dist/`, including `dist/sounds/README.md`) and
    `npm run lint`. Read each output, not only the exit code.
-2. **Level 8 played by a person** (ADR 0018): whether the eight steps leave time to
+2. **Level 10 played by a person** (ADR 0021): whether the narrator stepping back
+   after step 3 leaves enough to go on; whether the cross-zone mount (the slanted dip
+   from Asset server B, and the trace stopping at `app-acl`) points at a second mount
+   target or only at opening the network ACL; whether losing ★2 after adding the mount
+   target reads as fair; how the mist, the wisps and the mount target markers read.
+   **Level 8 played by a person** (ADR 0018): whether the eight steps leave time to
    see each result; whether the snapped string reads as "fixed"; whether the halos and
    their captions make "one key, both stores" clear; the placeholder `string-snap`
    sound. **Level 7 played by a person** (ADR 0017): whether the nine steps read clearly and
@@ -213,9 +218,9 @@ Running log. Newest state first; updated at the end of every milestone.
 
 - Engine: instance failure outside an AZ failure, RDS read replicas,
   DynamoDB, SQS, SNS, Lambda, Route 53,
-  CloudWatch alarms other than a scaling policy's (e.g. publishing to SNS), EBS, EFS,
+  CloudWatch alarms other than a scaling policy's (e.g. publishing to SNS),
   DynamoDB gateway endpoint flows, and the cost penalty for idle oversized instances.
-- Levels 10–12.
+- Levels 11–12.
 - Demo Mode, Field Guide, About screen, phone path, link
   preview tags, regional scenes beyond N. Virginia, costumes.
 - `docs/ASSET_LIST.md`, `CREDITS.md`, font choice ADR (the game currently uses system
@@ -317,7 +322,7 @@ the `blocked-waf` placeholder sound.
 - N. Virginia: Kitepost, a photo-sharing app;
 - Frankfurt: the Mainufer Book Fair;
 - São Paulo: Pé na Areia, a beachwear shop;
-- Tokyo: not chosen yet.
+- Tokyo: Hatsuyuki Studio, an animation studio (ADR 0021).
 
 Within São Paulo, each level starts from the previous level's solved state, with the
 inherited parts locked. Keep new narrator steps to about 330 characters, so "Step x of
@@ -336,9 +341,16 @@ test checks real edits reach them. Still open for it: the fact cards' `atlasPage
 links (`TODO(Simon)`), and final art for the operator, its box kite and the
 cirrocumulus.
 
-**Level 10, Shared Ground (next).** See **`docs/LEVEL_PLANS.md`** for Levels 10–12 and
-the open decisions. Tokyo's business comes first: it needs shared files (10), an
-event-driven upload pipeline (11) and a shop launch (12).
+**Level 10, Shared Ground: done** (ADR 0021). Hatsuyuki Studio's two asset servers each
+save to their own EBS volume, so the artists lose frames. The player brings in EFS,
+then works out the mount target's security group and the second zone's mount target
+from the traces (the narrator steps back after step 3). Still open for it: the fact
+cards' `atlasPage` links (`TODO(Simon)`), and final art for the wisp and the mist.
+
+**Level 11, Rain on Demand (next).** See **`docs/LEVEL_PLANS.md`**: it starts from Level
+10's solved studio, and adds the frames bucket and the SNS, SQS, Lambda and DynamoDB
+pipeline. Those four services are new to the engine; build them first, with tests
+citing the AWS docs.
 
 **Smaller jobs, any time.**
 
@@ -583,3 +595,35 @@ Two places where the brief's wording was made more exact:
   check's explanations now say plainly that S3 calls KMS on the role's behalf.
   SIMPLIFICATIONS row 52. 424 tests pass offline; both links were opened headlessly,
   with no console errors.
+
+- **Session 3, continued: Level 10, Shared Ground (ADR 0021, 29 November 2026).** Simon
+  asked for a Tokyo deployment that Levels 11 and 12 can keep using, and not another
+  shop. Tokyo's business is Hatsuyuki Studio, an animation studio making a winter short.
+  - **The engine** (ENGINE section 19):
+    - EBS volumes and EFS file systems, with mount targets wearing their own security
+      groups;
+    - a kite's `file` (write or read) and a per-flight file ledger;
+    - the NFS connection to the mount target in the server's zone, or across zones;
+    - `mount-targets-in-every-az` and `instances-mount`.
+  - **The sky:**
+    - a wisp per EBS volume and a mist across both zones for EFS, activated in the
+      manifest;
+    - mount target markers in the mist, and a dip from each server to the mount
+      target it uses;
+    - servers sitting high above their storage;
+    - subnet and network ACL labels drawn after the clouds, so outlines pass under
+      them.
+  - **Cards.** The EC2 card has a shared folder setting. The EFS card lists, adds and
+    removes mount targets, and refuses removal while servers mount it. A group's
+    "worn by" names a file system's mount targets.
+  - **The level.** Five narrator steps, then the player infers the rest. The trap is
+    opening `app-acl` instead of adding a mount target in zone b; it earns two stars,
+    and losing ★2 afterwards shows the rules were unnecessary.
+  - **Docs.** SIMPLIFICATIONS rows 61–65, a THREATS row (no hostile kite), and
+    LEVEL_AUTHORING entries for storage, `file` and the two predicates. LEVEL_PLANS has
+    the studio's three-level arc, and plans Level 11 to start from Level 10's solved
+    state.
+  - **Checked.** 483 tests in 31 files pass offline, including
+    `tests/engine/storage.test.ts` and the playthrough `tests/game/sharedGround.test.ts`.
+    The level was played headlessly to three stars, with no console errors, and Level
+    9's start screen was rechecked after the label change.

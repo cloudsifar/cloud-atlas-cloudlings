@@ -475,7 +475,61 @@ only the S3 access decision applies.
   `evaluateShell`, `evaluateSshThroughBastion`, `evaluateSession`, `agentChannelChecks`.
 - **Tests.** `tests/engine/session-manager.test.ts`, `tests/game/noKeys.test.ts`.
 
+## 19. Storage: EBS volumes, EFS file systems and the file ledger: `flow.ts`
+
+- **Modelled.**
+  - **EBS** (`ebs-volume`). A volume names the instance it is attached to
+    (`instanceId`), so it is in that instance's zone and only that instance sees it.
+    One per instance (SIMPLIFICATIONS row 61).
+  - **EFS** (`efs-file-system`). A Regional file system with `mountTargets`: at most one
+    per Availability Zone, each in a subnet and wearing its own security groups. An
+    instance mounts it when its `sharedFolderId` names it; otherwise its shared folder
+    is its own EBS volume.
+  - **Files.** A kite may carry `file: { action: 'write' | 'read', name }`. One run keeps
+    a `FileLedger`: the names saved on each store (a volume or a file system). The kites
+    fly in order, so a write before a read on the same store is found, and a read
+    anywhere else is not. A failed read is `dropped` at the store, and the explanation
+    names where the file was saved.
+  - **The NFS connection** (TCP 2049, `NFS_PORT`), after the request has reached the
+    instance:
+    1. the mount target in the instance's own zone, or the first in a zone that is up
+       (row 63); none at all fails at the file system;
+    2. the instance's security group, outbound;
+    3. only if the mount target is in another subnet: that subnet's network ACL
+       outbound, then the mount target's subnet's network ACL inbound. 2049 is inside
+       the ephemeral range, so an ephemeral outbound rule lets it leave;
+    4. the mount target's security groups, inbound;
+    5. the file itself (`delivery` at the store);
+    6. the reply on an ephemeral port, back across both network ACLs if the subnets
+       differ.
+
+    The route step says whether the mount target is in this zone or another, which is
+    how the trace shows a cross-zone mount.
+
+  - **Predicates.** `mount-targets-in-every-az {fileSystemId}` (a mount target in every
+    zone that has a subnet in the scene) and `instances-mount {fileSystemId,
+instanceIds}`.
+  - **Scoring.** The mount targets' security groups are judged like any other inbound
+    rules: a CIDR peer is a finding, because a mount target never faces the internet.
+    `securityGroupIdsOf` gives a resource's groups, including a file system's mount
+    targets', wherever groups are read.
+  - **Validation.** `sharedFolderId` must name a file system, a volume's instance must
+    exist, and a file system's mount targets need existing subnets and groups, one per
+    zone.
+  - **Cost.** An EBS volume 1 coin, a file system 2, mount targets free.
+- **AWS references.**
+  [Amazon EBS features](https://docs.aws.amazon.com/ebs/latest/userguide/EBSFeatures.html),
+  [attaching a volume: same Availability Zone as the instance](https://docs.aws.amazon.com/ebs/latest/userguide/ebs-attaching-volume.html),
+  [how Amazon EFS works: Regional, mounted from every zone, the DNS name resolving to the mount target in the instance's zone, and access from the same zone recommended](https://docs.aws.amazon.com/efs/latest/ug/how-it-works.html),
+  [mount targets, one per zone](https://docs.aws.amazon.com/efs/latest/ug/manage-fs-access-create-delete-mount-targets.html),
+  [security groups for EC2 instances and mount targets: NFS 2049](https://docs.aws.amazon.com/efs/latest/ug/network-access.html),
+  [EFS pricing: cross-zone access is charged at the EC2 data transfer rate](https://aws.amazon.com/efs/pricing/),
+  [network ACLs only check traffic entering or leaving a subnet](https://docs.aws.amazon.com/vpc/latest/userguide/vpc-network-acls.html).
+- **Code.** `sharedFolderChecks`, `mountChecks` and `fileStep` in `src/engine/flow.ts`;
+  `FileLedger` in `trace.ts`; `securityGroupIdsOf` in `model.ts`.
+- **Tests.** `tests/engine/storage.test.ts`, `tests/game/sharedGround.test.ts`.
+
 ## Not built yet
 
-DynamoDB, SQS, SNS, Lambda, Route 53, EFS and EBS, and CloudWatch alarms other than a
-scaling policy's. See `PROGRESS.md`.
+DynamoDB, SQS, SNS, Lambda, Route 53, and CloudWatch alarms other than a scaling
+policy's. See `PROGRESS.md`.

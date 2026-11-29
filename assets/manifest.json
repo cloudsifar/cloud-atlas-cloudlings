@@ -673,22 +673,20 @@
     "construct.efs-mist": {
       "file": null,
       "width": 300,
-      "height": 60,
+      "height": 26,
       "anchor": [0.5, 0.5],
-      "status": "planned",
-      "group": "Planned: not drawn yet",
-      "priority": 3,
-      "description": "EFS: a shared mist between instances in both zones (Level 10)."
+      "group": "Clouds",
+      "priority": 1,
+      "description": "EFS file system: a long low mist across the private subnets of both zones, which the instances dip into (Level 10). Drawn across the zones that have a mount target."
     },
     "construct.ebs-wisp": {
       "file": null,
-      "width": 40,
-      "height": 30,
+      "width": 64,
+      "height": 22,
       "anchor": [0.5, 0.5],
-      "status": "planned",
-      "group": "Planned: not drawn yet",
-      "priority": 3,
-      "description": "EBS: a small wisp tied beneath one instance (Level 10)."
+      "group": "Clouds",
+      "priority": 1,
+      "description": "EBS volume: a small dense wisp tied beneath its instance (Level 10). It belongs to one instance in one zone: only that instance can see it."
     },
     "effect.wind-lines": {
       "file": null,

@@ -10,6 +10,7 @@ import {
   evaluateObjectives,
   evaluatePredicate,
   scoreScene,
+  type FileLedger,
   type Finding,
   type Flow,
   type FlowResult,
@@ -53,6 +54,7 @@ export function kiteToFlow(kite: Kite, sequence: number): Flow {
     backendCall: kite.backendCall,
     rate: kite.rate,
     sequence,
+    ...(kite.file ? { file: kite.file } : {}),
     ...(kite.kind === 'operator' ? { shell: kite.via ? { jumpHostId: kite.via } : {} } : {}),
   }
 }
@@ -87,9 +89,11 @@ export function runLevel(
   scene: Scene,
   narrationIndex = level.narration.length,
 ): LevelRun {
+  // One ledger for the whole run, so a kite can fetch what an earlier kite saved.
+  const files: FileLedger = new Map()
   const kiteRuns = populationAt(level, narrationIndex).map((kite, index) => {
     const flow = kiteToFlow(kite, index)
-    return { kite, flow, result: evaluateFlow(scene, flow) }
+    return { kite, flow, result: evaluateFlow(scene, flow, files) }
   })
   // The crowd steps through the level's timeline: its usual size, changed by its events.
   const crowd = level.crowd

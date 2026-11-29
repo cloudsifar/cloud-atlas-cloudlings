@@ -14,7 +14,7 @@ seasons are there for visual variety and match the costumes in the brief (Sectio
 | 1–3    | N. Virginia (us-east-1)  | Spring | Kitepost, a new photo-sharing app (cherry blossom photos) |
 | 4–6    | Frankfurt (eu-central-1) | Autumn | The Mainufer Book Fair                                    |
 | 7–9    | São Paulo (sa-east-1)    | Summer | Pé na Areia, a beachwear shop                             |
-| 10–12  | Tokyo (ap-northeast-1)   | Winter | Not chosen yet                                            |
+| 10–12  | Tokyo (ap-northeast-1)   | Winter | Hatsuyuki Studio, a small animation studio (ADR 0021)     |
 
 How each region's levels use its business:
 
@@ -185,9 +185,25 @@ must be replaced with an encrypted copy.
   - the hint ladder still ends in a near answer;
   - the reference solution and the tests prove it can be done.
 
-## Level 10, Shared Ground (Tokyo)
+## Tokyo: Hatsuyuki Studio
 
-From the brief:
+Decided 29 November 2026 (ADR 0021). Simon asked for "something in Tokyo which will
+remain relevant for levels 11 and 12. It doesn't have to be another shop - in fact a
+different cloud deployment would be good".
+
+Hatsuyuki Studio is a small animation studio making a winter short (_hatsuyuki_: the
+first snow of the winter). Its cloud is a production pipeline, not a shop, and one
+deployment runs through the three levels:
+
+- **10:** the artists swap frames through two asset servers, which get one shared
+  folder on EFS.
+- **11:** finished frames go from the shared folder to S3, and each upload fans out to
+  previews and an audit trail.
+- **12:** the short's premiere site launches.
+
+## Level 10, Shared Ground (Tokyo): built
+
+Built 29 November 2026 (ADR 0021). The brief's version:
 
 - **Scene.** Two instances in different zones, each with its own EBS volume. A legacy
   app expects a shared folder, so a file uploaded through one instance is missing
@@ -196,7 +212,18 @@ From the brief:
   2049 from the app tier.
 - **★3.** Mount targets in both zones.
 
-To decide: Tokyo's business; it should naturally share files between servers.
+As built, the studio's asset servers. Five artists save and fetch frames, and the load
+balancer's turns show that the second server can't see the first one's disk.
+
+- **The narrator.** It explains the problem and the tool, then steps back. The player
+  finds the rest from traces, cards and hints.
+- **Hinted at:** the mount target's security group, `efs-sg`. It starts with no
+  inbound rules; the trace stops there, and the EFS card says what it needs.
+- **Left to infer:** the second mount target. The first goes in the subnet the file
+  system is dropped in. Server B then reaches across zones and is stopped by `app-acl`,
+  the app tier's custom network ACL. Opening `app-acl` (NFS in, and ephemeral ports in
+  for the replies) earns two stars. A mount target in Private subnet B earns three,
+  and leaves those rules unused, which costs ★2 until they go.
 
 ## Level 11, Rain on Demand (Tokyo)
 
@@ -209,6 +236,20 @@ From the brief:
   station, then drains. This is the showcase level for rain as live data.
 - **★3.** The role holds only `sqs:Receive` on the queue, `s3:Read` on the bucket and
   `dynamodb:Write` on the table.
+
+For Hatsuyuki Studio (a plan, not built):
+
+- **Start from Level 10's solved studio**, as Levels 8 and 9 start from the level
+  before: the asset servers, `studio-files` with a mount target in each zone, and
+  `efs-sg`.
+- **The story.** When a frame is approved, the asset servers upload it to the studio's
+  frames bucket. Each upload must:
+  - make a preview the director reviews in the morning (Lambda writing to DynamoDB);
+  - leave a record in the audit queue.
+- **The rain.** A night's renders arrive at once while the previews function is
+  unavailable: the queue fills, then drains.
+- **Difficulty.** Per "Difficulty in Levels 10–12", leave at least one part to infer.
+  The least-privilege role, or the second queue's subscription, are candidates.
 
 ## Level 12, The Grand Atlas (Tokyo)
 
@@ -224,8 +265,10 @@ From the brief:
   - stay within a coin budget.
 - **Kites.** Every red kite seen so far.
 
-To decide: whether the "small shop" is Tokyo's business launching, which would tie the
-finale to the region.
+Decided (ADR 0021): the launch is Hatsuyuki Studio's premiere site for the winter short,
+which ties the finale to the region. It is still the brief's full build from an empty
+VPC; the studio's name, the winter theme and its artists in the crowd carry the
+continuity, and the trailer and stills can live in S3.
 
 ## After Level 12: the Field Guide to the Sky
 
@@ -262,9 +305,7 @@ requirements, 27 November 2026:
 
 ## Open decisions
 
-1. **Tokyo's business.** It needs shared files (10), an event-driven upload pipeline
-   (11) and a shop launch (12). It should have regional flavour with an invented name,
-   and a winter season.
+1. **Decided: Tokyo's business** is Hatsuyuki Studio (ADR 0021).
 2. **Decided in Level 9:** the address change is a per-kite `moves` at a narrator step,
    and the "In the real world" card is a fact card of its own.
 3. **Long narrator steps.** Several older steps (Level 2's `explain`, `chain` and `wrap`)

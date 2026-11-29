@@ -40,6 +40,8 @@ const RESOURCE_FIELDS: Record<ResourceKind, Record<string, 'string' | 'boolean' 
   },
   'waf-web-acl': { defaultAction: 'string', rules: 'object' },
   'session-manager': {},
+  'ebs-volume': { instanceId: 'string' },
+  'efs-file-system': { mountTargets: 'object' },
   'rds-database': {
     engine: 'string',
     subnetIds: 'object',

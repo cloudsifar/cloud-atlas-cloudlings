@@ -3,7 +3,13 @@
 // through the store and the callbacks it is given, so it knows nothing about
 // the DOM panels around it.
 
-import { resourcesOfKind, type Resource, type ResourceKind, type Scene } from '../engine'
+import {
+  resourcesOfKind,
+  securityGroupIdsOf,
+  type Resource,
+  type ResourceKind,
+  type Scene,
+} from '../engine'
 import { populationAt, type PaletteEntry } from '../levels'
 import { canStartConnection, connect, moveToSubnet, validSubnetsFor } from './edits'
 import {
@@ -133,7 +139,7 @@ export function createSkyView(
     let changed = false
     for (const resource of next.resources) {
       const before = previous.resources.find((candidate) => candidate.id === resource.id)
-      const groups = 'securityGroupIds' in resource ? resource.securityGroupIds : []
+      const groups = securityGroupIdsOf(resource)
       if (JSON.stringify(before) !== JSON.stringify(resource) || groups.some(groupChanged)) {
         sunlightStartedAt[resource.id] = now
         changed = true

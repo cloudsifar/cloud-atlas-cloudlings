@@ -1,0 +1,682 @@
+{
+  "id": 10,
+  "slug": "shared-ground",
+  "title": "Shared Ground",
+  "concept": "An EBS volume belongs to one instance in one zone, so servers behind a load balancer cannot share it. An EFS file system can be mounted by servers in every zone at once, each through a mount target in its own zone, over NFS allowed by security groups.",
+  "guidance": "hints",
+  "region": "ap-northeast-1",
+  "azs": 2,
+  "lockedIds": [
+    "igw",
+    "alb",
+    "rt-public",
+    "rt-private",
+    "nacl-default",
+    "sg-alb",
+    "disk-a",
+    "disk-b",
+    "public-a",
+    "public-b",
+    "private-a",
+    "private-b"
+  ],
+  "palette": [
+    {
+      "resource": {
+        "kind": "efs-file-system",
+        "id": "studio-files",
+        "name": "studio-files",
+        "mountTargets": []
+      },
+      "securityGroups": [
+        {
+          "id": "sg-efs",
+          "name": "efs-sg",
+          "inbound": [],
+          "outbound": [
+            {
+              "ports": "all",
+              "peer": {
+                "kind": "anywhere"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "removableIds": [],
+  "narration": [
+    {
+      "id": "brief",
+      "text": "Shared Ground, Tokyo. Hatsuyuki Studio is animating a winter short, and its artists swap frames through an asset server behind the load balancer: two servers, one in each zone, each saving to its own EBS disk. Fly and see who comes back with nothing.",
+      "highlight": "button:fly",
+      "advanceWhen": {
+        "kind": "run-finished"
+      }
+    },
+    {
+      "id": "what-happened",
+      "text": "Frames went missing. Each server saves to its own EBS volume, and a volume belongs to one instance in one zone. When the load balancer sends the next artist to the other server, the frame is not there. The servers need one shared folder.",
+      "highlight": "resource:disk-b",
+      "advanceWhen": {
+        "kind": "acknowledged"
+      }
+    },
+    {
+      "id": "efs",
+      "text": "An EFS file system is one folder that servers in every zone can mount at once, over NFS. Drag it from the tray into a private subnet, set each server's shared folder to it on the server's card, and fly.",
+      "highlight": "palette:studio-files",
+      "pulse": ["shared-folder:asset-a", "shared-folder:asset-b"],
+      "advanceWhen": {
+        "kind": "run-finished",
+        "predicate": {
+          "kind": "all-of",
+          "predicates": [
+            {
+              "kind": "resource-exists",
+              "resourceId": "studio-files"
+            },
+            {
+              "kind": "instances-mount",
+              "fileSystemId": "studio-files",
+              "instanceIds": ["asset-a", "asset-b"]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "investigate",
+      "text": "From here the narrator steps back. Click an artist who came back empty-handed and follow the kite: the trace names what stopped it, and where. Fix that and fly again, until every artist gets their frame. The hints are there if you need them.",
+      "highlight": "button:fly",
+      "advanceWhen": {
+        "kind": "run-finished",
+        "predicate": {
+          "kind": "flows-delivered",
+          "flows": {
+            "flowIds": ["green-1", "green-2", "green-3", "green-4", "green-5"]
+          }
+        }
+      }
+    },
+    {
+      "id": "wrap",
+      "text": "One shared folder, and every artist sees the same frames. [EFS](card:efs-file-system) is Regional, but each zone reaches it through a mount target of its own. No third star? Follow Asset server B's kite: does it leave its own zone to reach the folder, and what happens to it if zone A goes down?",
+      "advanceWhen": {
+        "kind": "level-complete"
+      }
+    }
+  ],
+  "initialScene": {
+    "vpc": {
+      "cidr": "10.0.0.0/16"
+    },
+    "subnets": [
+      {
+        "id": "public-a",
+        "name": "Public subnet A",
+        "availabilityZone": "a",
+        "band": "low",
+        "cidr": "10.0.1.0/24",
+        "routeTableId": "rt-public",
+        "networkAclId": "nacl-default"
+      },
+      {
+        "id": "public-b",
+        "name": "Public subnet B",
+        "availabilityZone": "b",
+        "band": "low",
+        "cidr": "10.0.2.0/24",
+        "routeTableId": "rt-public",
+        "networkAclId": "nacl-default"
+      },
+      {
+        "id": "private-a",
+        "name": "Private subnet A",
+        "availabilityZone": "a",
+        "band": "mid",
+        "cidr": "10.0.11.0/24",
+        "routeTableId": "rt-private",
+        "networkAclId": "app-acl"
+      },
+      {
+        "id": "private-b",
+        "name": "Private subnet B",
+        "availabilityZone": "b",
+        "band": "mid",
+        "cidr": "10.0.12.0/24",
+        "routeTableId": "rt-private",
+        "networkAclId": "app-acl"
+      }
+    ],
+    "routeTables": [
+      {
+        "id": "rt-public",
+        "name": "Public route table",
+        "routes": [
+          {
+            "destination": "internet",
+            "target": {
+              "kind": "internet-gateway"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rt-private",
+        "name": "Private route table",
+        "routes": []
+      }
+    ],
+    "networkAcls": [
+      {
+        "id": "nacl-default",
+        "name": "Default NACL",
+        "isDefault": true,
+        "inbound": [
+          {
+            "number": 100,
+            "action": "allow",
+            "peer": {
+              "kind": "anywhere"
+            },
+            "ports": "all"
+          }
+        ],
+        "outbound": [
+          {
+            "number": 100,
+            "action": "allow",
+            "peer": {
+              "kind": "anywhere"
+            },
+            "ports": "all"
+          }
+        ]
+      },
+      {
+        "id": "app-acl",
+        "name": "app-acl",
+        "inbound": [
+          {
+            "number": 100,
+            "action": "allow",
+            "ports": "http",
+            "peer": {
+              "kind": "cidr",
+              "cidr": "10.0.0.0/16"
+            }
+          }
+        ],
+        "outbound": [
+          {
+            "number": 100,
+            "action": "allow",
+            "ports": "ephemeral",
+            "peer": {
+              "kind": "cidr",
+              "cidr": "10.0.0.0/16"
+            }
+          }
+        ]
+      }
+    ],
+    "securityGroups": [
+      {
+        "id": "sg-alb",
+        "name": "alb-sg",
+        "inbound": [
+          {
+            "ports": "https",
+            "peer": {
+              "kind": "anywhere"
+            }
+          }
+        ],
+        "outbound": [
+          {
+            "ports": "all",
+            "peer": {
+              "kind": "anywhere"
+            }
+          }
+        ]
+      },
+      {
+        "id": "sg-app",
+        "name": "ec2-app-sg",
+        "inbound": [
+          {
+            "ports": "http",
+            "peer": {
+              "kind": "security-group",
+              "securityGroupId": "sg-alb"
+            }
+          }
+        ],
+        "outbound": [
+          {
+            "ports": "all",
+            "peer": {
+              "kind": "anywhere"
+            }
+          }
+        ]
+      }
+    ],
+    "resources": [
+      {
+        "kind": "internet-gateway",
+        "id": "igw",
+        "name": "Internet Gateway"
+      },
+      {
+        "kind": "load-balancer",
+        "id": "alb",
+        "name": "Application Load Balancer",
+        "scheme": "internet-facing",
+        "subnetIds": ["public-a", "public-b"],
+        "securityGroupIds": ["sg-alb"],
+        "listener": "https",
+        "targetIds": ["asset-a", "asset-b"]
+      },
+      {
+        "kind": "ec2-instance",
+        "id": "asset-a",
+        "name": "Asset server A",
+        "subnetId": "private-a",
+        "securityGroupIds": ["sg-app"],
+        "roleId": null,
+        "size": "small",
+        "healthy": true
+      },
+      {
+        "kind": "ec2-instance",
+        "id": "asset-b",
+        "name": "Asset server B",
+        "subnetId": "private-b",
+        "securityGroupIds": ["sg-app"],
+        "roleId": null,
+        "size": "small",
+        "healthy": true
+      },
+      {
+        "kind": "ebs-volume",
+        "id": "disk-a",
+        "name": "disk-a",
+        "instanceId": "asset-a"
+      },
+      {
+        "kind": "ebs-volume",
+        "id": "disk-b",
+        "name": "disk-b",
+        "instanceId": "asset-b"
+      }
+    ]
+  },
+  "population": [
+    {
+      "id": "green-1",
+      "kind": "friendly",
+      "groundPosition": 0,
+      "ip": "203.0.113.10",
+      "destinationId": "alb",
+      "port": 443,
+      "payload": "clean",
+      "file": {
+        "action": "write",
+        "name": "storyboard frame 12"
+      },
+      "label": "uploads storyboard frame 12",
+      "says": "Frame 12 is done: the snow falling on the bridge."
+    },
+    {
+      "id": "green-2",
+      "kind": "friendly",
+      "groundPosition": 1,
+      "ip": "192.0.2.21",
+      "destinationId": "alb",
+      "port": 443,
+      "payload": "clean",
+      "file": {
+        "action": "read",
+        "name": "storyboard frame 12"
+      },
+      "label": "checks frame 12",
+      "says": "Is frame 12 in yet? It's next in my pile to colour."
+    },
+    {
+      "id": "green-3",
+      "kind": "friendly",
+      "groundPosition": 2,
+      "ip": "203.0.113.32",
+      "destinationId": "alb",
+      "port": 443,
+      "payload": "clean",
+      "file": {
+        "action": "read",
+        "name": "storyboard frame 12"
+      },
+      "label": "fetches frame 12 to draw the in-betweens",
+      "says": "Frame 12, please. I draw the in-betweens tonight."
+    },
+    {
+      "id": "green-4",
+      "kind": "friendly",
+      "groundPosition": 3,
+      "ip": "192.0.2.43",
+      "destinationId": "alb",
+      "port": 443,
+      "payload": "clean",
+      "file": {
+        "action": "write",
+        "name": "colour key 3"
+      },
+      "label": "uploads colour key 3",
+      "says": "Colour key 3: the lilac evening sky over the river."
+    },
+    {
+      "id": "green-5",
+      "kind": "friendly",
+      "groundPosition": 4,
+      "ip": "203.0.113.54",
+      "destinationId": "alb",
+      "port": 443,
+      "payload": "clean",
+      "file": {
+        "action": "read",
+        "name": "colour key 3"
+      },
+      "label": "fetches colour key 3 to paint the backgrounds",
+      "says": "Where is the new colour key? The backgrounds are waiting."
+    }
+  ],
+  "events": [],
+  "objectives": [
+    {
+      "id": "same-files",
+      "text": "Every artist gets the frame they ask for, whichever server answers",
+      "predicate": {
+        "kind": "flows-delivered",
+        "flows": {
+          "flowIds": ["green-1", "green-2", "green-3", "green-4", "green-5"]
+        }
+      }
+    }
+  ],
+  "stars": {
+    "wellArchitected": {
+      "text": "Each zone stands on its own: every server reaches the shared folder without leaving its zone",
+      "predicates": [
+        {
+          "kind": "mount-targets-in-every-az",
+          "fileSystemId": "studio-files"
+        }
+      ]
+    }
+  },
+  "hints": [
+    {
+      "objectiveId": "same-files",
+      "nudge": "Click an artist who came back with nothing and follow the kite: where did the server look for the file, and what stopped it?",
+      "pointer": {
+        "text": "Both servers must keep their shared folder on the same file system, and each must reach it over NFS (TCP 2049): out through its own security group, in through the mount target's.",
+        "highlight": "resource:asset-a"
+      },
+      "nearAnswer": "Place the EFS file system and set each server's shared folder to it. On efs-sg, allow NFS from ec2-app-sg. Then look at Asset server B's trace: give the file system a mount target in Private subnet B too, rather than opening app-acl."
+    }
+  ],
+  "factCards": [
+    "efs-file-system",
+    "ebs-volume",
+    "network-acl",
+    "security-group",
+    "concept-static-stability"
+  ],
+  "referenceSolution": {
+    "vpc": {
+      "cidr": "10.0.0.0/16"
+    },
+    "subnets": [
+      {
+        "id": "public-a",
+        "name": "Public subnet A",
+        "availabilityZone": "a",
+        "band": "low",
+        "cidr": "10.0.1.0/24",
+        "routeTableId": "rt-public",
+        "networkAclId": "nacl-default"
+      },
+      {
+        "id": "public-b",
+        "name": "Public subnet B",
+        "availabilityZone": "b",
+        "band": "low",
+        "cidr": "10.0.2.0/24",
+        "routeTableId": "rt-public",
+        "networkAclId": "nacl-default"
+      },
+      {
+        "id": "private-a",
+        "name": "Private subnet A",
+        "availabilityZone": "a",
+        "band": "mid",
+        "cidr": "10.0.11.0/24",
+        "routeTableId": "rt-private",
+        "networkAclId": "app-acl"
+      },
+      {
+        "id": "private-b",
+        "name": "Private subnet B",
+        "availabilityZone": "b",
+        "band": "mid",
+        "cidr": "10.0.12.0/24",
+        "routeTableId": "rt-private",
+        "networkAclId": "app-acl"
+      }
+    ],
+    "routeTables": [
+      {
+        "id": "rt-public",
+        "name": "Public route table",
+        "routes": [
+          {
+            "destination": "internet",
+            "target": {
+              "kind": "internet-gateway"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rt-private",
+        "name": "Private route table",
+        "routes": []
+      }
+    ],
+    "networkAcls": [
+      {
+        "id": "nacl-default",
+        "name": "Default NACL",
+        "isDefault": true,
+        "inbound": [
+          {
+            "number": 100,
+            "action": "allow",
+            "peer": {
+              "kind": "anywhere"
+            },
+            "ports": "all"
+          }
+        ],
+        "outbound": [
+          {
+            "number": 100,
+            "action": "allow",
+            "peer": {
+              "kind": "anywhere"
+            },
+            "ports": "all"
+          }
+        ]
+      },
+      {
+        "id": "app-acl",
+        "name": "app-acl",
+        "inbound": [
+          {
+            "number": 100,
+            "action": "allow",
+            "ports": "http",
+            "peer": {
+              "kind": "cidr",
+              "cidr": "10.0.0.0/16"
+            }
+          }
+        ],
+        "outbound": [
+          {
+            "number": 100,
+            "action": "allow",
+            "ports": "ephemeral",
+            "peer": {
+              "kind": "cidr",
+              "cidr": "10.0.0.0/16"
+            }
+          }
+        ]
+      }
+    ],
+    "securityGroups": [
+      {
+        "id": "sg-alb",
+        "name": "alb-sg",
+        "inbound": [
+          {
+            "ports": "https",
+            "peer": {
+              "kind": "anywhere"
+            }
+          }
+        ],
+        "outbound": [
+          {
+            "ports": "all",
+            "peer": {
+              "kind": "anywhere"
+            }
+          }
+        ]
+      },
+      {
+        "id": "sg-app",
+        "name": "ec2-app-sg",
+        "inbound": [
+          {
+            "ports": "http",
+            "peer": {
+              "kind": "security-group",
+              "securityGroupId": "sg-alb"
+            }
+          }
+        ],
+        "outbound": [
+          {
+            "ports": "all",
+            "peer": {
+              "kind": "anywhere"
+            }
+          }
+        ]
+      },
+      {
+        "id": "sg-efs",
+        "name": "efs-sg",
+        "inbound": [
+          {
+            "ports": "nfs",
+            "peer": {
+              "kind": "security-group",
+              "securityGroupId": "sg-app"
+            }
+          }
+        ],
+        "outbound": [
+          {
+            "ports": "all",
+            "peer": {
+              "kind": "anywhere"
+            }
+          }
+        ]
+      }
+    ],
+    "resources": [
+      {
+        "kind": "internet-gateway",
+        "id": "igw",
+        "name": "Internet Gateway"
+      },
+      {
+        "kind": "load-balancer",
+        "id": "alb",
+        "name": "Application Load Balancer",
+        "scheme": "internet-facing",
+        "subnetIds": ["public-a", "public-b"],
+        "securityGroupIds": ["sg-alb"],
+        "listener": "https",
+        "targetIds": ["asset-a", "asset-b"]
+      },
+      {
+        "kind": "ec2-instance",
+        "id": "asset-a",
+        "name": "Asset server A",
+        "subnetId": "private-a",
+        "securityGroupIds": ["sg-app"],
+        "roleId": null,
+        "size": "small",
+        "healthy": true,
+        "sharedFolderId": "studio-files"
+      },
+      {
+        "kind": "ec2-instance",
+        "id": "asset-b",
+        "name": "Asset server B",
+        "subnetId": "private-b",
+        "securityGroupIds": ["sg-app"],
+        "roleId": null,
+        "size": "small",
+        "healthy": true,
+        "sharedFolderId": "studio-files"
+      },
+      {
+        "kind": "ebs-volume",
+        "id": "disk-a",
+        "name": "disk-a",
+        "instanceId": "asset-a"
+      },
+      {
+        "kind": "ebs-volume",
+        "id": "disk-b",
+        "name": "disk-b",
+        "instanceId": "asset-b"
+      },
+      {
+        "kind": "efs-file-system",
+        "id": "studio-files",
+        "name": "studio-files",
+        "mountTargets": [
+          {
+            "subnetId": "private-a",
+            "securityGroupIds": ["sg-efs"]
+          },
+          {
+            "subnetId": "private-b",
+            "securityGroupIds": ["sg-efs"]
+          }
+        ]
+      }
+    ]
+  }
+}

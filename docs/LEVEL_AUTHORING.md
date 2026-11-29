@@ -119,6 +119,28 @@ managed once its role allows `ssm:ManagedInstance` on it, and its agent then nee
 443 out: from a private subnet, through a NAT Gateway, crossing the NAT Gateway's
 subnet's network ACL both ways.
 
+Storage (Level 10). An EBS volume is `{ "kind": "ebs-volume", "id": "disk-a", "name":
+"disk-a", "instanceId": "asset-a" }`: it hangs beside its instance, in its zone, and is
+that instance's shared folder unless the instance mounts a file system. An EFS file
+system is Regional:
+
+```json
+{
+  "kind": "efs-file-system",
+  "id": "studio-files",
+  "name": "studio-files",
+  "mountTargets": [{ "subnetId": "private-a", "securityGroupIds": ["sg-efs"] }]
+}
+```
+
+At most one mount target per zone, each in an existing subnet and wearing existing
+groups. In a palette entry, give it `"mountTargets": []` and its group in the entry's
+`securityGroups`: the drop subnet gets the first mount target, wearing those groups.
+An instance mounts it with `"sharedFolderId": "studio-files"`. The mount target's group
+must allow `nfs` (2049) in from the instances' group, and the instances' group must let
+it out; network ACLs only come into it when a server's mount target is in another
+subnet.
+
 An AWS WAF web ACL (Level 7) protects one load balancer:
 
 ```json
@@ -194,6 +216,13 @@ carries a complete resource with a fixed id (for example the bucket `photos`).
   query from the instance that answered the kite: it needs the database's security
   group to allow the engine's port from that instance, and the database to be
   available (Level 6).
+- `file` (optional, Level 10): `{ "action": "write", "name": "storyboard frame 12" }` or
+  `"read"`. The instance that answers saves or fetches the file in its shared folder
+  (its EBS volume, or the file system it mounts). Kites fly in population order, and a
+  read finds the file only on the store it was written to earlier in the same flight;
+  otherwise the kite is dropped there. A load balancer takes turns through its nodes
+  and then its targets (two nodes, two targets: kites 1 and 2 reach the first target,
+  3 and 4 the second), so order the writes and reads to show what you mean.
 - `rate` (optional) is how many requests the Cloudling sends in five minutes. Leave it
   out for an ordinary visitor (counted as 20). A flood sets it high (Level 7: 3000);
   above ten times the ordinary rate it is drawn as a flock of kites. Only a WAF
@@ -312,10 +341,13 @@ The predicates available today (`src/engine/predicates.ts`):
 | `session-opened`                          | Every selected kite got its shell through Session Manager                                                                                   |
 | `security-groups-closed-to`               | No security group has an inbound rule letting `ports` in ("All traffic" counts)                                                             |
 | `no-rule-names`                           | No security group or network ACL rule, in or out, names `ports`                                                                             |
+| `mount-targets-in-every-az`               | The EFS file system `fileSystemId` has a mount target in every Availability Zone that has a subnet                                          |
+| `instances-mount`                         | Every one of `instanceIds` keeps its shared folder on the file system `fileSystemId`                                                        |
 
 Select kites with `{ "intent": "legitimate" }`, `{ "intent": "hostile" }` or
 `{ "flowIds": ["green-1"] }`. Values for `by`: `route`, `nacl`, `security-group`,
-`listener`, `waf`, `target-selection`, `iam`, `block-public-access`, `bucket-policy`.
+`listener`, `waf`, `target-selection`, `iam`, `block-public-access`, `bucket-policy`,
+`delivery` (a file not found where the server looked, Level 10).
 
 **Order matters.** When the kites land, the objectives tick one at a time, a second
 apart, in the order they are listed here (ADR 0011). List them in the order the player

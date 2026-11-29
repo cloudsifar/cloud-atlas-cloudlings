@@ -48,6 +48,12 @@ export type Kite = {
   /** Work the application does when the request arrives, e.g. storing an upload. */
   backendCall?: BackendCall
   /**
+   * The request saves or fetches a named file in the application's shared folder, on
+   * whichever server answers (Level 10). A fetch finds only what an earlier kite in the
+   * same flight saved to the same place, so kites that save come first.
+   */
+  file?: { action: 'write' | 'read'; name: string }
+  /**
    * Requests this Cloudling sends in five minutes, for a WAF rate-based rule. Leave it
    * out for an ordinary visitor; a flood is thousands, and is drawn as a flock of kites.
    */
@@ -123,7 +129,7 @@ export type NarrationStep = {
  * Scaling group (its scaling policy, its subnets or its minimum size), an RDS database
  * (Multi-AZ, or its encryption at rest), a network ACL (its rules), a subnet (which
  * network ACL it uses), a web ACL (its rules), a bucket (Block Public Access, or its
- * default encryption) or a KMS key (what it protects).
+ * default encryption), a KMS key (what it protects) or an instance's shared folder.
  */
 export const PULSE_SECTIONS = [
   'security-group',
@@ -138,6 +144,7 @@ export const PULSE_SECTIONS = [
   'group-size',
   'network-acl',
   'subnet-network-acl',
+  'shared-folder',
   'web-acl-rules',
   'database-multi-az',
   'bucket-bpa',

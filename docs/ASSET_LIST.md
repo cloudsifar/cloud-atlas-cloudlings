@@ -43,6 +43,8 @@ No code changes. If a picture fails to load, its placeholder is drawn instead.
 | `cloud.cirrostratus.kms-key` | 120 × 40 | 0.5, 0.5 | 1 | base + highlight layers | KMS key (customer managed): a thin cirrostratus veil in the high band, with a faint halo in the key's colour. Every cloud encrypted with this key wears the same halo. | placeholder |
 | `cloud.cirrocumulus.session-manager` | 120 × 44 | 0.5, 0.5 | 1 | base + highlight layers | Session Manager (AWS Systems Manager): a high rippled cirrocumulus, the "mackerel sky", in the high band: the control layer above everything (Level 9). An operator's session comes down from it to the instance. | placeholder |
 | `construct.waf-net` | 300 × 30 | 0.5, 0.5 | 1 | base + highlight layers. Idle and changed (golden sunlight), tinted in code like a cloud. | AWS WAF web ACL: a woven net slung just beneath the load balancer. Red kites it blocks are caught in it, then fall. | placeholder |
+| `construct.efs-mist` | 300 × 26 | 0.5, 0.5 | 1 |  | EFS file system: a long low mist across the private subnets of both zones, which the instances dip into (Level 10). Drawn across the zones that have a mount target. | placeholder |
+| `construct.ebs-wisp` | 64 × 22 | 0.5, 0.5 | 1 |  | EBS volume: a small dense wisp tied beneath its instance (Level 10). It belongs to one instance in one zone: only that instance can see it. | placeholder |
 
 ### Cloudlings
 
@@ -152,8 +154,6 @@ hooked up, with its entry checked by the tests, when the feature that shows it i
 | Id | Size (px) | Description |
 | --- | --- | --- |
 | `kite.hostile.stolen` | 44 × 40 | A hostile kite carrying stolen raindrops down its string after a breach. |
-| `construct.efs-mist` | 300 × 60 | EFS: a shared mist between instances in both zones (Level 10). |
-| `construct.ebs-wisp` | 40 × 30 | EBS: a small wisp tied beneath one instance (Level 10). |
 | `effect.wind-lines` | 120 × 20 | Forwarded: a breeze along visible wind lines to the next cloud. |
 | `construct.vpc-border` | 660 × 320 | The VPC's atlas-style dashed border (drawn in code for now). |
 | `construct.az-divider` | 4 × 300 | The faint dotted line between Availability Zones (drawn in code for now). |

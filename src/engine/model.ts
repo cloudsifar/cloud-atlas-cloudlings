@@ -155,6 +155,32 @@ export type Ec2Instance = {
    * out for an instance with a private address only, like every web server.
    */
   publicAddress?: boolean
+  /**
+   * Where the application's shared folder lives (Level 10): the id of an EFS file system
+   * this instance mounts there. Left out, the folder is on the instance's own EBS volume.
+   */
+  sharedFolderId?: string
+}
+
+/**
+ * An EBS volume: block storage in one Availability Zone, attached to one instance in
+ * that zone (Multi-Attach is left out). Only that instance can see what is on it.
+ */
+export type EbsVolume = { kind: 'ebs-volume'; id: string; name: string; instanceId: string }
+
+/** Where an EFS file system can be reached from: one subnet, with its own security groups. */
+export type MountTarget = { subnetId: string; securityGroupIds: string[] }
+
+/**
+ * An EFS file system: Regional, mountable by many instances in every zone at once. Each
+ * zone reaches it through a mount target in one of its subnets (at most one per zone),
+ * over NFS (TCP 2049), allowed by the mount target's security groups.
+ */
+export type EfsFileSystem = {
+  kind: 'efs-file-system'
+  id: string
+  name: string
+  mountTargets: MountTarget[]
 }
 
 export type S3Bucket = {
@@ -317,6 +343,8 @@ export type Resource =
   | WafWebAcl
   | KmsKey
   | SessionManager
+  | EbsVolume
+  | EfsFileSystem
 
 export type ResourceKind = Resource['kind']
 
@@ -367,6 +395,16 @@ export function resourcesOfKind<K extends ResourceKind>(
   return scene.resources.filter(
     (resource): resource is Extract<Resource, { kind: K }> => resource.kind === kind,
   )
+}
+
+/**
+ * The security groups a resource wears. An EFS file system wears its mount targets'
+ * groups; resources that wear none (buckets, roles, keys and the like) return [].
+ */
+export function securityGroupIdsOf(resource: Resource): string[] {
+  if (resource.kind === 'efs-file-system')
+    return [...new Set(resource.mountTargets.flatMap((target) => target.securityGroupIds))]
+  return 'securityGroupIds' in resource ? resource.securityGroupIds : []
 }
 
 /** Throws if the id is unknown: `validateScene` guarantees ids resolve before evaluation. */

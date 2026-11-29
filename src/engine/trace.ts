@@ -46,7 +46,20 @@ export type Flow = {
    * the bastion host named by `jumpHostId`.
    */
   shell?: { jumpHostId?: string }
+  /**
+   * The request saves or fetches a named file in the application's shared folder, on
+   * whichever instance serves it (Level 10). Reads find only what an earlier flight in
+   * the same run saved, in the same place: see `FileLedger`.
+   */
+  file?: { action: 'write' | 'read'; name: string }
 }
+
+/**
+ * What the run's earlier kites have saved, by the id of the place it went: an EBS
+ * volume or an EFS file system. One run threads one ledger through its flows in order,
+ * so a later read can find an earlier write. Each call adds to it; nothing else does.
+ */
+export type FileLedger = Map<string, Set<string>>
 
 export type FlowOutcome = 'delivered' | 'blocked' | 'dropped' | 'breach'
 

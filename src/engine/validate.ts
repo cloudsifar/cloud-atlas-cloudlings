@@ -179,7 +179,43 @@ export function validateScene(scene: Scene): SceneProblem[] {
         if (resource.roleId !== null && !resourceIds.has(resource.roleId)) {
           broken(resource.id, `"${resource.name}" has a role that does not exist.`)
         }
+        if (
+          resource.sharedFolderId !== undefined &&
+          !scene.resources.some(
+            (each) => each.id === resource.sharedFolderId && each.kind === 'efs-file-system',
+          )
+        )
+          broken(resource.id, `"${resource.name}" mounts a file system that does not exist.`)
         break
+      case 'ebs-volume':
+        if (
+          !scene.resources.some(
+            (each) => each.id === resource.instanceId && each.kind === 'ec2-instance',
+          )
+        )
+          broken(resource.id, `"${resource.name}" is attached to an instance that does not exist.`)
+        break
+      case 'efs-file-system': {
+        const zones = new Set<string>()
+        for (const target of resource.mountTargets) {
+          requireGroups(target.securityGroupIds)
+          const subnet = scene.subnets.find((each) => each.id === target.subnetId)
+          if (!subnet) {
+            broken(
+              resource.id,
+              `"${resource.name}" has a mount target in a subnet that does not exist.`,
+            )
+            continue
+          }
+          if (zones.has(subnet.availabilityZone))
+            misconfigured(
+              resource.id,
+              `"${resource.name}" has two mount targets in zone ${subnet.availabilityZone}: EFS allows one per Availability Zone.`,
+            )
+          zones.add(subnet.availabilityZone)
+        }
+        break
+      }
       case 'auto-scaling-group':
         requireGroups(resource.securityGroupIds)
         if (resource.subnetIds.length === 0 || !resource.subnetIds.every((id) => subnetIds.has(id)))

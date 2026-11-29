@@ -18,6 +18,8 @@
 //   costs nothing extra. Encrypting an RDS database adds nothing to its price.
 // - Session Manager has no charge for EC2 instances; a bastion host is an instance,
 //   charged like any other.
+// - EBS is charged for the storage provisioned, EFS for the storage used; EFS mount
+//   targets cost nothing themselves.
 
 import { runningCount } from './autoScaling'
 import type { Resource, Scene } from './model'
@@ -44,6 +46,11 @@ export function coinsFor(resource: Resource): number {
       return 1 + Math.ceil(resource.rules.length / 2)
     case 'kms-key':
       return 1
+    case 'ebs-volume':
+      return 1
+    case 'efs-file-system':
+      // Charged for what it stores, not for its mount targets.
+      return 2
     case 'internet-gateway':
     case 'iam-role':
     case 'session-manager':

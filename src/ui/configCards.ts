@@ -9,6 +9,7 @@ import {
   isPublicSubnet,
   PORT_OPTIONS,
   resourcesOfKind,
+  securityGroupIdsOf,
   type CidrPeer,
   type NetworkAcl,
   type WafRule,
@@ -34,6 +35,10 @@ import {
   addNetworkAclRule,
   addRoleStatement,
   keyUsers,
+  mountedBy,
+  addMountTarget,
+  removeMountTarget,
+  setSharedFolder,
   replaceDatabaseWithEncryptedCopy,
   roleStatementProblem,
   setBucketEncryption,
@@ -115,11 +120,16 @@ function rangesFor(state: GameState): Option<string>[] {
 
 /** The clouds wearing a security group, by name. */
 function wearersOf(scene: Scene, groupId: string): string[] {
-  return scene.resources
-    .filter(
-      (resource) => 'securityGroupIds' in resource && resource.securityGroupIds.includes(groupId),
-    )
-    .map((resource) => resource.name)
+  return (
+    scene.resources
+      .filter((resource) => securityGroupIdsOf(resource).includes(groupId))
+      // An EFS file system wears its groups on its mount targets, as in AWS.
+      .map((resource) =>
+        resource.kind === 'efs-file-system'
+          ? `the mount targets of ${resource.name}`
+          : resource.name,
+      )
+  )
 }
 
 const listNames = (names: string[]): string =>
@@ -613,6 +623,8 @@ const KIND_SUBTITLE: Record<Resource['kind'], string> = {
   'waf-web-acl': 'A web application firewall: it reads each request',
   'kms-key': 'A customer managed encryption key',
   'session-manager': 'Shell access with no open port, through Systems Manager',
+  'ebs-volume': 'Block storage for one instance, in one zone',
+  'efs-file-system': 'A shared file system for instances in every zone',
 }
 
 /**
@@ -707,7 +719,7 @@ function resourceCard(state: GameState, resource: Resource, actions: CardActions
   const { scene, level } = state
   const locked = level.lockedIds.includes(resource.id)
   const subnetName = (id: string) => scene.subnets.find((subnet) => subnet.id === id)?.name ?? '?'
-  const groups = ('securityGroupIds' in resource ? resource.securityGroupIds : [])
+  const groups = securityGroupIdsOf(resource)
     .map((id) => scene.securityGroups.find((group) => group.id === id))
     .filter((group): group is SecurityGroup => group !== undefined)
 
@@ -822,6 +834,141 @@ function resourceCard(state: GameState, resource: Resource, actions: CardActions
             : `In ${subnetName(resource.subnetId)} · size ${resource.size} · private address only`,
         }),
         roleField,
+      )
+      // Where the application keeps its shared folder (Level 10): its own EBS volume,
+      // or an EFS file system it mounts.
+      const volume = resourcesOfKind(scene, 'ebs-volume').find(
+        (candidate) => candidate.instanceId === resource.id,
+      )
+      const fileSystems = resourcesOfKind(scene, 'efs-file-system')
+      if (volume || fileSystems.length > 0) {
+        const folderField = dropdown(
+          'Shared folder (/shared)',
+          [
+            {
+              value: '',
+              label: volume
+                ? `Its own EBS volume (${volume.name})`
+                : 'Its own disk (none attached)',
+            },
+            ...fileSystems.map((fileSystem) => ({
+              value: fileSystem.id,
+              label: `${fileSystem.name} (EFS, mounted over NFS)`,
+            })),
+          ],
+          resource.sharedFolderId ?? '',
+          (value) =>
+            actions.edit((current) =>
+              setSharedFolder(current, resource.id, value === '' ? null : value),
+            ),
+          'shared-folder',
+          locked,
+        )
+        attention(folderField.firstElementChild, actions, `shared-folder:${resource.id}`)
+        body.append(
+          folderField,
+          h('p', {
+            class: 'note',
+            textContent: resource.sharedFolderId
+              ? 'The application saves and fetches its files on the file system: every server that mounts it sees the same ones.'
+              : 'The application saves and fetches its files on this server’s own disk: no other server can see them.',
+          }),
+        )
+      }
+      break
+    }
+    case 'ebs-volume': {
+      const instance = findResourceOfKind(scene, 'ec2-instance', resource.instanceId)
+      const zone = instance
+        ? scene.subnets.find((subnet) => subnet.id === instance.subnetId)?.availabilityZone
+        : undefined
+      body.append(
+        h('p', {
+          class: 'note',
+          textContent: `Attached to ${instance?.name ?? 'nothing'}${zone ? ` · in zone ${zone}` : ''} · only that instance can read or write it`,
+        }),
+        h('p', {
+          class: 'note',
+          textContent:
+            'An EBS volume is block storage in one Availability Zone, attached to one instance there. To share files between servers, use a file system they can all mount.',
+        }),
+      )
+      break
+    }
+    case 'efs-file-system': {
+      const zoneOf = (subnetId: string) =>
+        scene.subnets.find((subnet) => subnet.id === subnetId)?.availabilityZone
+      const mounted = mountedBy(scene, resource.id)
+      body.append(
+        h('p', {
+          class: 'note',
+          textContent: `Regional · NFS (TCP 2049) · mounted by ${mounted.length > 0 ? listNames(mounted) : 'no server yet'}`,
+        }),
+        h('h5', { textContent: 'Mount targets' }),
+      )
+      const list = h('ul', { class: 'rules' })
+      for (const target of resource.mountTargets) {
+        list.append(
+          h(
+            'li',
+            {},
+            h('span', {
+              textContent: `${subnetName(target.subnetId)} · zone ${zoneOf(target.subnetId) ?? '?'}`,
+            }),
+            ...(locked
+              ? []
+              : [
+                  button(
+                    '×',
+                    () =>
+                      actions.edit((current) =>
+                        removeMountTarget(current, resource.id, target.subnetId),
+                      ),
+                    `${resource.id}-mount-remove-${target.subnetId}`,
+                    'quiet',
+                  ),
+                ]),
+          ),
+        )
+      }
+      if (resource.mountTargets.length === 0)
+        list.append(h('li', { textContent: 'None: no server can reach it.' }))
+      body.append(list)
+      const taken = new Set(resource.mountTargets.map((target) => zoneOf(target.subnetId)))
+      const free = scene.subnets.filter(
+        (subnet) => subnet.band === 'mid' && !taken.has(subnet.availabilityZone),
+      )
+      if (!locked && free.length > 0) {
+        const key = `${resource.id}-mount-subnet`
+        const options = free.map((subnet) => ({ value: subnet.id, label: subnet.name }))
+        body.append(
+          h(
+            'div',
+            { class: 'add-row' },
+            dropdown(
+              'New mount target in',
+              options,
+              pick(key, options[0]?.value ?? ''),
+              (value) => (draft[key] = value),
+              key,
+            ),
+            button(
+              'Add mount target',
+              () =>
+                actions.edit((current) =>
+                  addMountTarget(current, resource.id, pick(key, options[0]?.value ?? '')),
+                ),
+              `${resource.id}-mount-add`,
+            ),
+          ),
+        )
+      }
+      body.append(
+        h('p', {
+          class: 'note',
+          textContent:
+            'One mount target per Availability Zone, in one of its subnets. Each wears a security group that must let NFS in from the servers that mount it.',
+        }),
       )
       break
     }
@@ -1416,7 +1563,19 @@ function resourceCard(state: GameState, resource: Resource, actions: CardActions
   const fromPalette = level.palette.some((entry) => entry.resource.id === resource.id)
   const removable = fromPalette || (level.removableIds ?? []).includes(resource.id)
   const encrypting = resource.kind === 'kms-key' ? keyUsers(scene, resource.id) : []
-  if (removable && !locked && encrypting.length > 0) {
+  const mounting = resource.kind === 'efs-file-system' ? mountedBy(scene, resource.id) : []
+  if (removable && !locked && mounting.length > 0) {
+    parts.push(
+      h(
+        'footer',
+        { class: 'card-footer' },
+        h('p', {
+          class: 'note',
+          textContent: `Still mounted by ${listNames(mounting)}: point each server's shared folder elsewhere first.`,
+        }),
+      ),
+    )
+  } else if (removable && !locked && encrypting.length > 0) {
     parts.push(
       h(
         'footer',
