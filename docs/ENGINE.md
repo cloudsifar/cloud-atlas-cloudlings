@@ -177,6 +177,16 @@ only the S3 access decision applies.
 - `scoring.ts`: `scoreScene` returns least-privilege findings. It reads which rules the
   friendly kites relied on from `TraceStep.matched`, and reports editable rules that
   were not relied on or are wider than needed.
+  - **Security groups, inbound:** an unused rule, all traffic, or an address range on a
+    group that doesn't face the internet.
+  - **Security groups, outbound,** only with `{ judgeOutbound: true }` (a level's
+    `judgeOutboundRules`, Levels 10 on, ADR 0024): an unused rule (replies need none,
+    because groups are stateful), all traffic, or an address range when every
+    connection that relied on it went to another tier. That last case is recorded as
+    `peerWearsGroups` on the match. A rule reaching outside the VPC, such as HTTPS to
+    S3 through a NAT gateway, may name a range. AWS recommends a load balancer's group
+    allow out only to its targets' group, on the listener and health check ports
+    ([ALB security groups](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/load-balancer-update-security-groups.html)).
 - `validate.ts`: `validateScene` reports broken references (malformed data) and
   misconfigurations (for example a NAT Gateway outside a public subnet).
 - Tests: `tests/engine/scoring.test.ts`.

@@ -185,6 +185,14 @@ must be replaced with an encrypted copy.
   - the hint ladder still ends in a near answer;
   - the reference solution and the tests prove it can be done.
 
+**Outbound rules count from Level 10** (ADR 0024, Simon, 29 November 2026: "http 80 to
+the ec2-sg is the sort of least privilege principle we are trying to teach"). Levels 10
+to 12 set `judgeOutboundRules`. A load balancer's group sends only to its targets' group
+on the port they listen on, a group whose resource only answers keeps no outbound rule,
+and a server reaching another tier names that tier's group. Levels 11 and 12 should
+start with AWS's default outbound rules where the story allows, so narrowing them is
+part of the second star.
+
 ## Tokyo: Hatsuyuki Studio
 
 Decided 29 November 2026 (ADR 0021). Simon asked for "something in Tokyo which will

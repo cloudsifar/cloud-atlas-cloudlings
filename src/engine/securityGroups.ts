@@ -56,7 +56,13 @@ export function evaluateSecurityGroups(
       return {
         result: 'pass',
         ruleRef: `${group.name}: allow ${PORT_OPTIONS[rule.ports].label} ${preposition} ${describePeer(scene, rule.peer)}`,
-        matched: { kind: 'security-group-rule', securityGroupId: id, direction, index },
+        matched: {
+          kind: 'security-group-rule',
+          securityGroupId: id,
+          direction,
+          index,
+          peerWearsGroups: peer.securityGroupIds.length > 0,
+        },
         explanation: `Security group "${group.name}" has a rule allowing ${PORT_OPTIONS[rule.ports].label} ${preposition} ${describePeer(scene, rule.peer)}, which covers ${peer.description}.`,
       }
     }

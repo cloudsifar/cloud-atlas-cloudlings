@@ -160,7 +160,9 @@ export function runLevel(
     : null
   const objectives = evaluateObjectives(scene, kiteRuns, level.objectives, crowd)
   // Least privilege is judged on the instances that exist, including a group's.
-  const findings = scoreScene(expandAutoScalingGroups(scene), kiteRuns, level.lockedIds)
+  const findings = scoreScene(expandAutoScalingGroups(scene), kiteRuns, level.lockedIds, {
+    judgeOutbound: level.judgeOutboundRules === true,
+  })
 
   // The second and third stars are only meaningful on a scene that works.
   const works = objectives.every((objective) => objective.met)

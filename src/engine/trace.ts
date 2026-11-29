@@ -96,6 +96,11 @@ export type RuleMatch =
       securityGroupId: string
       direction: 'inbound' | 'outbound'
       index: number
+      /**
+       * The other end wears security groups: it is another tier inside the VPC, which a
+       * rule could name by its group instead of an address range (outbound scoring).
+       */
+      peerWearsGroups?: boolean
     }
   | { kind: 'nacl-rule'; networkAclId: string; direction: 'inbound' | 'outbound'; number: number }
   | {

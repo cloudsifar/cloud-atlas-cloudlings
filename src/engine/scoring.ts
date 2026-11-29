@@ -24,11 +24,24 @@ function matchesUsedByFriendlyKites(runs: FlowRun[]): RuleMatch[] {
     .filter((match): match is RuleMatch => match !== undefined)
 }
 
+export type ScoringOptions = {
+  /**
+   * Judge security groups' outbound rules too (Levels 10 on, ADR 0024). Earlier levels
+   * keep AWS's default "all traffic out" rule, which would otherwise always be a finding.
+   */
+  judgeOutbound?: boolean
+}
+
 /**
  * `lockedIds` are things the level does not let the player change; they are
  * never reported, because the player could not fix them.
  */
-export function scoreScene(scene: Scene, runs: FlowRun[], lockedIds: string[]): Finding[] {
+export function scoreScene(
+  scene: Scene,
+  runs: FlowRun[],
+  lockedIds: string[],
+  options: ScoringOptions = {},
+): Finding[] {
   const findings: Finding[] = []
   const used = matchesUsedByFriendlyKites(runs)
   const editable = (id: string) => !lockedIds.includes(id)
@@ -72,6 +85,45 @@ export function scoreScene(scene: Scene, runs: FlowRun[], lockedIds: string[]): 
         })
       }
     })
+  }
+
+  // Outbound rules, in levels that judge them (ADR 0024). AWS recommends a load
+  // balancer's group allow out only to its targets' group, on the listener and health
+  // check ports; a group whose resource only answers (a mount target) needs no outbound
+  // rule, because security groups are stateful.
+  if (options.judgeOutbound) {
+    for (const group of scene.securityGroups.filter((candidate) => editable(candidate.id))) {
+      group.outbound.forEach((rule, index) => {
+        const relying = used.filter(
+          (match) =>
+            match.kind === 'security-group-rule' &&
+            match.securityGroupId === group.id &&
+            match.direction === 'outbound' &&
+            match.index === index,
+        )
+        if (relying.length === 0) {
+          findings.push({
+            subjectId: group.id,
+            message: `Security group "${group.name}" has an outbound rule that no friendly kite needs. Security groups are stateful: replies need no outbound rule.`,
+          })
+        } else if (rule.ports === 'all') {
+          findings.push({
+            subjectId: group.id,
+            message: `Security group "${group.name}" allows all traffic out where one port would do.`,
+          })
+        } else if (
+          rule.peer.kind !== 'security-group' &&
+          relying.every(
+            (match) => match.kind === 'security-group-rule' && match.peerWearsGroups === true,
+          )
+        ) {
+          findings.push({
+            subjectId: group.id,
+            message: `Security group "${group.name}" sends to a whole address range, but only ever to another tier: name that tier's security group instead.`,
+          })
+        }
+      })
+    }
   }
 
   // Network ACLs the player may edit (not the VPC's default one): every allow rule

@@ -4,6 +4,7 @@
   "title": "Shared Ground",
   "concept": "An EBS volume belongs to one instance in one zone, so servers behind a load balancer cannot share it. An EFS file system can be mounted by servers in every zone at once, each through a mount target in its own zone, over NFS (TCP 2049): out through the servers' security group, in through the mount target's. Files already on the servers' own disks stay there until each server copies them across.",
   "guidance": "hints",
+  "judgeOutboundRules": true,
   "region": "ap-northeast-1",
   "azs": 2,
   "lockedIds": [
@@ -12,7 +13,6 @@
     "rt-public",
     "rt-private",
     "nacl-default",
-    "sg-alb",
     "disk-a",
     "disk-b",
     "public-a",
@@ -107,7 +107,7 @@
     },
     {
       "id": "wrap",
-      "text": "One shared folder, and every artist sees the same frames. [EFS](card:efs-file-system) is Regional, but each zone reaches it through a mount target of its own. No third star? Follow an artist served by Asset server B: which zone's mount target does it use, and what if that zone went down?",
+      "text": "One shared folder, and every artist sees the same frames. [EFS](card:efs-file-system) is Regional, but each zone reaches it through a mount target of its own. Missing a star? From here on, outbound rules count for least privilege too. And which zone's mount target does Asset server B use?",
       "advanceWhen": {
         "kind": "level-complete"
       }
@@ -587,9 +587,10 @@
         ],
         "outbound": [
           {
-            "ports": "all",
+            "ports": "http",
             "peer": {
-              "kind": "anywhere"
+              "kind": "security-group",
+              "securityGroupId": "sg-app"
             }
           }
         ]
@@ -628,14 +629,7 @@
             }
           }
         ],
-        "outbound": [
-          {
-            "ports": "all",
-            "peer": {
-              "kind": "anywhere"
-            }
-          }
-        ]
+        "outbound": []
       }
     ],
     "resources": [

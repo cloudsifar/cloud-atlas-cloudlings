@@ -120,6 +120,8 @@ export function validateLevel(value: unknown, knownFactCardIds: string[]): strin
   }
   expectType('id', 'number')
   for (const field of ['slug', 'title', 'concept']) expectType(field, 'string')
+  if (value.judgeOutboundRules !== undefined && typeof value.judgeOutboundRules !== 'boolean')
+    errors.push('judgeOutboundRules: expected true or false')
   if (!['full', 'hints', 'minimal'].includes(value.guidance as string)) {
     errors.push('guidance: expected "full", "hints" or "minimal"')
   }

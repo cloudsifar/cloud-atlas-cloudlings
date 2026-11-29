@@ -203,6 +203,11 @@ export type Level = {
   /** One line: what the level teaches. */
   concept: string
   guidance: 'full' | 'hints' | 'minimal'
+  /**
+   * The least-privilege star judges security groups' outbound rules as well as inbound
+   * (ADR 0024: Levels 10 on). Left out, only inbound rules are judged.
+   */
+  judgeOutboundRules?: boolean
   region: RegionCode
   azs: 1 | 2
   /** Narrator steps, in order. May be empty for unguided levels. */

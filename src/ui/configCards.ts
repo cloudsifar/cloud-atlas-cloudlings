@@ -727,8 +727,19 @@ function resourceCard(state: GameState, resource: Resource, actions: CardActions
   const parts: HTMLElement[] = [
     cardHeader(resource.name, KIND_SUBTITLE[resource.kind], resource.kind, actions),
   ]
-  if (locked)
-    parts.push(h('p', { class: 'locked-note', textContent: 'This cloud is locked in this level.' }))
+  if (locked) {
+    // Level 10 locks the load balancer but not its security group.
+    const openGroups = groups.filter((group) => !level.lockedIds.includes(group.id))
+    parts.push(
+      h('p', {
+        class: 'locked-note',
+        textContent:
+          openGroups.length > 0
+            ? `This cloud is locked in this level, but its security group${openGroups.length > 1 ? 's are' : ' is'} not.`
+            : 'This cloud is locked in this level.',
+      }),
+    )
+  }
   const body = h('section', { class: 'card-section' })
   parts.push(body)
 

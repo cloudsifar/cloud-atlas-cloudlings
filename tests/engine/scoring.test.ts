@@ -104,6 +104,58 @@ describe('least privilege', () => {
   })
 })
 
+// Outbound rules, judged from Level 10 on (ADR 0024). AWS recommends an internet-facing
+// load balancer's group allow out only to its targets' security group, on the listener
+// and health check ports:
+// https://docs.aws.amazon.com/elasticloadbalancing/latest/application/load-balancer-update-security-groups.html
+describe('least privilege, outbound', () => {
+  const outboundFindings = (scene: Scene) =>
+    scoreScene(scene, run(scene), [], { judgeOutbound: true })
+  const narrowed = (change: (s: Scene) => void = () => {}) =>
+    sceneWith((s) => {
+      byId(s.securityGroups, 'sg-alb').outbound = [
+        { ports: 'http', peer: { kind: 'security-group', securityGroupId: 'sg-app' } },
+      ]
+      byId(s.securityGroups, 'sg-app').outbound = [{ ports: 'https', peer: { kind: 'anywhere' } }]
+      change(s)
+    })
+
+  it('leaves outbound rules alone unless the level judges them', () => {
+    expect(findings(workingScene())).toEqual([])
+    expect(outboundFindings(workingScene()).map((f) => f.message)).toEqual([
+      'Security group "alb-sg" allows all traffic out where one port would do.',
+      'Security group "app-sg" allows all traffic out where one port would do.',
+    ])
+  })
+
+  it('accepts a load balancer sending only to its targets, and servers reaching the internet', () => {
+    // The app servers' uploads leave through the NAT gateway for S3, outside the VPC, so
+    // HTTPS to anywhere is what they need.
+    const scene = narrowed()
+    const friendly = run(scene).filter((each) => each.flow.intent === 'legitimate')
+    expect(friendly.every((each) => each.result.outcome === 'delivered')).toBe(true)
+    expect(outboundFindings(scene)).toEqual([])
+  })
+
+  it('asks for a security group when a range only ever reaches another tier', () => {
+    const scene = narrowed((s) => {
+      byId(s.securityGroups, 'sg-alb').outbound = [
+        { ports: 'http', peer: { kind: 'cidr', cidr: '10.0.0.0/16' } },
+      ]
+    })
+    expect(outboundFindings(scene).map((f) => f.message)).toEqual([
+      'Security group "alb-sg" sends to a whole address range, but only ever to another tier: name that tier\'s security group instead.',
+    ])
+  })
+
+  it('flags an outbound rule nothing uses', () => {
+    const scene = narrowed((s) => {
+      byId(s.securityGroups, 'sg-alb').outbound.push({ ports: 'ssh', peer: { kind: 'anywhere' } })
+    })
+    expect(outboundFindings(scene).map((f) => f.subjectId)).toEqual(['sg-alb'])
+  })
+})
+
 describe('predicates', () => {
   const scene = workingScene()
   const runs = run(scene)

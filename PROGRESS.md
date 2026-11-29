@@ -133,10 +133,10 @@ Running log. Newest state first; updated at the end of every milestone.
 ## Not verified — do these first
 
 1. **Vitest, the Vite build and lint on Windows, on everything since 18 November**
-   (ADRs 0007–0023). In that time the suite has run only on the offline runner
-   (490 tests), and ESLint, Prettier and the project `tsc` were run against the
+   (ADRs 0007–0024). In that time the suite has run only on the offline runner
+   (495 tests), and ESLint, Prettier and the project `tsc` were run against the
    installed packages from the cloud sandbox. On Windows, after `git pull`:
-   `npm ci --ignore-scripts`, then `npm test` (expect 31 test files and **490 passed**),
+   `npm ci --ignore-scripts`, then `npm test` (expect 31 test files and **495 passed**),
    `npm run build` (writes `dist/`, including `dist/sounds/README.md`) and
    `npm run lint`. Read each output, not only the exit code.
 2. **Level 10 replayed by a person** after the revision (ADR 0022):
@@ -146,6 +146,8 @@ Running log. Newest state first; updated at the end of every milestone.
    - whether the bubbles now read as their speaker's, and the words after a flight;
    - the story between steps (ADR 0023): the artists' next jobs from step 3, the copy
      of each server's disk, and traces staying readable after a change;
+   - the second star's outbound rules (ADR 0024): whether the findings make narrowing
+     `alb-sg` and removing `efs-sg`'s default rule clear enough;
    - delivered kites coming back to hand, in Level 10 and one earlier level;
    - the side panel keeping its stars when a level completes (Level 9 too);
    - how the mist, the wisps and the mount target markers read.
@@ -686,3 +688,18 @@ Two places where the brief's wording was made more exact:
   - **Checked.** 490 tests pass offline. Played headlessly through every stage to three
     stars, with the morning's trace readable at step 3 and again after an edit at
     step 4, and no console errors.
+- **Session 3, continued: outbound rules count from Level 10 (ADR 0024, 29 November
+  2026).** Simon pointed out that `alb-sg`'s "All traffic to Anywhere" passed least
+  privilege; AWS recommends it allow out only to the targets' group, on the listener
+  and health check ports.
+  - **Scoring.** `scoreScene` judges outbound rules when a level sets
+    `judgeOutboundRules`: an unused rule, all traffic, or a range where every
+    connection went to another tier. Levels 1–9 are unchanged.
+  - **Level 10.** `alb-sg` is now editable (narrow it to HTTP 80 to `ec2-app-sg`), and
+    `efs-sg`'s default outbound rule must go. The last narrator step says outbound
+    rules now count. A locked cloud's card says when its security group is still open.
+  - **Docs.** SIMPLIFICATIONS row 66, the security group card, ENGINE section 10,
+    LEVEL_AUTHORING and LEVEL_PLANS.
+  - **Checked.** 495 tests pass offline. Played headlessly: one star with both findings
+    named, two after fixing them on the cards, three with the second mount target. No
+    console errors.

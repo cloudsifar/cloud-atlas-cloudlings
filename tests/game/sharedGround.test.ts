@@ -22,6 +22,7 @@ import {
   mountedBy,
   placeFromPalette,
   removeResource,
+  removeSecurityGroupRule,
   setCopiesDisk,
   setSharedFolder,
   validSubnetsFor,
@@ -171,8 +172,27 @@ describe('Level 10 played through', () => {
         ?.result.trace.find((step) => step.leg === 'backend-request')?.ruleRef
     expect(route('green-1')).toBe('mount target in this zone')
     expect(route('green-3')).toBe('mount target in another zone')
-    expect(run.stars).toEqual({ works: true, leastPrivilege: true, wellArchitected: false })
     expect(stepId(store)).toBe('wrap')
+
+    // Least privilege judges outbound rules from this level on (ADR 0024): the load
+    // balancer's group still sends everything anywhere, and efs-sg kept AWS's default
+    // outbound rule, which a mount target never uses.
+    expect(run.stars).toEqual({ works: true, leastPrivilege: false, wellArchitected: false })
+    expect(run.findings.map((finding) => finding.message)).toEqual([
+      'Security group "alb-sg" allows all traffic out where one port would do.',
+      'Security group "efs-sg" has an outbound rule that no friendly kite needs. Security groups are stateful: replies need no outbound rule.',
+    ])
+    edit((scene) => removeSecurityGroupRule(scene, 'sg-alb', 'outbound', 0))
+    edit((scene) =>
+      addSecurityGroupRule(scene, 'sg-alb', 'outbound', {
+        ports: 'http',
+        peer: { kind: 'security-group', securityGroupId: 'sg-app' },
+      }),
+    )
+    edit((scene) => removeSecurityGroupRule(scene, 'sg-efs', 'outbound', 0))
+    run = fly(store)
+    expect(outcomes(run)).toEqual(Object.fromEntries(ARTISTS.map((id) => [id, 'delivered'])))
+    expect(run.stars).toEqual({ works: true, leastPrivilege: true, wellArchitected: false })
 
     // A mount target in Private subnet B keeps server B's traffic in its own zone. No
     // rule the player added becomes unnecessary: there is nothing to take away again.
@@ -242,6 +262,24 @@ describe('Level 10 played through', () => {
     for (const subnet of level.initialScene.subnets)
       expect(subnet.networkAclId).toBe('nacl-default')
     expect(level.initialScene.networkAcls.map((acl) => acl.id)).toEqual(['nacl-default'])
+  })
+
+  it('judges the servers’ outbound rule too: one port, to the mount target’s group', () => {
+    const withOutbound = (rule: Scene['securityGroups'][number]['outbound'][number]) => {
+      const scene = structuredClone(level.referenceSolution)
+      const group = scene.securityGroups.find((each) => each.id === 'sg-app')
+      if (group) group.outbound = [rule]
+      return runLevel(level, scene)
+    }
+    const allOut = withOutbound({ ports: 'all', peer: { kind: 'anywhere' } })
+    expect(allOut.stars.works).toBe(true)
+    expect(allOut.findings.map((f) => f.message)).toEqual([
+      'Security group "ec2-app-sg" allows all traffic out where one port would do.',
+    ])
+    const range = withOutbound({ ports: 'nfs', peer: { kind: 'cidr', cidr: '10.0.0.0/16' } })
+    expect(range.stars.works).toBe(true)
+    expect(range.findings.map((f) => f.subjectId)).toEqual(['sg-app'])
+    expect(runLevel(level, level.referenceSolution).findings).toEqual([])
   })
 
   it('counts a VPC-wide range on efs-sg against least privilege', () => {
