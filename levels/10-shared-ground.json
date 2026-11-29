@@ -2,7 +2,7 @@
   "id": 10,
   "slug": "shared-ground",
   "title": "Shared Ground",
-  "concept": "An EBS volume belongs to one instance in one zone, so servers behind a load balancer cannot share it. An EFS file system can be mounted by servers in every zone at once, each through a mount target in its own zone, over NFS allowed by security groups.",
+  "concept": "An EBS volume belongs to one instance in one zone, so servers behind a load balancer cannot share it. An EFS file system can be mounted by servers in every zone at once, each through a mount target in its own zone, over NFS (TCP 2049): out through the servers' security group, in through the mount target's.",
   "guidance": "hints",
   "region": "ap-northeast-1",
   "azs": 2,
@@ -65,7 +65,7 @@
     },
     {
       "id": "efs",
-      "text": "An EFS file system is one folder that servers in every zone can mount at once, over NFS. Drag it from the tray into a private subnet, set each server's shared folder to it on the server's card, and fly.",
+      "text": "An EFS file system is one folder that servers in every zone can mount at once, over NFS (TCP 2049). Drag it from the tray into a private subnet, set each server's shared folder to it on the server's card, and fly.",
       "highlight": "palette:studio-files",
       "pulse": ["shared-folder:asset-a", "shared-folder:asset-b"],
       "advanceWhen": {
@@ -102,7 +102,7 @@
     },
     {
       "id": "wrap",
-      "text": "One shared folder, and every artist sees the same frames. [EFS](card:efs-file-system) is Regional, but each zone reaches it through a mount target of its own. No third star? Follow Asset server B's kite: does it leave its own zone to reach the folder, and what happens to it if zone A goes down?",
+      "text": "One shared folder, and every artist sees the same frames. [EFS](card:efs-file-system) is Regional, but each zone reaches it through a mount target of its own. No third star? Follow an artist served by Asset server B: which zone's mount target does it use, and what if that zone went down?",
       "advanceWhen": {
         "kind": "level-complete"
       }
@@ -138,7 +138,7 @@
         "band": "mid",
         "cidr": "10.0.11.0/24",
         "routeTableId": "rt-private",
-        "networkAclId": "app-acl"
+        "networkAclId": "nacl-default"
       },
       {
         "id": "private-b",
@@ -147,7 +147,7 @@
         "band": "mid",
         "cidr": "10.0.12.0/24",
         "routeTableId": "rt-private",
-        "networkAclId": "app-acl"
+        "networkAclId": "nacl-default"
       }
     ],
     "routeTables": [
@@ -194,32 +194,6 @@
             "ports": "all"
           }
         ]
-      },
-      {
-        "id": "app-acl",
-        "name": "app-acl",
-        "inbound": [
-          {
-            "number": 100,
-            "action": "allow",
-            "ports": "http",
-            "peer": {
-              "kind": "cidr",
-              "cidr": "10.0.0.0/16"
-            }
-          }
-        ],
-        "outbound": [
-          {
-            "number": 100,
-            "action": "allow",
-            "ports": "ephemeral",
-            "peer": {
-              "kind": "cidr",
-              "cidr": "10.0.0.0/16"
-            }
-          }
-        ]
       }
     ],
     "securityGroups": [
@@ -255,14 +229,7 @@
             }
           }
         ],
-        "outbound": [
-          {
-            "ports": "all",
-            "peer": {
-              "kind": "anywhere"
-            }
-          }
-        ]
+        "outbound": []
       }
     ],
     "resources": [
@@ -329,7 +296,11 @@
         "name": "storyboard frame 12"
       },
       "label": "uploads storyboard frame 12",
-      "says": "Frame 12 is done: the snow falling on the bridge."
+      "says": "I'm uploading frame 12: the snow falling on the bridge.",
+      "saysAfter": {
+        "delivered": "Frame 12 is uploaded. On to frame 13.",
+        "failed": "My upload didn't go through. Frame 12 is still on my desk."
+      }
     },
     {
       "id": "green-2",
@@ -343,8 +314,12 @@
         "action": "read",
         "name": "storyboard frame 12"
       },
-      "label": "checks frame 12",
-      "says": "Is frame 12 in yet? It's next in my pile to colour."
+      "label": "fetches frame 12 to colour it",
+      "says": "Is frame 12 in yet? It's next in my pile to colour.",
+      "saysAfter": {
+        "delivered": "Got frame 12. Colouring it now.",
+        "failed": "No frame 12 for me. I can't start colouring."
+      }
     },
     {
       "id": "green-3",
@@ -359,7 +334,11 @@
         "name": "storyboard frame 12"
       },
       "label": "fetches frame 12 to draw the in-betweens",
-      "says": "Frame 12, please. I draw the in-betweens tonight."
+      "says": "Frame 12, please. I draw the in-betweens tonight.",
+      "saysAfter": {
+        "delivered": "Got frame 12. On to the in-betweens.",
+        "failed": "Still no frame 12, and the in-betweens are due tonight."
+      }
     },
     {
       "id": "green-4",
@@ -374,7 +353,11 @@
         "name": "colour key 3"
       },
       "label": "uploads colour key 3",
-      "says": "Colour key 3: the lilac evening sky over the river."
+      "says": "I'm uploading colour key 3: the lilac evening sky over the river.",
+      "saysAfter": {
+        "delivered": "Colour key 3 is uploaded. The background painters can have it.",
+        "failed": "My upload didn't go through. Colour key 3 is still on my desk."
+      }
     },
     {
       "id": "green-5",
@@ -389,7 +372,11 @@
         "name": "colour key 3"
       },
       "label": "fetches colour key 3 to paint the backgrounds",
-      "says": "Where is the new colour key? The backgrounds are waiting."
+      "says": "Is colour key 3 in? The backgrounds are waiting for it.",
+      "saysAfter": {
+        "delivered": "Got colour key 3. Painting the backgrounds.",
+        "failed": "No colour key 3. The backgrounds will have to wait."
+      }
     }
   ],
   "events": [],
@@ -419,21 +406,15 @@
   "hints": [
     {
       "objectiveId": "same-files",
-      "nudge": "Click an artist who came back with nothing and follow the kite: where did the server look for the file, and what stopped it?",
+      "nudge": "Click an artist who came back with nothing and follow the kite: which check stopped it, and whose rule was it?",
       "pointer": {
-        "text": "Both servers must keep their shared folder on the same file system, and each must reach it over NFS (TCP 2049): out through its own security group, in through the mount target's.",
+        "text": "An NFS connection (TCP 2049) needs a rule at each end: out through the servers' security group, and in through the mount target's.",
         "highlight": "resource:asset-a"
       },
-      "nearAnswer": "Place the EFS file system and set each server's shared folder to it. On efs-sg, allow NFS from ec2-app-sg. Then look at Asset server B's trace: give the file system a mount target in Private subnet B too, rather than opening app-acl."
+      "nearAnswer": "On ec2-app-sg, add an outbound rule: NFS 2049 to efs-sg. On efs-sg, add an inbound rule: NFS 2049 from ec2-app-sg. For the third star, give the file system a mount target in Private subnet B on its card."
     }
   ],
-  "factCards": [
-    "efs-file-system",
-    "ebs-volume",
-    "network-acl",
-    "security-group",
-    "concept-static-stability"
-  ],
+  "factCards": ["efs-file-system", "ebs-volume", "security-group", "concept-static-stability"],
   "referenceSolution": {
     "vpc": {
       "cidr": "10.0.0.0/16"
@@ -464,7 +445,7 @@
         "band": "mid",
         "cidr": "10.0.11.0/24",
         "routeTableId": "rt-private",
-        "networkAclId": "app-acl"
+        "networkAclId": "nacl-default"
       },
       {
         "id": "private-b",
@@ -473,7 +454,7 @@
         "band": "mid",
         "cidr": "10.0.12.0/24",
         "routeTableId": "rt-private",
-        "networkAclId": "app-acl"
+        "networkAclId": "nacl-default"
       }
     ],
     "routeTables": [
@@ -520,32 +501,6 @@
             "ports": "all"
           }
         ]
-      },
-      {
-        "id": "app-acl",
-        "name": "app-acl",
-        "inbound": [
-          {
-            "number": 100,
-            "action": "allow",
-            "ports": "http",
-            "peer": {
-              "kind": "cidr",
-              "cidr": "10.0.0.0/16"
-            }
-          }
-        ],
-        "outbound": [
-          {
-            "number": 100,
-            "action": "allow",
-            "ports": "ephemeral",
-            "peer": {
-              "kind": "cidr",
-              "cidr": "10.0.0.0/16"
-            }
-          }
-        ]
       }
     ],
     "securityGroups": [
@@ -583,9 +538,10 @@
         ],
         "outbound": [
           {
-            "ports": "all",
+            "ports": "nfs",
             "peer": {
-              "kind": "anywhere"
+              "kind": "security-group",
+              "securityGroupId": "sg-efs"
             }
           }
         ]

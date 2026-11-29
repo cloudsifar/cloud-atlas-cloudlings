@@ -260,6 +260,13 @@ export function validateLevel(value: unknown, knownFactCardIds: string[]): strin
     }
     if (typeof kite.says !== 'string' || kite.says.trim() === '')
       errors.push(`${path}.says: expected the words in the Cloudling's speech bubble`)
+    if (kite.saysAfter !== undefined) {
+      for (const ending of ['delivered', 'failed'] as const) {
+        const words: unknown = kite.saysAfter[ending]
+        if (typeof words !== 'string' || words.trim() === '')
+          errors.push(`${path}.saysAfter.${ending}: expected the words once its kite has landed`)
+      }
+    }
     if (kite.rate !== undefined && !(Number.isInteger(kite.rate) && kite.rate > 0))
       errors.push(`${path}.rate: expected the requests sent in five minutes, a whole number`)
     if (

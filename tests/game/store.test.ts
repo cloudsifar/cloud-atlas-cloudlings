@@ -156,3 +156,27 @@ describe('the Fly button points itself out when a step waits only for a flight',
     expect(readyToFly(store.getState())).toBe(false)
   })
 })
+
+describe('the flight that completes a level stays on show', () => {
+  // Simon, Level 9 (28 November) and Level 10 (29 November): the stars and objectives in
+  // the side panel went blank as the level completed, and came back on the next flight.
+  // Past the last narrator step there is no step id, and every Cloudling without a move
+  // matched that, so the completing flight was marked out of date.
+  for (const slug of ['shared-ground', 'no-keys-at-the-door', 'under-lock']) {
+    it(`keeps the result of the last flight in ${slug}`, () => {
+      const level = LEVELS.find((candidate) => candidate.slug === slug)
+      if (!level) throw new Error(`no level ${slug}`)
+      const store = createStore({ ...level, narration: level.narration.slice(-1) })
+      store.applyEdit(() => structuredClone(level.referenceSolution))
+      store.startRun()
+      store.finishRun()
+      expect(store.getState().narrationIndex).toBe(1)
+      expect(store.getState().lastRunIsCurrent).toBe(true)
+      expect(store.getState().lastRun?.stars).toEqual({
+        works: true,
+        leastPrivilege: true,
+        wellArchitected: true,
+      })
+    })
+  }
+})

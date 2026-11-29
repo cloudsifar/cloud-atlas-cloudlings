@@ -63,6 +63,13 @@ export type Kite = {
   /** What the Cloudling says in its speech bubble when clicked, in its own voice. */
   says: string
   /**
+   * What it says instead once its kite has landed, if what it wants has changed by then
+   * (Level 10: "Is frame 12 in yet?" makes no sense once the artist has it). `delivered`
+   * when its kite got through, `failed` when it did not. Until the next flight lands, or
+   * after any change to the sky, it says `says` again.
+   */
+  saysAfter?: { delivered: string; failed: string }
+  /**
    * For the operator: the bastion host it would SSH through to reach an instance that
    * has only a private address. Ignored once Session Manager is in the sky.
    */

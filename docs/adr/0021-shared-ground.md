@@ -1,5 +1,9 @@
 # 0021 — Tokyo's studio, and Level 10, Shared Ground: EBS, then EFS
 
+**Status.** The studio and the engine stand. The level's scene, narrator steps 4–5 and
+stars were revised the same day after Simon's first play: see ADR 0022. Where this
+record describes `app-acl` and the network ACL trap, it describes the first version.
+
 **Context.**
 
 - **The brief's Level 10 (Section 11).** Two instances in different zones each have

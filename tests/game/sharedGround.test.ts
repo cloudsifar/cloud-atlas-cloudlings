@@ -5,22 +5,22 @@
 // - An EBS volume is in one Availability Zone and is attached to one instance there, so
 //   servers behind a load balancer do not see each other's files.
 //   https://docs.aws.amazon.com/ebs/latest/userguide/ebs-attaching-volume.html
-// - EFS is mounted by instances in every zone at once, through a mount target per zone,
-//   over NFS (TCP 2049) that the mount target's security groups must allow in.
+// - EFS is mounted by instances in every zone at once, through a mount target per zone.
+//   The file system's DNS name gives each instance the mount target in its own zone;
+//   one in another zone works, at a cross-zone data charge.
 //   https://docs.aws.amazon.com/efs/latest/ug/how-it-works.html
+//   https://docs.aws.amazon.com/efs/latest/ug/mount-helper-prerequisites.html
+// - The instances' security group must allow NFS (TCP 2049) out to the mount target,
+//   and the mount target's group must allow it in from the instances' group.
 //   https://docs.aws.amazon.com/efs/latest/ug/network-access.html
-// - Network ACLs are stateless and only check traffic entering or leaving a subnet.
-//   https://docs.aws.amazon.com/vpc/latest/userguide/vpc-network-acls.html
 
 import { describe, expect, it } from 'vitest'
 import type { Scene } from '../../src/engine'
 import {
   addMountTarget,
-  addNetworkAclRule,
   addSecurityGroupRule,
   mountedBy,
   placeFromPalette,
-  removeNetworkAclRule,
   removeResource,
   setSharedFolder,
   validSubnetsFor,
@@ -99,14 +99,35 @@ describe('Level 10 played through', () => {
     // A file system that servers mount cannot be taken away under them.
     expect(removeResource(store.getState().scene, 'studio-files')).toBe(store.getState().scene)
 
-    // efs-sg arrives with no inbound rules: every connection to the mount target is refused.
+    // The studio's app tier lets nothing out: every NFS connection is refused at the
+    // servers' own security group, so no artist gets anything, reads and writes alike.
     run = fly(store)
-    for (const id of ARTISTS) expect(outcomes(run)[id]).not.toBe('delivered')
-    expect(stop(run, 'green-1')?.check).toBe('security-group')
-    expect(stop(run, 'green-1')?.at).toEqual({ kind: 'resource', id: 'studio-files' })
+    for (const id of ARTISTS) {
+      expect(outcomes(run)[id]).toBe('blocked')
+      expect(stop(run, id)?.check).toBe('security-group')
+      expect(stop(run, id)?.at).toEqual(served(run, id))
+    }
+    expect(stop(run, 'green-1')?.explanation).toMatch('ec2-app-sg')
     expect(stepId(store)).toBe('investigate')
 
-    // The player reads the trace and works the rest out: NFS from the servers' group.
+    // NFS out to the mount target's group. Now the mount target's group refuses it.
+    edit((scene) =>
+      addSecurityGroupRule(scene, 'sg-app', 'outbound', {
+        ports: 'nfs',
+        peer: { kind: 'security-group', securityGroupId: 'sg-efs' },
+      }),
+    )
+    run = fly(store)
+    for (const id of ARTISTS) {
+      expect(outcomes(run)[id]).toBe('blocked')
+      expect(stop(run, id)?.check).toBe('security-group')
+      expect(stop(run, id)?.at).toEqual({ kind: 'resource', id: 'studio-files' })
+    }
+    expect(stop(run, 'green-1')?.explanation).toMatch('efs-sg')
+    expect(stepId(store)).toBe('investigate')
+
+    // NFS in from the servers' group: the connection opens at both ends, and every
+    // artist gets their frame. Server B reaches across to the mount target in zone a.
     edit((scene) =>
       addSecurityGroupRule(scene, 'sg-efs', 'inbound', {
         ports: 'nfs',
@@ -114,72 +135,37 @@ describe('Level 10 played through', () => {
       }),
     )
     run = fly(store)
-    // Server A shares a subnet with the mount target. Server B crosses into Private
-    // subnet A, and app-acl lets nothing but web requests in.
-    expect(outcomes(run)['green-1']).toBe('delivered')
-    expect(outcomes(run)['green-2']).toBe('delivered')
-    expect(outcomes(run)['green-3']).toBe('blocked')
-    expect(stop(run, 'green-3')?.check).toBe('nacl')
-    expect(stop(run, 'green-3')?.at).toEqual({ kind: 'subnet', id: 'private-a' })
-    expect(run.stars.works).toBe(false)
-    expect(stepId(store)).toBe('investigate')
+    expect(outcomes(run)).toEqual(Object.fromEntries(ARTISTS.map((id) => [id, 'delivered'])))
+    const route = (id: string) =>
+      run.kiteRuns
+        .find((each) => each.kite.id === id)
+        ?.result.trace.find((step) => step.leg === 'backend-request')?.ruleRef
+    expect(route('green-1')).toBe('mount target in this zone')
+    expect(route('green-3')).toBe('mount target in another zone')
+    expect(run.stars).toEqual({ works: true, leastPrivilege: true, wellArchitected: false })
+    expect(stepId(store)).toBe('wrap')
 
-    // A mount target in Private subnet B keeps server B's traffic in its own zone.
+    // A mount target in Private subnet B keeps server B's traffic in its own zone. No
+    // rule the player added becomes unnecessary: there is nothing to take away again.
     edit((scene) => addMountTarget(scene, 'studio-files', 'private-b'))
     run = fly(store)
     expect(outcomes(run)).toEqual(Object.fromEntries(ARTISTS.map((id) => [id, 'delivered'])))
+    expect(route('green-3')).toBe('mount target in this zone')
     expect(run.stars).toEqual({ works: true, leastPrivilege: true, wellArchitected: true })
-    expect(stepId(store)).toBe('wrap')
     expect(store.getState().scene).toEqual(level.referenceSolution)
   })
 
-  it('earns two stars, not three, for opening app-acl instead of adding a mount target', () => {
-    const store = createStore({ ...level, narration: [] })
-    const edit = (change: (scene: Scene) => Scene) => store.applyEdit(change)
-    edit((scene) => placeFromPalette(scene, entry('studio-files'), 'private-a'))
-    edit((scene) => setSharedFolder(scene, 'asset-a', 'studio-files'))
-    edit((scene) => setSharedFolder(scene, 'asset-b', 'studio-files'))
-    edit((scene) =>
-      addSecurityGroupRule(scene, 'sg-efs', 'inbound', {
-        ports: 'nfs',
-        peer: { kind: 'security-group', securityGroupId: 'sg-app' },
-      }),
-    )
-    // NFS in to Private subnet A. 2049 is inside the ephemeral range, so app-acl's
-    // existing outbound rule already lets it leave Private subnet B.
-    const vpc = { kind: 'cidr' as const, cidr: '10.0.0.0/16' }
-    edit((scene) =>
-      addNetworkAclRule(scene, 'app-acl', 'inbound', {
-        number: 110,
-        action: 'allow',
-        ports: 'nfs',
-        peer: vpc,
-      }),
-    )
-    let run = fly(store)
-    // Stateless: the reply comes back to server B on its ephemeral port, and is refused.
-    expect(outcomes(run)['green-3']).toBe('blocked')
-    expect(stop(run, 'green-3')?.at).toEqual({ kind: 'subnet', id: 'private-b' })
-    edit((scene) =>
-      addNetworkAclRule(scene, 'app-acl', 'inbound', {
-        number: 120,
-        action: 'allow',
-        ports: 'ephemeral',
-        peer: vpc,
-      }),
-    )
-    run = fly(store)
-    expect(outcomes(run)).toEqual(Object.fromEntries(ARTISTS.map((id) => [id, 'delivered'])))
-    expect(run.stars).toEqual({ works: true, leastPrivilege: true, wellArchitected: false })
+  it('gives every artist words for after the flight', () => {
+    for (const kite of level.population) {
+      expect(kite.saysAfter?.delivered).toMatch(/\S/)
+      expect(kite.saysAfter?.failed).toMatch(/\S/)
+    }
+  })
 
-    // Adding the mount target afterwards leaves the two rules with nothing relying on them.
-    edit((scene) => addMountTarget(scene, 'studio-files', 'private-b'))
-    run = fly(store)
-    expect(run.stars).toEqual({ works: true, leastPrivilege: false, wellArchitected: true })
-    edit((scene) => removeNetworkAclRule(scene, 'app-acl', 'inbound', 110))
-    edit((scene) => removeNetworkAclRule(scene, 'app-acl', 'inbound', 120))
-    run = fly(store)
-    expect(run.stars).toEqual({ works: true, leastPrivilege: true, wellArchitected: true })
+  it('leaves the network ACLs out of it: the private subnets use the default one', () => {
+    for (const subnet of level.initialScene.subnets)
+      expect(subnet.networkAclId).toBe('nacl-default')
+    expect(level.initialScene.networkAcls.map((acl) => acl.id)).toEqual(['nacl-default'])
   })
 
   it('counts a VPC-wide range on efs-sg against least privilege', () => {

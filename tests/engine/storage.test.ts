@@ -14,7 +14,10 @@
 //   https://docs.aws.amazon.com/efs/latest/ug/manage-fs-access-create-delete-mount-targets.html
 // - The instance's security group must allow NFS (TCP 2049) out to the mount target,
 //   and the mount target's security group must allow it in from the instance; network
-//   ACLs apply to traffic from outside the mount target's subnet, both ways.
+//   ACLs apply to traffic from outside the mount target's subnet, both ways: "the client
+//   must be able to make a TCP connection to NFS port 2049 of a mount target and
+//   receive return traffic". So a connection whose replies are turned away never opens,
+//   and nothing is written.
 //   https://docs.aws.amazon.com/efs/latest/ug/network-access.html
 // - Network ACL rules are evaluated when traffic enters and leaves a subnet, not as it
 //   is routed within one.
@@ -185,6 +188,36 @@ describe('a shared folder on one EFS file system', () => {
       'delivered',
       'delivered',
     ])
+  })
+
+  it('saves nothing when the mount target’s replies cannot get back', () => {
+    // NFS let in to Private subnet A, but not the replies back in to Private subnet B.
+    const scene = sceneWith((draft) => {
+      fileSystem(draft, ['private-a'])
+      appAcl(draft)
+      draft.networkAcls
+        .find((acl) => acl.id === 'app-acl')
+        ?.inbound.push({
+          number: 110,
+          action: 'allow',
+          ports: 'nfs',
+          peer: { kind: 'cidr', cidr: '10.0.0.0/16' },
+        })
+    })
+    // Turn 2 saves through Web server B; turn 4 fetches through Web server A.
+    const [saved, fetched] = fly(scene, [save(2), fetch(4)])
+    expect(saved?.outcome).toBe('blocked')
+    const failed = failingStep(saved!)
+    expect(failed?.check).toBe('nacl')
+    expect(failed?.at).toEqual({ kind: 'subnet', id: 'private-b' })
+    expect(failed?.explanation).toContain('the connection never opens')
+    // The write never happened, so there is nothing for Web server A to find.
+    const atStore = (step: { at: { kind: string; id?: string } }) =>
+      step.at.kind === 'resource' && step.at.id === 'studio-files'
+    expect(saved?.trace.some((step) => atStore(step) && step.check === 'delivery')).toBe(false)
+    expect(servedBy(fetched!)).toBe('app-a')
+    expect(fetched?.outcome).toBe('dropped')
+    expect(failingStep(fetched!)?.explanation).toContain('nobody has managed to save it')
   })
 
   it('needs the mount target’s security group to let NFS in from the servers', () => {

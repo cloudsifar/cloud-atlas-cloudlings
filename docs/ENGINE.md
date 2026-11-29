@@ -499,9 +499,14 @@ only the S3 access decision applies.
        outbound, then the mount target's subnet's network ACL inbound. 2049 is inside
        the ephemeral range, so an ephemeral outbound rule lets it leave;
     4. the mount target's security groups, inbound;
-    5. the file itself (`delivery` at the store);
-    6. the reply on an ephemeral port, back across both network ACLs if the subnets
-       differ.
+    5. the replies on an ephemeral port, back across both network ACLs if the subnets
+       differ. These are checked before the file is touched: NFS runs over TCP, and a
+       connection whose replies are turned away never opens, so nothing is saved or
+       fetched (ADR 0022). In the trace they still come after the file step when the
+       connection opens, as the answer coming back; when they are turned away, the trace
+       ends there and says so;
+    6. the file itself (`delivery` at the store). A read of a file nobody managed to
+       save says that its upload may have been turned away earlier in the flight.
 
     The route step says whether the mount target is in this zone or another, which is
     how the trace shows a cross-zone mount.

@@ -151,8 +151,11 @@ export function createStore(level: Level): Store {
     const narrationIndex = state.narrationIndex + 1
     // A Cloudling that moves at this step (Level 9's operator) makes the last flight out
     // of date: it was flown from where the Cloudling used to stand.
+    // Past the last step there is no step id, and a Cloudling without a move must not
+    // match that: the flight that completes the level stays on show.
     const stepId = level.narration[narrationIndex]?.id
-    const someoneMoves = level.population.some((kite) => kite.moves?.atStep === stepId)
+    const someoneMoves =
+      stepId !== undefined && level.population.some((kite) => kite.moves?.atStep === stepId)
     state = {
       ...state,
       narrationIndex,

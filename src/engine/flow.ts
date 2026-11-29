@@ -260,8 +260,22 @@ function evaluateInternetToLoadBalancer(
     // Saving or fetching a file in the application's shared folder (Level 10).
     const call = sharedFolderChecks(scene, target, flow.file, files)
     if (!runChecks(trace, call.request)) return { outcome: 'blocked', trace }
+    // NFS runs over TCP: unless the mount target's replies can get back, the connection
+    // never opens, and nothing is saved or fetched. So the way back is checked before
+    // the file is touched (a write would otherwise land in the ledger for a connection
+    // that never opened).
+    const replies = call.response.map((check) => check())
+    const turnedAway = replies.findIndex((step) => step.result === 'fail')
+    const stopped = replies[turnedAway]
+    if (stopped) {
+      trace.push(...replies.slice(0, turnedAway), {
+        ...stopped,
+        explanation: `${stopped.explanation} These are the mount target's replies to "${target.name}". NFS runs over TCP, so without them the connection never opens, and nothing is saved or fetched.`,
+      })
+      return { outcome: 'blocked', trace }
+    }
     if (!runChecks(trace, [call.answer])) return { outcome: 'dropped', trace }
-    if (!runChecks(trace, call.response)) return { outcome: 'blocked', trace }
+    trace.push(...replies)
   }
   const database = flow.backendCall
     ? findResourceOfKind(scene, 'rds-database', flow.backendCall.destinationId)
@@ -966,7 +980,9 @@ function evaluateInternetToPrivateResource(name: string): FlowResult {
  *   ways only when the mount target is in another subnet.
  *
  * The file operation itself is the `answer`: a write records the file in the run's
- * ledger, a read finds it only if an earlier flight saved it to the same place.
+ * ledger, a read finds it only if an earlier flight saved it to the same place. It
+ * happens only once the connection is open both ways: the caller checks the `response`
+ * (the mount target's replies across the network ACLs) before it runs the `answer`.
  */
 function sharedFolderChecks(
   scene: Scene,
@@ -1146,7 +1162,7 @@ function fileStep(
       result: 'fail',
       explanation: elsewhereResource
         ? `"${file.name}" is not on "${storeName}": it was saved to "${elsewhereResource.name}", which "${instance.name}" cannot see.${elsewhereResource.kind === 'ebs-volume' ? ' An EBS volume belongs to one instance in one zone.' : ''} The Cloudling comes back with nothing.`
-        : `"${file.name}" is not on "${storeName}": nothing has saved it there yet. The Cloudling comes back with nothing.`,
+        : `"${file.name}" is not on "${storeName}": nobody has managed to save it anywhere yet. If its upload was turned away earlier in this flight, there is nothing to fetch. The Cloudling comes back with nothing.`,
     })
   }
 }

@@ -1822,6 +1822,17 @@ function drawKiteAndCloudling(
             1 - progress * 0.6,
           )
       }
+      // Then the kite is back in its Cloudling's hand, so a Cloudling that got its answer
+      // is not left empty-handed like one that lost its kite (Simon, Level 10; the brief's
+      // Section 5 had it vanish for good).
+      const back = model.reducedMotion || frame.phase === 'done' ? 1 : late
+      if (back > 0) {
+        context.save()
+        context.globalAlpha = back
+        drawString(context, hand, rest, 0, model.time)
+        kites(rest.x, rest.y, 'flying', model.reducedMotion ? 0 : model.time)
+        context.restore()
+      }
       break
     }
     case 'breach': {
@@ -2330,15 +2341,29 @@ function drawSpeech(
       : cloudlingPosition(kite.groundPosition)
   const hostile = kite.kind === 'hostile'
 
+  // Once its kite has landed, a Cloudling may say something else (Level 10's artists:
+  // "Got frame 12" rather than "Is frame 12 in yet?").
+  const script = model.scripts.find((each) => each.kiteRun.kite.id === kite.id)
+  const phase = script ? frameAt(script, model.runTime).phase : undefined
+  const landed = phase === 'ending' || phase === 'done'
+  const words =
+    landed && script && kite.saysAfter
+      ? script.kiteRun.result.outcome === 'delivered'
+        ? kite.saysAfter.delivered
+        : kite.saysAfter.failed
+      : kite.says
+
   context.save()
   context.font = `13px ${CAPTION_FONT}`
-  const lines = wrapText(context, kite.says, 190)
+  const lines = wrapText(context, words, 170)
   const width = Math.max(...lines.map((line) => context.measureText(line).width)) + 22
   const height = lines.length * 17 + 14
   const tipY = feet.y - 72
-  // Up and to the left of the head, so the kite (held to the right) stays in view.
-  const x = Math.min(Math.max(feet.x + 8 - width, SKY.left + 6), SKY.right - width - 6)
-  const y = tipY - 12 - height
+  // Centred over the speaker's head and above its kite, so the bubble never sits over
+  // the Cloudling beside it (Simon, Level 10: a bubble to the left of its speaker read
+  // as the neighbour's).
+  const x = Math.min(Math.max(feet.x - width / 2, SKY.left + 6), SKY.right - width - 6)
+  const y = tipY - 58 - height
   const fadeIn = model.reducedMotion ? 1 : Math.min(1, speech.age / 140)
   const fadeOut = Math.min(1, (SPEECH_DURATION - speech.age) / 400)
   context.globalAlpha = Math.max(0, Math.min(fadeIn, fadeOut))
@@ -2349,7 +2374,7 @@ function drawSpeech(
   roundedRectPath(context, { x, y, width, height }, 10)
   context.fill()
   context.stroke()
-  // The tail points down at the speaker's head.
+  // The tail points down at the speaker's head, past its kite.
   const tailX = Math.min(Math.max(feet.x, x + 16), x + width - 16)
   context.beginPath()
   context.moveTo(tailX - 7, y + height - 1)

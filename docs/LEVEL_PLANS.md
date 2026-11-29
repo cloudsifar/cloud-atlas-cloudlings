@@ -203,7 +203,8 @@ deployment runs through the three levels:
 
 ## Level 10, Shared Ground (Tokyo): built
 
-Built 29 November 2026 (ADR 0021). The brief's version:
+Built 29 November 2026 (ADR 0021), and revised the same day after Simon's first play
+(ADR 0022). The brief's version:
 
 - **Scene.** Two instances in different zones, each with its own EBS volume. A legacy
   app expects a shared folder, so a file uploaded through one instance is missing
@@ -217,13 +218,18 @@ balancer's turns show that the second server can't see the first one's disk.
 
 - **The narrator.** It explains the problem and the tool, then steps back. The player
   finds the rest from traces, cards and hints.
-- **Hinted at:** the mount target's security group, `efs-sg`. It starts with no
-  inbound rules; the trace stops there, and the EFS card says what it needs.
+- **Hinted at:** the NFS connection needs a rule at each end. `ec2-app-sg` starts with
+  no outbound rules and `efs-sg` with no inbound rules. The traces stop at each in turn,
+  for every artist at once, and the EFS card says what a mount target's group needs.
 - **Left to infer:** the second mount target. The first goes in the subnet the file
-  system is dropped in. Server B then reaches across zones and is stopped by `app-acl`,
-  the app tier's custom network ACL. Opening `app-acl` (NFS in, and ephemeral ports in
-  for the replies) earns two stars. A mount target in Private subnet B earns three,
-  and leaves those rules unused, which costs ★2 until they go.
+  system is dropped in, and server B reaches across zones to it. That works (two
+  stars), and the trace says so. A mount target in Private subnet B keeps each
+  server's traffic in its own zone (three stars), and nothing the player added has to
+  be taken away again.
+- **No custom network ACL.** The first version put `app-acl` on the private subnets,
+  so the cross-zone mount was blocked. Opening it earned two stars, and then cost ★2
+  once the mount target made the rules unnecessary. Simon found that incoherent
+  (ADR 0022).
 
 ## Level 11, Rain on Demand (Tokyo)
 

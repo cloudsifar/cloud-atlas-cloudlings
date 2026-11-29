@@ -133,31 +133,34 @@ Running log. Newest state first; updated at the end of every milestone.
 ## Not verified — do these first
 
 1. **Vitest, the Vite build and lint on Windows, on everything since 18 November**
-   (ADRs 0007–0021). In that time the suite has run only on the offline runner
-   (483 tests), and ESLint, Prettier and the project `tsc` were run against the
+   (ADRs 0007–0022). In that time the suite has run only on the offline runner
+   (488 tests), and ESLint, Prettier and the project `tsc` were run against the
    installed packages from the cloud sandbox. On Windows, after `git pull`:
-   `npm ci --ignore-scripts`, then `npm test` (expect 31 test files and **483 passed**),
+   `npm ci --ignore-scripts`, then `npm test` (expect 31 test files and **488 passed**),
    `npm run build` (writes `dist/`, including `dist/sounds/README.md`) and
    `npm run lint`. Read each output, not only the exit code.
-2. **Level 10 played by a person** (ADR 0021): whether the narrator stepping back
-   after step 3 leaves enough to go on; whether the cross-zone mount (the slanted dip
-   from Asset server B, and the trace stopping at `app-acl`) points at a second mount
-   target or only at opening the network ACL; whether losing ★2 after adding the mount
-   target reads as fair; how the mist, the wisps and the mount target markers read.
-   **Level 8 played by a person** (ADR 0018): whether the eight steps leave time to
-   see each result; whether the snapped string reads as "fixed"; whether the halos and
-   their captions make "one key, both stores" clear; the placeholder `string-snap`
-   sound. **Level 7 played by a person** (ADR 0017): whether the nine steps read clearly and
-   leave time to see each result; whether the reply drop on the bottom edge is easy to
-   find; whether the WAF net and the netted kites read as caught; the new `blocked-waf`
-   placeholder sound. Then **Level 6 replayed** after Simon's first-play changes (ADR 0015): the
-   unsolved run now ends on its own after minute 10; zone and subnet letters are bold
-   everywhere; the last step hints at the third star; a fleet draws one cloudlet per
-   instance. Still open from the first play: whether the storm's slow-motion minutes
-   are slow enough to follow, whether the database's primary, standby and failover
-   read clearly, whether the security group trap is fair, and how the new `thunder`
-   and `failover` placeholder sounds land. Level 5 (ADR 0012) was played by Simon on
-   25 November and works.
+2. **Level 10 replayed by a person** after the revision (ADR 0022):
+   - whether the two security group stops (out from `ec2-app-sg`, then in to `efs-sg`)
+     read as one connection with two ends;
+   - whether the cross-zone trace and the wrap step lead to the second mount target;
+   - whether the bubbles now read as their speaker's, and the words after a flight;
+   - delivered kites coming back to hand, in Level 10 and one earlier level;
+   - the side panel keeping its stars when a level completes (Level 9 too);
+   - how the mist, the wisps and the mount target markers read.
+     **Level 8 played by a person** (ADR 0018): whether the eight steps leave time to
+     see each result; whether the snapped string reads as "fixed"; whether the halos and
+     their captions make "one key, both stores" clear; the placeholder `string-snap`
+     sound. **Level 7 played by a person** (ADR 0017): whether the nine steps read clearly and
+     leave time to see each result; whether the reply drop on the bottom edge is easy to
+     find; whether the WAF net and the netted kites read as caught; the new `blocked-waf`
+     placeholder sound. Then **Level 6 replayed** after Simon's first-play changes (ADR 0015): the
+     unsolved run now ends on its own after minute 10; zone and subnet letters are bold
+     everywhere; the last step hints at the third star; a fleet draws one cloudlet per
+     instance. Still open from the first play: whether the storm's slow-motion minutes
+     are slow enough to follow, whether the database's primary, standby and failover
+     read clearly, whether the security group trap is fair, and how the new `thunder`
+     and `failover` placeholder sounds land. Level 5 (ADR 0012) was played by Simon on
+     25 November and works.
 3. **A person playing it again.** Simon played Levels 1–5 in a real browser on
    18–19 November; his changes are in ADR 0007. They need his eye: how dragging feels
    now, the sound levels, the subnet tints, the speech bubbles, Resume.
@@ -341,11 +344,15 @@ test checks real edits reach them. Still open for it: the fact cards' `atlasPage
 links (`TODO(Simon)`), and final art for the operator, its box kite and the
 cirrocumulus.
 
-**Level 10, Shared Ground: done** (ADR 0021). Hatsuyuki Studio's two asset servers each
-save to their own EBS volume, so the artists lose frames. The player brings in EFS,
-then works out the mount target's security group and the second zone's mount target
-from the traces (the narrator steps back after step 3). Still open for it: the fact
-cards' `atlasPage` links (`TODO(Simon)`), and final art for the wisp and the mist.
+**Level 10, Shared Ground: done** (ADRs 0021, 0022). Hatsuyuki Studio's two asset
+servers each save to their own EBS volume, so the artists lose frames. The player brings
+in EFS, then works out from the traces (the narrator steps back after step 3) that:
+
+- the NFS connection needs a security group rule at each end;
+- the second zone needs its own mount target.
+
+Still open for it: the fact cards' `atlasPage` links (`TODO(Simon)`), and final art for
+the wisp and the mist.
 
 **Level 11, Rain on Demand (next).** See **`docs/LEVEL_PLANS.md`**: it starts from Level
 10's solved studio, and adds the frames bucket and the SNS, SQS, Lambda and DynamoDB
@@ -627,3 +634,28 @@ Two places where the brief's wording was made more exact:
     `tests/engine/storage.test.ts` and the playthrough `tests/game/sharedGround.test.ts`.
     The level was played headlessly to three stars, with no console errors, and Level
     9's start screen was rechecked after the label change.
+- **Session 3, continued: Level 10 after Simon's first play (ADR 0022, 29 November
+  2026).** Simon found the level incoherent: partial results with no reason given, a
+  colour key fetched although its upload was blocked, and network ACL rules that the
+  traces asked for and the score then marked down.
+  - **Engine fix.** A shared folder connection's replies are now checked before the
+    file is saved or fetched: NFS runs over TCP, so a connection whose replies are
+    turned away never opens. Before, the colour key was recorded as saved. Tested in
+    `tests/engine/storage.test.ts`.
+  - **The level.** No custom network ACL, and `ec2-app-sg` starts with no outbound
+    rules. The NFS connection needs a rule at each end, every artist's result moves
+    together, and the second mount target is the only step to infer, with nothing to
+    take away afterwards. The hints, narrator steps 3 and 5, and the playthrough test
+    were rewritten.
+  - **Every level:**
+    - a delivered kite comes back to its Cloudling's hand after the rain (the brief's
+      Section 5 had it vanish);
+    - bubbles are centred above their speaker;
+    - kites may have `saysAfter`, words for after their flight.
+  - **Store fix, every level since ADR 0020.** The flight that completed a level was
+    marked out of date at once, so the side panel's objectives and stars went blank,
+    probably the Level 9 "glitch". Tested for Levels 8, 9 and 10.
+  - **Docs.** SIMPLIFICATIONS rows 63 and 66, and the EFS and security group cards.
+  - **Checked.** 488 tests pass offline. Played headlessly to three stars: every artist
+    stopped at `ec2-app-sg`, then at `efs-sg`, then delivered, with server B crossing
+    zones. Then the third star, with the side panel keeping it. No console errors.

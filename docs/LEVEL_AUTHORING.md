@@ -138,8 +138,9 @@ groups. In a palette entry, give it `"mountTargets": []` and its group in the en
 `securityGroups`: the drop subnet gets the first mount target, wearing those groups.
 An instance mounts it with `"sharedFolderId": "studio-files"`. The mount target's group
 must allow `nfs` (2049) in from the instances' group, and the instances' group must let
-it out; network ACLs only come into it when a server's mount target is in another
-subnet.
+it out (Level 10 starts `ec2-app-sg` with no outbound rules, so the player adds it); network
+ACLs only come into it when a server's mount target is in another subnet, and then both
+ways.
 
 An AWS WAF web ACL (Level 7) protects one load balancer:
 
@@ -223,6 +224,10 @@ carries a complete resource with a fixed id (for example the bucket `photos`).
   otherwise the kite is dropped there. A load balancer takes turns through its nodes
   and then its targets (two nodes, two targets: kites 1 and 2 reach the first target,
   3 and 4 the second), so order the writes and reads to show what you mean.
+- `saysAfter` (optional, Level 10): `{ "delivered": "Got frame 12.", "failed": "Still no
+frame 12." }`. What the Cloudling says when clicked once its kite has landed, if what
+  it wants has changed by then. Until a flight lands, and after any change to the sky,
+  it says `says`.
 - `rate` (optional) is how many requests the Cloudling sends in five minutes. Leave it
   out for an ordinary visitor (counted as 20). A flood sets it high (Level 7: 3000);
   above ten times the ordinary rate it is drawn as a flock of kites. Only a WAF
