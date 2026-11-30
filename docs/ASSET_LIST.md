@@ -46,6 +46,11 @@ No code changes. If a picture fails to load, its placeholder is drawn instead.
 | `construct.waf-net` | 300 × 30 | 0.5, 0.5 | 1 | base + highlight layers. Idle and changed (golden sunlight), tinted in code like a cloud. | AWS WAF web ACL: a woven net slung just beneath the load balancer. Red kites it blocks are caught in it, then fall. | placeholder |
 | `construct.efs-mist` | 300 × 26 | 0.5, 0.5 | 1 |  | EFS file system: a long low mist across the private subnets of both zones, which the instances dip into (Level 10). Drawn across the zones that have a mount target. | placeholder |
 | `construct.ebs-wisp` | 64 × 22 | 0.5, 0.5 | 1 |  | EBS volume: a small dense wisp tied beneath its instance (Level 10). It belongs to one instance in one zone: only that instance can see it. | placeholder |
+| `cloud.nimbostratus.sns-topic` | 104 × 40 | 0.5, 0.5 | 1 | base + highlight layers | SNS topic: a nimbostratus, the cloud of steady rain, in the Regional column outside the VPC (Level 11). A message published to it rains down to every subscriber at once: the fan-out. | placeholder |
+| `cloud.nimbostratus.sqs-queue` | 96 × 38 | 0.5, 0.5 | 1 | base + highlight layers | SQS queue: a nimbostratus in the Regional column. It holds its rain until something receives it; during a backlog it is drawn darker and heavier, with the number of waiting messages beside it. | placeholder |
+| `cloud.altocumulus.lambda-function` | 96 × 40 | 0.5, 0.5 | 1 | base + highlight layers | Lambda function: a small patch of altocumulus (compute, like an instance), in the Regional column because Lambda runs outside your VPC by default. Grey and drooping while it fails. | placeholder |
+| `cloud.altostratus.dynamodb-table` | 110 × 32 | 0.5, 0.5 | 1 | base + highlight layers | DynamoDB table: a flat, layered altostratus (structured data, like RDS), at the foot of the Regional column. Each record written makes it briefly bright. | placeholder |
+| `cloud.bell.cloudwatch-alarm` | 84 × 24 | 0.5, 0.5 | 1 | base + highlight layers | CloudWatch alarm: not a cloud. A small plate on the weather station's post naming the queue it watches and its threshold; the station's bell rings when it goes into ALARM. | placeholder |
 
 ### Cloudlings
 

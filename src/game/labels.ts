@@ -18,6 +18,10 @@ export const CHECK_LABELS: Record<CheckKind, string> = {
   'bucket-policy': 'Bucket policy',
   delivery: 'Delivery',
   capacity: 'Capacity',
+  notification: 'Event notification',
+  subscription: 'SNS delivery',
+  queue: 'SQS queue',
+  invocation: 'Lambda',
 }
 
 export const OUTCOME_LABELS: Record<FlowOutcome, string> = {

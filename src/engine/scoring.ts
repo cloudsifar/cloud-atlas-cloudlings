@@ -30,6 +30,11 @@ export type ScoringOptions = {
    * keep AWS's default "all traffic out" rule, which would otherwise always be a finding.
    */
   judgeOutbound?: boolean
+  /**
+   * Rules the night's pipeline relied on (Level 11, pipeline.ts): a Lambda function's
+   * execution role is used there, not by any kite.
+   */
+  pipelineMatches?: RuleMatch[]
 }
 
 /**
@@ -43,7 +48,7 @@ export function scoreScene(
   options: ScoringOptions = {},
 ): Finding[] {
   const findings: Finding[] = []
-  const used = matchesUsedByFriendlyKites(runs)
+  const used = [...matchesUsedByFriendlyKites(runs), ...(options.pipelineMatches ?? [])]
   const editable = (id: string) => !lockedIds.includes(id)
 
   // Security groups worn by an internet-facing load balancer, or by an instance with a

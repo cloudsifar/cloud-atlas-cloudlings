@@ -211,7 +211,17 @@ export type S3Bucket = {
    * Changing it does not re-encrypt the objects already stored.
    */
   encryption: BucketEncryption
+  /**
+   * Event notifications (Level 11): where S3 sends an event for every new object. Each
+   * notification has one destination (an SNS topic, an SQS queue or a Lambda function),
+   * and the game has no key filters, so a second one for the same event would overlap
+   * the first, which S3 refuses (docs/ENGINE.md, section 21). Absent means none.
+   */
+  notifications?: BucketNotification[]
 }
+
+/** One S3 event notification for new objects (`s3:ObjectCreated:*`), with no filters. */
+export type BucketNotification = { destinationId: string }
 
 /**
  * - `sse-s3`: keys S3 manages for you; nobody needs a KMS permission.
@@ -252,6 +262,67 @@ export type CognitoUserPool = { kind: 'cognito-user-pool'; id: string; name: str
 export type SessionManager = { kind: 'session-manager'; id: string; name: string }
 
 export type IamRole = { kind: 'iam-role'; id: string; name: string; statements: PolicyStatement[] }
+
+// ---------------------------------------------------------------------------
+// Messaging and serverless (Level 11, docs/ENGINE.md section 21). All are Regional
+// services outside the VPC: nothing here has a subnet or a security group.
+// ---------------------------------------------------------------------------
+
+/**
+ * An Amazon SNS topic: publish once, deliver to every subscriber. Subscribers in the game
+ * are SQS queues and Lambda functions, by id. `subscribedPeople` names people subscribed
+ * by email or SMS (the night shift's phones): shown on the card, never a resource.
+ */
+export type SnsTopic = {
+  kind: 'sns-topic'
+  id: string
+  name: string
+  subscriptionIds: string[]
+  subscribedPeople?: string[]
+}
+
+/**
+ * An Amazon SQS standard queue. Messages wait in it until a consumer receives and deletes
+ * them; a message the consumer fails on becomes visible again. Retention is AWS's
+ * default, 4 days, far longer than any night in the game.
+ */
+export type SqsQueue = { kind: 'sqs-queue'; id: string; name: string }
+
+/**
+ * An AWS Lambda function, outside the VPC (AWS's default). Its code is the level's:
+ * it reads the new object from the bucket that sent the event and writes a record to the
+ * table it is connected to (`tableId`).
+ */
+export type LambdaFunction = {
+  kind: 'lambda-function'
+  id: string
+  name: string
+  /** The execution role: what the function may do, and how it polls its queue. */
+  roleId: string | null
+  /** An event source mapping: the function polls this SQS queue for messages. */
+  triggerQueueId?: string
+  /** The DynamoDB table its code writes each record to. */
+  tableId?: string
+  /** Reserved concurrency, set by the level: how many events it handles a minute. */
+  concurrency: number
+}
+
+/** An Amazon DynamoDB table. Always encrypted at rest (an AWS owned key by default). */
+export type DynamoDbTable = { kind: 'dynamodb-table'; id: string; name: string }
+
+/**
+ * An Amazon CloudWatch alarm on one queue's ApproximateNumberOfMessagesVisible: at or
+ * above `threshold` for one minute it goes into ALARM, and its action publishes to an SNS
+ * topic. Drawn on the weather station, not as a cloud.
+ */
+export type CloudWatchAlarm = {
+  kind: 'cloudwatch-alarm'
+  id: string
+  name: string
+  queueId: string | null
+  threshold: number
+  topicId: string | null
+}
 
 /**
  * A target tracking scaling policy: "keep average CPU near this percentage".
@@ -366,6 +437,11 @@ export type Resource =
   | EbsVolume
   | EfsFileSystem
   | CognitoUserPool
+  | SnsTopic
+  | SqsQueue
+  | LambdaFunction
+  | DynamoDbTable
+  | CloudWatchAlarm
 
 export type ResourceKind = Resource['kind']
 

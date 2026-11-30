@@ -7,7 +7,10 @@ import {
   expandAutoScalingGroups,
   sharedFolderReachable,
   simulateCrowd,
+  simulatePipeline,
   type CrowdRecord,
+  type NightSchedule,
+  type PipelineRecord,
   evaluateObjectives,
   evaluatePredicate,
   scoreScene,
@@ -35,6 +38,8 @@ export type LevelRun = {
   kiteRuns: KiteRun[]
   /** The crowd simulation, for levels that have a crowd; otherwise null. */
   crowd: CrowdRecord | null
+  /** The night's pipeline, for levels that have one (Level 11); otherwise null. */
+  pipeline: PipelineRecord | null
   objectives: ObjectiveResult[]
   /** What stands between the player and the least-privilege star. */
   findings: Finding[]
@@ -179,10 +184,12 @@ export function runLevel(
   const crowd = level.crowd
     ? simulateCrowd(scene, level.crowd, crowdTimeline(level.crowd, level.events))
     : null
-  const objectives = evaluateObjectives(scene, kiteRuns, level.objectives, crowd)
+  const pipeline = runPipeline(level, scene, narrationIndex, files)
+  const objectives = evaluateObjectives(scene, kiteRuns, level.objectives, crowd, pipeline)
   // Least privilege is judged on the instances that exist, including a group's.
   const findings = scoreScene(expandAutoScalingGroups(scene), kiteRuns, level.lockedIds, {
     judgeOutbound: level.judgeOutboundRules === true,
+    pipelineMatches: pipeline?.matches ?? [],
   })
 
   // The second and third stars are only meaningful on a scene that works.
@@ -193,15 +200,49 @@ export function runLevel(
     wellArchitected:
       works &&
       level.stars.wellArchitected.predicates.every((predicate) =>
-        evaluatePredicate(scene, kiteRuns, predicate, crowd),
+        evaluatePredicate(scene, kiteRuns, predicate, crowd, pipeline),
       ),
   }
   return {
     kiteRuns,
     crowd,
+    pipeline,
     objectives,
     findings,
     stars,
     starCount: Number(stars.works) + Number(stars.leastPrivilege) + Number(stars.wellArchitected),
   }
+}
+
+/** The night in force when the narrator is at `narrationIndex` (Level 11). */
+export function nightAt(level: Level, narrationIndex: number): NightSchedule | undefined {
+  if (!level.pipeline) return undefined
+  let night: NightSchedule | undefined
+  for (const candidate of level.pipeline.nights) {
+    const step = level.narration.findIndex((each) => each.id === candidate.fromStep)
+    if (step >= 0 && narrationIndex >= step) night = candidate
+  }
+  return night
+}
+
+/**
+ * Plays the night through the pipeline. Each frame is one upload by the approving
+ * Cloudling, taking its own turn at the load balancer, so a server that can't reach the
+ * bucket loses the frames sent to it.
+ */
+function runPipeline(
+  level: Level,
+  scene: Scene,
+  narrationIndex: number,
+  files: FileLedger,
+): PipelineRecord | null {
+  const night = nightAt(level, narrationIndex)
+  const source = level.population.find((kite) => kite.id === level.pipeline?.sourceKiteId)
+  const bucketId = source?.backendCall?.destinationId
+  if (!night || !source || !bucketId) return null
+  const count = night.uploads.reduce((sum, batch) => sum + batch.count, 0)
+  const uploads = Array.from({ length: count }, (_, index) =>
+    evaluateFlow(scene, kiteToFlow(source, index), files),
+  )
+  return simulatePipeline(scene, bucketId, night, uploads)
 }

@@ -70,7 +70,13 @@ export type FileLedger = Map<string, Set<string>>
 export type FlowOutcome = 'delivered' | 'blocked' | 'dropped' | 'breach'
 
 /** Which part of the journey a step belongs to. Playback uses it to switch between kite and rain. */
-export type Leg = 'request' | 'backend-request' | 'backend-response' | 'response'
+export type Leg =
+  | 'request'
+  | 'backend-request'
+  | 'backend-response'
+  | 'response'
+  /** What happens to a new object's event after S3 has stored it (Level 11, pipeline.ts). */
+  | 'event'
 
 export type ResourceRef =
   | { kind: 'ground' }
@@ -96,6 +102,14 @@ export type CheckKind =
   | 'delivery'
   /** Enough healthy targets to serve the request in time? Only crowds can fail it (crowd.ts). */
   | 'capacity'
+  /** S3 sends an event for a new object to the destination of its notification (Level 11). */
+  | 'notification'
+  /** An SNS topic delivers a copy of a message to one of its subscribers. */
+  | 'subscription'
+  /** A message waits in an SQS queue, or is received from it. */
+  | 'queue'
+  /** A Lambda function runs on an event: succeeds, fails and is retried, or discards it. */
+  | 'invocation'
 
 /** The exact rule that decided a check, in a form code can use (scoring reads these). */
 export type RuleMatch =

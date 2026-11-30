@@ -632,6 +632,7 @@ const LEG_HEADINGS: Record<TraceStep['leg'], string> = {
   'backend-request': 'The application calls another service',
   'backend-response': 'That service replies',
   response: 'The response',
+  event: 'After the bucket: the frame’s events',
 }
 
 /** The operator's session runs over the SSM Agent's own connection (Level 9). */

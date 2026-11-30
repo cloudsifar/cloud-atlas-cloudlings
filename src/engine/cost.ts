@@ -52,11 +52,17 @@ export function coinsFor(resource: Resource): number {
       // Charged for what it stores, not for its mount targets.
       return 2
     // A Cognito user pool charges by monthly active users; the game leaves that out
-    // (SIMPLIFICATIONS).
+    // (SIMPLIFICATIONS). SNS, SQS, Lambda and DynamoDB (on demand) charge per request,
+    // and CloudWatch per alarm: at a studio's volume each rounds to nothing here.
     case 'internet-gateway':
     case 'iam-role':
     case 'session-manager':
     case 'cognito-user-pool':
+    case 'sns-topic':
+    case 'sqs-queue':
+    case 'lambda-function':
+    case 'dynamodb-table':
+    case 'cloudwatch-alarm':
       return 0
   }
 }

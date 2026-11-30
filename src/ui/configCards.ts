@@ -629,6 +629,11 @@ const KIND_SUBTITLE: Record<Resource['kind'], string> = {
   'ebs-volume': 'Block storage for one instance, in one zone',
   'efs-file-system': 'A shared file system for instances in every zone',
   'cognito-user-pool': 'Who may sign in: the studio’s user directory',
+  'sns-topic': 'Publish once, deliver to every subscriber',
+  'sqs-queue': 'Messages wait here until something receives them',
+  'lambda-function': 'Code that runs on each event, outside the VPC',
+  'dynamodb-table': 'A managed key-value table',
+  'cloudwatch-alarm': 'Watches a metric and acts when it crosses a line',
 }
 
 /**

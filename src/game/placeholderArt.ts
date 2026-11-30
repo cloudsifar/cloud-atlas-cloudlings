@@ -134,6 +134,22 @@ export const SILHOUETTES: Record<Exclude<SpriteShape, 'cirrus' | 'net'>, Ellipse
       [0.94, 0.55, 0.09, 0.36],
     ],
   ],
+  // A thick, dark, flat-based layer of steady rain: messages in motion (SNS, SQS). Wider
+  // than it is tall, with a ragged underside where the rain falls from.
+  nimbostratus: [
+    [
+      [0.5, 0.42, 0.46, 0.3],
+      [0.2, 0.5, 0.18, 0.3],
+      [0.8, 0.5, 0.18, 0.3],
+      [0.36, 0.3, 0.16, 0.26],
+      [0.64, 0.3, 0.16, 0.26],
+      [0.3, 0.72, 0.14, 0.2],
+      [0.5, 0.74, 0.14, 0.2],
+      [0.7, 0.72, 0.14, 0.2],
+    ],
+  ],
+  // Not a cloud: a CloudWatch alarm, a small round plate beside the weather station's bell.
+  bell: [[[0.5, 0.5, 0.48, 0.46]]],
   // High rippled "mackerel sky": rows of small, regular puffs, the control layer
   // above everything (Session Manager).
   cirrocumulus: [

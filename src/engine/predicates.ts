@@ -7,6 +7,7 @@
 import { expandAutoScalingGroups } from './autoScaling'
 import { costOfScene } from './cost'
 import { deliveredShare, type CrowdRecord } from './crowd'
+import type { PipelineRecord } from './pipeline'
 import {
   findResourceOfKind,
   requireSubnet,
@@ -148,6 +149,21 @@ export type Predicate =
    * architecture can avoid, every kite is answered (needs a database and an outage).
    */
   | { kind: 'crowd-failures-only-during-failover' }
+  // --- about the night's pipeline (Level 11, pipeline.ts) ------------------
+  /** Every frame approved during the night reached the bucket (and at least one was). */
+  | { kind: 'pipeline-frames-uploaded' }
+  /** Every frame that reached the bucket has a record in this table by the night's end. */
+  | { kind: 'pipeline-frames-recorded'; tableId: string }
+  /** Every frame that reached the bucket left a message waiting in this queue (an audit trail). */
+  | { kind: 'pipeline-frames-kept'; queueId: string }
+  /** No frame's event was discarded after Lambda's retries (needs at least one upload). */
+  | { kind: 'pipeline-none-lost' }
+  /**
+   * An alarm on this queue told someone about the backlog: it went into ALARM during the
+   * night, never before the function reading the queue first failed (no false alarm), and
+   * its action publishes to a topic with people subscribed.
+   */
+  | { kind: 'alarm-warned-of-backlog'; queueId: string }
 
 export type Objective = {
   id: string
@@ -174,6 +190,8 @@ export function evaluatePredicate(
   predicate: Predicate,
   /** The crowd simulation's record, for levels that have a crowd. */
   crowd: CrowdRecord | null = null,
+  /** The night's pipeline, for levels that have one (Level 11). */
+  pipeline: PipelineRecord | null = null,
 ): boolean {
   // Predicates about instances should see an Auto Scaling group's instances too.
   const scene = expandAutoScalingGroups(authoredScene)
@@ -473,6 +491,48 @@ export function evaluatePredicate(
         crowd.ticks.length > 0 &&
         crowd.ticks.every((tick) => tick.zonesInService >= predicate.zones)
       )
+    case 'pipeline-frames-uploaded':
+      return (
+        pipeline !== null &&
+        pipeline.frames.length > 0 &&
+        pipeline.frames.every((frame) => frame.uploaded)
+      )
+    case 'pipeline-frames-recorded': {
+      const uploaded = pipeline?.frames.filter((frame) => frame.uploaded) ?? []
+      return (
+        uploaded.length > 0 &&
+        uploaded.every((frame) => frame.recordedAt[predicate.tableId] !== undefined)
+      )
+    }
+    case 'pipeline-frames-kept': {
+      const uploaded = pipeline?.frames.filter((frame) => frame.uploaded) ?? []
+      return (
+        uploaded.length > 0 && uploaded.every((frame) => frame.waitingIn.includes(predicate.queueId))
+      )
+    }
+    case 'pipeline-none-lost':
+      return (
+        pipeline !== null &&
+        pipeline.frames.some((frame) => frame.uploaded) &&
+        pipeline.frames.every((frame) => frame.lostBy.length === 0)
+      )
+    case 'alarm-warned-of-backlog': {
+      if (!pipeline) return false
+      const readers = resourcesOfKind(scene, 'lambda-function')
+        .filter((fn) => fn.triggerQueueId === predicate.queueId)
+        .map((fn) => fn.id)
+      const firstFailure = pipeline.ticks.find((tick) =>
+        tick.failing.some((id) => readers.includes(id)),
+      )?.tick
+      if (firstFailure === undefined) return false
+      return resourcesOfKind(scene, 'cloudwatch-alarm').some((alarm) => {
+        if (alarm.queueId !== predicate.queueId || alarm.topicId === null) return false
+        const topic = findResourceOfKind(scene, 'sns-topic', alarm.topicId)
+        if (!topic || (topic.subscribedPeople ?? []).length === 0) return false
+        const rings = pipeline.ticks.filter((tick) => tick.rang.includes(alarm.id))
+        return rings.length > 0 && rings.every((tick) => tick.tick >= firstFailure)
+      })
+    }
   }
 }
 
@@ -481,11 +541,12 @@ export function evaluateObjectives(
   runs: FlowRun[],
   objectives: Objective[],
   crowd: CrowdRecord | null = null,
+  pipeline: PipelineRecord | null = null,
 ): ObjectiveResult[] {
   return objectives.map((objective) => ({
     id: objective.id,
     text: objective.text,
-    met: evaluatePredicate(scene, runs, objective.predicate, crowd),
+    met: evaluatePredicate(scene, runs, objective.predicate, crowd, pipeline),
   }))
 }
 

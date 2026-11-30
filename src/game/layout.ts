@@ -39,6 +39,10 @@ export type CloudGenus =
   | 'wisp'
   /** Not a cloud: an EFS file system is a shared mist the instances dip into (brief, Section 6). */
   | 'mist'
+  /** Steady, continuous rain: messages in motion, SNS and SQS (brief, Section 6). */
+  | 'nimbostratus'
+  /** Not a cloud: a CloudWatch alarm is the bell on the weather station (brief, Section 6). */
+  | 'bell'
 
 export const GENUS_OF: Record<ResourceKind, CloudGenus> = {
   'internet-gateway': 'stratocumulus',
@@ -57,10 +61,17 @@ export const GENUS_OF: Record<ResourceKind, CloudGenus> = {
   'efs-file-system': 'mist',
   // Identity, like IAM: who you are lives in the cirrus at the top of the sky.
   'cognito-user-pool': 'cirrus',
+  // Messaging: steady rain (brief, Section 6). A function is compute, like an instance;
+  // a DynamoDB table is structured data, like a database.
+  'sns-topic': 'nimbostratus',
+  'sqs-queue': 'nimbostratus',
+  'lambda-function': 'altocumulus',
+  'dynamodb-table': 'altostratus',
+  'cloudwatch-alarm': 'bell',
 }
 
 /** Which band of sky each kind of cloud belongs to. 'vertical' spans every band. */
-export type SkyBand = 'low' | 'mid' | 'high' | 'vertical'
+export type SkyBand = 'low' | 'mid' | 'high' | 'vertical' | 'regional' | 'station'
 
 export const BAND_OF: Record<ResourceKind, SkyBand> = {
   'internet-gateway': 'low',
@@ -77,6 +88,13 @@ export const BAND_OF: Record<ResourceKind, SkyBand> = {
   'ebs-volume': 'mid',
   'efs-file-system': 'mid',
   'cognito-user-pool': 'high',
+  // Regional services outside the VPC, in their own column beside it (ADR 0027).
+  'sns-topic': 'regional',
+  'sqs-queue': 'regional',
+  'lambda-function': 'regional',
+  'dynamodb-table': 'regional',
+  // CloudWatch is the weather station on the ground (brief, Section 6).
+  'cloudwatch-alarm': 'station',
 }
 
 /**
@@ -106,11 +124,30 @@ export const SKY = {
 }
 
 const COLUMN_GAP = 10
-const columnWidth = (SKY.vpc.width - 2 * 12 - COLUMN_GAP) / 2
 
-function subnetRect(subnet: Subnet): Rect {
+/**
+ * Regional services drawn outside the VPC, in a column of their own between it and the
+ * S3 column (Level 11, ADR 0027). SNS, SQS, Lambda (by default) and DynamoDB are
+ * Regional services outside any VPC; the brief draws them in the mid band, but Level
+ * 11's private subnets have no room, and outside the VPC is where they are.
+ */
+export const REGION_COLUMN: Rect = { x: 682, y: 162, width: 214, height: 312 }
+const REGIONAL_KINDS: ResourceKind[] = ['sns-topic', 'sqs-queue', 'lambda-function', 'dynamodb-table']
+
+/** A scene with Regional services outside the VPC draws them in REGION_COLUMN. */
+export function hasRegionColumn(scene: Scene): boolean {
+  return scene.resources.some((resource) => REGIONAL_KINDS.includes(resource.kind))
+}
+
+/** The VPC's border: narrowed to make room for the Regional column when there is one. */
+export function vpcRectFor(scene: Scene): Rect {
+  return hasRegionColumn(scene) ? { ...SKY.vpc, width: REGION_COLUMN.x - 14 - SKY.vpc.x } : SKY.vpc
+}
+
+function subnetRect(subnet: Subnet, vpc: Rect): Rect {
   const band = SKY[subnet.band]
-  const x = SKY.vpc.x + 12 + (subnet.availabilityZone === 'a' ? 0 : columnWidth + COLUMN_GAP)
+  const columnWidth = (vpc.width - 2 * 12 - COLUMN_GAP) / 2
+  const x = vpc.x + 12 + (subnet.availabilityZone === 'a' ? 0 : columnWidth + COLUMN_GAP)
   return { x, y: band.top, width: columnWidth, height: band.bottom - band.top }
 }
 
@@ -149,11 +186,12 @@ export type SceneLayout = {
 }
 
 export function layoutScene(scene: Scene): SceneLayout {
+  const vpc = vpcRectFor(scene)
   const subnets: Record<string, Rect> = {}
-  for (const subnet of scene.subnets) subnets[subnet.id] = subnetRect(subnet)
+  for (const subnet of scene.subnets) subnets[subnet.id] = subnetRect(subnet, vpc)
 
   const clouds: Record<string, Rect> = {}
-  const vpcCentreX = SKY.vpc.x + SKY.vpc.width / 2
+  const vpcCentreX = vpc.x + vpc.width / 2
   const lowCentreY = (SKY.low.top + SKY.low.bottom) / 2
   const midCentreY = (SKY.mid.top + SKY.mid.bottom) / 2
 
@@ -226,9 +264,9 @@ export function layoutScene(scene: Scene): SceneLayout {
   for (const fileSystem of resourcesOfKind(scene, 'efs-file-system')) {
     const { height } = spriteSize('efs-file-system')
     clouds[fileSystem.id] = {
-      x: SKY.vpc.x + 40,
+      x: vpc.x + 40,
       y: SKY.mid.bottom - height - 4,
-      width: SKY.vpc.width - 80,
+      width: vpc.width - 80,
       height,
     }
   }
@@ -238,7 +276,7 @@ export function layoutScene(scene: Scene): SceneLayout {
       case 'internet-gateway':
         // On the VPC's bottom border: the gate between the ground and the sky.
         clouds[resource.id] = centred(
-          { x: vpcCentreX, y: SKY.vpc.y + SKY.vpc.height },
+          { x: vpcCentreX, y: vpc.y + vpc.height },
           resource.kind,
         )
         break
@@ -348,10 +386,38 @@ export function layoutScene(scene: Scene): SceneLayout {
       case 'ec2-instance':
       case 'nat-gateway':
         break // placed above
+      case 'sns-topic':
+      case 'sqs-queue':
+      case 'lambda-function':
+      case 'dynamodb-table': {
+        // Rows down the Regional column, in the order messages travel: topics, queues,
+        // functions, tables. Up to two side by side in a row.
+        const row = REGIONAL_KINDS.indexOf(resource.kind)
+        const members = resourcesOfKind(scene, resource.kind)
+        const index = members.findIndex((each) => each.id === resource.id)
+        const slots = Math.min(members.length, 2)
+        const slotWidth = REGION_COLUMN.width / slots
+        clouds[resource.id] = centred(
+          {
+            x: REGION_COLUMN.x + slotWidth * ((index % 2) + 0.5),
+            y: REGION_COLUMN.y + 34 + row * 76,
+          },
+          resource.kind,
+        )
+        break
+      }
+      case 'cloudwatch-alarm': {
+        // On the weather station, beside the bell: one row per alarm.
+        const index = resourcesOfKind(scene, 'cloudwatch-alarm').findIndex(
+          (each) => each.id === resource.id,
+        )
+        clouds[resource.id] = { x: 900, y: SKY.groundY - 150 - index * 28, width: 84, height: 24 }
+        break
+      }
     }
   })
 
-  return { vpc: SKY.vpc, subnets, clouds }
+  return { vpc, subnets, clouds }
 }
 
 /**
@@ -406,8 +472,8 @@ export const contains = (rect: Rect, point: Point): boolean =>
  * The VPC's address-range caption above its top border ("VPC 10.0.0.0/16" and its
  * "i"). Clicking it opens the CIDR card.
  */
-export function cidrLabelRect(): Rect {
-  return { x: SKY.vpc.x + SKY.vpc.width - 250, y: SKY.vpc.y - 26, width: 168, height: 22 }
+export function cidrLabelRect(vpc: Rect = SKY.vpc): Rect {
+  return { x: vpc.x + vpc.width - 250, y: vpc.y - 26, width: 168, height: 22 }
 }
 
 /** Where a Cloudling stands, for ground positions 0 (left) to 6 (right). */
@@ -575,9 +641,9 @@ export function dropZones(
       return [
         {
           rect: {
-            x: SKY.vpc.x + 12,
+            x: layout.vpc.x + 12,
             y: SKY.low.top,
-            width: SKY.vpc.width - 24,
+            width: layout.vpc.width - 24,
             height: SKY.low.bottom - SKY.low.top + 34,
           },
         },
@@ -586,9 +652,9 @@ export function dropZones(
       return [
         {
           rect: {
-            x: SKY.vpc.x,
+            x: layout.vpc.x,
             y: SKY.high.top,
-            width: SKY.vpc.width,
+            width: layout.vpc.width,
             height: SKY.high.bottom - SKY.high.top,
           },
         },
@@ -598,15 +664,20 @@ export function dropZones(
       return [
         {
           rect: {
-            x: SKY.vpc.x + 12,
+            x: layout.vpc.x + 12,
             y: SKY.mid.top,
-            width: SKY.vpc.width - 24,
+            width: layout.vpc.width - 24,
             height: SKY.mid.bottom - SKY.mid.top,
           },
         },
       ]
     case 'vertical':
       return [{ rect: SKY.s3Column }]
+    case 'regional':
+      return [{ rect: REGION_COLUMN }]
+    case 'station':
+      // The weather station on the ground, and the air just above it.
+      return [{ rect: { x: 880, y: SKY.groundY - 190, width: 120, height: 200 } }]
   }
 }
 

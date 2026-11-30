@@ -258,6 +258,70 @@ export function validateScene(scene: Scene): SceneProblem[] {
         }
         if (resource.encryption.kind === 'sse-kms' && resource.encryption.keyId !== null)
           requireKey(resource.id, resource.name, resource.encryption.keyId)
+        for (const notification of resource.notifications ?? []) {
+          const destination = scene.resources.find(
+            (each) => each.id === notification.destinationId,
+          )
+          if (
+            !destination ||
+            !['sns-topic', 'sqs-queue', 'lambda-function'].includes(destination.kind)
+          )
+            broken(
+              resource.id,
+              `"${resource.name}" sends its events to something that is not a topic, queue or function.`,
+            )
+        }
+        // AWS behaviour modelled: notifications for the same event type can't overlap, and
+        // the game's have no filters, so a bucket has at most one (docs/ENGINE.md, section 21).
+        if ((resource.notifications ?? []).length > 1)
+          misconfigured(
+            resource.id,
+            `"${resource.name}" has two event notifications for new objects. S3 refuses overlapping notifications: send them to one SNS topic and let it fan out.`,
+          )
+        break
+      case 'sns-topic':
+        for (const id of resource.subscriptionIds) {
+          const endpoint = scene.resources.find((each) => each.id === id)
+          if (!endpoint || (endpoint.kind !== 'sqs-queue' && endpoint.kind !== 'lambda-function'))
+            broken(
+              resource.id,
+              `Topic "${resource.name}" has a subscription to something that is not a queue or a function.`,
+            )
+        }
+        break
+      case 'lambda-function':
+        if (resource.roleId !== null && !resourceIds.has(resource.roleId))
+          broken(resource.id, `"${resource.name}" has an execution role that does not exist.`)
+        if (
+          resource.triggerQueueId !== undefined &&
+          !scene.resources.some(
+            (each) => each.id === resource.triggerQueueId && each.kind === 'sqs-queue',
+          )
+        )
+          broken(resource.id, `"${resource.name}" polls a queue that does not exist.`)
+        if (
+          resource.tableId !== undefined &&
+          !scene.resources.some(
+            (each) => each.id === resource.tableId && each.kind === 'dynamodb-table',
+          )
+        )
+          broken(resource.id, `"${resource.name}" writes to a table that does not exist.`)
+        if (!Number.isInteger(resource.concurrency) || resource.concurrency < 1)
+          broken(resource.id, `"${resource.name}" needs a concurrency of at least 1.`)
+        break
+      case 'cloudwatch-alarm':
+        if (
+          resource.queueId !== null &&
+          !scene.resources.some((each) => each.id === resource.queueId && each.kind === 'sqs-queue')
+        )
+          broken(resource.id, `Alarm "${resource.name}" watches a queue that does not exist.`)
+        if (
+          resource.topicId !== null &&
+          !scene.resources.some((each) => each.id === resource.topicId && each.kind === 'sns-topic')
+        )
+          broken(resource.id, `Alarm "${resource.name}" notifies a topic that does not exist.`)
+        if (!Number.isInteger(resource.threshold) || resource.threshold < 1)
+          broken(resource.id, `Alarm "${resource.name}" needs a threshold of at least 1 message.`)
         break
       case 'iam-role':
         for (const statement of resource.statements) {
@@ -348,6 +412,8 @@ export function validateScene(scene: Scene): SceneProblem[] {
       case 'internet-gateway':
       case 'kms-key':
       case 'cognito-user-pool':
+      case 'sqs-queue':
+      case 'dynamodb-table':
         break
     }
   }

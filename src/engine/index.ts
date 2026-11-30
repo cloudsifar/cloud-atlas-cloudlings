@@ -15,6 +15,17 @@ export { cidrContains, addressInSubnet } from './address'
 export { evaluateFlow, healthyTargets, sharedFolderReachable, ENGINE_PORT } from './flow'
 export { evaluateKeyUse, needsKeyCheck } from './kms'
 export {
+  simulatePipeline,
+  ASYNC_RETRY_DELAYS,
+  type AlarmStatus,
+  type FrameRecord,
+  type FunctionFailure,
+  type NightSchedule,
+  type PipelineRecord,
+  type PipelineTick,
+  type UploadBatch,
+} from './pipeline'
+export {
   expandAutoScalingGroups,
   groupInstances,
   groupInstanceId,

@@ -78,6 +78,11 @@ const BLOCK_SOUND: Record<CheckKind, SoundId> = {
   'target-selection': 'timed-out',
   delivery: 'timed-out',
   capacity: 'timed-out',
+  // The pipeline's messages are never flown as kites; these only complete the record.
+  notification: 'timed-out',
+  subscription: 'timed-out',
+  queue: 'timed-out',
+  invocation: 'timed-out',
 }
 
 function endingOf(kiteRun: KiteRun): Ending {

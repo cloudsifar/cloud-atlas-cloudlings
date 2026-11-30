@@ -66,6 +66,11 @@ const RESOURCE_FIELDS: Record<ResourceKind, Record<string, 'string' | 'boolean' 
   'iam-role': { statements: 'object' },
   'kms-key': {},
   'cognito-user-pool': {},
+  'sns-topic': { subscriptionIds: 'object' },
+  'sqs-queue': {},
+  'lambda-function': {},
+  'dynamodb-table': {},
+  'cloudwatch-alarm': {},
 }
 
 /** Cloudlings must use the address ranges reserved for documentation (RFC 5737). */
@@ -334,6 +339,7 @@ export function validateLevel(value: unknown, knownFactCardIds: string[]): strin
   })
 
   checkCrowdAndEvents(level, errors)
+  checkPipeline(level, errors)
 
   const objectiveIds = new Set(level.objectives.map((objective) => objective.id))
   if (objectiveIds.size !== level.objectives.length)
@@ -403,6 +409,80 @@ export function validateLevel(value: unknown, knownFactCardIds: string[]): strin
   })
 
   return errors
+}
+
+/**
+ * The night's pipeline (Level 11): the approving Cloudling must exist and write to a
+ * bucket, each night must start at a narrator step, and its uploads and failures must
+ * fit inside it, naming functions the reference solution has.
+ */
+function checkPipeline(level: Level, errors: string[]): void {
+  const pipeline = level.pipeline
+  if (pipeline === undefined) return
+  if (!isObject(pipeline) || !Array.isArray(pipeline.nights)) {
+    errors.push('pipeline: expected { sourceKiteId, nights }')
+    return
+  }
+  const source = level.population.find((kite) => kite.id === pipeline.sourceKiteId)
+  const bucketId = source?.backendCall?.destinationId
+  if (!source || source.backendCall?.action !== 's3:Write')
+    errors.push('pipeline.sourceKiteId: expected a kite whose backendCall is an s3:Write')
+  else if (
+    !level.referenceSolution.resources.some(
+      (resource) => resource.id === bucketId && resource.kind === 's3-bucket',
+    )
+  )
+    errors.push('pipeline: the approving kite must write to a bucket in the reference solution')
+  const whole = (value: unknown, least: number) =>
+    typeof value === 'number' && Number.isInteger(value) && value >= least
+  let previousStep = -1
+  pipeline.nights.forEach((night: unknown, index) => {
+    const path = `pipeline.nights[${index}]`
+    if (!isObject(night)) {
+      errors.push(`${path}: expected { fromStep, ticks, uploads, failures }`)
+      return
+    }
+    const step = level.narration.findIndex((each) => each.id === night.fromStep)
+    if (step < 0) errors.push(`${path}.fromStep: "${String(night.fromStep)}" is not a narrator step`)
+    else if (step <= previousStep) errors.push(`${path}.fromStep: nights must follow the narration`)
+    previousStep = Math.max(previousStep, step)
+    if (!whole(night.ticks, 1) || Number(night.ticks) > 120)
+      errors.push(`${path}.ticks: expected a whole number from 1 to 120`)
+    const ticks = Number(night.ticks)
+    if (!Array.isArray(night.uploads) || night.uploads.length === 0)
+      errors.push(`${path}.uploads: expected at least one batch`)
+    else
+      night.uploads.forEach((batch: unknown, batchIndex) => {
+        if (
+          !isObject(batch) ||
+          !whole(batch.atTick, 0) ||
+          Number(batch.atTick) >= ticks ||
+          !whole(batch.count, 1) ||
+          typeof batch.label !== 'string'
+        )
+          errors.push(
+            `${path}.uploads[${batchIndex}]: expected { atTick (inside the night), count (at least 1), label }`,
+          )
+      })
+    if (!Array.isArray(night.failures)) errors.push(`${path}.failures: expected a list`)
+    else
+      night.failures.forEach((failure: unknown, failureIndex) => {
+        const fn = isObject(failure)
+          ? level.referenceSolution.resources.find((each) => each.id === failure.functionId)
+          : undefined
+        if (
+          !isObject(failure) ||
+          fn?.kind !== 'lambda-function' ||
+          !whole(failure.fromTick, 0) ||
+          !whole(failure.toTick, 1) ||
+          Number(failure.toTick) <= Number(failure.fromTick) ||
+          Number(failure.toTick) > ticks
+        )
+          errors.push(
+            `${path}.failures[${failureIndex}]: expected { functionId (a function in the reference solution), fromTick, toTick } inside the night`,
+          )
+      })
+  })
 }
 
 /**

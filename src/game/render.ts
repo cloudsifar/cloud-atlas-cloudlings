@@ -81,6 +81,7 @@ const PAPER = '#f6efdc'
 /** Cloud blues by altitude: palest low, deepest high. The shade carries no other meaning. */
 const BAND_TINT = { low: '#d6e8f6', mid: '#aecfeb', high: '#86b4dc' }
 const GREY_TINT = '#c4c4c8'
+const RAIN_TINT = '#9fb0c4'
 
 /** Subnet cells: an open meadow green for public, a shaded lavender for private. Never gold. */
 export const SUBNET_TINT = {
@@ -684,7 +685,12 @@ function tintFor(resource: Resource, compromised: boolean): string[] {
   if (resource.kind === 'ec2-instance' && !resource.healthy) return [GREY_TINT]
   const band = bandOf(resource)
   // The S3 cloud shades through all three blues, top to bottom.
-  return band === 'vertical' ? [BAND_TINT.high, BAND_TINT.mid, BAND_TINT.low] : [BAND_TINT[band]]
+  if (band === 'vertical') return [BAND_TINT.high, BAND_TINT.mid, BAND_TINT.low]
+  // Messaging is rain cloud: a slate grey-blue (brief, Section 6: nimbostratus).
+  if (resource.kind === 'sns-topic' || resource.kind === 'sqs-queue') return [RAIN_TINT]
+  // The rest of the Regional column, and the alarm on the station: the mid band's blue.
+  if (band === 'regional' || band === 'station') return [BAND_TINT.mid]
+  return [BAND_TINT[band]]
 }
 
 function drawPadlock(context: CanvasRenderingContext2D, x: number, y: number): void {

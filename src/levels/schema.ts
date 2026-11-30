@@ -7,6 +7,7 @@
 import type {
   BackendCall,
   Crowd,
+  NightSchedule,
   Objective,
   Predicate,
   Resource,
@@ -15,6 +16,17 @@ import type {
   ScenarioEvent,
   ServiceAction,
 } from '../engine'
+
+/**
+ * A level's pipeline. `sourceKiteId` is the Cloudling whose approvals upload the frames:
+ * its kite's `backendCall` writes to the bucket, and each frame takes its own turn at the
+ * load balancer. `nights` are in step order: the one in force is the last whose
+ * `fromStep` the narrator has reached.
+ */
+export type Pipeline = {
+  sourceKiteId: string
+  nights: (NightSchedule & { fromStep: string })[]
+}
 
 export const REGION_CODES = ['us-east-1', 'eu-central-1', 'sa-east-1', 'ap-northeast-1'] as const
 export type RegionCode = (typeof REGION_CODES)[number]
@@ -276,6 +288,12 @@ export type Level = {
    * inspector shows and what the least-privilege star is judged on.
    */
   crowd?: Crowd
+  /**
+   * The night's pipeline (Level 11, src/engine/pipeline.ts): the frames one Cloudling's
+   * approvals upload, and what happens to each after the bucket. Each flight plays the
+   * night in force at the narrator's step.
+   */
+  pipeline?: Pipeline
   events: LevelEvent[]
   objectives: Objective[]
   stars: {
