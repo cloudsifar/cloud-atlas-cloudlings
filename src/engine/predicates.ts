@@ -156,8 +156,12 @@ export type Predicate =
   | { kind: 'pipeline-frames-recorded'; tableId: string }
   /** Every frame that reached the bucket left a message waiting in this queue (an audit trail). */
   | { kind: 'pipeline-frames-kept'; queueId: string }
-  /** No frame's event was discarded after Lambda's retries (needs at least one upload). */
-  | { kind: 'pipeline-none-lost' }
+  /**
+   * No frame's event was discarded after Lambda's retries (needs at least one upload).
+   * With `throughFailure`, the night must also have had a function failing: "nothing lost
+   * while the function was down" can't be met on a night it never went down.
+   */
+  | { kind: 'pipeline-none-lost'; throughFailure?: boolean }
   /**
    * An alarm on this queue told someone about the backlog: it went into ALARM during the
    * night, never before the function reading the queue first failed (no false alarm), and
@@ -515,7 +519,9 @@ export function evaluatePredicate(
       return (
         pipeline !== null &&
         pipeline.frames.some((frame) => frame.uploaded) &&
-        pipeline.frames.every((frame) => frame.lostBy.length === 0)
+        pipeline.frames.every((frame) => frame.lostBy.length === 0) &&
+        (predicate.throughFailure !== true ||
+          pipeline.ticks.some((tick) => tick.failing.length > 0))
       )
     case 'alarm-warned-of-backlog': {
       if (!pipeline) return false

@@ -847,9 +847,16 @@ function pipelineCardBody(
         }),
         h('p', {
           class: 'note',
-          textContent: `Filled by: ${feeders.length > 0 ? listNames(feeders.map((each) => each.name)) : 'nothing yet (subscribe it to a topic)'}. Read by: ${readers.length > 0 ? listNames(readers.map((each) => each.name)) : 'nothing: its messages wait for whoever reads them'}.`,
+          textContent: `Filled by: ${feeders.length > 0 ? listNames(feeders.map((each) => each.name)) : 'nothing yet (subscribe it to a topic)'}. Read by: ${readers.length > 0 ? listNames(readers.map((each) => each.name)) : resource.readBy ? `${resource.readBy}, outside the sky` : 'nothing: its messages wait for whoever reads them'}.`,
         }),
       )
+      if (resource.readBy && readers.length === 0)
+        out.push(
+          h('p', {
+            class: 'note',
+            textContent: `Nothing in the sky reads this queue, so it fills all night by design: that is not a backlog. A dead-letter queue is something else: where a queue moves messages its reader keeps failing on.`,
+          }),
+        )
       if (night) {
         const most = Math.max(0, ...night.ticks.map((tick) => tick.depths[resource.id] ?? 0))
         const last = night.ticks.at(-1)?.depths[resource.id] ?? 0
@@ -881,7 +888,7 @@ function pipelineCardBody(
         }),
         h('p', {
           textContent:
-            'Its code reads each new frame from the bucket, makes the preview and writes a record to its table.',
+            'Its code reads each new frame from the S3 bucket, makes a thumbnail and writes a record of it to its DynamoDB table. Its execution role must allow each of those.',
         }),
         dropdown(
           'Trigger: poll a queue',
@@ -941,7 +948,7 @@ function pipelineCardBody(
         out.push(
           h('p', {
             class: 'note',
-            textContent: `Last night: ${made} previews made${lost > 0 ? `, ${lost} frames lost` : ''}.`,
+            textContent: `Last night: ${made} thumbnails recorded${lost > 0 ? `, ${lost} frames lost` : ''}.`,
           }),
         )
       }
@@ -1038,6 +1045,14 @@ function pipelineCardBody(
               : `When it goes into ALARM it publishes to ${nameOf(resource.topicId)}.`,
         }),
       )
+      const watched = queues.find((queue) => queue.id === resource.queueId)
+      if (watched?.readBy)
+        out.push(
+          h('p', {
+            class: 'note rule-problem',
+            textContent: `${watched.name} is read by ${watched.readBy}, so it fills every night, even a calm one: an alarm on it rings when nothing is wrong. A backlog builds in a queue a Lambda function reads, when the function can't keep up.`,
+          }),
+        )
       if (night) {
         const rang = night.ticks
           .filter((tick) => tick.rang.includes(resource.id))

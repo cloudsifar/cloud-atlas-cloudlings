@@ -2740,7 +2740,15 @@ function drawPipelineStatus(
     if (!rect) continue
     if (resource.kind === 'sqs-queue') {
       const depth = night.tick.depths[resource.id] ?? 0
-      if (depth > 0) drawBadge(context, rect, String(depth), depth >= 10 ? '#8a4b12' : '#4a6a96')
+      // A queue read off-sky (the producer's, each morning) is meant to fill: its badge says
+      // "kept" in calm blue. A queue a function reads turns amber as a backlog builds.
+      if (depth > 0)
+        drawBadge(
+          context,
+          rect,
+          resource.readBy ? `${depth} kept` : String(depth),
+          !resource.readBy && depth >= 10 ? '#8a4b12' : '#4a6a96',
+        )
     }
     if (resource.kind === 'lambda-function') {
       if (!night.done && night.tick.failing.includes(resource.id))

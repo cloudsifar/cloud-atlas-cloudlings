@@ -182,7 +182,7 @@ describe('the fan-out: one event, two queues', () => {
       'delivery',
       'queue',
     ])
-    expect(trace[0]?.explanation).toContain('sent an event to "frame-approved"')
+    expect(trace[0]?.explanation).toContain('sent an event to the SNS topic "frame-approved"')
     expect(trace.at(-1)?.explanation).toContain('Nothing in the sky receives from this queue')
   })
 
@@ -377,6 +377,15 @@ describe('the backlog alarm', () => {
     const scene = withAlarm({ queueId: 'audit', threshold: 1 })
     expect(warned(scene, 'previews')).toBe(false)
     expect(warned(scene, 'audit')).toBe(false)
+  })
+
+  it('needs a failure for "nothing lost while the function was down"', () => {
+    // A calm night loses nothing, but proves nothing about a failure.
+    const scene = pipelineScene()
+    const throughFailure = { kind: 'pipeline-none-lost', throughFailure: true } as const
+    expect(holds(scene, fly(scene, calm), { kind: 'pipeline-none-lost' })).toBe(true)
+    expect(holds(scene, fly(scene, calm), throughFailure)).toBe(false)
+    expect(holds(scene, fly(scene, night), throughFailure)).toBe(true)
   })
 
   it('passes the night to predicates combined with all-of and none-of', () => {

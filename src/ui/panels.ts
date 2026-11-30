@@ -613,7 +613,16 @@ export function renderNarrator(
   const step = level.narration[narrationIndex]
   const portrait = h('div', { class: 'narrator-portrait', attrs: { 'aria-hidden': 'true' } })
   if (!step) {
-    return [portrait, h('div', { class: 'narrator-text' }, h('p', { textContent: level.concept }))]
+    // Past the last step: the level's summary, labelled so it isn't read as another step.
+    return [
+      portrait,
+      h(
+        'div',
+        { class: 'narrator-text' },
+        h('p', { textContent: level.concept }),
+        h('p', { class: 'step-count', textContent: 'Level summary' }),
+      ),
+    ]
   }
   return [
     portrait,
@@ -786,14 +795,14 @@ function framesSection(frames: FrameRecord[], scene: Scene): HTMLElement {
       members: frames.filter((frame) => frame.lostBy.length > 0),
     },
     {
-      title: 'Previewed',
+      title: 'Thumbnail recorded',
       good: true,
       members: frames.filter(
         (frame) => frame.lostBy.length === 0 && Object.keys(frame.recordedAt).length > 0,
       ),
     },
     {
-      title: 'Uploaded, but no preview yet',
+      title: 'Uploaded, but not recorded in the table',
       good: false,
       members: frames.filter(
         (frame) =>

@@ -113,7 +113,7 @@ export function evaluateBucketAccess(
       check: 'iam',
       result: 'fail',
       ruleRef: `role "${role.name}": explicit deny`,
-      explanation: `Role "${role.name}" has a statement that explicitly denies ${action} on "${bucket.name}". An explicit deny overrides every allow.`,
+      explanation: `The IAM role "${role.name}" has a statement that explicitly denies ${action} on the S3 bucket "${bucket.name}". An explicit deny overrides every allow.`,
     }
   }
   if (findStatement(bucket, 'deny', action, coversRole) >= 0) {
@@ -136,7 +136,7 @@ export function evaluateBucketAccess(
         action,
         resourceId: bucket.id,
       },
-      explanation: `Role "${role.name}" allows ${action} on "${bucket.name}".`,
+      explanation: `The IAM role "${role.name}" allows ${action} on the S3 bucket "${bucket.name}".`,
     }
   }
   const bucketAllowIndex = findStatement(bucket, 'allow', action, coversRole)
@@ -153,6 +153,6 @@ export function evaluateBucketAccess(
     check: 'iam',
     result: 'fail',
     ruleRef: 'implicit deny',
-    explanation: `Neither role "${role.name}" nor the bucket policy allows ${action} on "${bucket.name}". IAM denies anything that is not explicitly allowed.`,
+    explanation: `Neither the IAM role "${role.name}" nor the bucket policy allows ${action} on the S3 bucket "${bucket.name}". IAM denies anything that is not explicitly allowed.`,
   }
 }

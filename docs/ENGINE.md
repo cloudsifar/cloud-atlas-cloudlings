@@ -609,7 +609,10 @@ Level 11 (ADR 0027). A night is played minute by minute after the kites have flo
     subscribers the message is delivered to nobody.
   - **SQS.** A queue keeps each message until its function receives it. A message the
     function fails on stays and is received again the next minute. `depths` records the
-    visible messages at the end of each minute.
+    visible messages at the end of each minute. A queue's optional `readBy` names
+    someone outside the sky who reads it (Level 11's producer, each morning): its
+    messages are meant to wait through the night, the trace says so, the sky badges them
+    "kept" rather than as a backlog, and an alarm on it says why it rings.
   - **Lambda.** A function handles up to `concurrency` events a minute. Invoked directly
     (by S3 or SNS), an event that fails is retried a minute later and two minutes after
     that, then discarded (`lostBy`, `lostAt`); a throttled event waits. Polling a queue
@@ -623,6 +626,13 @@ Level 11 (ADR 0027). A night is played minute by minute after the kites have flo
     shown on its card.
   - **Least privilege.** The night's role matches (`PipelineRecord.matches`) are passed to
     `scoreScene` as `pipelineMatches`, so a function's role is judged like an instance's.
+  - **The trace names each service** (`typed`): "the execution role "lambda-exec-role" of
+    the Lambda function "thumbnail-function" does not allow dynamodb:Write on the
+    DynamoDB table "catalogue-table"". A beginner reads what each thing is; the name says
+    which one (ADR 0029).
+  - **`pipeline-none-lost` with `throughFailure`** also needs a minute in which a function
+    was failing: a night with no failure loses nothing but shows nothing about a
+    failure, so it can't tick "nothing lost while the function is down" (ADR 0029).
 - **AWS references.**
   [S3 event notification types and destinations](https://docs.aws.amazon.com/AmazonS3/latest/userguide/notification-how-to-event-types-and-destinations.html),
   [object key name filtering](https://docs.aws.amazon.com/AmazonS3/latest/userguide/notification-how-to-filtering.html),

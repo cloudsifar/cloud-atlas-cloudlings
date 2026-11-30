@@ -2,7 +2,7 @@
   "id": 11,
   "slug": "rain-on-demand",
   "title": "Rain on Demand",
-  "concept": "S3 can send an event for every new object to one destination. An SNS topic fans that event out to every subscriber, and an SQS queue keeps each message until a consumer receives it, so a Lambda function that fails for a while loses nothing: invoked directly, a failed event is retried twice and then discarded. The function's execution role needs only what it uses. A CloudWatch alarm on the queue's depth tells people when a backlog builds.",
+  "concept": "An S3 bucket can send an event for every new object to one destination. An SNS topic fans that event out to every subscriber. An SQS queue keeps each message until a consumer receives it, so a Lambda function reading it that fails for a while loses nothing; invoked directly, a failed event is retried twice and then discarded. The function's execution role needs only what it uses. A CloudWatch alarm on the depth of the queue the function reads tells people when a backlog builds.",
   "guidance": "hints",
   "judgeOutboundRules": true,
   "region": "ap-northeast-1",
@@ -15,7 +15,7 @@
     "public-b",
     "private-a",
     "private-b",
-    "night-shift",
+    "night-shift-topic",
     "studio-artists",
     "studio-files"
   ],
@@ -23,46 +23,47 @@
     {
       "resource": {
         "kind": "iam-role",
-        "id": "studio-app-role",
-        "name": "studio-app-role",
+        "id": "ec2-app-role",
+        "name": "ec2-app-role",
         "statements": []
       }
     },
     {
       "resource": {
         "kind": "iam-role",
-        "id": "preview-role",
-        "name": "preview-role",
+        "id": "lambda-exec-role",
+        "name": "lambda-exec-role",
         "statements": []
       }
     },
     {
       "resource": {
         "kind": "sns-topic",
-        "id": "frame-approved",
-        "name": "frame-approved",
+        "id": "uploads-topic",
+        "name": "uploads-topic",
         "subscriptionIds": []
       }
     },
     {
       "resource": {
         "kind": "sqs-queue",
-        "id": "previews-queue",
-        "name": "previews-queue"
+        "id": "thumbnail-queue",
+        "name": "thumbnail-queue"
       }
     },
     {
       "resource": {
         "kind": "sqs-queue",
-        "id": "audit-queue",
-        "name": "audit-queue"
+        "id": "producer-queue",
+        "name": "producer-queue",
+        "readBy": "the producer, each morning"
       }
     },
     {
       "resource": {
         "kind": "lambda-function",
-        "id": "make-preview",
-        "name": "make-preview",
+        "id": "thumbnail-function",
+        "name": "thumbnail-function",
         "roleId": null,
         "concurrency": 4
       }
@@ -70,15 +71,15 @@
     {
       "resource": {
         "kind": "dynamodb-table",
-        "id": "frame-previews",
-        "name": "frame-previews"
+        "id": "catalogue-table",
+        "name": "catalogue-table"
       }
     },
     {
       "resource": {
         "kind": "cloudwatch-alarm",
-        "id": "previews-backlog",
-        "name": "previews-backlog",
+        "id": "backlog-alarm",
+        "name": "backlog-alarm",
         "queueId": null,
         "threshold": 10,
         "topicId": null
@@ -90,7 +91,7 @@
   "narration": [
     {
       "id": "brief",
-      "text": "Rain on Demand, Tokyo, a week before the premiere. Kaito, the animation supervisor, approves finished frames, and the studio app uploads each one to the studio-frames bucket. The director wants a preview of every frame by morning, and the producer a line in the audit trail for each. Fly, then click Kaito.",
+      "text": "Rain on Demand, Tokyo, a week before the premiere. Kaito, the animation supervisor, approves finished frames, and the studio app uploads each one to an S3 bucket. By morning the director wants a thumbnail of every frame in a DynamoDB table, and the producer a report message for each. Fly, then click Kaito.",
       "highlight": "button:fly",
       "advanceWhen": {
         "kind": "run-finished"
@@ -98,8 +99,8 @@
     },
     {
       "id": "upload",
-      "text": "Kaito's frames never left the studio. The app servers sit in private subnets with no way out to S3, and no permission to write there. A gateway endpoint gives a private route table a path to S3; a role worn by each server gives it permission. Follow Kaito's kite for the rest, then fly.",
-      "highlight": "resource:studio-frames",
+      "text": "Kaito's frames never left the studio. The app servers sit in private subnets with no way out to S3, and no permission to write there. A gateway endpoint gives a private route table a path to S3, and an IAM role worn by each server gives it permission. Follow Kaito's kite for the rest, then fly.",
+      "highlight": "resource:frames-bucket",
       "advanceWhen": {
         "kind": "run-finished",
         "predicate": {
@@ -109,8 +110,8 @@
     },
     {
       "id": "pipeline",
-      "text": "The frames reach studio-frames, but nothing knows they arrived. Each new frame must get a preview (make-preview writes a record to frame-previews) and a message in audit-queue for the producer. A bucket sends each event to one place; an SNS topic sends a copy to every subscriber. Build it, then fly.",
-      "highlight": "palette:frame-approved",
+      "text": "The frames reach the S3 bucket, but nothing hears about them. A bucket sends each new-object event to one place; an SNS topic copies it to every subscriber. One copy goes to the Lambda function, which writes a thumbnail record to the DynamoDB table; one waits in an SQS queue for the producer. Build it, then fly.",
+      "highlight": "palette:uploads-topic",
       "advanceWhen": {
         "kind": "run-finished",
         "predicate": {
@@ -121,11 +122,11 @@
             },
             {
               "kind": "pipeline-frames-recorded",
-              "tableId": "frame-previews"
+              "tableId": "catalogue-table"
             },
             {
               "kind": "pipeline-frames-kept",
-              "queueId": "audit-queue"
+              "queueId": "producer-queue"
             }
           ]
         }
@@ -133,7 +134,7 @@
     },
     {
       "id": "night",
-      "text": "Tonight the render farm finishes scene 4, and the app uploads two frames a minute. At minute 5 the preview renderer goes down for its update, so make-preview fails for eight minutes. The director still wants every preview by morning. Fly the night, then click Kaito to follow the frames.",
+      "text": "Tonight the render farm finishes scene 4: two frames a minute. At minute 5 the thumbnail service the Lambda function calls goes down for an update, so the function fails for eight minutes. The director still wants every thumbnail by morning. Fly the night, then click Kaito to follow the frames.",
       "highlight": "button:fly",
       "advanceWhen": {
         "kind": "run-finished",
@@ -142,14 +143,15 @@
           "predicates": [
             {
               "kind": "pipeline-frames-recorded",
-              "tableId": "frame-previews"
+              "tableId": "catalogue-table"
             },
             {
               "kind": "pipeline-frames-kept",
-              "queueId": "audit-queue"
+              "queueId": "producer-queue"
             },
             {
-              "kind": "pipeline-none-lost"
+              "kind": "pipeline-none-lost",
+              "throughFailure": true
             }
           ]
         }
@@ -157,7 +159,7 @@
     },
     {
       "id": "wrap",
-      "text": "Every frame has its preview and its audit line, and none was lost: [SQS](card:sqs-queue) held the frames while the function was down, and [SNS](card:sns-topic) gave each queue its own copy. Missing a star? Nobody at the studio knew the previews had stopped until the director saw it in the morning.",
+      "text": "Every frame has its thumbnail record and its report message, and none was lost: an [SQS](card:sqs-queue) queue held the events while the function was down, and [SNS](card:sns-topic) gave each queue its own copy. Missing a star? Nobody knew the thumbnails had stopped until the director looked in the morning.",
       "advanceWhen": {
         "kind": "level-complete"
       }
@@ -371,8 +373,8 @@
       },
       {
         "kind": "s3-bucket",
-        "id": "studio-frames",
-        "name": "studio-frames",
+        "id": "frames-bucket",
+        "name": "frames-bucket",
         "blockPublicAccess": true,
         "policy": [],
         "dataClass": "sensitive",
@@ -382,8 +384,8 @@
       },
       {
         "kind": "sns-topic",
-        "id": "night-shift",
-        "name": "night-shift",
+        "id": "night-shift-topic",
+        "name": "night-shift-topic",
         "subscriptionIds": [],
         "subscribedPeople": ["the night shift's phones"]
       }
@@ -451,18 +453,18 @@
       "name": "Kaito, animation supervisor",
       "signedIn": true,
       "backendCall": {
-        "destinationId": "studio-frames",
+        "destinationId": "frames-bucket",
         "action": "s3:Write"
       },
-      "label": "approves frames, and the app uploads them to studio-frames",
-      "says": "I approve the finished frames. Each one goes to studio-frames, and the director wants a preview of every one by morning.",
+      "label": "approves frames, and the app uploads them to the S3 bucket",
+      "says": "I approve the finished frames. The app uploads each one to the S3 bucket, and by morning the director wants a thumbnail of every one in the catalogue.",
       "saysAfter": {
-        "delivered": "Approved, and uploaded to studio-frames. Click me to follow the frames.",
+        "delivered": "Approved, and uploaded to the bucket. Click me to follow the frames.",
         "failed": "I approved them, but they never left the studio. Click me to see why."
       },
       "labelAfter": {
-        "delivered": "approved frames reached studio-frames",
-        "failed": "approved frames never reached studio-frames"
+        "delivered": "approved frames reached the S3 bucket",
+        "failed": "approved frames never reached the S3 bucket"
       }
     }
   ],
@@ -568,10 +570,10 @@
         ],
         "failures": [
           {
-            "functionId": "make-preview",
+            "functionId": "thumbnail-function",
             "fromTick": 5,
             "toTick": 13,
-            "reason": "the preview renderer it calls is down for its update"
+            "reason": "the render farm's thumbnail service, which it calls, is down for an update"
           }
         ]
       }
@@ -591,42 +593,43 @@
     },
     {
       "id": "uploaded",
-      "text": "Every frame Kaito approves reaches studio-frames",
+      "text": "Every frame Kaito approves reaches the S3 bucket (frames-bucket)",
       "predicate": {
         "kind": "pipeline-frames-uploaded"
       }
     },
     {
-      "id": "previews",
-      "text": "Every frame gets a preview record in frame-previews by morning",
+      "id": "thumbnails",
+      "text": "Every frame gets a thumbnail record in the DynamoDB table (catalogue-table) by morning",
       "predicate": {
         "kind": "pipeline-frames-recorded",
-        "tableId": "frame-previews"
+        "tableId": "catalogue-table"
       }
     },
     {
-      "id": "audit",
-      "text": "Every frame leaves a message in audit-queue for the producer",
+      "id": "report",
+      "text": "Every frame leaves a message in producer-queue, the SQS queue the producer reads each morning",
       "predicate": {
         "kind": "pipeline-frames-kept",
-        "queueId": "audit-queue"
+        "queueId": "producer-queue"
       }
     },
     {
       "id": "none-lost",
-      "text": "No frame is lost while make-preview is down",
+      "text": "No frame is lost on the night the Lambda function fails",
       "predicate": {
-        "kind": "pipeline-none-lost"
+        "kind": "pipeline-none-lost",
+        "throughFailure": true
       }
     }
   ],
   "stars": {
     "wellArchitected": {
-      "text": "The night shift hears about a backlog before the director does: an alarm on previews-queue tells them",
+      "text": "The night shift hears about a backlog before the director does: a CloudWatch alarm on the queue the Lambda function reads tells them",
       "predicates": [
         {
           "kind": "alarm-warned-of-backlog",
-          "queueId": "previews-queue"
+          "queueId": "thumbnail-queue"
         }
       ]
     }
@@ -645,37 +648,37 @@
       "objectiveId": "uploaded",
       "nudge": "Click Kaito and follow his kite past the app server: which check stops the upload?",
       "pointer": {
-        "text": "From a private subnet, S3 needs three things: a route (a gateway endpoint on the route table), a way out through the server's security group (its outbound rules allow only NFS now), and a role on the server that allows s3:Write on the bucket.",
+        "text": "From a private subnet, S3 needs three things: a route (an S3 gateway endpoint on the route table), a way out through the servers' security group (its outbound rules allow only NFS now), and an IAM role on each server that allows s3:Write on the bucket.",
         "highlight": "resource:asset-a"
       },
-      "nearAnswer": "On the private route table, add the S3 gateway endpoint. On ec2-app-sg, add an outbound rule: HTTPS to the Amazon S3 prefix list, which AWS keeps up to date, rather than to anywhere. Drag studio-app-role into the sky, give it s3:Write on studio-frames, and attach it to both Studio app A and Studio app B."
+      "nearAnswer": "On the private route table, add the S3 gateway endpoint. On ec2-app-sg, add an outbound rule: HTTPS to the Amazon S3 prefix list, which AWS keeps up to date, rather than to anywhere. Drag the IAM role ec2-app-role into the sky, give it s3:Write on frames-bucket, and attach it to both Studio app A and Studio app B."
     },
     {
-      "objectiveId": "previews",
+      "objectiveId": "thumbnails",
       "nudge": "Click Kaito and open a frame from the last flight: how far did its event get after the bucket?",
       "pointer": {
-        "text": "studio-frames sends its events to one destination; frame-approved can copy each one to several. make-preview needs a trigger, a table to write to, and a role allowing s3:Read on the bucket and dynamodb:Write on the table.",
-        "highlight": "resource:studio-frames"
+        "text": "The S3 bucket sends its events to one destination; an SNS topic can copy each one to several. The Lambda function needs a trigger and a DynamoDB table to write to, and its execution role must allow s3:Read on the bucket and dynamodb:Write on the table.",
+        "highlight": "resource:frames-bucket"
       },
-      "nearAnswer": "On studio-frames, send new-object events to frame-approved. Subscribe previews-queue and audit-queue to frame-approved. On make-preview, set the trigger to previews-queue, the table to frame-previews and the role to preview-role. Give preview-role sqs:Receive on previews-queue, s3:Read on studio-frames and dynamodb:Write on frame-previews."
+      "nearAnswer": "On frames-bucket, send new-object events to uploads-topic. Subscribe thumbnail-queue and producer-queue to uploads-topic. On thumbnail-function, set the trigger to thumbnail-queue, the table to catalogue-table and the execution role to lambda-exec-role. Give lambda-exec-role sqs:Receive on thumbnail-queue, s3:Read on frames-bucket and dynamodb:Write on catalogue-table."
     },
     {
-      "objectiveId": "audit",
-      "nudge": "What keeps a line for the producer once a frame has gone by? Something has to hold on to it.",
+      "objectiveId": "report",
+      "nudge": "Where does the producer's copy of each event go? Something has to keep it until morning.",
       "pointer": {
-        "text": "A queue that nothing reads from keeps every message, for 4 days by default: a trail the producer reads each morning.",
-        "highlight": "palette:audit-queue"
+        "text": "An SQS queue keeps every message until someone reads it, for 4 days by default. The producer reads producer-queue each morning, so it is meant to fill up overnight.",
+        "highlight": "palette:producer-queue"
       },
-      "nearAnswer": "Drag audit-queue into the Regional column and subscribe it to frame-approved. Nothing should receive from it."
+      "nearAnswer": "Drag producer-queue into the Regional column and subscribe it to uploads-topic. Nothing in the sky should receive from it."
     },
     {
       "objectiveId": "none-lost",
-      "nudge": "Click Kaito and open a frame that was lost: how many times was make-preview tried on it?",
+      "nudge": "Fly the night, then click Kaito and open a frame that was lost: how many times did Lambda try the function on it?",
       "pointer": {
-        "text": "Invoked straight from a topic or a bucket, Lambda retries a failed event twice and then discards it. A queue keeps every message until the function is back.",
-        "highlight": "resource:make-preview"
+        "text": "Invoked straight from an SNS topic or an S3 bucket, Lambda retries a failed event twice and then discards it. An SQS queue in between keeps every message until the function is back.",
+        "highlight": "resource:thumbnail-function"
       },
-      "nearAnswer": "Subscribe previews-queue to frame-approved instead of make-preview, and set make-preview's trigger to previews-queue (preview-role needs sqs:Receive on it). For the third star, drag in previews-backlog, set it to watch previews-queue and notify night-shift."
+      "nearAnswer": "Subscribe thumbnail-queue to uploads-topic instead of the function, and set thumbnail-function's trigger to thumbnail-queue (lambda-exec-role needs sqs:Receive on it). For the third star, drag in backlog-alarm, set it to watch thumbnail-queue and publish to night-shift-topic."
     }
   ],
   "factCards": [
@@ -873,7 +876,7 @@
         "name": "Studio app A",
         "subnetId": "private-a",
         "securityGroupIds": ["sg-app"],
-        "roleId": "studio-app-role",
+        "roleId": "ec2-app-role",
         "size": "small",
         "healthy": true,
         "sharedFolderId": "studio-files"
@@ -884,7 +887,7 @@
         "name": "Studio app B",
         "subnetId": "private-b",
         "securityGroupIds": ["sg-app"],
-        "roleId": "studio-app-role",
+        "roleId": "ec2-app-role",
         "size": "small",
         "healthy": true,
         "sharedFolderId": "studio-files"
@@ -911,8 +914,8 @@
       },
       {
         "kind": "s3-bucket",
-        "id": "studio-frames",
-        "name": "studio-frames",
+        "id": "frames-bucket",
+        "name": "frames-bucket",
         "blockPublicAccess": true,
         "policy": [],
         "dataClass": "sensitive",
@@ -921,88 +924,89 @@
         },
         "notifications": [
           {
-            "destinationId": "frame-approved"
+            "destinationId": "uploads-topic"
           }
         ]
       },
       {
         "kind": "sns-topic",
-        "id": "night-shift",
-        "name": "night-shift",
+        "id": "night-shift-topic",
+        "name": "night-shift-topic",
         "subscriptionIds": [],
         "subscribedPeople": ["the night shift's phones"]
       },
       {
         "kind": "iam-role",
-        "id": "studio-app-role",
-        "name": "studio-app-role",
+        "id": "ec2-app-role",
+        "name": "ec2-app-role",
         "statements": [
           {
             "effect": "allow",
             "actions": ["s3:Write"],
-            "resource": "studio-frames"
+            "resource": "frames-bucket"
           }
         ]
       },
       {
         "kind": "iam-role",
-        "id": "preview-role",
-        "name": "preview-role",
+        "id": "lambda-exec-role",
+        "name": "lambda-exec-role",
         "statements": [
           {
             "effect": "allow",
             "actions": ["sqs:Receive"],
-            "resource": "previews-queue"
+            "resource": "thumbnail-queue"
           },
           {
             "effect": "allow",
             "actions": ["s3:Read"],
-            "resource": "studio-frames"
+            "resource": "frames-bucket"
           },
           {
             "effect": "allow",
             "actions": ["dynamodb:Write"],
-            "resource": "frame-previews"
+            "resource": "catalogue-table"
           }
         ]
       },
       {
         "kind": "sns-topic",
-        "id": "frame-approved",
-        "name": "frame-approved",
-        "subscriptionIds": ["previews-queue", "audit-queue"]
+        "id": "uploads-topic",
+        "name": "uploads-topic",
+        "subscriptionIds": ["thumbnail-queue", "producer-queue"]
       },
       {
         "kind": "sqs-queue",
-        "id": "previews-queue",
-        "name": "previews-queue"
+        "id": "thumbnail-queue",
+        "name": "thumbnail-queue"
       },
       {
         "kind": "sqs-queue",
-        "id": "audit-queue",
-        "name": "audit-queue"
+        "id": "producer-queue",
+        "name": "producer-queue",
+        "readBy": "the producer, each morning"
       },
       {
         "kind": "lambda-function",
-        "id": "make-preview",
-        "name": "make-preview",
-        "roleId": "preview-role",
+        "id": "thumbnail-function",
+        "name": "thumbnail-function",
+        "roleId": "lambda-exec-role",
         "concurrency": 4,
-        "triggerQueueId": "previews-queue",
-        "tableId": "frame-previews"
+        "triggerQueueId": "thumbnail-queue",
+        "tableId": "catalogue-table"
       },
       {
         "kind": "dynamodb-table",
-        "id": "frame-previews",
-        "name": "frame-previews"
+        "id": "catalogue-table",
+        "name": "catalogue-table"
       },
       {
         "kind": "cloudwatch-alarm",
-        "id": "previews-backlog",
-        "name": "previews-backlog",
-        "queueId": "previews-queue",
+        "id": "backlog-alarm",
+        "name": "backlog-alarm",
+        "queueId": "thumbnail-queue",
         "threshold": 10,
-        "topicId": "night-shift"
+        "topicId": "night-shift-topic"
       }
     ]
   }

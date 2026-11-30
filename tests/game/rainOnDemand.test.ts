@@ -1,6 +1,6 @@
 // Level 11, Rain on Demand (ADR 0027): played through the way a player plays it, with the
 // game's own edits and flights, step by step. Kaito approves frames; the studio app
-// uploads each to the frames bucket, and each needs a preview and an audit line.
+// uploads each to the frames bucket, and each needs a thumbnail record and a report message.
 //
 // AWS behaviour behind the steps (tests/engine/pipeline.test.ts has the rules):
 // - From a private subnet, an instance reaches S3 through a gateway endpoint on its route
@@ -52,7 +52,7 @@ const fly = (store: Store) => {
 type Run = ReturnType<Store['startRun']>
 const frames = (run: Run) => run.pipeline?.frames ?? []
 const recorded = (run: Run) =>
-  frames(run).filter((frame) => frame.recordedAt['frame-previews'] !== undefined).length
+  frames(run).filter((frame) => frame.recordedAt['catalogue-table'] !== undefined).length
 const lost = (run: Run) => frames(run).filter((frame) => frame.lostBy.length > 0).length
 const kaitoStop = (run: Run) =>
   run.kiteRuns
@@ -108,20 +108,20 @@ describe('Level 11 played through', () => {
     )
     run = fly(store)
     expect(kaitoStop(run)?.check).toBe('iam')
-    edit((scene) => placeFromPalette(scene, entry('studio-app-role')))
+    edit((scene) => placeFromPalette(scene, entry('ec2-app-role')))
     edit((scene) =>
-      addRoleStatement(scene, 'studio-app-role', {
+      addRoleStatement(scene, 'ec2-app-role', {
         effect: 'allow',
         actions: ['s3:Write'],
-        resource: 'studio-frames',
+        resource: 'frames-bucket',
       }),
     )
     // The role on one server only: the frames the load balancer sends to the other fail.
-    edit((scene) => setInstanceRole(scene, 'asset-a', 'studio-app-role'))
+    edit((scene) => setInstanceRole(scene, 'asset-a', 'ec2-app-role'))
     run = fly(store)
     expect(frames(run).map((frame) => frame.uploaded)).toEqual([true, true, false, false])
     expect(stepId(store)).toBe('upload')
-    const connected = connect(store.getState().scene, 'studio-app-role', 'asset-b')
+    const connected = connect(store.getState().scene, 'ec2-app-role', 'asset-b')
     expect(connected.ok).toBe(true)
     if (connected.ok) edit(() => connected.scene)
     run = fly(store)
@@ -132,11 +132,11 @@ describe('Level 11 played through', () => {
 
     // Step 3, the pipeline. The obvious wiring: the function straight on the topic.
     for (const id of [
-      'frame-approved',
-      'audit-queue',
-      'make-preview',
-      'frame-previews',
-      'preview-role',
+      'uploads-topic',
+      'producer-queue',
+      'thumbnail-function',
+      'catalogue-table',
+      'lambda-exec-role',
     ])
       edit((scene) => placeFromPalette(scene, entry(id)))
     const wire = (from: string, to: string) => {
@@ -144,15 +144,15 @@ describe('Level 11 played through', () => {
       expect(result.ok, `${from} → ${to}`).toBe(true)
       if (result.ok) edit(() => result.scene)
     }
-    wire('studio-frames', 'frame-approved')
+    wire('frames-bucket', 'uploads-topic')
     // A second notification for the same events is refused, as S3 refuses it.
-    const second = connect(store.getState().scene, 'studio-frames', 'audit-queue')
+    const second = connect(store.getState().scene, 'frames-bucket', 'producer-queue')
     expect(second.ok).toBe(false)
     expect(second.ok ? '' : second.reason).toContain('let it fan out')
-    wire('frame-approved', 'audit-queue')
-    wire('frame-approved', 'make-preview')
-    wire('make-preview', 'frame-previews')
-    wire('preview-role', 'make-preview')
+    wire('uploads-topic', 'producer-queue')
+    wire('uploads-topic', 'thumbnail-function')
+    wire('thumbnail-function', 'catalogue-table')
+    wire('lambda-exec-role', 'thumbnail-function')
     run = fly(store)
     // No permissions yet: the function can't read the frame. Direct invocation retries.
     expect(recorded(run)).toBe(0)
@@ -160,23 +160,23 @@ describe('Level 11 played through', () => {
       's3:Read',
     )
     edit((scene) =>
-      addRoleStatement(scene, 'preview-role', {
+      addRoleStatement(scene, 'lambda-exec-role', {
         effect: 'allow',
         actions: ['s3:Read'],
-        resource: 'studio-frames',
+        resource: 'frames-bucket',
       }),
     )
     edit((scene) =>
-      addRoleStatement(scene, 'preview-role', {
+      addRoleStatement(scene, 'lambda-exec-role', {
         effect: 'allow',
         actions: ['dynamodb:Write'],
-        resource: 'frame-previews',
+        resource: 'catalogue-table',
       }),
     )
     run = fly(store)
-    // A calm evening: straight from the topic, every frame gets its preview.
+    // A calm evening: straight from the topic, every frame gets its thumbnail record.
     expect(recorded(run)).toBe(4)
-    expect(frames(run).every((frame) => frame.waitingIn.includes('audit-queue'))).toBe(true)
+    expect(frames(run).every((frame) => frame.waitingIn.includes('producer-queue'))).toBe(true)
     expect(stepId(store)).toBe('night')
     expect(store.getState().lastRunIsCurrent).toBe(false)
 
@@ -194,19 +194,19 @@ describe('Level 11 played through', () => {
     expect(stepId(store)).toBe('night')
 
     // The fix: a queue between the topic and the function.
-    edit((scene) => placeFromPalette(scene, entry('previews-queue')))
-    edit((scene) => setSubscribed(scene, 'frame-approved', 'make-preview', false))
-    wire('frame-approved', 'previews-queue')
-    wire('previews-queue', 'make-preview')
+    edit((scene) => placeFromPalette(scene, entry('thumbnail-queue')))
+    edit((scene) => setSubscribed(scene, 'uploads-topic', 'thumbnail-function', false))
+    wire('uploads-topic', 'thumbnail-queue')
+    wire('thumbnail-queue', 'thumbnail-function')
     run = fly(store)
     // The function's role may not poll the queue yet: the messages wait, none lost.
     expect(recorded(run)).toBe(0)
     expect(lost(run)).toBe(0)
     edit((scene) =>
-      addRoleStatement(scene, 'preview-role', {
+      addRoleStatement(scene, 'lambda-exec-role', {
         effect: 'allow',
         actions: ['sqs:Receive'],
-        resource: 'previews-queue',
+        resource: 'thumbnail-queue',
       }),
     )
     run = fly(store)
@@ -215,15 +215,15 @@ describe('Level 11 played through', () => {
     expect(run.stars).toEqual({ works: true, leastPrivilege: true, wellArchitected: false })
     expect(stepId(store)).toBe('wrap')
 
-    // The third star: an alarm on the previews queue that tells the night shift. One on
-    // the audit queue rings all evening and is not what the star asks for.
-    edit((scene) => placeFromPalette(scene, entry('previews-backlog')))
+    // The third star: an alarm on the thumbnail queue that tells the night shift. One on
+    // the producer's queue rings all evening and is not what the star asks for.
+    edit((scene) => placeFromPalette(scene, entry('backlog-alarm')))
     edit((scene) =>
-      setAlarm(scene, 'previews-backlog', { queueId: 'audit-queue', topicId: 'night-shift' }),
+      setAlarm(scene, 'backlog-alarm', { queueId: 'producer-queue', topicId: 'night-shift-topic' }),
     )
     run = fly(store)
     expect(run.stars.wellArchitected).toBe(false)
-    wire('previews-backlog', 'previews-queue')
+    wire('backlog-alarm', 'thumbnail-queue')
     run = fly(store)
     expect(
       run.pipeline?.ticks.filter((tick) => tick.rang.length > 0).map((tick) => tick.tick),
@@ -237,16 +237,58 @@ describe('Level 11 played through', () => {
     expect(run.starCount).toBe(3)
     // The brief's ★3: the role holds only what the night used. Anything more is a finding.
     const wider = structuredClone(level.referenceSolution)
-    const role = wider.resources.find((resource) => resource.id === 'preview-role')
+    const role = wider.resources.find((resource) => resource.id === 'lambda-exec-role')
     if (role?.kind === 'iam-role')
       role.statements.push({
         effect: 'allow',
         actions: ['dynamodb:Read'],
-        resource: 'frame-previews',
+        resource: 'catalogue-table',
       })
     expect(runLevel(level, wider).findings.map((finding) => finding.message)).toEqual([
-      'Role "preview-role" allows dynamodb:Read, which the application never uses.',
+      'Role "lambda-exec-role" allows dynamodb:Read, which the application never uses.',
     ])
+  })
+
+  it('can’t be finished on the evening: only the night shows nothing is lost while the function is down', () => {
+    // Simon built the whole pipeline at step 3, and the evening, which has no failure,
+    // completed the level. Now the night has to be flown.
+    const store = createStore(level)
+    store.applyEdit(() => structuredClone(level.referenceSolution))
+    const noneLost = (run: Run) =>
+      run.objectives.find((objective) => objective.id === 'none-lost')?.met
+    for (const step of ['upload', 'pipeline', 'night']) {
+      const run = fly(store)
+      expect(stepId(store)).toBe(step)
+      expect(frames(run).every((frame) => frame.lostBy.length === 0)).toBe(true)
+      expect(noneLost(run)).toBe(false)
+      expect(run.stars.works).toBe(false)
+    }
+    const night = fly(store)
+    expect(night.pipeline?.ticks.some((tick) => tick.failing.length > 0)).toBe(true)
+    expect(noneLost(night)).toBe(true)
+    expect(night.starCount).toBe(3)
+    expect(stepId(store)).toBe('wrap')
+  })
+
+  it('keeps the producer’s copies in a queue read each morning, which is not a backlog', () => {
+    const run = runLevel(level, level.referenceSolution)
+    const kept = run.pipeline?.frames[0]?.trace.at(-1)
+    expect(kept?.explanation).toBe(
+      'The message is kept in the SQS queue "producer-queue" for the producer, each morning: nothing in the sky reads this queue, so it fills through the night by design.',
+    )
+  })
+
+  it('names each service in the trace: the execution role of the Lambda function', () => {
+    const scene = structuredClone(level.referenceSolution)
+    const role = scene.resources.find((resource) => resource.id === 'lambda-exec-role')
+    if (role?.kind === 'iam-role')
+      role.statements = role.statements.filter((each) => !each.actions.includes('dynamodb:Write'))
+    const failed = runLevel(level, scene).pipeline?.frames[0]?.trace.find(
+      (step) => step.result === 'fail',
+    )
+    expect(failed?.explanation).toBe(
+      'The execution role "lambda-exec-role" of the Lambda function "thumbnail-function" does not allow dynamodb:Write on the DynamoDB table "catalogue-table". IAM denies anything that is not explicitly allowed.',
+    )
   })
 
   it('reaches S3 with HTTPS to anywhere too, but AWS recommends the S3 prefix list', () => {
@@ -279,15 +321,15 @@ describe('Level 11 played through', () => {
   })
 
   it('removing a queue takes its subscription and trigger with it', () => {
-    const scene = removeResource(level.referenceSolution, 'previews-queue')
-    const topic = scene.resources.find((resource) => resource.id === 'frame-approved')
-    const fn = scene.resources.find((resource) => resource.id === 'make-preview')
-    expect(topic?.kind === 'sns-topic' && topic.subscriptionIds).toEqual(['audit-queue'])
+    const scene = removeResource(level.referenceSolution, 'thumbnail-queue')
+    const topic = scene.resources.find((resource) => resource.id === 'uploads-topic')
+    const fn = scene.resources.find((resource) => resource.id === 'thumbnail-function')
+    expect(topic?.kind === 'sns-topic' && topic.subscriptionIds).toEqual(['producer-queue'])
     expect(fn?.kind === 'lambda-function' && fn.triggerQueueId).toBeUndefined()
-    const alarm = scene.resources.find((resource) => resource.id === 'previews-backlog')
+    const alarm = scene.resources.find((resource) => resource.id === 'backlog-alarm')
     expect(alarm?.kind === 'cloudwatch-alarm' && alarm.queueId).toBeNull()
-    expect(notificationProblem(scene, 'studio-frames', 'frame-approved')).toBeNull()
-    expect(setFunctionTrigger(scene, 'make-preview', null)).toEqual(scene)
+    expect(notificationProblem(scene, 'frames-bucket', 'uploads-topic')).toBeNull()
+    expect(setFunctionTrigger(scene, 'thumbnail-function', null)).toEqual(scene)
   })
 
   it('draws the new clouds in their own column outside the VPC', () => {
@@ -298,12 +340,12 @@ describe('Level 11 played through', () => {
     expect(REGION_COLUMN.x + REGION_COLUMN.width).toBeLessThan(SKY.s3Column.x)
     const layout = layoutScene(scene)
     for (const id of [
-      'frame-approved',
-      'night-shift',
-      'previews-queue',
-      'audit-queue',
-      'make-preview',
-      'frame-previews',
+      'uploads-topic',
+      'night-shift-topic',
+      'thumbnail-queue',
+      'producer-queue',
+      'thumbnail-function',
+      'catalogue-table',
     ]) {
       const rect = layout.clouds[id]
       expect(rect, id).toBeDefined()

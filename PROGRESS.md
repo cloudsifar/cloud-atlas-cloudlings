@@ -257,6 +257,13 @@ Running log. Newest state first; updated at the end of every milestone.
 - Level 6: the load balancer is one cloud across both zones, so in the storm only its
   left half is greyed; its node in AZ a is out of service, which the CloudWatch log and
   the trace say in words.
+- **A level can be finished before its last narrator step** (Simon, 30 November 2026;
+  ADR 0029). The results open on any flight where every objective is met. A player who
+  builds the answer straight away can finish Levels 1–9 and 11 on the first flight;
+  Level 10 can't, because its objectives depend on later steps. Level 11's evening no
+  longer counts (the night must be flown). Awaiting Simon's choice: the results wait
+  until the narrator reaches the last step, and/or the player can page back and forward
+  through the steps already seen.
 
 ## Not started (from the brief)
 
@@ -864,3 +871,18 @@ Two places where the brief's wording was made more exact:
     sky now reports where it drew each kite (`drawSky` returns `SkyHits`).
   - **Checked.** 587 tests offline, on the stand-in and on Vitest's own matchers;
     played in headless Chromium.
+- **Session 3, continued: Level 11's names, queues and night (ADR 0029, 30 November
+  2026).** Simon put the alarm on the audit queue, saw a red 30 and no star, and found
+  the queues opaque and the names ("frame", "studio-frames", "frame-previews") a blur.
+  - **Names.** frames-bucket, uploads-topic, night-shift-topic, thumbnail-queue,
+    producer-queue, thumbnail-function, catalogue-table, ec2-app-role, lambda-exec-role,
+    backlog-alarm. Narration, hints, objectives and the star name the service first.
+  - **The trace names services** in the pipeline ("the execution role … of the Lambda
+    function … on the DynamoDB table …") and in S3's role checks in every level.
+  - **The producer's queue** (`SqsQueue.readBy`) is kept for a reader outside the sky:
+    the badge says "30 kept" in blue, the card says it fills by design and isn't a
+    dead-letter queue, and an alarm on it explains on its card why it rings every night.
+  - **The night is required.** `pipeline-none-lost` with `throughFailure`: the evening
+    can't tick "no frame lost on the night the function fails", so building the queue
+    early no longer finishes the level at step 3. The narrator labels the level summary.
+  - **Checked.** 591 tests offline on both matcher sets; played in headless Chromium.

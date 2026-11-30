@@ -405,7 +405,7 @@
       "Reading from an SQS queue, Lambda polls with the function's role, so the role needs permission to receive from the queue."
     ],
     "simplifications": [
-      "Reserved concurrency is fixed by the level: how many frames the function can preview a minute.",
+      "Reserved concurrency is fixed by the level: how many frames the function can handle a minute.",
       "The permission S3 or SNS needs to invoke the function is written for you when you connect them."
     ],
     "atlasPage": "TODO(Simon)"

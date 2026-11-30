@@ -332,8 +332,8 @@ each frame, minute by minute.
       "uploads": [{ "atTick": 1, "count": 2, "label": "scene 3" }] },
     { "fromStep": "night", "ticks": 30,
       "uploads": [{ "atTick": 1, "count": 2, "label": "scene 4" }],
-      "failures": [{ "functionId": "make-preview", "fromTick": 5, "toTick": 13,
-                     "reason": "the preview renderer it calls is down for its update" }] }
+      "failures": [{ "functionId": "thumbnail-function", "fromTick": 5, "toTick": 13,
+                     "reason": "the render farm's thumbnail service, which it calls, is down for an update" }] }
   ]
 }
 ```

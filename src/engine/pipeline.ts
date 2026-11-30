@@ -34,6 +34,7 @@ import {
   resourcesOfKind,
   type IamRole,
   type LambdaFunction,
+  type Resource,
   type S3Bucket,
   type Scene,
   type ServiceAction,
@@ -119,6 +120,30 @@ const step = (at: string, check: CheckKind, outcome: CheckOutcome): TraceStep =>
 
 const nameOf = (scene: Scene, id: string) => findResource(scene, id)?.name ?? id
 
+const SERVICE_NAMES: Partial<Record<Resource['kind'], string>> = {
+  's3-bucket': 'S3 bucket',
+  'sns-topic': 'SNS topic',
+  'sqs-queue': 'SQS queue',
+  'lambda-function': 'Lambda function',
+  'dynamodb-table': 'DynamoDB table',
+  'iam-role': 'IAM role',
+}
+
+/**
+ * A resource named with its service, as the trace says it: the SQS queue "thumbnail-queue".
+ * A beginner reads what the thing is; the name says which one.
+ */
+const typed = (scene: Scene, id: string): string => {
+  const resource = findResource(scene, id)
+  if (!resource) return `"${id}"`
+  const service = SERVICE_NAMES[resource.kind]
+  return service ? `the ${service} "${resource.name}"` : `"${resource.name}"`
+}
+const Typed = (scene: Scene, id: string): string => {
+  const text = typed(scene, id)
+  return text.charAt(0).toUpperCase() + text.slice(1)
+}
+
 /**
  * Plays one night through the pipeline. `uploads` is the approval kite's journey for each
  * frame in order (levels/run.ts evaluates them, one turn of the load balancer each); a
@@ -176,7 +201,7 @@ export function simulatePipeline(
           step(destination.id, 'subscription', {
             result: 'fail',
             ruleRef: 'no subscriptions',
-            explanation: `Topic "${destination.name}" has no subscribers, so the message is delivered to nobody.`,
+            explanation: `${Typed(scene, destination.id)} has no subscribers, so the message is delivered to nobody.`,
           }),
         )
         return
@@ -187,7 +212,7 @@ export function simulatePipeline(
           step(destination.id, 'subscription', {
             result: 'pass',
             ruleRef: `subscription → ${nameOf(scene, subscriberId)}`,
-            explanation: `Topic "${destination.name}" delivers a copy to "${nameOf(scene, subscriberId)}". Every subscriber gets its own copy.`,
+            explanation: `${Typed(scene, destination.id)} delivers a copy to ${typed(scene, subscriberId)}. Every subscriber gets its own copy.`,
           }),
         )
         deliver(subscriberId, frame, tick, seen)
@@ -199,7 +224,9 @@ export function simulatePipeline(
         step(destination.id, 'queue', {
           result: 'pass',
           ruleRef: 'message waiting',
-          explanation: `The message waits in "${destination.name}" until something receives it. A queue keeps a message for 4 days by default.`,
+          explanation: destination.readBy
+            ? `The message waits in ${typed(scene, destination.id)} for ${destination.readBy}. A queue keeps a message for 4 days by default.`
+            : `The message waits in ${typed(scene, destination.id)} until something receives it. A queue keeps a message for 4 days by default.`,
         }),
       )
     } else if (destination?.kind === 'lambda-function') {
@@ -209,13 +236,13 @@ export function simulatePipeline(
         step(destination.id, 'invocation', {
           result: 'pass',
           ruleRef: 'asynchronous invocation',
-          explanation: `"${destination.name}" is invoked asynchronously: Lambda puts the event in the function's own queue and runs it. If the function fails, Lambda retries twice and then discards the event.`,
+          explanation: `${Typed(scene, destination.id)} is invoked asynchronously: Lambda puts the event in the function's own internal queue and runs it. If the function fails, Lambda retries twice and then discards the event.`,
         }),
       )
     }
   }
 
-  // One run of a function on one frame: read it, make the preview, write the record. The
+  // One run of a function on one frame: read it, process it, write the record. The
   // steps are returned rather than noted, so a message failing again each minute in a
   // queue doesn't repeat its whole story every minute.
   const run = (
@@ -225,7 +252,7 @@ export function simulatePipeline(
   ): { ok: boolean; steps: TraceStep[] } => {
     const steps: TraceStep[] = []
     const role = fn.roleId ? findResourceOfKind(scene, 'iam-role', fn.roleId) : undefined
-    const read = readStep(fn, role, bucket)
+    const read = readStep(scene, fn, role, bucket)
     steps.push(read)
     if (read.result === 'fail') return { ok: false, steps }
     const failure = schedule.failures.find(
@@ -236,7 +263,7 @@ export function simulatePipeline(
         step(fn.id, 'invocation', {
           result: 'fail',
           ruleRef: `function error (minute ${tick})`,
-          explanation: `"${fn.name}" failed at minute ${tick}: ${failure.reason ?? 'the service it calls is down'}.`,
+          explanation: `${Typed(scene, fn.id)} failed at minute ${tick}: ${failure.reason ?? 'the service it calls is down'}.`,
         }),
       )
       return { ok: false, steps }
@@ -251,7 +278,7 @@ export function simulatePipeline(
       step(table, 'delivery', {
         result: 'pass',
         ruleRef: `record written (minute ${tick})`,
-        explanation: `"${fn.name}" made the preview and wrote the record for ${done?.label ?? 'the frame'} to "${nameOf(scene, table)}" at minute ${tick}.`,
+        explanation: `${Typed(scene, fn.id)} processed ${done?.label ?? 'the frame'} and wrote its record to ${typed(scene, table)} at minute ${tick}.`,
       }),
     )
     return { ok: true, steps }
@@ -274,7 +301,7 @@ export function simulatePipeline(
           step(bucketId, 'notification', {
             result: 'fail',
             ruleRef: 'no event notification',
-            explanation: `S3 stored ${frame.label}, but "${bucket?.name ?? bucketId}" has no event notification, so nothing hears about it.`,
+            explanation: `S3 stored ${frame.label}, but ${typed(scene, bucketId)} has no event notification, so nothing hears about it.`,
           }),
         )
         continue
@@ -284,7 +311,7 @@ export function simulatePipeline(
         step(bucket.id, 'notification', {
           result: 'pass',
           ruleRef: `event notification → ${nameOf(scene, first.destinationId)}`,
-          explanation: `S3 stored ${frame.label} in "${bucket.name}" and sent an event to "${nameOf(scene, first.destinationId)}".`,
+          explanation: `S3 stored ${frame.label} in ${typed(scene, bucket.id)} and sent an event to ${typed(scene, first.destinationId)}.`,
         }),
       )
       deliver(first.destinationId, frame.index, tick, new Set())
@@ -314,7 +341,7 @@ export function simulatePipeline(
               step(fn.id, 'invocation', {
                 result: 'pass',
                 ruleRef: `throttled (concurrency ${fn.concurrency})`,
-                explanation: `"${fn.name}" was busy: its reserved concurrency lets it run ${fn.concurrency} at a time. Lambda keeps a throttled event and tries again, for up to 6 hours.`,
+                explanation: `${Typed(scene, fn.id)} was busy: its reserved concurrency lets it run ${fn.concurrency} at a time. Lambda keeps a throttled event and tries again, for up to 6 hours.`,
               }),
             )
           }
@@ -344,7 +371,7 @@ export function simulatePipeline(
             step(fn.id, 'invocation', {
               result: 'fail',
               ruleRef: 'discarded after 2 retries',
-              explanation: `Lambda tried "${fn.name}" three times on this event (the first try and two retries), then discarded it. With nothing to keep it, ${frames[event.frame]?.label ?? 'the frame'} never gets a preview.`,
+              explanation: `Lambda tried ${typed(scene, fn.id)} three times on this event (the first try and two retries), then discarded it. With nothing to keep it, ${frames[event.frame]?.label ?? 'the frame'} never gets its record.`,
             }),
           )
         } else {
@@ -381,7 +408,7 @@ export function simulatePipeline(
                   step(fn.triggerQueueId, 'queue', {
                     result: 'pass',
                     ruleRef: 'back in the queue',
-                    explanation: `"${fn.name}" didn't finish, so it didn't delete the message. It becomes visible in the queue again and is received again.`,
+                    explanation: `${Typed(scene, fn.id)} didn't finish, so it didn't delete the message. It becomes visible in the queue again and is received again.`,
                   }),
                 )
             } else if (ok) {
@@ -391,7 +418,7 @@ export function simulatePipeline(
                 step(fn.triggerQueueId, 'queue', {
                   result: 'pass',
                   ruleRef: `received again (minute ${tick})`,
-                  explanation: `"${fn.name}" received the message again at minute ${tick}, after ${message.failures} failed ${message.failures === 1 ? 'try' : 'tries'}.`,
+                  explanation: `${Typed(scene, fn.id)} received the message again at minute ${tick}, after ${message.failures} failed ${message.failures === 1 ? 'try' : 'tries'}.`,
                 }),
               )
               for (const each of steps) note(message.frame, each)
@@ -428,6 +455,7 @@ export function simulatePipeline(
   }
 
   // The night is over: say where each message still waiting is, and why.
+  const readerOf = (queueId: string) => findResourceOfKind(scene, 'sqs-queue', queueId)?.readBy
   for (const [queueId, waiting] of queues) {
     const consumer = functions.find((fn) => fn.triggerQueueId === queueId)
     for (const message of waiting) {
@@ -445,8 +473,10 @@ export function simulatePipeline(
               result: 'pass',
               ruleRef: 'still waiting at the end of the night',
               explanation: consumer
-                ? `The message is still waiting in "${nameOf(scene, queueId)}" when the night ends: "${consumer.name}" had not got to it yet. Nothing is lost; it will be received.`
-                : `The message is still in "${nameOf(scene, queueId)}" when the night ends. Nothing in the sky receives from this queue: it waits for whoever reads it.`,
+                ? `The message is still waiting in ${typed(scene, queueId)} when the night ends: ${typed(scene, consumer.id)} had not got to it yet. Nothing is lost; it will be received.`
+                : readerOf(queueId)
+                  ? `The message is kept in ${typed(scene, queueId)} for ${readerOf(queueId)}: nothing in the sky reads this queue, so it fills through the night by design.`
+                  : `The message is still in ${typed(scene, queueId)} when the night ends. Nothing in the sky receives from this queue: it waits for whoever reads it.`,
             }),
       )
     }
@@ -461,6 +491,7 @@ export function simulatePipeline(
 
 /** The function's execution role reads the new frame from the bucket that sent the event. */
 function readStep(
+  scene: Scene,
   fn: LambdaFunction,
   role: IamRole | undefined,
   bucket: S3Bucket | undefined,
@@ -468,13 +499,13 @@ function readStep(
   if (!bucket)
     return step(fn.id, 'iam', {
       result: 'fail',
-      explanation: `"${fn.name}" has no bucket to read the frame from.`,
+      explanation: `${Typed(scene, fn.id)} has no bucket to read the frame from.`,
     })
   if (!role)
     return step(bucket.id, 'iam', {
       result: 'fail',
       ruleRef: 'no execution role',
-      explanation: `"${fn.name}" has no execution role, so it has no permission to read the frame from "${bucket.name}". In AWS a function always runs with one.`,
+      explanation: `${Typed(scene, fn.id)} has no execution role, so it has no permission to read the frame from ${typed(scene, bucket.id)}. In AWS a function always runs with one.`,
     })
   const { check, ...outcome } = evaluateBucketAccess(bucket, { kind: 'role', role }, 's3:Read')
   return step(bucket.id, check, outcome)
@@ -487,9 +518,9 @@ function writeStep(scene: Scene, fn: LambdaFunction, role: IamRole | undefined):
     return step(fn.id, 'invocation', {
       result: 'fail',
       ruleRef: 'no table',
-      explanation: `"${fn.name}" made the preview but has no table to write the record to.`,
+      explanation: `${Typed(scene, fn.id)} processed the frame but has no DynamoDB table to write its record to.`,
     })
-  return step(table.id, 'iam', roleAllows(role, fn, 'dynamodb:Write', table.id, table.name))
+  return step(table.id, 'iam', roleAllows(scene, role, fn, 'dynamodb:Write', table.id))
 }
 
 /** Lambda polls the queue with the function's execution role (the event source mapping). */
@@ -499,30 +530,32 @@ function receiveStep(
   role: IamRole | undefined,
   queueId: string,
 ): TraceStep {
-  const outcome = roleAllows(role, fn, 'sqs:Receive', queueId, nameOf(scene, queueId))
+  const outcome = roleAllows(scene, role, fn, 'sqs:Receive', queueId)
   return step(queueId, 'iam', {
     ...outcome,
     explanation:
       outcome.result === 'pass'
-        ? `${outcome.explanation} Lambda polls the queue with it and hands the message to "${fn.name}".`
+        ? `${outcome.explanation} Lambda polls the queue with it and hands the message to ${typed(scene, fn.id)}.`
         : `${outcome.explanation} Lambda polls the queue with the function's role, so it can't receive the messages, which wait. (AWS checks this when the trigger is created.)`,
   })
 }
 
 /** What the function's execution role says about one action on one resource. */
 function roleAllows(
+  scene: Scene,
   role: IamRole | undefined,
   fn: LambdaFunction,
   action: ServiceAction,
   resourceId: string,
-  resourceName: string,
 ): CheckOutcome {
+  const target = typed(scene, resourceId)
   if (!role)
     return {
       result: 'fail',
       ruleRef: 'no execution role',
-      explanation: `"${fn.name}" has no execution role, so it may not use ${action} on "${resourceName}".`,
+      explanation: `${Typed(scene, fn.id)} has no execution role, so it may not use ${action} on ${target}.`,
     }
+  const theRole = `The execution role "${role.name}" of ${typed(scene, fn.id)}`
   const decision = evaluateIdentityPolicy(role, action, resourceId)
   if (decision.verdict === 'allow')
     return {
@@ -535,17 +568,17 @@ function roleAllows(
         action,
         resourceId,
       },
-      explanation: `Role "${role.name}" allows ${action} on "${resourceName}".`,
+      explanation: `${theRole} allows ${action} on ${target}.`,
     }
   if (decision.verdict === 'explicit-deny')
     return {
       result: 'fail',
       ruleRef: `role "${role.name}": explicit deny`,
-      explanation: `Role "${role.name}" explicitly denies ${action} on "${resourceName}". An explicit deny overrides every allow.`,
+      explanation: `${theRole} explicitly denies ${action} on ${target}. An explicit deny overrides every allow.`,
     }
   return {
     result: 'fail',
     ruleRef: 'implicit deny',
-    explanation: `Role "${role.name}" does not allow ${action} on "${resourceName}". IAM denies anything that is not explicitly allowed.`,
+    explanation: `${theRole} does not allow ${action} on ${target}. IAM denies anything that is not explicitly allowed.`,
   }
 }

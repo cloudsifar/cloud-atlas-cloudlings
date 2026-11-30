@@ -301,7 +301,17 @@ export type SnsTopic = {
  * them; a message the consumer fails on becomes visible again. Retention is AWS's
  * default, 4 days, far longer than any night in the game.
  */
-export type SqsQueue = { kind: 'sqs-queue'; id: string; name: string }
+export type SqsQueue = {
+  kind: 'sqs-queue'
+  id: string
+  name: string
+  /**
+   * Someone outside the sky who reads the queue, e.g. "the producer, each morning"
+   * (Level 11's report queue). Its messages are meant to wait through the night: the sky
+   * draws them as kept, not as a backlog, and an alarm on it says why it rings.
+   */
+  readBy?: string
+}
 
 /**
  * An AWS Lambda function, outside the VPC (AWS's default). Its code is the level's:
