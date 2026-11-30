@@ -2,7 +2,7 @@
 // verdict plus a trace. The trace is the single source of truth for playback,
 // explanations and hints; nothing downstream re-derives engine logic.
 
-import type { ServiceAction } from './model'
+import type { PrefixListService, ServiceAction } from './model'
 
 /** Where a flow starts or ends. */
 export type FlowEndpoint =
@@ -123,6 +123,11 @@ export type RuleMatch =
        * rule could name by its group instead of an address range (outbound scoring).
        */
       peerWearsGroups?: boolean
+      /**
+       * The other end is an AWS service with a prefix list (Amazon S3), which a rule could
+       * name instead of an address range (outbound scoring).
+       */
+      peerService?: PrefixListService
     }
   | { kind: 'nacl-rule'; networkAclId: string; direction: 'inbound' | 'outbound'; number: number }
   | {

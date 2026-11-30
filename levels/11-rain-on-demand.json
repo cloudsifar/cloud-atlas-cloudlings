@@ -645,10 +645,10 @@
       "objectiveId": "uploaded",
       "nudge": "Click Kaito and follow his kite past the app server: which check stops the upload?",
       "pointer": {
-        "text": "From a private subnet, S3 needs three things: a route (a gateway endpoint on the route table), a way out through the server's security group (HTTPS), and a role on the server that allows s3:Write on the bucket.",
+        "text": "From a private subnet, S3 needs three things: a route (a gateway endpoint on the route table), a way out through the server's security group (its outbound rules allow only NFS now), and a role on the server that allows s3:Write on the bucket.",
         "highlight": "resource:asset-a"
       },
-      "nearAnswer": "On the private route table, add the S3 gateway endpoint. On ec2-app-sg, add an outbound rule: HTTPS to anywhere (S3's addresses are outside the VPC). Drag studio-app-role into the sky, give it s3:Write on studio-frames, and attach it to both Studio app A and Studio app B."
+      "nearAnswer": "On the private route table, add the S3 gateway endpoint. On ec2-app-sg, add an outbound rule: HTTPS to the Amazon S3 prefix list, which AWS keeps up to date, rather than to anywhere. Drag studio-app-role into the sky, give it s3:Write on studio-frames, and attach it to both Studio app A and Studio app B."
     },
     {
       "objectiveId": "previews",
@@ -829,7 +829,8 @@
           {
             "ports": "https",
             "peer": {
-              "kind": "anywhere"
+              "kind": "prefix-list",
+              "service": "s3"
             }
           }
         ]

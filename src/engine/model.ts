@@ -24,8 +24,23 @@ export type PortOption =
 /** An address range a rule can name. */
 export type CidrPeer = { kind: 'anywhere' } | { kind: 'cidr'; cidr: string }
 
-/** Security group rules can additionally point at another security group. NACL rules cannot. */
-export type SecurityGroupPeer = CidrPeer | { kind: 'security-group'; securityGroupId: string }
+/**
+ * AWS-managed prefix lists a security group rule can name: the published address ranges
+ * of a service in the Region (com.amazonaws.<region>.s3). AWS recommends naming the
+ * prefix list, not a range, for traffic to S3 through a gateway endpoint; AWS keeps the
+ * list's ranges up to date. Network ACL rules can't reference a prefix list.
+ * https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-s3.html
+ */
+export type PrefixListService = 's3'
+
+/**
+ * Security group rules can additionally point at another security group, or at an AWS
+ * service's prefix list. NACL rules can do neither.
+ */
+export type SecurityGroupPeer =
+  | CidrPeer
+  | { kind: 'security-group'; securityGroupId: string }
+  | { kind: 'prefix-list'; service: PrefixListService }
 
 export type Vpc = { cidr: string }
 

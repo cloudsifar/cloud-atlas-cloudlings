@@ -1,7 +1,12 @@
 // Security groups: stateful, allow-only firewalls worn by individual resources.
 
 import { cidrPeerContains, describeCidrPeer } from './address'
-import { requireSecurityGroup, type Scene, type SecurityGroupPeer } from './model'
+import {
+  requireSecurityGroup,
+  type PrefixListService,
+  type Scene,
+  type SecurityGroupPeer,
+} from './model'
 import { describePort, PORT_OPTIONS, portOptionCovers } from './ports'
 import type { CheckOutcome } from './trace'
 
@@ -10,6 +15,8 @@ export type ConnectionPeer = {
   ip: string
   /** The security groups the peer wears (empty for anything outside the VPC). */
   securityGroupIds: string[]
+  /** An AWS service whose prefix list holds the peer's address (Amazon S3). */
+  service?: PrefixListService
   /** For explanations, e.g. 'the load balancer' or 'the Cloudling at 203.0.113.10'. */
   description: string
 }
@@ -19,13 +26,21 @@ function peerMatches(rulePeer: SecurityGroupPeer, peer: ConnectionPeer): boolean
   if (rulePeer.kind === 'security-group') {
     return peer.securityGroupIds.includes(rulePeer.securityGroupId)
   }
+  // A prefix list holds the service's published ranges: it covers the service, whether
+  // the traffic goes by a gateway endpoint or a NAT gateway, and nothing else.
+  if (rulePeer.kind === 'prefix-list') return peer.service === rulePeer.service
   return cidrPeerContains(rulePeer, peer.ip)
 }
 
+export const PREFIX_LIST_NAMES: Record<PrefixListService, string> = {
+  s3: "Amazon S3's prefix list",
+}
+
 function describePeer(scene: Scene, rulePeer: SecurityGroupPeer): string {
-  return rulePeer.kind === 'security-group'
-    ? `security group "${requireSecurityGroup(scene, rulePeer.securityGroupId).name}"`
-    : describeCidrPeer(rulePeer)
+  if (rulePeer.kind === 'security-group')
+    return `security group "${requireSecurityGroup(scene, rulePeer.securityGroupId).name}"`
+  if (rulePeer.kind === 'prefix-list') return PREFIX_LIST_NAMES[rulePeer.service]
+  return describeCidrPeer(rulePeer)
 }
 
 /**
@@ -62,6 +77,7 @@ export function evaluateSecurityGroups(
           direction,
           index,
           peerWearsGroups: peer.securityGroupIds.length > 0,
+          ...(peer.service ? { peerService: peer.service } : {}),
         },
         explanation: `Security group "${group.name}" has a rule allowing ${PORT_OPTIONS[rule.ports].label} ${preposition} ${describePeer(scene, rule.peer)}, which covers ${peer.description}.`,
       }
@@ -75,6 +91,10 @@ export function evaluateSecurityGroups(
     explanation:
       securityGroupIds.length === 0
         ? `No security group is attached, so nothing is allowed ${direction}.`
-        : `Security group ${names} has no ${direction} rule allowing ${describePort(port)} ${preposition} ${peer.description}. Security groups only allow; anything not allowed is refused.`,
+        : `Security group ${names} has no ${direction} rule allowing ${describePort(port)} ${preposition} ${peer.description}. Security groups only allow; anything not allowed is refused.${
+            peer.service && direction === 'outbound'
+              ? ` A role decides whether ${peer.description} accepts the request; the security group decides whether it may leave the instance at all. A group's default outbound rule allows everything, but this one's rules have been narrowed, so it needs one to ${PREFIX_LIST_NAMES[peer.service]}, which AWS keeps up to date.`
+              : ''
+          }`,
   }
 }

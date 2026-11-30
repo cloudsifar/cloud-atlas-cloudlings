@@ -89,10 +89,13 @@ describe('Level 11 played through', () => {
     expect(stepId(store)).toBe('upload')
 
     // Step 2, the path to S3: a rule out, a route, a role. Each fix moves the stop on.
+    // Level 10 narrowed the servers' outbound rules to NFS, so S3 traffic needs its own:
+    // HTTPS to the S3 prefix list, as AWS recommends.
+    expect(kaitoStop(run)?.explanation).toContain('A role decides whether Amazon S3 accepts')
     edit((scene) =>
       addSecurityGroupRule(scene, 'sg-app', 'outbound', {
         ports: 'https',
-        peer: { kind: 'anywhere' },
+        peer: { kind: 'prefix-list', service: 's3' },
       }),
     )
     run = fly(store)
@@ -243,6 +246,28 @@ describe('Level 11 played through', () => {
       })
     expect(runLevel(level, wider).findings.map((finding) => finding.message)).toEqual([
       'Role "preview-role" allows dynamodb:Read, which the application never uses.',
+    ])
+  })
+
+  it('reaches S3 with HTTPS to anywhere too, but AWS recommends the S3 prefix list', () => {
+    // Instances reaching S3 through a gateway endpoint need an outbound rule; AWS
+    // recommends it name the S3 prefix list, whose ranges AWS keeps up to date:
+    // https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-s3.html
+    // https://repost.aws/knowledge-center/connect-s3-vpc-endpoint
+    const reference = level.referenceSolution.securityGroups.find((group) => group.id === 'sg-app')
+    expect(reference?.outbound).toContainEqual({
+      ports: 'https',
+      peer: { kind: 'prefix-list', service: 's3' },
+    })
+    const anywhere = structuredClone(level.referenceSolution)
+    for (const group of anywhere.securityGroups)
+      for (const rule of group.outbound)
+        if (rule.peer.kind === 'prefix-list') rule.peer = { kind: 'anywhere' }
+    const run = runLevel(level, anywhere)
+    expect(run.stars.works).toBe(true)
+    expect(run.stars.leastPrivilege).toBe(false)
+    expect(run.findings.map((finding) => finding.message)).toEqual([
+      'Security group "ec2-app-sg" sends to anywhere on the internet, but only ever to Amazon S3: name Amazon S3\'s prefix list instead, which AWS keeps up to date.',
     ])
   })
 

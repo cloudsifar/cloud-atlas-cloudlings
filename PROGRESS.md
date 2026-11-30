@@ -843,3 +843,24 @@ Two places where the brief's wording was made more exact:
   Section 16, because S3 website endpoints serve HTTP only. Audience accounts and signed
   URLs are left as fact cards. Simon plans to release with 12 levels. The plan is in
   LEVEL_PLANS; nothing in the engine has changed. Level 11 is next.
+- **Session 3, continued: Amazon S3's prefix list, and clicking a kite (ADR 0028, 30
+  November 2026).** Simon, playing Level 11: the upload stopped at `ec2-app-sg` after he
+  had added the role and the gateway endpoint, and "adding https 443 to everyone doesn't
+  strike me as very secure."
+  - **The stop was right; the answer wasn't.** Level 10 narrowed the servers' outbound
+    rules to NFS, so S3 traffic needs a rule, in AWS too. AWS recommends that rule name
+    the S3 prefix list, not 0.0.0.0/0; the game's hint and reference solution said
+    anywhere.
+  - **Engine.** Security group rules can name `{ kind: 'prefix-list', service: 's3' }`;
+    it matches S3 traffic by either route and nothing else. Network ACL rules can't name
+    it, as in AWS. An outbound refusal of S3 traffic explains that a role decides what
+    S3 accepts and the group decides what may leave. With `judgeOutboundRules`, a range
+    or anywhere used only for S3 is a ★2 finding. ENGINE sections 2, 5 and 10;
+    SIMPLIFICATIONS row 80; the security group and gateway endpoint fact cards.
+  - **Level 11.** The card offers "Amazon S3 prefix list (pl-…, managed by AWS)" as an
+    outbound destination; the reference solution and hints use it. HTTPS to anywhere
+    still delivers the frames but costs ★2.
+  - **Kites.** Clicking a kite, as well as its Cloudling, opens the Cloudling's card: the
+    sky now reports where it drew each kite (`drawSky` returns `SkyHits`).
+  - **Checked.** 587 tests offline, on the stand-in and on Vitest's own matchers;
+    played in headless Chromium.

@@ -7,6 +7,11 @@
 //   https://docs.aws.amazon.com/vpc/latest/userguide/security-group-rules.html
 // - Security groups for an Application Load Balancer and its targets:
 //   https://docs.aws.amazon.com/elasticloadbalancing/latest/application/load-balancer-update-security-groups.html
+// - Reaching S3 through a gateway endpoint: the instance's security group must allow the
+//   traffic out, and AWS recommends naming the S3 prefix list, not a range; the default
+//   outbound rule (0.0.0.0/0) already allows it. Network ACLs can't name prefix lists:
+//   https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-s3.html
+//   https://repost.aws/knowledge-center/connect-s3-vpc-endpoint
 
 import { describe, expect, it } from 'vitest'
 import {
@@ -14,8 +19,9 @@ import {
   evaluateSecurityGroups,
   failingStep,
   type ConnectionPeer,
+  type SecurityGroupPeer,
 } from '../../src/engine'
-import { byId, GREEN_IP, sceneWith, webRequest, workingScene } from './fixtures'
+import { byId, GREEN_IP, sceneWith, uploadRequest, webRequest, workingScene } from './fixtures'
 
 const cloudling: ConnectionPeer = { ip: GREEN_IP, securityGroupIds: [], description: 'a Cloudling' }
 
@@ -128,5 +134,60 @@ describe('statefulness', () => {
     expect(result.outcome).toBe('blocked')
     expect(failingStep(result)?.at).toEqual({ kind: 'resource', id: 'alb' })
     expect(failingStep(result)?.explanation).toMatch('outbound')
+  })
+})
+
+describe('the S3 prefix list', () => {
+  const endpoint = {
+    destination: 's3',
+    target: { kind: 'gateway-endpoint', service: 's3' },
+  } as const
+  // The app servers' outbound rules narrowed from "all traffic to anywhere" to one rule.
+  const narrowed = (peer: SecurityGroupPeer, viaEndpoint = true) =>
+    sceneWith((s) => {
+      if (viaEndpoint) byId(s.routeTables, 'rt-private').routes.push(endpoint)
+      byId(s.securityGroups, 'sg-app').outbound = [{ ports: 'https', peer }]
+    })
+
+  it('needs no rule of its own while the default outbound rule allows all traffic', () => {
+    const scene = sceneWith((s) => byId(s.routeTables, 'rt-private').routes.push(endpoint))
+    expect(evaluateFlow(scene, uploadRequest()).outcome).toBe('delivered')
+  })
+
+  it('refuses S3 traffic once outbound rules are narrowed, whatever the role allows', () => {
+    const scene = sceneWith((s) => {
+      byId(s.routeTables, 'rt-private').routes.push(endpoint)
+      byId(s.securityGroups, 'sg-app').outbound = [
+        { ports: 'http', peer: { kind: 'cidr', cidr: '10.0.0.0/16' } },
+      ]
+    })
+    const result = evaluateFlow(scene, uploadRequest())
+    expect(failingStep(result)?.check).toBe('security-group')
+    expect(failingStep(result)?.explanation).toContain('A role decides whether Amazon S3 accepts')
+  })
+
+  it('lets HTTPS out to S3 through the gateway endpoint and the NAT gateway alike', () => {
+    for (const viaEndpoint of [true, false]) {
+      const scene = narrowed({ kind: 'prefix-list', service: 's3' }, viaEndpoint)
+      expect(evaluateFlow(scene, uploadRequest()).outcome).toBe('delivered')
+    }
+  })
+
+  it('covers S3 and nothing else', () => {
+    const scene = narrowed({ kind: 'prefix-list', service: 's3' })
+    const s3: ConnectionPeer = {
+      ip: '52.216.0.10',
+      securityGroupIds: [],
+      service: 's3',
+      description: 'Amazon S3',
+    }
+    const elsewhere: ConnectionPeer = { ...s3, service: undefined, description: 'a website' }
+    expect(evaluateSecurityGroups(scene, ['sg-app'], 'outbound', s3, 443).result).toBe('pass')
+    // The same address, not known to be S3: the prefix list is about the service's ranges.
+    expect(evaluateSecurityGroups(scene, ['sg-app'], 'outbound', elsewhere, 443).result).toBe(
+      'fail',
+    )
+    // And on HTTPS only, as the rule says.
+    expect(evaluateSecurityGroups(scene, ['sg-app'], 'outbound', s3, 80).result).toBe('fail')
   })
 })

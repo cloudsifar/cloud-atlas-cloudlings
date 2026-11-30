@@ -1628,6 +1628,7 @@ function blockOffset(stoppedBy: CheckKind | undefined, progress: number): Point 
  * the attacker away, the string snaps: the top end whips back into the cloud, the rest
  * falls slack, and the crumpled kite drops to the ground.
  */
+/** Draws a breach still standing (or being snapped), and returns where its kite is. */
 function drawStandingBreach(
   context: CanvasRenderingContext2D,
   model: SkyViewModel,
@@ -1635,7 +1636,7 @@ function drawStandingBreach(
   hand: Point,
   feet: Point,
   hostile: boolean,
-): void {
+): Point {
   const lerp = (from: Point, to: Point, amount: number): Point => ({
     x: from.x + (to.x - from.x) * amount,
     y: from.y + (to.y - from.y) * amount,
@@ -1650,7 +1651,7 @@ function drawStandingBreach(
     context.arc(drop.x + 8, drop.y + 6, 3, 0, Math.PI * 2)
     context.fill()
     context.restore()
-    return
+    return breach.at
   }
   const progress = Math.min(1, (model.time - breach.snappedAt) / SNAP_DURATION)
   const brokeAt = lerp(hand, breach.at, 0.55)
@@ -1694,6 +1695,7 @@ function drawStandingBreach(
     model.time,
     0.9,
   )
+  return kiteAt
 }
 
 /**
@@ -1803,6 +1805,8 @@ function drawKiteAndCloudling(
   script: KiteScript | undefined,
   costume: string,
   labelled: Set<string>,
+  /** Where this kite was drawn this frame, so a click on the kite can find it (SkyHits). */
+  hits: SkyHits,
 ): void {
   const hostile = kite.kind === 'hostile'
   const side = kite.kind
@@ -1810,6 +1814,7 @@ function drawKiteAndCloudling(
   // the rest flying with it, so a flood looks like many requests, not one.
   const flock = (kite.rate ?? 0) > FLOOD_RATE
   const kites = (x: number, y: number, state: KiteState, time: number, scale = 1) => {
+    hits.kites[kite.id] = { x, y }
     drawKite(context, x, y, side, state, time, scale)
     if (!flock) return
     for (const [dx, dy] of FLOCK)
@@ -1858,7 +1863,7 @@ function drawKiteAndCloudling(
     ? model.standingBreaches.find((breach) => breach.kiteId === kite.id)
     : undefined
   if (standing) {
-    drawStandingBreach(context, model, standing, hand, feet, hostile)
+    hits.kites[kite.id] = drawStandingBreach(context, model, standing, hand, feet, hostile)
     return
   }
   if (!frame || !script || frame.phase === 'waiting') {
@@ -1945,6 +1950,7 @@ function drawKiteAndCloudling(
     }
     case 'breach': {
       // The string stays attached, and stolen raindrops trickle down it to the attacker.
+      hits.kites[kite.id] = frame.kitePosition
       drawString(context, hand, frame.kitePosition, 0, model.time)
       const trickle = model.reducedMotion ? 0.5 : (model.time / 1600) % 1
       const drop = lerp(frame.kitePosition, hand, trickle)
@@ -2836,7 +2842,14 @@ function drawPipelineStation(
   context.restore()
 }
 
-export function drawSky(context: CanvasRenderingContext2D, model: SkyViewModel): void {
+/**
+ * What drawSky drew where, for pointer input: each kite's position this frame, so a click
+ * on the kite opens its trace, as a click on its Cloudling does (Simon, Level 11).
+ */
+export type SkyHits = { kites: Record<string, Point> }
+
+export function drawSky(context: CanvasRenderingContext2D, model: SkyViewModel): SkyHits {
+  const hits: SkyHits = { kites: {} }
   const theme = REGION_THEMES[model.level.region]
   drawBackdrop(context, theme, model.level.region)
   drawContainers(context, model)
@@ -2876,6 +2889,7 @@ export function drawSky(context: CanvasRenderingContext2D, model: SkyViewModel):
         model.scripts.find((script) => script.kiteRun.kite.id === kite.id),
         theme.costume,
         labelled,
+        hits,
       )
     }
   }
@@ -2895,4 +2909,5 @@ export function drawSky(context: CanvasRenderingContext2D, model: SkyViewModel):
       context.fillRect(0, 0, STAGE.width, STAGE.height)
     }
   }
+  return hits
 }

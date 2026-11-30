@@ -30,6 +30,7 @@ import { buildScripts, frameAt, runDuration, soundsBetween, type KiteScript } fr
 import { nightDuration } from './pipelinePlayback'
 import {
   drawSky,
+  type SkyHits,
   SNAP_DURATION,
   SPEECH_DURATION,
   type DragView,
@@ -118,6 +119,8 @@ export function createSkyView(
   let standingScene: Scene | null = null
   let runStartedAt = 0
   let previousRunTime = 0
+  // Where the last frame drew each kite, for clicks on the kite itself.
+  let lastHits: SkyHits = { kites: {} }
 
   let lastScene = store.getState().scene
   const sunlightStartedAt: Record<string, number> = {}
@@ -275,7 +278,7 @@ export function createSkyView(
       .filter((breach) => breach.snappedAt === null)
       .map((breach) => breach.resourceId)
 
-    drawSky(context!, {
+    lastHits = drawSky(context!, {
       level: state.level,
       population: populationAt(state.level, state.narrationIndex),
       scene: state.scene,
@@ -305,12 +308,29 @@ export function createSkyView(
 
   // --- pointer input ---------------------------------------------------------
 
+  /**
+   * The kite whose Cloudling, or whose kite, is under the pointer. The kite is wherever
+   * the last frame drew it: up in the sky mid-flight, back in the hand, or on the ground
+   * (Simon, Level 11: clicking the kite did nothing).
+   */
   function kiteAt(point: Point): string | undefined {
     const state = store.getState()
-    return populationAt(state.level, state.narrationIndex).find((kite) => {
+    const population = populationAt(state.level, state.narrationIndex)
+    const byCloudling = population.find((kite) => {
       const feet = cloudlingPosition(kite.groundPosition)
       return Math.abs(point.x - feet.x) <= 20 && point.y >= feet.y - 66 && point.y <= feet.y + 22
-    })?.id
+    })
+    if (byCloudling) return byCloudling.id
+    // Nearest kite within reach: a kite is about 24 by 30 pixels.
+    let nearest: { id: string; distance: number } | undefined
+    for (const kite of population) {
+      const drawn = lastHits.kites[kite.id]
+      if (!drawn) continue
+      const distance = Math.hypot(point.x - drawn.x, point.y - drawn.y)
+      if (distance <= 20 && (!nearest || distance < nearest.distance))
+        nearest = { id: kite.id, distance }
+    }
+    return nearest?.id
   }
 
   function onPointerDown(event: PointerEvent): void {

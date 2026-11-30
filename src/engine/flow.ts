@@ -762,6 +762,7 @@ function instanceToBucketChecks(
   const s3Peer: ConnectionPeer = {
     ip: S3_ENDPOINT_ADDRESS,
     securityGroupIds: [],
+    service: 's3',
     description: 'Amazon S3',
   }
   const route = resolveRoute(scene, subnet, 's3')

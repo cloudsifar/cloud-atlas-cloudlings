@@ -23,8 +23,9 @@ Things worth noticing in the types:
 - `SecurityGroupRule` has no `action` field: security groups cannot deny.
   `NetworkAclRule` has one.
 - A NACL rule's peer is a `CidrPeer`; a security group rule's peer is a
-  `SecurityGroupPeer`, which adds "another security group". The types make it
-  impossible to write a NACL rule that names a security group.
+  `SecurityGroupPeer`, which adds "another security group" and an AWS-managed prefix
+  list (`{ kind: 'prefix-list', service: 's3' }`). The types make it impossible to
+  write a NACL rule that names either, as AWS doesn't allow it.
 - The VPC-local route is not stored in a `RouteTable`. It always exists and cannot be
   removed, so there is nothing to store.
 - An Internet Gateway is "attached" by being present in `resources`.
@@ -105,11 +106,17 @@ only the S3 access decision applies.
 
 - **Modelled.** Allow rules only. All rules of all groups on a resource are considered
   together, in no order. No inbound rules means no inbound traffic. A rule's source can
-  be anywhere, a CIDR, or another security group ("any resource wearing that group").
-  Stateful: the reply to an allowed connection is always allowed.
+  be anywhere, a CIDR, another security group ("any resource wearing that group"), or
+  Amazon S3's prefix list. The prefix list matches a connection to S3
+  (`ConnectionPeer.service`), whether it goes by a gateway endpoint or a NAT gateway,
+  and nothing else. When an outbound check refuses S3 traffic, the explanation says a
+  role decides whether S3 accepts the request and the group decides whether it may
+  leave. Stateful: the reply to an allowed connection is always allowed.
 - **AWS references.**
   [Security groups](https://docs.aws.amazon.com/vpc/latest/userguide/vpc-security-groups.html),
-  [security group rules](https://docs.aws.amazon.com/vpc/latest/userguide/security-group-rules.html).
+  [security group rules](https://docs.aws.amazon.com/vpc/latest/userguide/security-group-rules.html),
+  [S3 gateway endpoints](https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-s3.html)
+  (security groups, prefix lists).
 - **Code.** `evaluateSecurityGroups`. Statefulness is expressed by _absence_: the
   response path in `flow.ts` never calls it, and instead records a passing step that
   says why.
@@ -183,9 +190,13 @@ only the S3 access decision applies.
     `judgeOutboundRules`, Levels 10 on, ADR 0024): an unused rule (replies need none,
     because groups are stateful), all traffic, or an address range when every
     connection that relied on it went to another tier. That last case is recorded as
-    `peerWearsGroups` on the match. A rule reaching outside the VPC, such as HTTPS to
-    S3 through a NAT gateway, may name a range. AWS recommends a load balancer's group
-    allow out only to its targets' group, on the listener and health check ports
+    `peerWearsGroups` on the match. A range, or anywhere, is also a finding when every
+    connection that relied on it went to Amazon S3 (`peerService: 's3'` on the match):
+    AWS recommends naming the S3 prefix list instead
+    ([S3 gateway endpoints](https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-s3.html)).
+    A rule reaching other places outside the VPC may name a range. AWS recommends a load
+    balancer's group allow out only to its targets' group, on the listener and health
+    check ports
     ([ALB security groups](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/load-balancer-update-security-groups.html)).
 - `validate.ts`: `validateScene` reports broken references (malformed data) and
   misconfigurations (for example a NAT Gateway outside a public subnet).

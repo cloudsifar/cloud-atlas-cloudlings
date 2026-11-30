@@ -108,6 +108,9 @@ describe('least privilege', () => {
 // load balancer's group allow out only to its targets' security group, on the listener
 // and health check ports:
 // https://docs.aws.amazon.com/elasticloadbalancing/latest/application/load-balancer-update-security-groups.html
+// For traffic to S3, AWS recommends a rule naming the S3 prefix list, whose ranges AWS
+// keeps up to date, rather than 0.0.0.0/0:
+// https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-s3.html
 describe('least privilege, outbound', () => {
   const outboundFindings = (scene: Scene) =>
     scoreScene(scene, run(scene), [], { judgeOutbound: true })
@@ -116,7 +119,9 @@ describe('least privilege, outbound', () => {
       byId(s.securityGroups, 'sg-alb').outbound = [
         { ports: 'http', peer: { kind: 'security-group', securityGroupId: 'sg-app' } },
       ]
-      byId(s.securityGroups, 'sg-app').outbound = [{ ports: 'https', peer: { kind: 'anywhere' } }]
+      byId(s.securityGroups, 'sg-app').outbound = [
+        { ports: 'https', peer: { kind: 'prefix-list', service: 's3' } },
+      ]
       change(s)
     })
 
@@ -128,9 +133,9 @@ describe('least privilege, outbound', () => {
     ])
   })
 
-  it('accepts a load balancer sending only to its targets, and servers reaching the internet', () => {
-    // The app servers' uploads leave through the NAT gateway for S3, outside the VPC, so
-    // HTTPS to anywhere is what they need.
+  it('accepts a load balancer sending only to its targets, and servers reaching S3 by its prefix list', () => {
+    // The app servers' uploads leave through the NAT gateway for S3, outside the VPC:
+    // HTTPS to the S3 prefix list covers S3's addresses and nothing else.
     const scene = narrowed()
     const friendly = run(scene).filter((each) => each.flow.intent === 'legitimate')
     expect(friendly.every((each) => each.result.outcome === 'delivered')).toBe(true)
@@ -146,6 +151,22 @@ describe('least privilege, outbound', () => {
     expect(outboundFindings(scene).map((f) => f.message)).toEqual([
       'Security group "alb-sg" sends to a whole address range, but only ever to another tier: name that tier\'s security group instead.',
     ])
+  })
+
+  it('asks for the S3 prefix list when a range only ever reaches S3', () => {
+    for (const [peer, where] of [
+      [{ kind: 'anywhere' }, 'anywhere on the internet'],
+      [{ kind: 'cidr', cidr: '52.216.0.0/15' }, 'a whole address range'],
+    ] as const) {
+      const scene = narrowed(
+        (s) => (byId(s.securityGroups, 'sg-app').outbound = [{ ports: 'https', peer }]),
+      )
+      const friendly = run(scene).filter((each) => each.flow.intent === 'legitimate')
+      expect(friendly.every((each) => each.result.outcome === 'delivered')).toBe(true)
+      expect(outboundFindings(scene).map((f) => f.message)).toEqual([
+        `Security group "app-sg" sends to ${where}, but only ever to Amazon S3: name Amazon S3's prefix list instead, which AWS keeps up to date.`,
+      ])
+    }
   })
 
   it('flags an outbound rule nothing uses', () => {

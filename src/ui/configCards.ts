@@ -154,19 +154,28 @@ function describeGroup(scene: Scene, groupId: string): string {
   return `security group "${name}" (${wearers.length > 0 ? `worn by ${listNames(wearers)}` : 'worn by nothing yet'})`
 }
 
+/** How the destination dropdown names Amazon S3's AWS-managed prefix list. */
+const S3_PREFIX_LIST_LABEL = 'Amazon S3 prefix list (pl-…, managed by AWS)'
+
 function describePeer(scene: Scene, peer: SecurityGroupPeer): string {
   if (peer.kind === 'anywhere') return 'Anywhere (0.0.0.0/0)'
   if (peer.kind === 'cidr') return peer.cidr
+  if (peer.kind === 'prefix-list') return S3_PREFIX_LIST_LABEL
   return describeGroup(scene, peer.securityGroupId)
 }
 
-/** Decodes a dropdown value ('anywhere', 'cidr:<range>' or 'sg:<id>') into a rule peer. */
+/**
+ * Decodes a dropdown value ('anywhere', 'cidr:<range>', 'prefix:s3' or 'sg:<id>') into a
+ * rule peer.
+ */
 const valueToPeer = (value: string): SecurityGroupPeer =>
   value === 'anywhere'
     ? { kind: 'anywhere' }
-    : value.startsWith('cidr:')
-      ? { kind: 'cidr', cidr: value.slice(5) }
-      : { kind: 'security-group', securityGroupId: value.slice(3) }
+    : value === 'prefix:s3'
+      ? { kind: 'prefix-list', service: 's3' }
+      : value.startsWith('cidr:')
+        ? { kind: 'cidr', cidr: value.slice(5) }
+        : { kind: 'security-group', securityGroupId: value.slice(3) }
 
 function ruleList(
   items: { text: string; onRemove?: () => void; key: string }[],
@@ -262,6 +271,12 @@ function securityGroupEditor(
     const peerOptions: Option<string>[] = [
       { value: 'anywhere', label: 'Anywhere (0.0.0.0/0)' },
       ...rangesFor(state).map((range) => ({ value: `cidr:${range.value}`, label: range.label })),
+      // A prefix list is a destination for outbound rules only here: nothing in these
+      // levels starts a connection from S3 to an instance.
+      ...(direction === 'outbound' &&
+      state.scene.resources.some((resource) => resource.kind === 's3-bucket')
+        ? [{ value: 'prefix:s3', label: S3_PREFIX_LIST_LABEL }]
+        : []),
       ...state.scene.securityGroups
         .filter((other) => other.id !== group.id)
         .map((other) => ({

@@ -126,6 +126,19 @@ export function scoreScene(
             subjectId: group.id,
             message: `Security group "${group.name}" sends to a whole address range, but only ever to another tier: name that tier's security group instead.`,
           })
+        } else if (
+          rule.peer.kind !== 'security-group' &&
+          rule.peer.kind !== 'prefix-list' &&
+          relying.every(
+            (match) => match.kind === 'security-group-rule' && match.peerService === 's3',
+          )
+        ) {
+          // AWS recommends naming the S3 prefix list for traffic to S3, not a range:
+          // https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-s3.html
+          findings.push({
+            subjectId: group.id,
+            message: `Security group "${group.name}" sends to ${rule.peer.kind === 'anywhere' ? 'anywhere on the internet' : 'a whole address range'}, but only ever to Amazon S3: name Amazon S3's prefix list instead, which AWS keeps up to date.`,
+          })
         }
       })
     }
