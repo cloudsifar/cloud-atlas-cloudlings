@@ -88,3 +88,15 @@ morning, and a line in the producer's audit trail.
   with no filters; fixed concurrency; one datapoint per alarm; illustrative costs.
 - **Not in this level:** Cognito groups (fact card), dead-letter queues, FIFO queues,
   EventBridge.
+
+**Built** (30 November 2026). As designed, with these details settled in the build:
+
+- **Losses on the night.** With a concurrency of 4, a few of the directly invoked
+  retries are throttled to a later minute and outlast the failure: 8 of 30 frames are
+  lost, frames 9 to 16 of scene 4.
+- **The alarm** in the reference solution watches previews-queue at 10 messages and rings
+  once, at minute 9.
+- **The approving Cloudling's trace** shows the frames first, grouped by how each ended,
+  each group with one frame's whole story; the approval's own journey follows.
+- **A bug caught by the playthrough test:** `all-of` and `none-of` dropped the pipeline
+  record; fixed, with a test.

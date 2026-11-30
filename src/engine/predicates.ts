@@ -507,7 +507,8 @@ export function evaluatePredicate(
     case 'pipeline-frames-kept': {
       const uploaded = pipeline?.frames.filter((frame) => frame.uploaded) ?? []
       return (
-        uploaded.length > 0 && uploaded.every((frame) => frame.waitingIn.includes(predicate.queueId))
+        uploaded.length > 0 &&
+        uploaded.every((frame) => frame.waitingIn.includes(predicate.queueId))
       )
     }
     case 'pipeline-none-lost':

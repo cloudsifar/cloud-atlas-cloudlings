@@ -443,7 +443,8 @@ function checkPipeline(level: Level, errors: string[]): void {
       return
     }
     const step = level.narration.findIndex((each) => each.id === night.fromStep)
-    if (step < 0) errors.push(`${path}.fromStep: "${String(night.fromStep)}" is not a narrator step`)
+    if (step < 0)
+      errors.push(`${path}.fromStep: "${String(night.fromStep)}" is not a narrator step`)
     else if (step <= previousStep) errors.push(`${path}.fromStep: nights must follow the narration`)
     previousStep = Math.max(previousStep, step)
     if (!whole(night.ticks, 1) || Number(night.ticks) > 120)

@@ -11,6 +11,7 @@ import {
   failingStep,
   type ResourceKind,
   type ResourceRef,
+  type FrameRecord,
   type Scene,
   type TraceStep,
 } from '../engine'
@@ -53,6 +54,8 @@ const BAND_HEADINGS = {
   mid: 'Mid – private',
   high: 'High – account',
   vertical: 'Every altitude',
+  regional: 'Outside the VPC – Regional',
+  station: 'Weather station – CloudWatch',
 }
 
 /** The service-family icon: a small silhouette of the family's cloud genus. */
@@ -98,7 +101,7 @@ export function renderPalette(
   } else if (available.length === 0) {
     parts.push(h('p', { class: 'note', textContent: 'Every cloud is in the sky.' }))
   }
-  for (const band of ['low', 'mid', 'high', 'vertical'] as const) {
+  for (const band of ['low', 'mid', 'high', 'vertical', 'regional', 'station'] as const) {
     const entries = available.filter((entry) => bandOf(entry.resource) === band)
     if (entries.length === 0) continue
     parts.push(h('h3', { textContent: BAND_HEADINGS[band] }))
@@ -108,7 +111,8 @@ export function renderPalette(
         'button',
         {
           type: 'button',
-          class: `specimen${highlight === `palette:${id}` ? ' pointed-at' : ''}`,
+          // A long tray (Level 11 has eight clouds) uses smaller cards, so it fits unscrolled.
+          class: `specimen${available.length > 5 ? ' compact' : ''}${highlight === `palette:${id}` ? ' pointed-at' : ''}`,
           disabled: state.phase === 'flying',
           attrs: {
             'data-focus-key': `palette-${id}`,
@@ -125,6 +129,11 @@ export function renderPalette(
               ? entry.resource.name
               : (EXPLANATIONS[entry.resource.kind]?.label ?? entry.resource.name),
         }),
+        // Two of a kind in the tray (Level 11's roles and queues): say which is which.
+        ...(state.level.palette.filter((each) => each.resource.kind === entry.resource.kind)
+          .length > 1 || bandOf(entry.resource) === 'regional'
+          ? [h('span', { class: 'specimen-id', textContent: entry.resource.name })]
+          : []),
       )
       card.onpointerdown = (event) => onDragStart(entry, event)
       // Enter or Space places the cloud in its default spot: the keyboard route. A mouse
@@ -665,6 +674,8 @@ export function renderTraceInspector(
   onClose: () => void,
   /** The flight was before the latest change: shown, with a note (Simon, Level 10). */
   stale = false,
+  /** Level 11: the frames this Cloudling's approvals uploaded, and what became of each. */
+  frames: FrameRecord[] = [],
 ): HTMLElement {
   const { kite, result } = kiteRun
   const steps = [...result.trace, ...(result.responseTrace ?? [])]
@@ -750,7 +761,94 @@ export function renderTraceInspector(
               ? 'The visitor got no answer: something needs fixing.'
               : 'A visitor was turned away: something needs fixing.',
     ),
+    // The frames first: for the approving Cloudling they are the point; the approval's
+    // own journey follows.
+    frames.length > 0 ? framesSection(frames, scene) : null,
+    frames.length > 0 ? h('h4', { textContent: 'The approval, step by step' }) : null,
     body,
+  )
+}
+
+/**
+ * Level 11: what became of the frames, grouped by how each ended, with one frame's whole
+ * story open to read in each group. The kite is one approval; each frame is an upload.
+ */
+function framesSection(frames: FrameRecord[], scene: Scene): HTMLElement {
+  const groups: { title: string; good: boolean; members: FrameRecord[] }[] = [
+    {
+      title: 'Never reached the bucket',
+      good: false,
+      members: frames.filter((frame) => !frame.uploaded),
+    },
+    {
+      title: 'Lost after the function’s retries',
+      good: false,
+      members: frames.filter((frame) => frame.lostBy.length > 0),
+    },
+    {
+      title: 'Previewed',
+      good: true,
+      members: frames.filter(
+        (frame) => frame.lostBy.length === 0 && Object.keys(frame.recordedAt).length > 0,
+      ),
+    },
+    {
+      title: 'Uploaded, but no preview yet',
+      good: false,
+      members: frames.filter(
+        (frame) =>
+          frame.uploaded && frame.lostBy.length === 0 && Object.keys(frame.recordedAt).length === 0,
+      ),
+    },
+  ]
+  const labels = (members: FrameRecord[]) => {
+    const first = members[0]?.label ?? ''
+    return members.length === 1
+      ? first
+      : `${first} … ${members.at(-1)?.label.replace(/^.*, /, '') ?? ''}`
+  }
+  return h(
+    'section',
+    { class: 'frames' },
+    h('h4', { textContent: `The frames: ${frames.length} approved` }),
+    ...groups
+      .filter((group) => group.members.length > 0)
+      .map((group) => {
+        const example = group.members[0]
+        const steps = example
+          ? example.uploaded
+            ? example.trace
+            : example.upload.trace.filter((step) => step.result === 'fail')
+          : []
+        return h(
+          'details',
+          { class: `frame-group ${group.good ? 'good' : 'bad'}` },
+          h('summary', {
+            textContent: `${group.title}: ${group.members.length} (${labels(group.members)})`,
+          }),
+          h('p', { class: 'note', textContent: `${example?.label ?? ''}, step by step:` }),
+          h(
+            'ol',
+            { class: 'trace' },
+            ...steps.map((step, index) =>
+              h(
+                'li',
+                { class: `trace-step ${step.result === 'pass' ? 'pass' : 'fail'}` },
+                h('span', { class: 'step-number', textContent: String(index + 1) }),
+                h('span', {
+                  class: 'step-mark',
+                  textContent: step.result === 'pass' ? '✓ pass' : '✗ stopped here',
+                }),
+                h('strong', {
+                  textContent: `${CHECK_LABELS[step.check]} · ${describeRef(scene, step.at)}`,
+                }),
+                step.ruleRef ? h('span', { class: 'rule-ref', textContent: step.ruleRef }) : null,
+                h('p', { textContent: step.explanation }),
+              ),
+            ),
+          ),
+        )
+      }),
   )
 }
 

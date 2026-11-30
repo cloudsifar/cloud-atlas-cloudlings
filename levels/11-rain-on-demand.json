@@ -86,9 +86,7 @@
     }
   ],
   "removableIds": [],
-  "gatewayEndpoints": [
-    "s3"
-  ],
+  "gatewayEndpoints": ["s3"],
   "narration": [
     {
       "id": "brief",
@@ -323,18 +321,10 @@
         "id": "alb",
         "name": "Application Load Balancer",
         "scheme": "internet-facing",
-        "subnetIds": [
-          "public-a",
-          "public-b"
-        ],
-        "securityGroupIds": [
-          "sg-alb"
-        ],
+        "subnetIds": ["public-a", "public-b"],
+        "securityGroupIds": ["sg-alb"],
         "listener": "https",
-        "targetIds": [
-          "asset-a",
-          "asset-b"
-        ],
+        "targetIds": ["asset-a", "asset-b"],
         "signInUserPoolId": "studio-artists"
       },
       {
@@ -342,9 +332,7 @@
         "id": "asset-a",
         "name": "Studio app A",
         "subnetId": "private-a",
-        "securityGroupIds": [
-          "sg-app"
-        ],
+        "securityGroupIds": ["sg-app"],
         "roleId": null,
         "size": "small",
         "healthy": true,
@@ -355,9 +343,7 @@
         "id": "asset-b",
         "name": "Studio app B",
         "subnetId": "private-b",
-        "securityGroupIds": [
-          "sg-app"
-        ],
+        "securityGroupIds": ["sg-app"],
         "roleId": null,
         "size": "small",
         "healthy": true,
@@ -370,15 +356,11 @@
         "mountTargets": [
           {
             "subnetId": "private-a",
-            "securityGroupIds": [
-              "sg-efs"
-            ]
+            "securityGroupIds": ["sg-efs"]
           },
           {
             "subnetId": "private-b",
-            "securityGroupIds": [
-              "sg-efs"
-            ]
+            "securityGroupIds": ["sg-efs"]
           }
         ]
       },
@@ -403,9 +385,7 @@
         "id": "night-shift",
         "name": "night-shift",
         "subscriptionIds": [],
-        "subscribedPeople": [
-          "the night shift's phones"
-        ]
+        "subscribedPeople": ["the night shift's phones"]
       }
     ]
   },
@@ -605,10 +585,7 @@
       "predicate": {
         "kind": "flows-delivered",
         "flows": {
-          "flowIds": [
-            "green-1",
-            "green-3"
-          ]
+          "flowIds": ["green-1", "green-3"]
         }
       }
     },
@@ -883,18 +860,10 @@
         "id": "alb",
         "name": "Application Load Balancer",
         "scheme": "internet-facing",
-        "subnetIds": [
-          "public-a",
-          "public-b"
-        ],
-        "securityGroupIds": [
-          "sg-alb"
-        ],
+        "subnetIds": ["public-a", "public-b"],
+        "securityGroupIds": ["sg-alb"],
         "listener": "https",
-        "targetIds": [
-          "asset-a",
-          "asset-b"
-        ],
+        "targetIds": ["asset-a", "asset-b"],
         "signInUserPoolId": "studio-artists"
       },
       {
@@ -902,9 +871,7 @@
         "id": "asset-a",
         "name": "Studio app A",
         "subnetId": "private-a",
-        "securityGroupIds": [
-          "sg-app"
-        ],
+        "securityGroupIds": ["sg-app"],
         "roleId": "studio-app-role",
         "size": "small",
         "healthy": true,
@@ -915,9 +882,7 @@
         "id": "asset-b",
         "name": "Studio app B",
         "subnetId": "private-b",
-        "securityGroupIds": [
-          "sg-app"
-        ],
+        "securityGroupIds": ["sg-app"],
         "roleId": "studio-app-role",
         "size": "small",
         "healthy": true,
@@ -930,15 +895,11 @@
         "mountTargets": [
           {
             "subnetId": "private-a",
-            "securityGroupIds": [
-              "sg-efs"
-            ]
+            "securityGroupIds": ["sg-efs"]
           },
           {
             "subnetId": "private-b",
-            "securityGroupIds": [
-              "sg-efs"
-            ]
+            "securityGroupIds": ["sg-efs"]
           }
         ]
       },
@@ -968,9 +929,7 @@
         "id": "night-shift",
         "name": "night-shift",
         "subscriptionIds": [],
-        "subscribedPeople": [
-          "the night shift's phones"
-        ]
+        "subscribedPeople": ["the night shift's phones"]
       },
       {
         "kind": "iam-role",
@@ -979,9 +938,7 @@
         "statements": [
           {
             "effect": "allow",
-            "actions": [
-              "s3:Write"
-            ],
+            "actions": ["s3:Write"],
             "resource": "studio-frames"
           }
         ]
@@ -993,23 +950,17 @@
         "statements": [
           {
             "effect": "allow",
-            "actions": [
-              "sqs:Receive"
-            ],
+            "actions": ["sqs:Receive"],
             "resource": "previews-queue"
           },
           {
             "effect": "allow",
-            "actions": [
-              "s3:Read"
-            ],
+            "actions": ["s3:Read"],
             "resource": "studio-frames"
           },
           {
             "effect": "allow",
-            "actions": [
-              "dynamodb:Write"
-            ],
+            "actions": ["dynamodb:Write"],
             "resource": "frame-previews"
           }
         ]
@@ -1018,10 +969,7 @@
         "kind": "sns-topic",
         "id": "frame-approved",
         "name": "frame-approved",
-        "subscriptionIds": [
-          "previews-queue",
-          "audit-queue"
-        ]
+        "subscriptionIds": ["previews-queue", "audit-queue"]
       },
       {
         "kind": "sqs-queue",

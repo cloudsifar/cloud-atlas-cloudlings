@@ -60,6 +60,12 @@ import {
   setGroupSettings,
   setGroupSubnets,
   setInstanceRole,
+  setAlarm,
+  setBucketNotification,
+  setFunctionRole,
+  setFunctionTable,
+  setFunctionTrigger,
+  setSubscribed,
   setListener,
   setPublicRead,
   setRoute,
@@ -722,6 +728,321 @@ function databaseEncryptionSection(
     }),
   )
   return parts
+}
+
+/** Short names for the services a pipeline card lists. */
+const KIND_SHORT: Partial<Record<Resource['kind'], string>> = {
+  'sns-topic': 'SNS topic',
+  'sqs-queue': 'SQS queue',
+  'lambda-function': 'Lambda function',
+  'dynamodb-table': 'DynamoDB table',
+}
+
+/**
+ * The cards of Level 11's pipeline (ADR 0027): a topic's subscriptions, a queue's
+ * readers, a function's trigger, table and role, a table's writers, an alarm's queue,
+ * threshold and topic. Each says how the last night went for it, if it flew.
+ */
+function pipelineCardBody(
+  state: GameState,
+  resource: Resource,
+  actions: CardActions,
+  locked: boolean,
+): HTMLElement[] {
+  const { scene, level } = state
+  const night = state.lastRunIsCurrent ? (state.lastRun?.pipeline ?? null) : null
+  const nameOf = (id: string) => scene.resources.find((each) => each.id === id)?.name ?? id
+  const regional = h('p', {
+    class: 'note',
+    textContent: `Regional · in ${REGION_NAMES[level.region]} (${level.region}) · outside the VPC`,
+  })
+  const out: HTMLElement[] = []
+  switch (resource.kind) {
+    case 'sns-topic': {
+      out.push(
+        regional,
+        h('p', {
+          textContent:
+            'Publish a message once, and the topic delivers a copy to every subscriber. It keeps nothing: what nobody receives is gone.',
+        }),
+        attention(h('h5', { textContent: 'Subscribers' }), actions, `subscriptions:${resource.id}`),
+      )
+      const endpoints = scene.resources.filter(
+        (each) => each.kind === 'sqs-queue' || each.kind === 'lambda-function',
+      )
+      for (const endpoint of endpoints) {
+        const box = h('input', {
+          type: 'checkbox',
+          checked: resource.subscriptionIds.includes(endpoint.id),
+          disabled: locked,
+          attrs: { 'data-focus-key': `subscribe-${endpoint.id}` },
+        })
+        box.onchange = () =>
+          actions.edit((current) => setSubscribed(current, resource.id, endpoint.id, box.checked))
+        out.push(
+          h(
+            'label',
+            { class: 'check' },
+            box,
+            `${endpoint.name} (${KIND_SHORT[endpoint.kind] ?? ''})`,
+          ),
+        )
+      }
+      if (endpoints.length === 0)
+        out.push(
+          h('p', { class: 'note', textContent: 'No queue or function in the sky to subscribe.' }),
+        )
+      if ((resource.subscribedPeople ?? []).length > 0)
+        out.push(
+          h('p', {
+            class: 'note',
+            textContent: `Also subscribed by text message: ${listNames(resource.subscribedPeople ?? [])}.`,
+          }),
+        )
+      const senders = resourcesOfKind(scene, 's3-bucket').filter((bucket) =>
+        bucket.notifications?.some((each) => each.destinationId === resource.id),
+      )
+      const alarms = resourcesOfKind(scene, 'cloudwatch-alarm').filter(
+        (alarm) => alarm.topicId === resource.id,
+      )
+      out.push(
+        h('p', {
+          class: 'note',
+          textContent:
+            [
+              ...senders.map((each) => `${each.name} sends its events here`),
+              ...alarms.map((each) => `alarm ${each.name} publishes here`),
+            ].join('; ') || 'Nothing publishes to it yet.',
+        }),
+      )
+      break
+    }
+    case 'sqs-queue': {
+      const readers = resourcesOfKind(scene, 'lambda-function').filter(
+        (fn) => fn.triggerQueueId === resource.id,
+      )
+      const feeders = resourcesOfKind(scene, 'sns-topic').filter((topic) =>
+        topic.subscriptionIds.includes(resource.id),
+      )
+      out.push(
+        regional,
+        h('p', {
+          textContent:
+            'Messages wait here until something receives and deletes them, for 4 days by default. If the reader fails, the message becomes visible again and is received again: nothing is lost while it is down.',
+        }),
+        h('p', {
+          class: 'note',
+          textContent: `Filled by: ${feeders.length > 0 ? listNames(feeders.map((each) => each.name)) : 'nothing yet (subscribe it to a topic)'}. Read by: ${readers.length > 0 ? listNames(readers.map((each) => each.name)) : 'nothing: its messages wait for whoever reads them'}.`,
+        }),
+      )
+      if (night) {
+        const most = Math.max(0, ...night.ticks.map((tick) => tick.depths[resource.id] ?? 0))
+        const last = night.ticks.at(-1)?.depths[resource.id] ?? 0
+        out.push(
+          h('p', {
+            class: 'note',
+            textContent: `Last night: at most ${most} waiting; ${last} still waiting at the end.`,
+          }),
+        )
+      }
+      break
+    }
+    case 'lambda-function': {
+      const queues = resourcesOfKind(scene, 'sqs-queue')
+      const tables = resourcesOfKind(scene, 'dynamodb-table')
+      const roles = resourcesOfKind(scene, 'iam-role')
+      const directly = [
+        ...resourcesOfKind(scene, 'sns-topic').filter((topic) =>
+          topic.subscriptionIds.includes(resource.id),
+        ),
+        ...resourcesOfKind(scene, 's3-bucket').filter((bucket) =>
+          bucket.notifications?.some((each) => each.destinationId === resource.id),
+        ),
+      ]
+      out.push(
+        h('p', {
+          class: 'note',
+          textContent: `Regional · outside the VPC (Lambda's default) · ${resource.concurrency} at a time (reserved concurrency)`,
+        }),
+        h('p', {
+          textContent:
+            'Its code reads each new frame from the bucket, makes the preview and writes a record to its table.',
+        }),
+        dropdown(
+          'Trigger: poll a queue',
+          [
+            { value: '', label: 'No queue' },
+            ...queues.map((queue) => ({ value: queue.id, label: `Poll ${queue.name}` })),
+          ],
+          resource.triggerQueueId ?? '',
+          (value) =>
+            actions.edit((current) =>
+              setFunctionTrigger(current, resource.id, value === '' ? null : value),
+            ),
+          'function-trigger',
+          locked,
+        ),
+        dropdown(
+          'Writes records to',
+          [
+            { value: '', label: 'No table' },
+            ...tables.map((table) => ({ value: table.id, label: table.name })),
+          ],
+          resource.tableId ?? '',
+          (value) =>
+            actions.edit((current) =>
+              setFunctionTable(current, resource.id, value === '' ? null : value),
+            ),
+          'function-table',
+          locked,
+        ),
+        dropdown(
+          'Execution role',
+          [
+            { value: '', label: 'None' },
+            ...roles.map((role) => ({ value: role.id, label: role.name })),
+          ],
+          resource.roleId ?? '',
+          (value) =>
+            actions.edit((current) =>
+              setFunctionRole(current, resource.id, value === '' ? null : value),
+            ),
+          'function-role',
+          locked,
+        ),
+        h('p', {
+          class: 'note',
+          textContent:
+            directly.length > 0
+              ? `Invoked directly by ${listNames(directly.map((each) => each.name))}: Lambda retries a failed event twice, then discards it.`
+              : 'Polling a queue, Lambda uses the execution role, which needs permission to receive from it.',
+        }),
+      )
+      if (night) {
+        const made = night.frames.filter(
+          (frame) => resource.tableId && frame.recordedAt[resource.tableId] !== undefined,
+        ).length
+        const lost = night.frames.filter((frame) => frame.lostBy.includes(resource.id)).length
+        out.push(
+          h('p', {
+            class: 'note',
+            textContent: `Last night: ${made} previews made${lost > 0 ? `, ${lost} frames lost` : ''}.`,
+          }),
+        )
+      }
+      break
+    }
+    case 'dynamodb-table': {
+      const writers = resourcesOfKind(scene, 'lambda-function').filter(
+        (fn) => fn.tableId === resource.id,
+      )
+      out.push(
+        regional,
+        h('p', {
+          textContent:
+            'A managed key-value table, always encrypted at rest, reached with IAM permissions rather than network rules.',
+        }),
+        h('p', {
+          class: 'note',
+          textContent: `Written by: ${writers.length > 0 ? listNames(writers.map((each) => each.name)) : 'nothing yet'}.`,
+        }),
+      )
+      if (night) {
+        const records = night.frames.filter(
+          (frame) => frame.recordedAt[resource.id] !== undefined,
+        ).length
+        out.push(
+          h('p', {
+            class: 'note',
+            textContent: `Last night: ${records} of ${night.frames.length} frames have a record.`,
+          }),
+        )
+      }
+      break
+    }
+    case 'cloudwatch-alarm': {
+      const queues = resourcesOfKind(scene, 'sqs-queue')
+      const topics = resourcesOfKind(scene, 'sns-topic')
+      const threshold = h('input', {
+        type: 'number',
+        value: String(resource.threshold),
+        disabled: locked,
+        attrs: {
+          min: '1',
+          max: '999',
+          'data-focus-key': 'alarm-threshold',
+          'aria-label': 'Threshold',
+        },
+      })
+      threshold.onchange = () =>
+        actions.edit((current) =>
+          setAlarm(current, resource.id, { threshold: Number(threshold.value) || 1 }),
+        )
+      out.push(
+        h('p', { class: 'note', textContent: 'On the weather station: CloudWatch' }),
+        dropdown(
+          'Watches: messages waiting in',
+          [
+            { value: '', label: 'Nothing' },
+            ...queues.map((queue) => ({ value: queue.id, label: queue.name })),
+          ],
+          resource.queueId ?? '',
+          (value) =>
+            actions.edit((current) =>
+              setAlarm(current, resource.id, { queueId: value === '' ? null : value }),
+            ),
+          'alarm-queue',
+          locked,
+        ),
+        h(
+          'label',
+          { class: 'field' },
+          'In ALARM at or above ',
+          threshold,
+          ' messages for a minute',
+        ),
+        dropdown(
+          'Then notifies',
+          [
+            { value: '', label: 'Nobody' },
+            ...topics.map((topic) => ({ value: topic.id, label: `Publish to ${topic.name}` })),
+          ],
+          resource.topicId ?? '',
+          (value) =>
+            actions.edit((current) =>
+              setAlarm(current, resource.id, { topicId: value === '' ? null : value }),
+            ),
+          'alarm-topic',
+          locked,
+        ),
+        h('p', {
+          class: 'note',
+          textContent:
+            resource.topicId === null
+              ? 'An alarm with no action changes colour on the station and tells nobody.'
+              : `When it goes into ALARM it publishes to ${nameOf(resource.topicId)}.`,
+        }),
+      )
+      if (night) {
+        const rang = night.ticks
+          .filter((tick) => tick.rang.includes(resource.id))
+          .map((tick) => tick.tick)
+        out.push(
+          h('p', {
+            class: 'note',
+            textContent:
+              rang.length > 0
+                ? `Last night it rang at minute ${listNames(rang.map(String))}.`
+                : 'Last night it never rang.',
+          }),
+        )
+      }
+      break
+    }
+    default:
+      break
+  }
+  return out
 }
 
 function resourceCard(state: GameState, resource: Resource, actions: CardActions): HTMLElement[] {
@@ -1561,19 +1882,66 @@ function resourceCard(state: GameState, resource: Resource, actions: CardActions
             'This applies to new objects only. Objects already stored keep the encryption they were written with.',
         }),
       )
+      // Level 11: where S3 sends an event for each new object (one destination).
+      {
+        const destinations = scene.resources.filter(
+          (each) =>
+            each.kind === 'sns-topic' ||
+            each.kind === 'sqs-queue' ||
+            each.kind === 'lambda-function',
+        )
+        if (destinations.length > 0 || resource.notifications) {
+          const current = resource.notifications?.[0]?.destinationId ?? ''
+          const field = dropdown(
+            'Event notification: new objects',
+            [
+              { value: '', label: 'None: S3 tells nobody' },
+              ...destinations.map((each) => ({
+                value: each.id,
+                label: `Send to ${each.name} (${KIND_SHORT[each.kind] ?? each.kind})`,
+              })),
+            ],
+            current,
+            (value) =>
+              actions.edit((scene) =>
+                setBucketNotification(scene, resource.id, value === '' ? null : value),
+              ),
+            'bucket-notification',
+            locked,
+          )
+          attention(field.firstElementChild, actions, `notification:${resource.id}`)
+          body.append(
+            field,
+            h('p', {
+              class: 'note',
+              textContent:
+                'Each notification has one destination, and S3 refuses two for the same events. To reach several places, send them to one SNS topic and subscribe the rest to it.',
+            }),
+          )
+        }
+      }
       break
     }
     case 'iam-role': {
       const buckets = resourcesOfKind(scene, 's3-bucket')
       const keys = resourcesOfKind(scene, 'kms-key')
       const sessionManagers = resourcesOfKind(scene, 'session-manager')
+      const queues = resourcesOfKind(scene, 'sqs-queue')
+      const tables = resourcesOfKind(scene, 'dynamodb-table')
+      const topics = resourcesOfKind(scene, 'sns-topic')
       const actionOptions: Option<ServiceAction>[] = [
         ...(['s3:Read', 's3:Write', 's3:Delete'] as const),
+        ...(queues.length > 0 ? (['sqs:Receive', 'sqs:Send'] as const) : []),
+        ...(tables.length > 0 ? (['dynamodb:Read', 'dynamodb:Write'] as const) : []),
+        ...(topics.length > 0 ? (['sns:Publish'] as const) : []),
         ...(keys.length > 0 ? (['kms:Use'] as const) : []),
         ...(sessionManagers.length > 0 ? (['ssm:ManagedInstance'] as const) : []),
       ].map((action) => ({ value: action, label: action }))
       const resourceOptions: Option<string>[] = [
         ...buckets.map((bucket) => ({ value: bucket.id, label: `${bucket.name} (bucket)` })),
+        ...queues.map((queue) => ({ value: queue.id, label: `${queue.name} (SQS queue)` })),
+        ...tables.map((table) => ({ value: table.id, label: `${table.name} (DynamoDB table)` })),
+        ...topics.map((topic) => ({ value: topic.id, label: `${topic.name} (SNS topic)` })),
         ...keys.map((key) => ({ value: key.id, label: `${key.name} (KMS key)` })),
         ...sessionManagers.map((service) => ({ value: service.id, label: service.name })),
         { value: '*', label: '* (every resource)' },
@@ -1674,8 +2042,28 @@ function resourceCard(state: GameState, resource: Resource, actions: CardActions
           )
         body.append(h('label', { class: 'check' }, box, instance.name))
       }
+      for (const fn of resourcesOfKind(scene, 'lambda-function')) {
+        const box = h('input', {
+          type: 'checkbox',
+          checked: fn.roleId === resource.id,
+          disabled: level.lockedIds.includes(fn.id),
+          attrs: { 'data-focus-key': `wear-${fn.id}` },
+        })
+        box.onchange = () =>
+          actions.edit((current) =>
+            setFunctionRole(current, fn.id, box.checked ? resource.id : null),
+          )
+        body.append(h('label', { class: 'check' }, box, `${fn.name} (its execution role)`))
+      }
       break
     }
+    case 'sns-topic':
+    case 'sqs-queue':
+    case 'lambda-function':
+    case 'dynamodb-table':
+    case 'cloudwatch-alarm':
+      body.append(...pipelineCardBody(state, resource, actions, locked))
+      break
   }
 
   for (const group of groups) parts.push(securityGroupEditor(state, group, actions))

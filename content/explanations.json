@@ -50,5 +50,25 @@
   "cognito-user-pool": {
     "label": "Cognito user pool",
     "placement": "A user pool is Regional and outside the VPC, like IAM: drop it in the top band of the sky. Then choose it under Sign-in on the load balancer's card."
+  },
+  "sns-topic": {
+    "label": "SNS topic",
+    "placement": "An SNS topic is a Regional service outside the VPC: drop it in the column between the VPC and the S3 bucket. Then drag from the bucket to the topic, and from the topic to each subscriber."
+  },
+  "sqs-queue": {
+    "label": "SQS queue",
+    "placement": "An SQS queue is a Regional service outside the VPC: drop it in the column between the VPC and the S3 bucket. Subscribe it to a topic, or connect it to the function that reads it."
+  },
+  "lambda-function": {
+    "label": "Lambda function",
+    "placement": "Lambda runs outside your VPC by default: drop the function in the column between the VPC and the S3 bucket. Give it a trigger, a table to write to and a role."
+  },
+  "dynamodb-table": {
+    "label": "DynamoDB table",
+    "placement": "A DynamoDB table is Regional and outside the VPC: drop it in the column between the VPC and the S3 bucket. Then drag from the function to the table."
+  },
+  "cloudwatch-alarm": {
+    "label": "CloudWatch alarm",
+    "placement": "CloudWatch is the weather station on the ground, at the right: drop the alarm on the station. Then drag from it to the queue it watches and to the topic it notifies."
   }
 }

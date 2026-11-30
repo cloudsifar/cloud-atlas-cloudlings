@@ -10,15 +10,27 @@ Running log. Newest state first; updated at the end of every milestone.
       `docs/SIMPLIFICATIONS.md`
 - [x] **Milestone 2** — Levels 1–3 playable with placeholder art
 - [ ] **Milestone 3** — in progress: Levels 4 (Skyway), 5 (Crowd Day), 6 (Storm Front),
-      7 (The Wrong Kite), 8 (Under Lock), 9 (No Keys at the Door) and 10 (Shared
-      Ground) finished; Levels 11–12 and the rest of the engine to do, planned in
-      `docs/LEVEL_PLANS.md`. See "Handover: what to build next" below
+      7 (The Wrong Kite), 8 (Under Lock), 9 (No Keys at the Door), 10 (Shared Ground)
+      and 11 (Rain on Demand) finished; Level 12 and its engine (Route 53, CloudFront)
+      to do, planned in `docs/LEVEL_PLANS.md` (ADR 0026). See "Handover: what to build
+      next" below
 - [ ] Milestone 4 — shell (partly started: start screen, level select with ticks and stars,
       Guided Run from Level 1 with "Next level", settings)
 - [ ] Milestone 5 — finish
 
 ## What was verified, and how
 
+- **Level 11, Rain on Demand** (ADR 0027, 30 November 2026), in the cloud sandbox:
+  - **Tests:** 581 pass offline, including `tests/engine/pipeline.test.ts` (18) and
+    `tests/game/rainOnDemand.test.ts`, a playthrough with the game's own edits: the
+    upload path; one server's role missing (half the frames fail); the fan-out; S3
+    refusing a second notification; the function on the topic losing 8 frames on the
+    night; the queue fix; the alarm on the wrong queue, then the right one.
+  - **In headless Chromium,** played through with the cards: three stars, no console
+    errors. Screenshots checked: the Regional column, the narrowed VPC, the night with
+    rain on the links, queue badges, the grey failing function, the station's gauge and
+    bell, and the frames in Kaito's trace.
+  - **Not yet run:** `npm test`, `npm run build` and `npm run lint` on Windows.
 - **Vitest on Windows, on 3f15e48** (Simon, 29 November 2026): `npm test`, Vitest
   4.1.12, 32 test files, **501 of 502 passed**. The failure was real: a Level 10 test
   looped over every Cloudling, and the stranger has no second job. The offline stand-in
@@ -146,7 +158,7 @@ Running log. Newest state first; updated at the end of every milestone.
    and the project `tsc` were run against the installed packages from the cloud
    sandbox. `npm run build` and `npm run lint` have not run on Windows since 18
    November (ADRs 0007–0025). On Windows, after `git pull`: `npm ci --ignore-scripts`,
-   then `npm test` (expect 34 test files and **549 passed**, including the 40 cases in
+   then `npm test` (expect 36 test files and **581 passed**, including the 40 cases in
    `tests/tooling/vitest-shim.test.ts`), `npm run build` (writes `dist/`, including
    `dist/sounds/README.md`) and `npm run lint`. Read each output, not only the exit
    code.
@@ -164,6 +176,16 @@ Running log. Newest state first; updated at the end of every milestone.
      names and jobs (each name under its Cloudling, at the top of its bubble and in its
      trace's heading);
    - delivered kites coming back to hand, in Level 10 and one earlier level;
+3. **Level 11 played by a person** (ADR 0027):
+   - whether the upload step's three fixes (route, rule, role on both servers) are
+     findable from Kaito's trace;
+   - whether the fan-out comes across: S3 refusing a second notification, the topic's
+     subscriptions;
+   - whether losing 8 frames on the night, and their traces ("discarded after 2
+     retries"), lead to the queue;
+   - the night on screen: about 13 seconds of kites, then 10 of night. Too slow?
+   - the third star's alarm: the card, the station's gauge and bell, and the plate;
+   - the narrowed VPC and the Regional column, and the tray's compact cards;
    - the side panel keeping its stars when a level completes (Level 9 too);
    - how the mist, the wisps and the mount target markers read.
      **Level 8 played by a person** (ADR 0018): whether the eight steps leave time to
@@ -180,12 +202,12 @@ Running log. Newest state first; updated at the end of every milestone.
      read clearly, whether the security group trap is fair, and how the new `thunder`
      and `failover` placeholder sounds land. Level 5 (ADR 0012) was played by Simon on
      25 November and works.
-3. **A person playing it again.** Simon played Levels 1–5 in a real browser on
+4. **A person playing it again.** Simon played Levels 1–5 in a real browser on
    18–19 November; his changes are in ADR 0007. They need his eye: how dragging feels
    now, the sound levels, the subnet tints, the speech bubbles, Resume.
-4. Firefox, Safari and Edge. Only Chromium was tried.
-5. Window sizes other than 1280×720, tablets, and the phone path.
-6. Sound. The synthesised placeholders exist but headless testing cannot hear them.
+5. Firefox, Safari and Edge. Only Chromium was tried.
+6. Window sizes other than 1280×720, tablets, and the phone path.
+7. Sound. The synthesised placeholders exist but headless testing cannot hear them.
    The new `level-dissolve` placeholder (ADR 0011) and the per-objective tick sounds
    have not been heard by anyone. Playing a recording from `public/sounds/` is written
    but untested with a real file: when Simon's dissolve recording arrives, set its
@@ -194,9 +216,9 @@ Running log. Newest state first; updated at the end of every milestone.
    Simon heard them in the first playtest: the click and card sounds were too quiet and
    the level-complete jingle too loud, now adjusted (ADR 0007). Level 5's four crowd
    cues and their blending have only been checked in code.
-7. Frame rate with a crowd of 40 on a modest laptop or tablet. Chromium on the build
+8. Frame rate with a crowd of 40 on a modest laptop or tablet. Chromium on the build
    machine was smooth; nothing was measured.
-8. The AWS documentation links cited in the test files. Five behaviours were re-checked
+9. The AWS documentation links cited in the test files. Five behaviours were re-checked
    against the current AWS docs during the build (ALB health checks and fail-open, S3
    Block Public Access, network ACLs and ephemeral ports, IAM policy evaluation, route
    priority and gateway endpoints), and for Level 5: target tracking scaling, Auto
@@ -239,10 +261,10 @@ Running log. Newest state first; updated at the end of every milestone.
 ## Not started (from the brief)
 
 - Engine: instance failure outside an AZ failure, RDS read replicas,
-  DynamoDB, SQS, SNS, Lambda, Route 53, CloudFront (ADR 0026), a whole-application
-  failure event, CloudWatch alarms other than a scaling policy's (e.g. publishing to SNS),
+  Route 53, CloudFront (ADR 0026), a whole-application failure event, CloudWatch alarms
+  on metrics other than CPU and queue depth,
   DynamoDB gateway endpoint flows, and the cost penalty for idle oversized instances.
-- Levels 11–12.
+- Level 12 (planned: ADR 0026, LEVEL_PLANS).
 - Demo Mode, Field Guide, About screen, phone path, link
   preview tags, regional scenes beyond N. Virginia, costumes.
 - `docs/ASSET_LIST.md`, `CREDITS.md`, font choice ADR (the game currently uses system
@@ -257,6 +279,11 @@ or offline under `npm run offline:test` with `VITEST_MATCHERS` set to a `node_mo
 folder holding `chai` and `@vitest/expect` (Vitest's own matchers; ADR 0002 addendum),
 and the level has been played through in a browser. The stand-in alone has let a
 failure through before.
+
+**Next: Level 12, The Grand Atlas (premiere night).** Planned in LEVEL_PLANS and ADR
+0026: Route 53 failover, CloudFront with origin access control, and a whole-application
+failure, built in two passes (engine and tests, then the level). It starts from an empty
+VPC, so the Regional column only appears if the player places a Regional service.
 
 **Rules that still apply (brief, Section 2).** AWS correctness first: check each rule
 against the current AWS docs before coding it, and cite the page at the top of the
@@ -791,6 +818,23 @@ Two places where the brief's wording was made more exact:
   - **Checked.** 549 tests in 34 files pass on both the stand-in and Vitest's own
     matchers. On Vitest's matchers, d631837 fails the one test `npm test` failed, and
     the stand-in now fails it too, with Vitest's message.
+- **Session 3, continued: Level 11, Rain on Demand (ADR 0027, 30 November 2026).**
+  Simon's decisions before the build: approvals as story (Cognito groups a fact card),
+  ★3 a backlog alarm (the brief's ★3 duplicates ★2), and the player builds the upload
+  path.
+  - **Engine.** SNS topics, SQS queues, Lambda functions, DynamoDB tables, CloudWatch
+    alarms and bucket event notifications; `pipeline.ts` plays a night minute by minute
+    (fan-out, queues, retries then discard, throttling, the execution role's three
+    permissions, alarms). ENGINE section 21; SIMPLIFICATIONS rows 71–79.
+  - **The level.** It starts from Level 10's solved studio, with the old disks retired.
+    Kaito, the animation supervisor, approves frames. The player gives the servers a way
+    to S3, builds the fan-out, and finds on the night that a function wired straight to
+    the topic loses frames.
+  - **The sky.** A Regional column outside the VPC (the VPC narrows); links drawn in the
+    direction messages travel, with rain during the night; badges for queue depth, losses
+    and records; the weather station's gauge, bell and alarm plate; compact tray cards;
+    the frames in the approving Cloudling's trace.
+  - **Checked.** 581 tests offline; played in headless Chromium to three stars.
 - **Session 3, continued: Level 12 planned (ADR 0026, 29 November 2026).** Simon played
   Level 10 through: "brilliant. The best level so far", and the stranger arriving at step
   5 "much better than having him stand there from the start". Level 12 becomes premiere

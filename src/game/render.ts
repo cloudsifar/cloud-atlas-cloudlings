@@ -18,6 +18,7 @@ import {
   type CheckKind,
   type CrowdRecord,
   type EfsFileSystem,
+  type PipelineRecord,
   type RdsDatabase,
   type Resource,
   type ResourceKind,
@@ -38,6 +39,8 @@ import {
   GENUS_OF,
   handlePosition,
   SKY,
+  REGION_COLUMN,
+  hasRegionColumn,
   spriteIdOf,
   spriteSize,
   STAGE,
@@ -75,6 +78,16 @@ import {
   type FleetView,
 } from './crowdPlayback'
 import { frameAt, type KiteFrame, type KiteScript } from './playback'
+import {
+  bellRinging,
+  linkKey,
+  linkTraffic,
+  nightFrameAt,
+  pipelineLinks,
+  totalsUpTo,
+  type NightFrame,
+  type PipelineLink,
+} from './pipelinePlayback'
 
 const PAPER = '#f6efdc'
 
@@ -82,6 +95,13 @@ const PAPER = '#f6efdc'
 const BAND_TINT = { low: '#d6e8f6', mid: '#aecfeb', high: '#86b4dc' }
 const GREY_TINT = '#c4c4c8'
 const RAIN_TINT = '#9fb0c4'
+/** The service under a Regional cloud's name: the column holds several kinds that look alike. */
+const SERVICE_CAPTIONS: Partial<Record<ResourceKind, string>> = {
+  'sns-topic': 'SNS topic',
+  'sqs-queue': 'SQS queue',
+  'lambda-function': 'Lambda function',
+  'dynamodb-table': 'DynamoDB table',
+}
 
 /** Subnet cells: an open meadow green for public, a shaded lavender for private. Never gold. */
 export const SUBNET_TINT = {
@@ -217,6 +237,10 @@ export type SkyViewModel = {
   runTime: number
   /** For crowd levels: the crowd simulation on show, played on the same clock. Null otherwise. */
   crowd: CrowdRecord | null
+  /** For Level 11: the night's pipeline on show, played after the kites. Null otherwise. */
+  pipeline: PipelineRecord | null
+  /** Milliseconds into the night: negative before it starts, Infinity once it is over. */
+  nightTime: number
   /** Resources a hostile kite has got into; they stay red until the cause is fixed. */
   compromisedIds: string[]
   /**
@@ -387,6 +411,26 @@ function drawContainers(context: CanvasRenderingContext2D, model: SkyViewModel):
   const { scene, layout } = model
   const vpc = layout.vpc
 
+  // The Regional column (Level 11, ADR 0027): services outside the VPC, in the Region.
+  if (hasRegionColumn(scene)) {
+    context.save()
+    context.strokeStyle = 'rgba(87, 83, 106, 0.55)'
+    context.lineWidth = 1.2
+    context.setLineDash([2, 5])
+    roundedRectPath(context, REGION_COLUMN, 12)
+    context.stroke()
+    context.restore()
+    caption(
+      context,
+      'Outside the VPC · in the Region',
+      REGION_COLUMN.x + REGION_COLUMN.width / 2,
+      REGION_COLUMN.y + REGION_COLUMN.height + 12,
+      11,
+      'center',
+      '#57536a',
+    )
+  }
+
   // Band labels at the edge of the sky, in plain words, lettered up the margin.
   // Each one is shrunk if need be so it never runs past its own band.
   const bandLabel = (text: string, top: number, bottom: number) => {
@@ -428,7 +472,7 @@ function drawContainers(context: CanvasRenderingContext2D, model: SkyViewModel):
   context.restore()
   // The address range can be clicked to learn what the /16 means: dotted underline and an "i".
   const cidrText = `VPC ${scene.vpc.cidr}`
-  const cidrRect = cidrLabelRect()
+  const cidrRect = cidrLabelRect(layout.vpc)
   const cidrRight = cidrRect.x + cidrRect.width - 18
   caption(context, cidrText, cidrRight, vpc.y - 14, 13, 'right')
   context.save()
@@ -499,9 +543,16 @@ function drawContainers(context: CanvasRenderingContext2D, model: SkyViewModel):
       // in the corner away from the middle of the VPC, where a load balancer spanning
       // both zones keeps its own caption.
       const outerRight = rect.x + rect.width / 2 > layout.vpc.x + layout.vpc.width / 2
+      const narrow = layout.vpc.width < SKY.vpc.width
       caption(
         context,
-        isPublic ? '✓ public: routes to the Internet Gateway' : 'not public yet: no internet route',
+        isPublic
+          ? narrow
+            ? '✓ public'
+            : '✓ public: routes to the Internet Gateway'
+          : narrow
+            ? 'not public yet'
+            : 'not public yet: no internet route',
         outerRight ? rect.x + rect.width - 8 : rect.x + 8,
         rect.y + rect.height - 9,
         10,
@@ -559,7 +610,9 @@ function skywayOf(model: SkyViewModel): { startX: number; endX: number; y: numbe
   return {
     startX: Math.max(...rects.map((rect) => rect.x + rect.width)),
     endX: bucketRect.x + bucketRect.width * 0.3,
-    y: first.y + first.height * 0.3,
+    // With the Regional column (Level 11), along the top of the mid band, above the
+    // column's clouds; otherwise through the middle of the private subnets' band.
+    y: hasRegionColumn(scene) ? SKY.mid.top - 6 : first.y + first.height * 0.3,
   }
 }
 
@@ -570,7 +623,9 @@ function drawSkywayCaption(context: CanvasRenderingContext2D, model: SkyViewMode
     caption(
       context,
       'S3 gateway endpoint',
-      (road.startX + road.endX) / 2,
+      hasRegionColumn(model.scene)
+        ? REGION_COLUMN.x + REGION_COLUMN.width - 50
+        : (road.startX + road.endX) / 2,
       road.y - 12,
       12,
       'center',
@@ -680,9 +735,10 @@ const OUTLINE_STYLES: { colour: string; dash: number[] }[] = [
   { colour: '#8a4fa0', dash: [1, 3] },
 ]
 
-function tintFor(resource: Resource, compromised: boolean): string[] {
+function tintFor(resource: Resource, compromised: boolean, failing = false): string[] {
   if (compromised) return [RED_TINT]
   if (resource.kind === 'ec2-instance' && !resource.healthy) return [GREY_TINT]
+  if (failing) return [GREY_TINT]
   const band = bandOf(resource)
   // The S3 cloud shades through all three blues, top to bottom.
   if (band === 'vertical') return [BAND_TINT.high, BAND_TINT.mid, BAND_TINT.low]
@@ -1218,6 +1274,9 @@ function drawClouds(
   crowdFrame: CrowdFrame | null,
 ): void {
   const { scene, layout, time } = model
+  // A function failing in this minute of the night is grey (Level 11).
+  const night = model.pipeline ? nightFrameAt(model.pipeline, model.nightTime) : null
+  const failingIds = new Set(night && !night.done ? night.tick.failing : [])
   for (const resource of scene.resources) {
     const rect = layout.clouds[resource.id]
     if (!rect) continue
@@ -1248,7 +1307,7 @@ function drawClouds(
       context.shadowBlur = 16
     }
     const look = {
-      tint: tintFor(resource, compromised),
+      tint: tintFor(resource, compromised, failingIds.has(resource.id)),
       sunlight,
       burst: burstFor[resource.id] ?? 0,
       opacity: locked ? 0.62 : 1,
@@ -1344,6 +1403,8 @@ function drawClouds(
       caption(context, `${resource.name} · EFS`, centreOf(rect).x, y + rect.height / 2 + 4, 12)
     } else if (resource.kind === 'ebs-volume') {
       caption(context, `${resource.name} · EBS`, centreOf(rect).x + 4, y + rect.height + 9, 10)
+    } else if (resource.kind === 'cloudwatch-alarm') {
+      // Lettered on its plate instead (drawPipelineStatus).
     } else if (resource.kind === 'waf-web-acl') {
       // Beside the net's end, inside the public subnet, above its route label.
       caption(
@@ -1369,6 +1430,9 @@ function drawClouds(
         'center',
         protection?.text ?? '#57536a',
       )
+    const serviceName = SERVICE_CAPTIONS[resource.kind]
+    if (serviceName)
+      caption(context, serviceName, centreOf(rect).x, labelY + 13, 10, 'center', '#57536a')
     if (resource.kind === 'cognito-user-pool')
       caption(
         context,
@@ -2497,11 +2561,288 @@ function drawDrag(context: CanvasRenderingContext2D, model: SkyViewModel): void 
   context.restore()
 }
 
+// ---------------------------------------------------------------------------
+// The pipeline (Level 11, ADR 0027)
+// ---------------------------------------------------------------------------
+
+/** Where a pipeline link leaves one cloud and reaches the next. */
+function linkEnds(layout: SceneLayout, link: PipelineLink): { from: Point; to: Point } | null {
+  const from = layout.clouds[link.fromId]
+  const to = layout.clouds[link.toId]
+  if (!from || !to) return null
+  const a = centreOf(from)
+  const b = centreOf(to)
+  // From the bucket (to the right of the column), leave from its left side.
+  if (from.x > to.x + to.width)
+    return { from: { x: from.x + 6, y: a.y }, to: { x: to.x + to.width - 6, y: b.y } }
+  if (to.y > from.y + from.height)
+    return { from: { x: a.x, y: from.y + from.height - 4 }, to: { x: b.x, y: to.y + 4 } }
+  return { from: a, to: b }
+}
+
+function pointOnLink(from: Point, to: Point, t: number): Point {
+  const control = { x: (from.x + to.x) / 2, y: Math.min(from.y, to.y) - 18 }
+  const u = 1 - t
+  return {
+    x: u * u * from.x + 2 * u * t * control.x + t * t * to.x,
+    y: u * u * from.y + 2 * u * t * control.y + t * t * to.y,
+  }
+}
+
+/**
+ * The pipeline's connections: a wisp bridge for each, in the direction messages travel,
+ * with an arrowhead (brief, Section 5: "Connected: a wisp bridge"). During the night,
+ * rain runs along each link that carried messages that minute; an alarm's links are a
+ * fine dashed thread.
+ */
+function drawPipelineLinks(
+  context: CanvasRenderingContext2D,
+  model: SkyViewModel,
+  night: NightFrame | null,
+): void {
+  const { scene, layout } = model
+  const links = pipelineLinks(scene)
+  if (links.length === 0) return
+  const traffic =
+    model.pipeline && night && !night.done ? linkTraffic(scene, model.pipeline, night.minute) : null
+  context.save()
+  for (const link of links) {
+    const ends = linkEnds(layout, link)
+    if (!ends) continue
+    const { from, to } = ends
+    const control = { x: (from.x + to.x) / 2, y: Math.min(from.y, to.y) - 18 }
+    const alarmLink = link.kind === 'watch' || link.kind === 'notify'
+    const trace = () => {
+      context.beginPath()
+      context.moveTo(from.x, from.y)
+      context.quadraticCurveTo(control.x, control.y, to.x, to.y)
+    }
+    if (!alarmLink) {
+      context.setLineDash([])
+      context.lineWidth = 7
+      context.strokeStyle = 'rgba(255, 255, 255, 0.75)'
+      trace()
+      context.stroke()
+    }
+    context.lineWidth = alarmLink ? 1.1 : 1.4
+    context.strokeStyle = alarmLink ? 'rgba(155, 44, 34, 0.7)' : 'rgba(70, 90, 130, 0.8)'
+    context.setLineDash(alarmLink ? [2, 4] : [5, 4])
+    trace()
+    context.stroke()
+    // The arrowhead, pointing along the curve's end.
+    const before = pointOnLink(from, to, 0.92)
+    const angle = Math.atan2(to.y - before.y, to.x - before.x)
+    context.setLineDash([])
+    context.fillStyle = alarmLink ? 'rgba(155, 44, 34, 0.8)' : 'rgba(70, 90, 130, 0.9)'
+    context.beginPath()
+    context.moveTo(to.x, to.y)
+    context.lineTo(to.x - Math.cos(angle - 0.45) * 8, to.y - Math.sin(angle - 0.45) * 8)
+    context.lineTo(to.x - Math.cos(angle + 0.45) * 8, to.y - Math.sin(angle + 0.45) * 8)
+    context.closePath()
+    context.fill()
+
+    // Rain along the link: one drop per message this minute, up to six.
+    const count = traffic?.get(linkKey(link)) ?? 0
+    if (count > 0 && night && !model.reducedMotion) {
+      const drops = Math.min(6, count)
+      context.fillStyle = 'rgba(52, 104, 170, 0.9)'
+      for (let index = 0; index < drops; index++) {
+        const t = (night.progress + index / drops) % 1
+        const point = pointOnLink(from, to, t)
+        context.beginPath()
+        context.ellipse(point.x, point.y, 2.2, 3.4, 0, 0, Math.PI * 2)
+        context.fill()
+      }
+    }
+  }
+  // The execution role's cirrus thread down to its function.
+  context.setLineDash([])
+  context.lineWidth = 1.3
+  context.strokeStyle = 'rgba(96, 116, 176, 0.9)'
+  for (const fn of resourcesOfKind(scene, 'lambda-function')) {
+    const role = fn.roleId ? layout.clouds[fn.roleId] : undefined
+    const to = layout.clouds[fn.id]
+    if (!role || !to) continue
+    const start = { x: centreOf(role).x, y: role.y + role.height - 6 }
+    const end = { x: centreOf(to).x - 20, y: to.y + 6 }
+    if (drawArtBetween(context, 'construct.cirrus-thread', start, end)) continue
+    context.beginPath()
+    context.moveTo(start.x, start.y)
+    context.bezierCurveTo(start.x + 10, start.y + 30, end.x - 20, end.y - 30, end.x, end.y)
+    context.stroke()
+  }
+  context.restore()
+}
+
+/** A small round count on a cloud's upper right: messages waiting, frames lost, records kept. */
+function drawBadge(
+  context: CanvasRenderingContext2D,
+  rect: Rect,
+  text: string,
+  colour: string,
+  offset = 0,
+): void {
+  context.save()
+  context.font = `bold 11px ${CAPTION_FONT}`
+  const width = Math.max(18, context.measureText(text).width + 10)
+  const x = rect.x + rect.width - width / 2 - 2 - offset
+  const y = rect.y + 2
+  context.fillStyle = colour
+  roundedRectPath(context, { x: x - width / 2, y: y - 9, width, height: 18 }, 9)
+  context.fill()
+  context.fillStyle = '#fffdf5'
+  context.textAlign = 'center'
+  context.textBaseline = 'middle'
+  context.fillText(text, x, y + 0.5)
+  context.restore()
+}
+
+/**
+ * What the night is doing, on the clouds: how many messages wait in each queue, whether a
+ * function is failing, and once the night is over, the records written and frames lost.
+ * An alarm's plate says what it watches and when it rings.
+ */
+function drawPipelineStatus(
+  context: CanvasRenderingContext2D,
+  model: SkyViewModel,
+  night: NightFrame | null,
+): void {
+  const { scene, layout } = model
+  for (const alarm of resourcesOfKind(scene, 'cloudwatch-alarm')) {
+    const rect = layout.clouds[alarm.id]
+    if (!rect) continue
+    const queue = alarm.queueId
+      ? scene.resources.find((each) => each.id === alarm.queueId)
+      : undefined
+    const status = night ? night.tick.alarms[alarm.id] : undefined
+    caption(context, alarm.name, centreOf(rect).x, rect.y + 12, 10, 'center', '#3d3a48')
+    caption(
+      context,
+      queue ? `≥ ${alarm.threshold} in ${queue.name}` : 'watches nothing yet',
+      centreOf(rect).x,
+      rect.y + 25,
+      9,
+      'center',
+      status === 'ALARM' ? '#9b2c22' : '#57536a',
+    )
+  }
+  const record = model.pipeline
+  if (!record || !night) return
+  const totals = totalsUpTo(record, night.minute)
+  for (const resource of scene.resources) {
+    const rect = layout.clouds[resource.id]
+    if (!rect) continue
+    if (resource.kind === 'sqs-queue') {
+      const depth = night.tick.depths[resource.id] ?? 0
+      if (depth > 0) drawBadge(context, rect, String(depth), depth >= 10 ? '#8a4b12' : '#4a6a96')
+    }
+    if (resource.kind === 'lambda-function') {
+      if (!night.done && night.tick.failing.includes(resource.id))
+        caption(context, '✗ failing', centreOf(rect).x, rect.y - 8, 11, 'center', '#9b2c22')
+      const lost = record.frames.filter(
+        (frame) => (frame.lostAt[resource.id] ?? Infinity) <= night.minute,
+      ).length
+      if (lost > 0) drawBadge(context, rect, `${lost} lost`, '#9b2c22')
+    }
+    if (resource.kind === 'dynamodb-table') {
+      const written = totals.written[resource.id] ?? 0
+      if (written > 0) drawBadge(context, rect, String(written), '#3f7a4c')
+    }
+  }
+}
+
+/**
+ * CloudWatch, as a weather station, in a level with a pipeline: the post, the bell (it
+ * swings when an alarm goes into ALARM), and a gauge of the queue the first alarm
+ * watches, with its threshold marked.
+ */
+function drawPipelineStation(
+  context: CanvasRenderingContext2D,
+  model: SkyViewModel,
+  night: NightFrame | null,
+): void {
+  const { x, y } = WEATHER_STATION
+  context.save()
+  context.strokeStyle = PENCIL
+  context.lineCap = 'round'
+  context.lineWidth = 2
+  if (!drawArtAt(context, 'station.body', { x, y })) {
+    context.beginPath()
+    context.moveTo(x, y)
+    context.lineTo(x, y - 116)
+    context.moveTo(x - 12, y)
+    context.lineTo(x, y - 16)
+    context.lineTo(x + 12, y)
+    context.moveTo(x, y - 104)
+    context.lineTo(x + 18, y - 104)
+    context.stroke()
+  }
+  const alarm = resourcesOfKind(model.scene, 'cloudwatch-alarm')[0]
+  const ringing =
+    alarm !== undefined && model.pipeline !== null && night !== null && !night.done
+      ? bellRinging(model.pipeline, alarm.id, night.minute)
+      : false
+  const swing = ringing && !model.reducedMotion ? Math.sin(model.time / 70) * 0.5 : 0
+  const bell = { x: x + 18, y: y - 104 }
+  if (!drawArtAt(context, 'station.bell', bell, { angle: swing })) {
+    context.save()
+    context.translate(bell.x, bell.y)
+    context.rotate(swing)
+    context.beginPath()
+    context.moveTo(-6, 13)
+    context.quadraticCurveTo(-6, 2, 0, 2)
+    context.quadraticCurveTo(6, 2, 6, 13)
+    context.closePath()
+    context.fillStyle = ringing ? '#e0b54a' : '#d8cfb4'
+    context.fill()
+    context.lineWidth = 1.4
+    context.stroke()
+    context.restore()
+  }
+  // The gauge: the watched queue's depth this minute, and the alarm's threshold.
+  if (alarm?.queueId && model.pipeline && night) {
+    const depth = night.tick.depths[alarm.queueId] ?? 0
+    const most = Math.max(
+      alarm.threshold * 2,
+      ...model.pipeline.ticks.map((tick) => tick.depths[alarm.queueId ?? ''] ?? 0),
+    )
+    const gauge = { x: x - 30, y: y - 96, width: 10, height: 72 }
+    context.fillStyle = '#fffdf5'
+    context.lineWidth = 1.4
+    roundedRectPath(context, gauge, 3)
+    context.fill()
+    context.stroke()
+    const fill = (depth / most) * gauge.height
+    context.fillStyle = depth >= alarm.threshold ? '#c4553f' : '#6f9bd1'
+    context.fillRect(gauge.x + 1, gauge.y + gauge.height - fill, gauge.width - 2, fill)
+    const line = gauge.y + gauge.height - (alarm.threshold / most) * gauge.height
+    context.strokeStyle = '#9b2c22'
+    context.beginPath()
+    context.moveTo(gauge.x - 4, line)
+    context.lineTo(gauge.x + gauge.width + 4, line)
+    context.stroke()
+    caption(context, String(depth), gauge.x + gauge.width / 2, gauge.y - 9, 10, 'center')
+    if (!night.done)
+      caption(
+        context,
+        `minute ${night.minute}`,
+        gauge.x - 8,
+        gauge.y + gauge.height / 2,
+        10,
+        'right',
+        '#57536a',
+      )
+  }
+  context.restore()
+}
+
 export function drawSky(context: CanvasRenderingContext2D, model: SkyViewModel): void {
   const theme = REGION_THEMES[model.level.region]
   drawBackdrop(context, theme, model.level.region)
   drawContainers(context, model)
   drawConnections(context, model)
+  const night = model.pipeline ? nightFrameAt(model.pipeline, model.nightTime) : null
+  drawPipelineLinks(context, model, night)
 
   // White burst on the cloud a kite has just been delivered into.
   const burstFor: Record<string, number> = {}
@@ -2520,6 +2861,8 @@ export function drawSky(context: CanvasRenderingContext2D, model: SkyViewModel):
   drawHighlight(context, model)
   if (crowdFrame) drawCrowdStream(context, model, crowdFrame)
   if (model.level.crowd) drawWeatherStation(context, model, crowdFrame)
+  if (model.level.pipeline) drawPipelineStation(context, model, night)
+  drawPipelineStatus(context, model, night)
 
   if (crowdFrame && model.crowd) {
     drawCrowd(context, model, theme.costume)

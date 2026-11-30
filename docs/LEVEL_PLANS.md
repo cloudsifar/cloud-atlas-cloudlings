@@ -261,7 +261,9 @@ In the evening a stranger comes looking for the unreleased short (ADR 0025).
   once the mount target made the rules unnecessary. Simon found that incoherent
   (ADR 0022).
 
-## Level 11, Rain on Demand (Tokyo)
+## Level 11, Rain on Demand (Tokyo): built
+
+Built 30 November 2026 (ADR 0027): see the decisions at the end of this section.
 
 From the brief:
 

@@ -93,6 +93,8 @@ export type FrameRecord = {
   waitingIn: string[]
   /** Functions that discarded the frame's event after their retries. */
   lostBy: string[]
+  /** The minute each of those functions discarded it, by function id. */
+  lostAt: Record<string, number>
   /** From the bucket on: the frame's events, in the order they happened. */
   trace: TraceStep[]
 }
@@ -147,6 +149,7 @@ export function simulatePipeline(
         recordedAt: {},
         waitingIn: [],
         lostBy: [],
+        lostAt: {},
         trace: [],
       })
     }
@@ -215,7 +218,11 @@ export function simulatePipeline(
   // One run of a function on one frame: read it, make the preview, write the record. The
   // steps are returned rather than noted, so a message failing again each minute in a
   // queue doesn't repeat its whole story every minute.
-  const run = (fn: LambdaFunction, frame: number, tick: number): { ok: boolean; steps: TraceStep[] } => {
+  const run = (
+    fn: LambdaFunction,
+    frame: number,
+    tick: number,
+  ): { ok: boolean; steps: TraceStep[] } => {
     const steps: TraceStep[] = []
     const role = fn.roleId ? findResourceOfKind(scene, 'iam-role', fn.roleId) : undefined
     const read = readStep(fn, role, bucket)
@@ -326,7 +333,11 @@ export function simulatePipeline(
         const delay = ASYNC_RETRY_DELAYS[event.attempts - 1]
         if (delay === undefined) {
           events.splice(events.indexOf(event), 1)
-          frames[event.frame]?.lostBy.push(fn.id)
+          const gone = frames[event.frame]
+          if (gone) {
+            gone.lostBy.push(fn.id)
+            gone.lostAt[fn.id] = tick
+          }
           discarded++
           note(
             event.frame,
@@ -398,7 +409,8 @@ export function simulatePipeline(
     const rang: string[] = []
     for (const alarm of resourcesOfKind(scene, 'cloudwatch-alarm')) {
       const depth = alarm.queueId === null ? 0 : (depths[alarm.queueId] ?? 0)
-      const status: AlarmStatus = alarm.queueId !== null && depth >= alarm.threshold ? 'ALARM' : 'OK'
+      const status: AlarmStatus =
+        alarm.queueId !== null && depth >= alarm.threshold ? 'ALARM' : 'OK'
       if (status === 'ALARM' && alarmState.get(alarm.id) === 'OK') rang.push(alarm.id)
       alarmState.set(alarm.id, status)
       alarms[alarm.id] = status
@@ -421,7 +433,9 @@ export function simulatePipeline(
     for (const message of waiting) {
       const frame = frames[message.frame]
       frame?.waitingIn.push(queueId)
-      const role = consumer?.roleId ? findResourceOfKind(scene, 'iam-role', consumer.roleId) : undefined
+      const role = consumer?.roleId
+        ? findResourceOfKind(scene, 'iam-role', consumer.roleId)
+        : undefined
       const receive = consumer ? receiveStep(scene, consumer, role, queueId) : undefined
       note(
         message.frame,
@@ -514,7 +528,13 @@ function roleAllows(
     return {
       result: 'pass',
       ruleRef: `role "${role.name}": allow ${action}`,
-      matched: { kind: 'role-statement', roleId: role.id, index: decision.index, action, resourceId },
+      matched: {
+        kind: 'role-statement',
+        roleId: role.id,
+        index: decision.index,
+        action,
+        resourceId,
+      },
       explanation: `Role "${role.name}" allows ${action} on "${resourceName}".`,
     }
   if (decision.verdict === 'explicit-deny')

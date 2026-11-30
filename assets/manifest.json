@@ -5,10 +5,7 @@
       "file": null,
       "width": 120,
       "height": 46,
-      "anchor": [
-        0.5,
-        0.5
-      ],
+      "anchor": [0.5, 0.5],
       "highlight": null,
       "group": "Clouds",
       "priority": 1,
@@ -18,10 +15,7 @@
       "file": null,
       "width": 104,
       "height": 50,
-      "anchor": [
-        0.5,
-        0.5
-      ],
+      "anchor": [0.5, 0.5],
       "highlight": null,
       "group": "Clouds",
       "priority": 1,
@@ -31,10 +25,7 @@
       "file": null,
       "width": 300,
       "height": 78,
-      "anchor": [
-        0.5,
-        0.5
-      ],
+      "anchor": [0.5, 0.5],
       "highlight": null,
       "group": "Clouds",
       "priority": 1,
@@ -44,10 +35,7 @@
       "file": null,
       "width": 110,
       "height": 66,
-      "anchor": [
-        0.5,
-        0.5
-      ],
+      "anchor": [0.5, 0.5],
       "highlight": null,
       "group": "Clouds",
       "priority": 1,
@@ -57,10 +45,7 @@
       "file": null,
       "width": 150,
       "height": 76,
-      "anchor": [
-        0.5,
-        0.5
-      ],
+      "anchor": [0.5, 0.5],
       "highlight": null,
       "group": "Clouds",
       "priority": 1,
@@ -70,10 +55,7 @@
       "file": null,
       "width": 64,
       "height": 40,
-      "anchor": [
-        0.5,
-        0.5
-      ],
+      "anchor": [0.5, 0.5],
       "highlight": null,
       "group": "Clouds",
       "priority": 1,
@@ -83,10 +65,7 @@
       "file": null,
       "width": 150,
       "height": 380,
-      "anchor": [
-        0.5,
-        0.5
-      ],
+      "anchor": [0.5, 0.5],
       "highlight": null,
       "group": "Clouds",
       "priority": 1,
@@ -96,10 +75,7 @@
       "file": null,
       "width": 130,
       "height": 50,
-      "anchor": [
-        0.5,
-        0.5
-      ],
+      "anchor": [0.5, 0.5],
       "highlight": null,
       "group": "Clouds",
       "priority": 1,
@@ -109,10 +85,7 @@
       "file": null,
       "width": 130,
       "height": 50,
-      "anchor": [
-        0.5,
-        0.5
-      ],
+      "anchor": [0.5, 0.5],
       "highlight": null,
       "group": "Clouds",
       "priority": 1,
@@ -122,10 +95,7 @@
       "file": null,
       "width": 124,
       "height": 34,
-      "anchor": [
-        0.5,
-        0.5
-      ],
+      "anchor": [0.5, 0.5],
       "highlight": null,
       "group": "Clouds",
       "priority": 1,
@@ -135,10 +105,7 @@
       "file": null,
       "width": 120,
       "height": 40,
-      "anchor": [
-        0.5,
-        0.5
-      ],
+      "anchor": [0.5, 0.5],
       "highlight": null,
       "group": "Clouds",
       "priority": 1,
@@ -148,10 +115,7 @@
       "file": null,
       "width": 120,
       "height": 44,
-      "anchor": [
-        0.5,
-        0.5
-      ],
+      "anchor": [0.5, 0.5],
       "highlight": null,
       "group": "Clouds",
       "priority": 1,
@@ -161,10 +125,7 @@
       "file": null,
       "width": 300,
       "height": 30,
-      "anchor": [
-        0.5,
-        0.5
-      ],
+      "anchor": [0.5, 0.5],
       "highlight": null,
       "states": "Idle and changed (golden sunlight), tinted in code like a cloud.",
       "group": "Clouds",
@@ -175,10 +136,7 @@
       "file": null,
       "width": 48,
       "height": 8,
-      "anchor": [
-        0,
-        0.5
-      ],
+      "anchor": [0, 0.5],
       "repeat": "tile",
       "group": "Sky constructs and effects",
       "priority": 2,
@@ -188,10 +146,7 @@
       "file": null,
       "width": 120,
       "height": 16,
-      "anchor": [
-        0,
-        0.5
-      ],
+      "anchor": [0, 0.5],
       "repeat": "stretch",
       "group": "Sky constructs and effects",
       "priority": 2,
@@ -201,10 +156,7 @@
       "file": null,
       "width": 120,
       "height": 14,
-      "anchor": [
-        0,
-        0.5
-      ],
+      "anchor": [0, 0.5],
       "repeat": "stretch",
       "group": "Sky constructs and effects",
       "priority": 2,
@@ -214,10 +166,7 @@
       "file": null,
       "width": 120,
       "height": 6,
-      "anchor": [
-        0,
-        0.5
-      ],
+      "anchor": [0, 0.5],
       "repeat": "stretch",
       "group": "Sky constructs and effects",
       "priority": 2,
@@ -227,10 +176,7 @@
       "file": null,
       "width": 150,
       "height": 380,
-      "anchor": [
-        0.5,
-        0.5
-      ],
+      "anchor": [0.5, 0.5],
       "group": "Sky constructs and effects",
       "priority": 2,
       "description": "S3 Block Public Access: a pale protective shell that closes over the bucket; kites slide off it."
@@ -239,10 +185,7 @@
       "file": null,
       "width": 160,
       "height": 90,
-      "anchor": [
-        0.5,
-        0.5
-      ],
+      "anchor": [0.5, 0.5],
       "group": "Sky constructs and effects",
       "priority": 2,
       "description": "Compromised: dark, smoky edges laid over a cloud a hostile kite got into, so the state never depends on the red tint alone. Stretched to the cloud."
@@ -251,10 +194,7 @@
       "file": null,
       "width": 40,
       "height": 220,
-      "anchor": [
-        0.5,
-        0
-      ],
+      "anchor": [0.5, 0],
       "repeat": "stretch",
       "group": "Sky constructs and effects",
       "priority": 2,
@@ -264,10 +204,7 @@
       "file": null,
       "width": 120,
       "height": 30,
-      "anchor": [
-        0,
-        0.5
-      ],
+      "anchor": [0, 0.5],
       "repeat": "stretch",
       "group": "Sky constructs and effects",
       "priority": 2,
@@ -277,10 +214,7 @@
       "file": null,
       "width": 24,
       "height": 60,
-      "anchor": [
-        0.5,
-        0
-      ],
+      "anchor": [0.5, 0],
       "frames": 4,
       "fps": 10,
       "group": "Sky constructs and effects",
@@ -291,10 +225,7 @@
       "file": null,
       "width": 14,
       "height": 16,
-      "anchor": [
-        0.5,
-        0.5
-      ],
+      "anchor": [0.5, 0.5],
       "group": "Sky constructs and effects",
       "priority": 3,
       "description": "Locked: this cloud cannot be changed in this level."
@@ -303,17 +234,11 @@
       "file": null,
       "width": 34,
       "height": 58,
-      "anchor": [
-        0.5,
-        1
-      ],
+      "anchor": [0.5, 1],
       "frames": 1,
       "fps": 8,
       "points": {
-        "hand": [
-          0.85,
-          0.52
-        ]
+        "hand": [0.85, 0.52]
       },
       "group": "Cloudlings",
       "priority": 1,
@@ -323,17 +248,11 @@
       "file": null,
       "width": 34,
       "height": 58,
-      "anchor": [
-        0.5,
-        1
-      ],
+      "anchor": [0.5, 1],
       "frames": 4,
       "fps": 8,
       "points": {
-        "hand": [
-          0.85,
-          0.52
-        ]
+        "hand": [0.85, 0.52]
       },
       "group": "Cloudlings",
       "priority": 1,
@@ -343,17 +262,11 @@
       "file": null,
       "width": 34,
       "height": 58,
-      "anchor": [
-        0.5,
-        1
-      ],
+      "anchor": [0.5, 1],
       "frames": 1,
       "fps": 8,
       "points": {
-        "hand": [
-          0.85,
-          0.52
-        ]
+        "hand": [0.85, 0.52]
       },
       "group": "Cloudlings",
       "priority": 1,
@@ -363,17 +276,11 @@
       "file": null,
       "width": 34,
       "height": 58,
-      "anchor": [
-        0.5,
-        1
-      ],
+      "anchor": [0.5, 1],
       "frames": 1,
       "fps": 10,
       "points": {
-        "hand": [
-          0.85,
-          0.52
-        ]
+        "hand": [0.85, 0.52]
       },
       "group": "Cloudlings",
       "priority": 1,
@@ -383,17 +290,11 @@
       "file": null,
       "width": 34,
       "height": 58,
-      "anchor": [
-        0.5,
-        1
-      ],
+      "anchor": [0.5, 1],
       "frames": 4,
       "fps": 10,
       "points": {
-        "hand": [
-          0.85,
-          0.52
-        ]
+        "hand": [0.85, 0.52]
       },
       "group": "Cloudlings",
       "priority": 1,
@@ -403,17 +304,11 @@
       "file": null,
       "width": 34,
       "height": 58,
-      "anchor": [
-        0.5,
-        1
-      ],
+      "anchor": [0.5, 1],
       "frames": 4,
       "fps": 10,
       "points": {
-        "hand": [
-          0.85,
-          0.52
-        ]
+        "hand": [0.85, 0.52]
       },
       "group": "Cloudlings",
       "priority": 1,
@@ -423,17 +318,11 @@
       "file": null,
       "width": 34,
       "height": 58,
-      "anchor": [
-        0.5,
-        1
-      ],
+      "anchor": [0.5, 1],
       "frames": 1,
       "fps": 8,
       "points": {
-        "hand": [
-          0.85,
-          0.52
-        ]
+        "hand": [0.85, 0.52]
       },
       "group": "Cloudlings",
       "priority": 1,
@@ -443,17 +332,11 @@
       "file": null,
       "width": 34,
       "height": 58,
-      "anchor": [
-        0.5,
-        1
-      ],
+      "anchor": [0.5, 1],
       "frames": 4,
       "fps": 8,
       "points": {
-        "hand": [
-          0.85,
-          0.52
-        ]
+        "hand": [0.85, 0.52]
       },
       "group": "Cloudlings",
       "priority": 1,
@@ -463,17 +346,11 @@
       "file": null,
       "width": 34,
       "height": 58,
-      "anchor": [
-        0.5,
-        1
-      ],
+      "anchor": [0.5, 1],
       "frames": 1,
       "fps": 8,
       "points": {
-        "hand": [
-          0.85,
-          0.52
-        ]
+        "hand": [0.85, 0.52]
       },
       "group": "Cloudlings",
       "priority": 1,
@@ -483,10 +360,7 @@
       "file": null,
       "width": 34,
       "height": 58,
-      "anchor": [
-        0.5,
-        1
-      ],
+      "anchor": [0.5, 1],
       "group": "Cloudlings",
       "priority": 2,
       "description": "N. Virginia costume overlay (raincoat yellow), drawn over every friendly Cloudling in Levels set in N. Virginia."
@@ -495,10 +369,7 @@
       "file": null,
       "width": 34,
       "height": 58,
-      "anchor": [
-        0.5,
-        1
-      ],
+      "anchor": [0.5, 1],
       "group": "Cloudlings",
       "priority": 2,
       "description": "Frankfurt costume overlay (brick red), drawn over every friendly Cloudling in Levels set in Frankfurt."
@@ -507,10 +378,7 @@
       "file": null,
       "width": 34,
       "height": 58,
-      "anchor": [
-        0.5,
-        1
-      ],
+      "anchor": [0.5, 1],
       "group": "Cloudlings",
       "priority": 2,
       "description": "São Paulo costume overlay (teal), drawn over every friendly Cloudling in Levels set in São Paulo."
@@ -519,10 +387,7 @@
       "file": null,
       "width": 34,
       "height": 58,
-      "anchor": [
-        0.5,
-        1
-      ],
+      "anchor": [0.5, 1],
       "group": "Cloudlings",
       "priority": 2,
       "description": "Tokyo costume overlay (indigo), drawn over every friendly Cloudling in Levels set in Tokyo."
@@ -531,10 +396,7 @@
       "file": null,
       "width": 30,
       "height": 38,
-      "anchor": [
-        0.5,
-        0.5
-      ],
+      "anchor": [0.5, 0.5],
       "frames": 1,
       "fps": 8,
       "group": "Kites",
@@ -545,10 +407,7 @@
       "file": null,
       "width": 30,
       "height": 38,
-      "anchor": [
-        0.5,
-        0.5
-      ],
+      "anchor": [0.5, 0.5],
       "frames": 3,
       "fps": 8,
       "group": "Kites",
@@ -559,10 +418,7 @@
       "file": null,
       "width": 30,
       "height": 38,
-      "anchor": [
-        0.5,
-        0.5
-      ],
+      "anchor": [0.5, 0.5],
       "frames": 3,
       "fps": 8,
       "group": "Kites",
@@ -573,10 +429,7 @@
       "file": null,
       "width": 30,
       "height": 38,
-      "anchor": [
-        0.5,
-        0.5
-      ],
+      "anchor": [0.5, 0.5],
       "frames": 1,
       "fps": 8,
       "group": "Kites",
@@ -587,10 +440,7 @@
       "file": null,
       "width": 44,
       "height": 26,
-      "anchor": [
-        0.5,
-        0.5
-      ],
+      "anchor": [0.5, 0.5],
       "frames": 1,
       "fps": 8,
       "group": "Kites",
@@ -601,10 +451,7 @@
       "file": null,
       "width": 44,
       "height": 26,
-      "anchor": [
-        0.5,
-        0.5
-      ],
+      "anchor": [0.5, 0.5],
       "frames": 3,
       "fps": 8,
       "group": "Kites",
@@ -615,10 +462,7 @@
       "file": null,
       "width": 44,
       "height": 26,
-      "anchor": [
-        0.5,
-        0.5
-      ],
+      "anchor": [0.5, 0.5],
       "frames": 3,
       "fps": 8,
       "group": "Kites",
@@ -629,10 +473,7 @@
       "file": null,
       "width": 44,
       "height": 26,
-      "anchor": [
-        0.5,
-        0.5
-      ],
+      "anchor": [0.5, 0.5],
       "frames": 1,
       "fps": 8,
       "group": "Kites",
@@ -643,10 +484,7 @@
       "file": null,
       "width": 30,
       "height": 36,
-      "anchor": [
-        0.5,
-        0.5
-      ],
+      "anchor": [0.5, 0.5],
       "frames": 1,
       "fps": 8,
       "group": "Kites",
@@ -657,10 +495,7 @@
       "file": null,
       "width": 30,
       "height": 36,
-      "anchor": [
-        0.5,
-        0.5
-      ],
+      "anchor": [0.5, 0.5],
       "frames": 3,
       "fps": 8,
       "group": "Kites",
@@ -671,10 +506,7 @@
       "file": null,
       "width": 30,
       "height": 36,
-      "anchor": [
-        0.5,
-        0.5
-      ],
+      "anchor": [0.5, 0.5],
       "frames": 3,
       "fps": 8,
       "group": "Kites",
@@ -685,10 +517,7 @@
       "file": null,
       "width": 30,
       "height": 36,
-      "anchor": [
-        0.5,
-        0.5
-      ],
+      "anchor": [0.5, 0.5],
       "frames": 1,
       "fps": 8,
       "group": "Kites",
@@ -699,10 +528,7 @@
       "file": null,
       "width": 60,
       "height": 130,
-      "anchor": [
-        0.5,
-        1
-      ],
+      "anchor": [0.5, 1],
       "group": "Weather station (CloudWatch)",
       "priority": 2,
       "description": "The weather station's post, tripod feet and the arm the bell hangs from. Static."
@@ -711,10 +537,7 @@
       "file": null,
       "width": 36,
       "height": 14,
-      "anchor": [
-        0.5,
-        0.5
-      ],
+      "anchor": [0.5, 0.5],
       "frames": 6,
       "group": "Weather station (CloudWatch)",
       "priority": 2,
@@ -724,10 +547,7 @@
       "file": null,
       "width": 52,
       "height": 52,
-      "anchor": [
-        0.5,
-        0.5
-      ],
+      "anchor": [0.5, 0.5],
       "group": "Weather station (CloudWatch)",
       "priority": 2,
       "description": "The CPU dial's face, 0% at lower left round to 100% at lower right. The coloured bands and the scaling target's tick are drawn over it in code."
@@ -736,10 +556,7 @@
       "file": null,
       "width": 24,
       "height": 6,
-      "anchor": [
-        0.12,
-        0.5
-      ],
+      "anchor": [0.12, 0.5],
       "group": "Weather station (CloudWatch)",
       "priority": 2,
       "description": "The dial's hand. Turned about its anchor (the pivot) to show CPU; it swings up during a CPU spike."
@@ -748,10 +565,7 @@
       "file": null,
       "width": 16,
       "height": 16,
-      "anchor": [
-        0.5,
-        0.06
-      ],
+      "anchor": [0.5, 0.06],
       "group": "Weather station (CloudWatch)",
       "priority": 2,
       "description": "The alarm bell, hanging from its anchor; it swings while CloudWatch's alarm rings."
@@ -760,10 +574,7 @@
       "file": null,
       "width": 1280,
       "height": 720,
-      "anchor": [
-        0,
-        0
-      ],
+      "anchor": [0, 0],
       "group": "Regional scenes",
       "priority": 3,
       "description": "The paper background behind everything."
@@ -772,10 +583,7 @@
       "file": null,
       "width": 1280,
       "height": 120,
-      "anchor": [
-        0,
-        1
-      ],
+      "anchor": [0, 1],
       "group": "Regional scenes",
       "priority": 2,
       "description": "N. Virginia: a faint, low-contrast skyline on the horizon: a low row of data-centre buildings, with the Washington Monument and Capitol dome faint in the far distance. Its bottom sits on the horizon."
@@ -784,10 +592,7 @@
       "file": null,
       "width": 1280,
       "height": 164,
-      "anchor": [
-        0,
-        0
-      ],
+      "anchor": [0, 0],
       "group": "Regional scenes",
       "priority": 2,
       "description": "N. Virginia: the grassy ground strip, fresh green, from the horizon to the bottom of the stage."
@@ -796,10 +601,7 @@
       "file": null,
       "width": 1280,
       "height": 120,
-      "anchor": [
-        0,
-        1
-      ],
+      "anchor": [0, 1],
       "group": "Regional scenes",
       "priority": 2,
       "description": "Frankfurt: a faint, low-contrast skyline on the horizon: the banking-district towers and the cathedral spire. Its bottom sits on the horizon."
@@ -808,10 +610,7 @@
       "file": null,
       "width": 1280,
       "height": 164,
-      "anchor": [
-        0,
-        0
-      ],
+      "anchor": [0, 0],
       "group": "Regional scenes",
       "priority": 2,
       "description": "Frankfurt: the grassy ground strip, deeper green, from the horizon to the bottom of the stage."
@@ -820,10 +619,7 @@
       "file": null,
       "width": 1280,
       "height": 120,
-      "anchor": [
-        0,
-        1
-      ],
+      "anchor": [0, 1],
       "group": "Regional scenes",
       "priority": 2,
       "description": "São Paulo: a faint, low-contrast skyline on the horizon: a dense, wide high-rise skyline. Its bottom sits on the horizon."
@@ -832,10 +628,7 @@
       "file": null,
       "width": 1280,
       "height": 164,
-      "anchor": [
-        0,
-        0
-      ],
+      "anchor": [0, 0],
       "group": "Regional scenes",
       "priority": 2,
       "description": "São Paulo: the grassy ground strip, olive and ochre, from the horizon to the bottom of the stage."
@@ -844,10 +637,7 @@
       "file": null,
       "width": 1280,
       "height": 120,
-      "anchor": [
-        0,
-        1
-      ],
+      "anchor": [0, 1],
       "group": "Regional scenes",
       "priority": 2,
       "description": "Tokyo: a faint, low-contrast skyline on the horizon: Tokyo Skytree and the high-rise skyline. Its bottom sits on the horizon."
@@ -856,10 +646,7 @@
       "file": null,
       "width": 1280,
       "height": 164,
-      "anchor": [
-        0,
-        0
-      ],
+      "anchor": [0, 0],
       "group": "Regional scenes",
       "priority": 2,
       "description": "Tokyo: the grassy ground strip, muted sage, from the horizon to the bottom of the stage."
@@ -868,10 +655,7 @@
       "file": null,
       "width": 56,
       "height": 56,
-      "anchor": [
-        0.5,
-        0.5
-      ],
+      "anchor": [0.5, 0.5],
       "group": "Narrator and interface",
       "priority": 2,
       "description": "The narrator in the bottom box, idling."
@@ -880,10 +664,7 @@
       "file": null,
       "width": 44,
       "height": 40,
-      "anchor": [
-        0.5,
-        0.5
-      ],
+      "anchor": [0.5, 0.5],
       "status": "planned",
       "group": "Planned: not drawn yet",
       "priority": 3,
@@ -893,10 +674,7 @@
       "file": null,
       "width": 160,
       "height": 90,
-      "anchor": [
-        0.5,
-        0.5
-      ],
+      "anchor": [0.5, 0.5],
       "group": "Sky constructs and effects",
       "priority": 2,
       "description": "KMS halo: a faint ring around a cloud whose data is encrypted with a KMS key, in that key's colour (Level 8). Stretched to fit around the cloud: tall round the bucket, flat round the database.",
@@ -906,10 +684,7 @@
       "file": null,
       "width": 300,
       "height": 26,
-      "anchor": [
-        0.5,
-        0.5
-      ],
+      "anchor": [0.5, 0.5],
       "group": "Clouds",
       "priority": 1,
       "description": "EFS file system: a long low mist across the private subnets of both zones, which the instances dip into (Level 10). Drawn across the zones that have a mount target."
@@ -918,10 +693,7 @@
       "file": null,
       "width": 64,
       "height": 22,
-      "anchor": [
-        0.5,
-        0.5
-      ],
+      "anchor": [0.5, 0.5],
       "group": "Clouds",
       "priority": 1,
       "description": "EBS volume: a small dense wisp tied beneath its instance (Level 10). It belongs to one instance in one zone: only that instance can see it."
@@ -930,10 +702,7 @@
       "file": null,
       "width": 120,
       "height": 20,
-      "anchor": [
-        0.5,
-        0.5
-      ],
+      "anchor": [0.5, 0.5],
       "status": "planned",
       "group": "Planned: not drawn yet",
       "priority": 3,
@@ -943,10 +712,7 @@
       "file": null,
       "width": 660,
       "height": 320,
-      "anchor": [
-        0.5,
-        0.5
-      ],
+      "anchor": [0.5, 0.5],
       "status": "planned",
       "group": "Planned: not drawn yet",
       "priority": 3,
@@ -956,10 +722,7 @@
       "file": null,
       "width": 4,
       "height": 300,
-      "anchor": [
-        0.5,
-        0.5
-      ],
+      "anchor": [0.5, 0.5],
       "status": "planned",
       "group": "Planned: not drawn yet",
       "priority": 3,
@@ -969,10 +732,7 @@
       "file": null,
       "width": 56,
       "height": 56,
-      "anchor": [
-        0.5,
-        0.5
-      ],
+      "anchor": [0.5, 0.5],
       "status": "planned",
       "group": "Planned: not drawn yet",
       "priority": 3,
@@ -982,10 +742,7 @@
       "file": null,
       "width": 56,
       "height": 56,
-      "anchor": [
-        0.5,
-        0.5
-      ],
+      "anchor": [0.5, 0.5],
       "status": "planned",
       "group": "Planned: not drawn yet",
       "priority": 3,
@@ -995,10 +752,7 @@
       "file": null,
       "width": 640,
       "height": 160,
-      "anchor": [
-        0.5,
-        0.5
-      ],
+      "anchor": [0.5, 0.5],
       "status": "planned",
       "group": "Planned: not drawn yet",
       "priority": 3,
@@ -1008,10 +762,7 @@
       "file": null,
       "width": 1280,
       "height": 720,
-      "anchor": [
-        0.5,
-        0.5
-      ],
+      "anchor": [0.5, 0.5],
       "status": "planned",
       "group": "Planned: not drawn yet",
       "priority": 3,
@@ -1021,10 +772,7 @@
       "file": null,
       "width": 1200,
       "height": 630,
-      "anchor": [
-        0.5,
-        0.5
-      ],
+      "anchor": [0.5, 0.5],
       "status": "planned",
       "group": "Planned: not drawn yet",
       "priority": 3,
@@ -1034,10 +782,7 @@
       "file": null,
       "width": 48,
       "height": 48,
-      "anchor": [
-        0.5,
-        0.5
-      ],
+      "anchor": [0.5, 0.5],
       "status": "planned",
       "group": "Planned: not drawn yet",
       "priority": 3,
@@ -1047,10 +792,7 @@
       "file": null,
       "width": 104,
       "height": 40,
-      "anchor": [
-        0.5,
-        0.5
-      ],
+      "anchor": [0.5, 0.5],
       "highlight": null,
       "group": "Clouds",
       "priority": 1,
@@ -1060,10 +802,7 @@
       "file": null,
       "width": 96,
       "height": 38,
-      "anchor": [
-        0.5,
-        0.5
-      ],
+      "anchor": [0.5, 0.5],
       "highlight": null,
       "group": "Clouds",
       "priority": 1,
@@ -1073,10 +812,7 @@
       "file": null,
       "width": 96,
       "height": 40,
-      "anchor": [
-        0.5,
-        0.5
-      ],
+      "anchor": [0.5, 0.5],
       "highlight": null,
       "group": "Clouds",
       "priority": 1,
@@ -1086,10 +822,7 @@
       "file": null,
       "width": 110,
       "height": 32,
-      "anchor": [
-        0.5,
-        0.5
-      ],
+      "anchor": [0.5, 0.5],
       "highlight": null,
       "group": "Clouds",
       "priority": 1,
@@ -1097,12 +830,9 @@
     },
     "cloud.bell.cloudwatch-alarm": {
       "file": null,
-      "width": 84,
-      "height": 24,
-      "anchor": [
-        0.5,
-        0.5
-      ],
+      "width": 108,
+      "height": 36,
+      "anchor": [0.5, 0.5],
       "highlight": null,
       "group": "Clouds",
       "priority": 1,

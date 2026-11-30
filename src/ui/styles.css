@@ -313,6 +313,30 @@ canvas.sky {
   width: 72px;
   height: 40px;
 }
+.specimen-id {
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+.specimen.compact {
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: center;
+  column-gap: 6px;
+  margin-bottom: 4px;
+  padding: 2px 4px;
+}
+.specimen.compact .family-icon {
+  width: 45px;
+  height: 25px;
+}
+.specimen.compact .specimen-name {
+  font-size: 13px;
+}
+.specimen.compact .specimen-id {
+  flex-basis: 100%;
+  text-align: center;
+  margin-top: -2px;
+}
 
 .objectives,
 .findings,
@@ -598,6 +622,30 @@ button.remove {
   border-radius: 4px;
   border: 1px dashed var(--rule);
   background: #f4f1e8;
+}
+/* Level 11: the frames under the approving Cloudling's trace. */
+.frames h4 {
+  margin: 14px 0 6px;
+}
+.frame-group {
+  margin: 4px 0;
+  padding: 4px 8px;
+  border-left: 4px solid #6f9bd1;
+  background: #f8f5ec;
+}
+.frame-group.bad {
+  border-left-color: #b8473a;
+}
+.frame-group.good {
+  border-left-color: #3f7a4c;
+}
+.frame-group summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+label.field input[type='number'] {
+  width: 4.5em;
+  margin: 0 4px;
 }
 .trace .leg-heading {
   font-family: var(--heading-font);

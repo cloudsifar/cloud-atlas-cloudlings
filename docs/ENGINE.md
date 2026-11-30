@@ -581,7 +581,53 @@ instanceIds}`.
   `src/game/edits.ts`.
 - **Tests.** `tests/engine/sign-in.test.ts`.
 
+## 21. The frames pipeline: S3 events, SNS, SQS, Lambda, DynamoDB and alarms: `pipeline.ts`
+
+Level 11 (ADR 0027). A night is played minute by minute after the kites have flown.
+
+- **Modelled.**
+  - **Uploads.** A level's `pipeline` names the approving kite, whose `backendCall` is an
+    `s3:Write`, and a night per narrator step (`nightAt` in `levels/run.ts`). Each frame
+    is one upload: `kiteToFlow(kite, index)` takes its own turn at the load balancer, so
+    a server that can't reach the bucket loses the frames sent to it.
+  - **Event notifications.** A bucket's `notifications` send each new object's event to
+    one destination: an SNS topic, an SQS queue or a Lambda function. A second
+    notification is a misconfiguration (overlapping notifications for the same event are
+    refused), and the game's edits refuse it with the reason.
+  - **SNS.** A topic delivers a copy to every subscription (queues and functions); with no
+    subscribers the message is delivered to nobody.
+  - **SQS.** A queue keeps each message until its function receives it. A message the
+    function fails on stays and is received again the next minute. `depths` records the
+    visible messages at the end of each minute.
+  - **Lambda.** A function handles up to `concurrency` events a minute. Invoked directly
+    (by S3 or SNS), an event that fails is retried a minute later and two minutes after
+    that, then discarded (`lostBy`, `lostAt`); a throttled event waits. Polling a queue
+    (`triggerQueueId`), Lambda uses the execution role, which needs `sqs:Receive` on it.
+    Each run reads the frame (`s3:Read` on the bucket, through `evaluateBucketAccess`),
+    fails during a `FunctionFailure`, then writes the record (`dynamodb:Write` on
+    `tableId`).
+  - **CloudWatch alarms.** An alarm on a queue is in ALARM while the depth is at or
+    above its threshold; `rang` records each minute it goes from OK to ALARM. Its
+    `topicId` is the SNS topic it publishes to; a topic's `subscribedPeople` are people,
+    shown on its card.
+  - **Least privilege.** The night's role matches (`PipelineRecord.matches`) are passed to
+    `scoreScene` as `pipelineMatches`, so a function's role is judged like an instance's.
+- **AWS references.**
+  [S3 event notification types and destinations](https://docs.aws.amazon.com/AmazonS3/latest/userguide/notification-how-to-event-types-and-destinations.html),
+  [object key name filtering](https://docs.aws.amazon.com/AmazonS3/latest/userguide/notification-how-to-filtering.html),
+  [SQS message quotas](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/quotas-messages.html),
+  [Lambda retry behaviour](https://docs.aws.amazon.com/lambda/latest/dg/invocation-retries.html),
+  [asynchronous invocation error handling](https://docs.aws.amazon.com/lambda/latest/dg/invocation-async-error-handling.html),
+  [Lambda with SQS](https://docs.aws.amazon.com/lambda/latest/dg/with-sqs.html),
+  [CloudWatch alarms that send notifications](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/AlarmThatSendsEmail.html).
+- **Code.** `simulatePipeline` in `pipeline.ts`; `runPipeline` and `nightAt` in
+  `levels/run.ts`; predicates `pipeline-frames-uploaded`, `pipeline-frames-recorded`,
+  `pipeline-frames-kept`, `pipeline-none-lost` and `alarm-warned-of-backlog`; the edits
+  in `game/edits.ts` (`notificationProblem`, `setBucketNotification`, `setSubscribed`,
+  `setFunctionTrigger`, `setFunctionTable`, `setFunctionRole`, `setAlarm`, `connect`).
+- **Tests.** `tests/engine/pipeline.test.ts`; `tests/game/rainOnDemand.test.ts`.
+
 ## Not built yet
 
-DynamoDB, SQS, SNS, Lambda, Route 53, CloudFront (planned for Level 12, ADR 0026), and
-CloudWatch alarms other than a scaling policy's. See `PROGRESS.md`.
+DynamoDB from instances (gateway endpoint flows), Route 53, CloudFront (planned for Level
+12, ADR 0026), and CloudWatch alarms on other metrics. See `PROGRESS.md`.

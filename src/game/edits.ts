@@ -602,12 +602,18 @@ export function connect(scene: Scene, fromId: string, toId: string): ConnectionR
   }
   if (from.kind === 'sns-topic') {
     if (to.kind !== 'sqs-queue' && to.kind !== 'lambda-function')
-      return { ok: false, reason: 'A topic delivers to subscribers: an SQS queue or a Lambda function.' }
+      return {
+        ok: false,
+        reason: 'A topic delivers to subscribers: an SQS queue or a Lambda function.',
+      }
     return { ok: true, scene: setSubscribed(scene, from.id, to.id, true) }
   }
   if (from.kind === 'sqs-queue') {
     if (to.kind !== 'lambda-function')
-      return { ok: false, reason: 'A queue is read by a consumer: connect it to a Lambda function.' }
+      return {
+        ok: false,
+        reason: 'A queue is read by a consumer: connect it to a Lambda function.',
+      }
     return { ok: true, scene: setFunctionTrigger(scene, to.id, from.id) }
   }
   if (from.kind === 'lambda-function') {
@@ -616,11 +622,14 @@ export function connect(scene: Scene, fromId: string, toId: string): ConnectionR
     return { ok: true, scene: setFunctionTable(scene, from.id, to.id) }
   }
   if (from.kind === 'cloudwatch-alarm') {
-    if (to.kind === 'sqs-queue') return { ok: true, scene: setAlarm(scene, from.id, { queueId: to.id }) }
-    if (to.kind === 'sns-topic') return { ok: true, scene: setAlarm(scene, from.id, { topicId: to.id }) }
+    if (to.kind === 'sqs-queue')
+      return { ok: true, scene: setAlarm(scene, from.id, { queueId: to.id }) }
+    if (to.kind === 'sns-topic')
+      return { ok: true, scene: setAlarm(scene, from.id, { topicId: to.id }) }
     return {
       ok: false,
-      reason: "An alarm watches a queue's depth and notifies an SNS topic: connect it to one of those.",
+      reason:
+        "An alarm watches a queue's depth and notifies an SNS topic: connect it to one of those.",
     }
   }
   if (from.kind === 'load-balancer') {
@@ -705,7 +714,11 @@ export function setSubscribed(
 }
 
 /** The function's event source mapping: the queue it polls, or none. */
-export function setFunctionTrigger(scene: Scene, functionId: string, queueId: string | null): Scene {
+export function setFunctionTrigger(
+  scene: Scene,
+  functionId: string,
+  queueId: string | null,
+): Scene {
   return editFunction(scene, functionId, (fn) => {
     if (queueId === null) delete fn.triggerQueueId
     else fn.triggerQueueId = queueId

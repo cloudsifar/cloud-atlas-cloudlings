@@ -318,6 +318,43 @@ To tune a crowd level, simulate a few builds before choosing numbers: the refere
 solution should pass comfortably, the initial scene should fail clearly, and an
 under-built answer (too small a maximum, too high a CPU target) should fall short.
 
+## A night's pipeline
+
+Level 11 (ADR 0027, `src/engine/pipeline.ts`). One Cloudling's approvals upload frames to a
+bucket, and each flight then plays a night: what S3, SNS, SQS, Lambda and CloudWatch do with
+each frame, minute by minute.
+
+```json
+"pipeline": {
+  "sourceKiteId": "kaito",
+  "nights": [
+    { "fromStep": "brief", "ticks": 10, "failures": [],
+      "uploads": [{ "atTick": 1, "count": 2, "label": "scene 3" }] },
+    { "fromStep": "night", "ticks": 30,
+      "uploads": [{ "atTick": 1, "count": 2, "label": "scene 4" }],
+      "failures": [{ "functionId": "make-preview", "fromTick": 5, "toTick": 13,
+                     "reason": "the preview renderer it calls is down for its update" }] }
+  ]
+}
+```
+
+- `sourceKiteId`: a kite whose `backendCall` is an `s3:Write` to a bucket. Each frame is
+  one upload by it, taking its own turn at the load balancer.
+- `nights`: in narrator order. The one in force is the last whose `fromStep` the narrator
+  has reached; a new night marks the last flight out of date, as a move does.
+- `uploads`: batches of frames, numbered within their label across batches ("scene 4,
+  frame 7"). `failures`: a function fails every event from `fromTick` until just before
+  `toTick`.
+- Predicates: `pipeline-frames-uploaded`, `pipeline-frames-recorded` (`tableId`),
+  `pipeline-frames-kept` (`queueId`: an audit queue nothing reads), `pipeline-none-lost`
+  and `alarm-warned-of-backlog` (`queueId`).
+- The new kinds (`sns-topic`, `sqs-queue`, `lambda-function`, `dynamodb-table`,
+  `cloudwatch-alarm`) are drawn in the Regional column outside the VPC, or on the weather
+  station, and the VPC narrows when the scene has any of the first four. Keep high-band
+  clouds to three or fewer in such a level.
+- A night's length on screen is `ticks` × 320 ms, after the kites land. Keep a long
+  night's kites few.
+
 ## Objectives and predicates
 
 ```json

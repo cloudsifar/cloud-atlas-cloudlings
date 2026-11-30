@@ -329,6 +329,9 @@ export function mountGameScreen(
           draw()
         },
         !state.lastRunIsCurrent,
+        kiteRun.kite.id === level.pipeline?.sourceKiteId
+          ? (state.lastRun?.pipeline?.frames ?? [])
+          : [],
       )
       cardAnchorX = 0 // the trace card always sits on the right, clear of the Cloudlings
     } else if (openCard && !flying) {

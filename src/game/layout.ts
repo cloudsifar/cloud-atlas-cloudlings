@@ -132,7 +132,12 @@ const COLUMN_GAP = 10
  * 11's private subnets have no room, and outside the VPC is where they are.
  */
 export const REGION_COLUMN: Rect = { x: 682, y: 162, width: 214, height: 312 }
-const REGIONAL_KINDS: ResourceKind[] = ['sns-topic', 'sqs-queue', 'lambda-function', 'dynamodb-table']
+const REGIONAL_KINDS: ResourceKind[] = [
+  'sns-topic',
+  'sqs-queue',
+  'lambda-function',
+  'dynamodb-table',
+]
 
 /** A scene with Regional services outside the VPC draws them in REGION_COLUMN. */
 export function hasRegionColumn(scene: Scene): boolean {
@@ -192,6 +197,10 @@ export function layoutScene(scene: Scene): SceneLayout {
 
   const clouds: Record<string, Rect> = {}
   const vpcCentreX = vpc.x + vpc.width / 2
+  // The high band's roles, keys and pools: closer together beside the Regional column,
+  // so none sits above it (Level 11).
+  const highX = hasRegionColumn(scene) ? 300 : 330
+  const highStep = hasRegionColumn(scene) ? 140 : 170
   const lowCentreY = (SKY.low.top + SKY.low.bottom) / 2
   const midCentreY = (SKY.mid.top + SKY.mid.bottom) / 2
 
@@ -275,10 +284,7 @@ export function layoutScene(scene: Scene): SceneLayout {
     switch (resource.kind) {
       case 'internet-gateway':
         // On the VPC's bottom border: the gate between the ground and the sky.
-        clouds[resource.id] = centred(
-          { x: vpcCentreX, y: vpc.y + vpc.height },
-          resource.kind,
-        )
+        clouds[resource.id] = centred({ x: vpcCentreX, y: vpc.y + vpc.height }, resource.kind)
         break
       case 'load-balancer':
         // One cumulus spanning both Availability Zone columns.
@@ -296,7 +302,7 @@ export function layoutScene(scene: Scene): SceneLayout {
       case 'iam-role': {
         const index = resourcesOfKind(scene, 'iam-role').indexOf(resource)
         clouds[resource.id] = centred(
-          { x: 330 + index * 170, y: (SKY.high.top + SKY.high.bottom) / 2 },
+          { x: highX + index * highStep, y: (SKY.high.top + SKY.high.bottom) / 2 },
           resource.kind,
         )
         break
@@ -307,7 +313,7 @@ export function layoutScene(scene: Scene): SceneLayout {
           resourcesOfKind(scene, 'iam-role').length +
           resourcesOfKind(scene, 'kms-key').indexOf(resource)
         clouds[resource.id] = centred(
-          { x: 330 + index * 170 + 40, y: (SKY.high.top + SKY.high.bottom) / 2 },
+          { x: highX + index * highStep + 40, y: (SKY.high.top + SKY.high.bottom) / 2 },
           resource.kind,
         )
         break
@@ -319,7 +325,11 @@ export function layoutScene(scene: Scene): SceneLayout {
           resourcesOfKind(scene, 'kms-key').length +
           resourcesOfKind(scene, 'cognito-user-pool').indexOf(resource)
         clouds[resource.id] = centred(
-          { x: 330 + index * 170 + 50, y: (SKY.high.top + SKY.high.bottom) / 2 },
+          {
+            // Beside the Regional column, a little further right, clear of the VPC's label.
+            x: highX + index * highStep + (hasRegionColumn(scene) ? 70 : 50),
+            y: (SKY.high.top + SKY.high.bottom) / 2,
+          },
           resource.kind,
         )
         break
@@ -331,7 +341,7 @@ export function layoutScene(scene: Scene): SceneLayout {
           resourcesOfKind(scene, 'kms-key').length +
           resourcesOfKind(scene, 'cognito-user-pool').length
         clouds[resource.id] = centred(
-          { x: 330 + index * 170 + 60, y: (SKY.high.top + SKY.high.bottom) / 2 },
+          { x: highX + index * highStep + 60, y: (SKY.high.top + SKY.high.bottom) / 2 },
           resource.kind,
         )
         break
@@ -411,7 +421,8 @@ export function layoutScene(scene: Scene): SceneLayout {
         const index = resourcesOfKind(scene, 'cloudwatch-alarm').findIndex(
           (each) => each.id === resource.id,
         )
-        clouds[resource.id] = { x: 900, y: SKY.groundY - 150 - index * 28, width: 84, height: 24 }
+        // A plate beside the post, below the bell's arm (WEATHER_STATION, crowdPlayback.ts).
+        clouds[resource.id] = { x: 966, y: SKY.groundY - 118 - index * 42, width: 108, height: 36 }
         break
       }
     }

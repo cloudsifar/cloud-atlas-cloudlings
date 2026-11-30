@@ -55,7 +55,9 @@ const recorded = (run: Run) =>
   frames(run).filter((frame) => frame.recordedAt['frame-previews'] !== undefined).length
 const lost = (run: Run) => frames(run).filter((frame) => frame.lostBy.length > 0).length
 const kaitoStop = (run: Run) =>
-  run.kiteRuns.find((each) => each.kite.id === 'kaito')?.result.trace.find((step) => step.result === 'fail')
+  run.kiteRuns
+    .find((each) => each.kite.id === 'kaito')
+    ?.result.trace.find((step) => step.result === 'fail')
 
 describe('Level 11 played through', () => {
   it('starts from Level 10’s solved studio, a week on, with the old disks retired', () => {
@@ -87,14 +89,30 @@ describe('Level 11 played through', () => {
     expect(stepId(store)).toBe('upload')
 
     // Step 2, the path to S3: a rule out, a route, a role. Each fix moves the stop on.
-    edit((scene) => addSecurityGroupRule(scene, 'sg-app', 'outbound', { ports: 'https', peer: { kind: 'anywhere' } }))
+    edit((scene) =>
+      addSecurityGroupRule(scene, 'sg-app', 'outbound', {
+        ports: 'https',
+        peer: { kind: 'anywhere' },
+      }),
+    )
     run = fly(store)
     expect(kaitoStop(run)?.check).toBe('route')
-    edit((scene) => setRoute(scene, 'rt-private', { destination: 's3', target: { kind: 'gateway-endpoint', service: 's3' } }))
+    edit((scene) =>
+      setRoute(scene, 'rt-private', {
+        destination: 's3',
+        target: { kind: 'gateway-endpoint', service: 's3' },
+      }),
+    )
     run = fly(store)
     expect(kaitoStop(run)?.check).toBe('iam')
     edit((scene) => placeFromPalette(scene, entry('studio-app-role')))
-    edit((scene) => addRoleStatement(scene, 'studio-app-role', { effect: 'allow', actions: ['s3:Write'], resource: 'studio-frames' }))
+    edit((scene) =>
+      addRoleStatement(scene, 'studio-app-role', {
+        effect: 'allow',
+        actions: ['s3:Write'],
+        resource: 'studio-frames',
+      }),
+    )
     // The role on one server only: the frames the load balancer sends to the other fail.
     edit((scene) => setInstanceRole(scene, 'asset-a', 'studio-app-role'))
     run = fly(store)
@@ -110,7 +128,13 @@ describe('Level 11 played through', () => {
     expect(stepId(store)).toBe('pipeline')
 
     // Step 3, the pipeline. The obvious wiring: the function straight on the topic.
-    for (const id of ['frame-approved', 'audit-queue', 'make-preview', 'frame-previews', 'preview-role'])
+    for (const id of [
+      'frame-approved',
+      'audit-queue',
+      'make-preview',
+      'frame-previews',
+      'preview-role',
+    ])
       edit((scene) => placeFromPalette(scene, entry(id)))
     const wire = (from: string, to: string) => {
       const result = connect(store.getState().scene, from, to)
@@ -129,11 +153,23 @@ describe('Level 11 played through', () => {
     run = fly(store)
     // No permissions yet: the function can't read the frame. Direct invocation retries.
     expect(recorded(run)).toBe(0)
-    expect(
-      frames(run)[0]?.trace.find((step) => step.result === 'fail')?.explanation,
-    ).toContain('s3:Read')
-    edit((scene) => addRoleStatement(scene, 'preview-role', { effect: 'allow', actions: ['s3:Read'], resource: 'studio-frames' }))
-    edit((scene) => addRoleStatement(scene, 'preview-role', { effect: 'allow', actions: ['dynamodb:Write'], resource: 'frame-previews' }))
+    expect(frames(run)[0]?.trace.find((step) => step.result === 'fail')?.explanation).toContain(
+      's3:Read',
+    )
+    edit((scene) =>
+      addRoleStatement(scene, 'preview-role', {
+        effect: 'allow',
+        actions: ['s3:Read'],
+        resource: 'studio-frames',
+      }),
+    )
+    edit((scene) =>
+      addRoleStatement(scene, 'preview-role', {
+        effect: 'allow',
+        actions: ['dynamodb:Write'],
+        resource: 'frame-previews',
+      }),
+    )
     run = fly(store)
     // A calm evening: straight from the topic, every frame gets its preview.
     expect(recorded(run)).toBe(4)
@@ -148,7 +184,9 @@ describe('Level 11 played through', () => {
     // concurrency of 4, a few retries are throttled to a later minute and survive.
     expect(lost(run)).toBe(8)
     const lostFrame = frames(run).find((frame) => frame.lostBy.length > 0)
-    expect(lostFrame?.trace.filter((step) => step.ruleRef?.startsWith('function error'))).toHaveLength(3)
+    expect(
+      lostFrame?.trace.filter((step) => step.ruleRef?.startsWith('function error')),
+    ).toHaveLength(3)
     expect(lostFrame?.trace.some((step) => step.ruleRef === 'discarded after 2 retries')).toBe(true)
     expect(stepId(store)).toBe('night')
 
@@ -161,7 +199,13 @@ describe('Level 11 played through', () => {
     // The function's role may not poll the queue yet: the messages wait, none lost.
     expect(recorded(run)).toBe(0)
     expect(lost(run)).toBe(0)
-    edit((scene) => addRoleStatement(scene, 'preview-role', { effect: 'allow', actions: ['sqs:Receive'], resource: 'previews-queue' }))
+    edit((scene) =>
+      addRoleStatement(scene, 'preview-role', {
+        effect: 'allow',
+        actions: ['sqs:Receive'],
+        resource: 'previews-queue',
+      }),
+    )
     run = fly(store)
     expect(recorded(run)).toBe(30)
     expect(lost(run)).toBe(0)
@@ -171,12 +215,16 @@ describe('Level 11 played through', () => {
     // The third star: an alarm on the previews queue that tells the night shift. One on
     // the audit queue rings all evening and is not what the star asks for.
     edit((scene) => placeFromPalette(scene, entry('previews-backlog')))
-    edit((scene) => setAlarm(scene, 'previews-backlog', { queueId: 'audit-queue', topicId: 'night-shift' }))
+    edit((scene) =>
+      setAlarm(scene, 'previews-backlog', { queueId: 'audit-queue', topicId: 'night-shift' }),
+    )
     run = fly(store)
     expect(run.stars.wellArchitected).toBe(false)
     wire('previews-backlog', 'previews-queue')
     run = fly(store)
-    expect(run.pipeline?.ticks.filter((tick) => tick.rang.length > 0).map((tick) => tick.tick)).toEqual([9])
+    expect(
+      run.pipeline?.ticks.filter((tick) => tick.rang.length > 0).map((tick) => tick.tick),
+    ).toEqual([9])
     expect(run.stars).toEqual({ works: true, leastPrivilege: true, wellArchitected: true })
     expect(store.getState().phase).toBe('landed')
   })
@@ -187,7 +235,12 @@ describe('Level 11 played through', () => {
     // The brief's ★3: the role holds only what the night used. Anything more is a finding.
     const wider = structuredClone(level.referenceSolution)
     const role = wider.resources.find((resource) => resource.id === 'preview-role')
-    if (role?.kind === 'iam-role') role.statements.push({ effect: 'allow', actions: ['dynamodb:Read'], resource: 'frame-previews' })
+    if (role?.kind === 'iam-role')
+      role.statements.push({
+        effect: 'allow',
+        actions: ['dynamodb:Read'],
+        resource: 'frame-previews',
+      })
     expect(runLevel(level, wider).findings.map((finding) => finding.message)).toEqual([
       'Role "preview-role" allows dynamodb:Read, which the application never uses.',
     ])
@@ -219,7 +272,14 @@ describe('Level 11 played through', () => {
     expect(vpc.x + vpc.width).toBeLessThan(REGION_COLUMN.x)
     expect(REGION_COLUMN.x + REGION_COLUMN.width).toBeLessThan(SKY.s3Column.x)
     const layout = layoutScene(scene)
-    for (const id of ['frame-approved', 'night-shift', 'previews-queue', 'audit-queue', 'make-preview', 'frame-previews']) {
+    for (const id of [
+      'frame-approved',
+      'night-shift',
+      'previews-queue',
+      'audit-queue',
+      'make-preview',
+      'frame-previews',
+    ]) {
       const rect = layout.clouds[id]
       expect(rect, id).toBeDefined()
       if (!rect) continue

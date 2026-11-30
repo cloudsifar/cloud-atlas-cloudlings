@@ -50,7 +50,7 @@ No code changes. If a picture fails to load, its placeholder is drawn instead.
 | `cloud.nimbostratus.sqs-queue` | 96 × 38 | 0.5, 0.5 | 1 | base + highlight layers | SQS queue: a nimbostratus in the Regional column. It holds its rain until something receives it; during a backlog it is drawn darker and heavier, with the number of waiting messages beside it. | placeholder |
 | `cloud.altocumulus.lambda-function` | 96 × 40 | 0.5, 0.5 | 1 | base + highlight layers | Lambda function: a small patch of altocumulus (compute, like an instance), in the Regional column because Lambda runs outside your VPC by default. Grey and drooping while it fails. | placeholder |
 | `cloud.altostratus.dynamodb-table` | 110 × 32 | 0.5, 0.5 | 1 | base + highlight layers | DynamoDB table: a flat, layered altostratus (structured data, like RDS), at the foot of the Regional column. Each record written makes it briefly bright. | placeholder |
-| `cloud.bell.cloudwatch-alarm` | 84 × 24 | 0.5, 0.5 | 1 | base + highlight layers | CloudWatch alarm: not a cloud. A small plate on the weather station's post naming the queue it watches and its threshold; the station's bell rings when it goes into ALARM. | placeholder |
+| `cloud.bell.cloudwatch-alarm` | 108 × 36 | 0.5, 0.5 | 1 | base + highlight layers | CloudWatch alarm: not a cloud. A small plate on the weather station's post naming the queue it watches and its threshold; the station's bell rings when it goes into ALARM. | placeholder |
 
 ### Cloudlings
 

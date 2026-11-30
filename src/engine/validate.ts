@@ -259,9 +259,7 @@ export function validateScene(scene: Scene): SceneProblem[] {
         if (resource.encryption.kind === 'sse-kms' && resource.encryption.keyId !== null)
           requireKey(resource.id, resource.name, resource.encryption.keyId)
         for (const notification of resource.notifications ?? []) {
-          const destination = scene.resources.find(
-            (each) => each.id === notification.destinationId,
-          )
+          const destination = scene.resources.find((each) => each.id === notification.destinationId)
           if (
             !destination ||
             !['sns-topic', 'sqs-queue', 'lambda-function'].includes(destination.kind)

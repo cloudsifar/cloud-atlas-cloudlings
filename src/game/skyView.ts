@@ -27,6 +27,7 @@ import {
 } from './layout'
 import { crowdClock, crowdCuesBetween, crowdRunDuration, TICK_DURATION } from './crowdPlayback'
 import { buildScripts, frameAt, runDuration, soundsBetween, type KiteScript } from './playback'
+import { nightDuration } from './pipelinePlayback'
 import {
   drawSky,
   SNAP_DURATION,
@@ -200,8 +201,15 @@ export function createSkyView(
         }
       }
       previousRunTime = runTime
-      if (runTime >= (crowd ? crowdRunDuration(crowd) : runDuration(scripts))) store.finishRun()
+      // A night's pipeline (Level 11) plays after the kites have landed.
+      const total = crowd
+        ? crowdRunDuration(crowd)
+        : runDuration(scripts) + nightDuration(showRun ? (state.lastRun?.pipeline ?? null) : null)
+      if (runTime >= total) store.finishRun()
     }
+    const pipeline = showRun ? (state.lastRun?.pipeline ?? null) : null
+    const nightTime =
+      pipeline === null ? -1 : Number.isFinite(runTime) ? runTime - runDuration(scripts) : Infinity
     const minute =
       state.phase === 'flying' && crowd && Number.isFinite(runTime)
         ? Math.min(crowd.ticks.length - 1, Math.floor(runTime / TICK_DURATION))
@@ -278,6 +286,8 @@ export function createSkyView(
       scripts,
       runTime,
       crowd,
+      pipeline,
+      nightTime,
       compromisedIds,
       standingBreaches: showRun ? [] : standing,
       sunlightStartedAt,
@@ -315,7 +325,7 @@ export function createSkyView(
       press = { kind: 'kite', id: kiteId, at: point }
       return
     }
-    if (contains(cidrLabelRect(), point)) {
+    if (contains(cidrLabelRect(layoutScene(state.scene).vpc), point)) {
       press = { kind: 'cidr', at: point }
       return
     }
@@ -350,7 +360,7 @@ export function createSkyView(
     const layout = layoutScene(state.scene)
     const clickable =
       kiteAt(point) !== undefined ||
-      contains(cidrLabelRect(), point) ||
+      contains(cidrLabelRect(layout.vpc), point) ||
       resourceAt(state.scene, layout, point) !== undefined ||
       subnetAt(state.scene, layout, point) !== undefined
     canvas.style.cursor = drag ? 'grabbing' : clickable ? 'pointer' : 'default'

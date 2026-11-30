@@ -204,7 +204,9 @@ describe('the fan-out: one event, two queues', () => {
   })
 
   it('refuses a second notification on the bucket: S3 does not allow them to overlap', () => {
-    const scene = pipelineScene(({ bucket }) => bucket.notifications?.push({ destinationId: 'audit' }))
+    const scene = pipelineScene(({ bucket }) =>
+      bucket.notifications?.push({ destinationId: 'audit' }),
+    )
     const problems = validateScene(scene)
     expect(problems.some((problem) => problem.severity === 'misconfiguration')).toBe(true)
     expect(problems.map((problem) => problem.message).join(' ')).toContain('let it fan out')
@@ -231,6 +233,7 @@ describe('when the function fails', () => {
     // Every frame arrives at minute 2; the function fails until minute 8. Attempts at
     // minutes 2, 3 and 5 all fail, so each event is discarded at minute 5.
     expect(record.frames.every((frame) => frame.lostBy.includes('make-preview'))).toBe(true)
+    expect(record.frames.every((frame) => frame.lostAt['make-preview'] === 5)).toBe(true)
     expect(record.ticks[5]?.discarded).toBe(12)
     const trace = record.frames[0]?.trace ?? []
     expect(trace.filter((step) => step.ruleRef?.startsWith('function error'))).toHaveLength(3)
@@ -280,11 +283,15 @@ describe('when the function fails', () => {
       topic.subscriptionIds = ['make-preview']
       delete fn.triggerQueueId
     })
-    const record = fly(scene, { ticks: 6, uploads: [{ atTick: 0, count: 8, label: 'scene 4' }], failures: [] })
+    const record = fly(scene, {
+      ticks: 6,
+      uploads: [{ atTick: 0, count: 8, label: 'scene 4' }],
+      failures: [],
+    })
     expect(record.frames.map((frame) => frame.recordedAt.table)).toEqual([0, 0, 0, 0, 1, 1, 1, 1])
-    expect(record.frames[7]?.trace.some((step) => step.ruleRef === 'throttled (concurrency 4)')).toBe(
-      true,
-    )
+    expect(
+      record.frames[7]?.trace.some((step) => step.ruleRef === 'throttled (concurrency 4)'),
+    ).toBe(true)
   })
 })
 
@@ -352,7 +359,9 @@ describe('the backlog alarm', () => {
   it('rings once when the previews queue backs up, and tells the night shift', () => {
     const scene = withAlarm({})
     const record = fly(scene, night)
-    expect(record.ticks.filter((tick) => tick.rang.length > 0).map((tick) => tick.tick)).toEqual([2])
+    expect(record.ticks.filter((tick) => tick.rang.length > 0).map((tick) => tick.tick)).toEqual([
+      2,
+    ])
     // Eight still waiting at minute 8 (at or above 5): ALARM; four at minute 9: OK again.
     expect(record.ticks[8]?.alarms.alarm).toBe('ALARM')
     expect(record.ticks[9]?.alarms.alarm).toBe('OK')
@@ -374,15 +383,20 @@ describe('the backlog alarm', () => {
     const scene = withAlarm({})
     const record = fly(scene, night)
     const recorded = { kind: 'pipeline-frames-recorded', tableId: 'table' }
-    expect(holds(scene, record, { kind: 'all-of', predicates: [recorded, { kind: 'pipeline-none-lost' }] })).toBe(true)
+    expect(
+      holds(scene, record, {
+        kind: 'all-of',
+        predicates: [recorded, { kind: 'pipeline-none-lost' }],
+      }),
+    ).toBe(true)
     expect(holds(scene, record, { kind: 'none-of', predicates: [recorded] })).toBe(false)
   })
 
   it('needs a failure to warn about: a calm night has no backlog', () => {
     const scene = withAlarm({ threshold: 1 })
-    expect(holds(scene, fly(scene, calm), { kind: 'alarm-warned-of-backlog', queueId: 'previews' })).toBe(
-      false,
-    )
+    expect(
+      holds(scene, fly(scene, calm), { kind: 'alarm-warned-of-backlog', queueId: 'previews' }),
+    ).toBe(false)
   })
 })
 
