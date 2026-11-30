@@ -144,6 +144,23 @@ const holds = (scene: Scene, record: ReturnType<typeof fly>, predicate: object) 
   evaluatePredicate(scene, [], predicate as never, null, record)
 
 describe('the fan-out: one event, two queues', () => {
+  it('numbers frames within their scene across batches', () => {
+    const record = fly(pipelineScene(), {
+      ticks: 4,
+      uploads: [
+        { atTick: 0, count: 2, label: 'scene 4' },
+        { atTick: 1, count: 2, label: 'scene 4' },
+      ],
+      failures: [],
+    })
+    expect(record.frames.map((frame) => frame.label)).toEqual([
+      'scene 4, frame 1',
+      'scene 4, frame 2',
+      'scene 4, frame 3',
+      'scene 4, frame 4',
+    ])
+  })
+
   it('records every frame and keeps one audit message for each', () => {
     const scene = pipelineScene()
     const record = fly(scene, calm)
@@ -351,6 +368,14 @@ describe('the backlog alarm', () => {
     const scene = withAlarm({ queueId: 'audit', threshold: 1 })
     expect(warned(scene, 'previews')).toBe(false)
     expect(warned(scene, 'audit')).toBe(false)
+  })
+
+  it('passes the night to predicates combined with all-of and none-of', () => {
+    const scene = withAlarm({})
+    const record = fly(scene, night)
+    const recorded = { kind: 'pipeline-frames-recorded', tableId: 'table' }
+    expect(holds(scene, record, { kind: 'all-of', predicates: [recorded, { kind: 'pipeline-none-lost' }] })).toBe(true)
+    expect(holds(scene, record, { kind: 'none-of', predicates: [recorded] })).toBe(false)
   })
 
   it('needs a failure to warn about: a calm night has no backlog', () => {

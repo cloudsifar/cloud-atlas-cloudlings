@@ -130,13 +130,17 @@ export function simulatePipeline(
 ): PipelineRecord {
   const bucket = findResourceOfKind(scene, 's3-bucket', bucketId)
   const frames: FrameRecord[] = []
+  // Frames are numbered within their label across batches: scene 4, frames 1 to 30.
+  const numbered = new Map<string, number>()
   for (const batch of [...schedule.uploads].sort((a, b) => a.atTick - b.atTick)) {
     for (let k = 0; k < batch.count; k++) {
+      const number = (numbered.get(batch.label) ?? 0) + 1
+      numbered.set(batch.label, number)
       const upload = uploads[frames.length]
       if (!upload) throw new Error(`No upload journey for frame ${frames.length + 1}`)
       frames.push({
         index: frames.length,
-        label: `${batch.label}, frame ${k + 1}`,
+        label: `${batch.label}, frame ${number}`,
         arrivedAt: batch.atTick,
         upload,
         uploaded: upload.outcome === 'delivered' && bucket !== undefined,

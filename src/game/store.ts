@@ -89,6 +89,7 @@ export function readyToFly(state: GameState): boolean {
     rehearsal.kiteRuns,
     trigger.predicate,
     rehearsal.crowd ?? null,
+    rehearsal.pipeline ?? null,
   )
 }
 
@@ -123,6 +124,7 @@ export function createStore(level: Level): Store {
           state.lastRun?.kiteRuns ?? [],
           trigger.predicate,
           state.lastRun?.crowd ?? null,
+          state.lastRun?.pipeline ?? null,
         )
       case 'run-finished':
         return (
@@ -135,6 +137,7 @@ export function createStore(level: Level): Store {
                 state.lastRun?.kiteRuns ?? [],
                 trigger.predicate,
                 state.lastRun?.crowd ?? null,
+                state.lastRun?.pipeline ?? null,
               )))
         )
       case 'level-complete':
@@ -155,14 +158,16 @@ export function createStore(level: Level): Store {
     // Past the last step there is no step id, and a Cloudling without a move must not
     // match that: the flight that completes the level stays on show.
     const stepId = level.narration[narrationIndex]?.id
+    // A new night in the pipeline (Level 11) changes what a flight shows, as a move does.
     const someoneMoves =
       stepId !== undefined &&
-      level.population.some(
+      (level.population.some(
         (kite) =>
           kite.moves?.atStep === stepId ||
           kite.changes?.atStep === stepId ||
           kite.appearsAt === stepId,
-      )
+      ) ||
+        (level.pipeline?.nights.some((night) => night.fromStep === stepId) ?? false))
     state = {
       ...state,
       narrationIndex,
@@ -188,6 +193,7 @@ export function createStore(level: Level): Store {
         next.lastRun?.kiteRuns ?? [],
         trigger.predicate,
         next.lastRun?.crowd ?? null,
+        next.lastRun?.pipeline ?? null,
       )
       if (!stillHolds)
         return {

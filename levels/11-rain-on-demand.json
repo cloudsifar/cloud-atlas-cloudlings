@@ -1,0 +1,1060 @@
+{
+  "id": 11,
+  "slug": "rain-on-demand",
+  "title": "Rain on Demand",
+  "concept": "S3 can send an event for every new object to one destination. An SNS topic fans that event out to every subscriber, and an SQS queue keeps each message until a consumer receives it, so a Lambda function that fails for a while loses nothing: invoked directly, a failed event is retried twice and then discarded. The function's execution role needs only what it uses. A CloudWatch alarm on the queue's depth tells people when a backlog builds.",
+  "guidance": "hints",
+  "judgeOutboundRules": true,
+  "region": "ap-northeast-1",
+  "azs": 2,
+  "lockedIds": [
+    "igw",
+    "rt-public",
+    "nacl-default",
+    "public-a",
+    "public-b",
+    "private-a",
+    "private-b",
+    "night-shift",
+    "studio-artists",
+    "studio-files"
+  ],
+  "palette": [
+    {
+      "resource": {
+        "kind": "iam-role",
+        "id": "studio-app-role",
+        "name": "studio-app-role",
+        "statements": []
+      }
+    },
+    {
+      "resource": {
+        "kind": "iam-role",
+        "id": "preview-role",
+        "name": "preview-role",
+        "statements": []
+      }
+    },
+    {
+      "resource": {
+        "kind": "sns-topic",
+        "id": "frame-approved",
+        "name": "frame-approved",
+        "subscriptionIds": []
+      }
+    },
+    {
+      "resource": {
+        "kind": "sqs-queue",
+        "id": "previews-queue",
+        "name": "previews-queue"
+      }
+    },
+    {
+      "resource": {
+        "kind": "sqs-queue",
+        "id": "audit-queue",
+        "name": "audit-queue"
+      }
+    },
+    {
+      "resource": {
+        "kind": "lambda-function",
+        "id": "make-preview",
+        "name": "make-preview",
+        "roleId": null,
+        "concurrency": 4
+      }
+    },
+    {
+      "resource": {
+        "kind": "dynamodb-table",
+        "id": "frame-previews",
+        "name": "frame-previews"
+      }
+    },
+    {
+      "resource": {
+        "kind": "cloudwatch-alarm",
+        "id": "previews-backlog",
+        "name": "previews-backlog",
+        "queueId": null,
+        "threshold": 10,
+        "topicId": null
+      }
+    }
+  ],
+  "removableIds": [],
+  "gatewayEndpoints": [
+    "s3"
+  ],
+  "narration": [
+    {
+      "id": "brief",
+      "text": "Rain on Demand, Tokyo, a week before the premiere. Kaito, the animation supervisor, approves finished frames, and the studio app uploads each one to the studio-frames bucket. The director wants a preview of every frame by morning, and the producer a line in the audit trail for each. Fly, then click Kaito.",
+      "highlight": "button:fly",
+      "advanceWhen": {
+        "kind": "run-finished"
+      }
+    },
+    {
+      "id": "upload",
+      "text": "Kaito's frames never left the studio. The app servers sit in private subnets with no way out to S3, and no permission to write there. A gateway endpoint gives a private route table a path to S3; a role worn by each server gives it permission. Follow Kaito's kite for the rest, then fly.",
+      "highlight": "resource:studio-frames",
+      "advanceWhen": {
+        "kind": "run-finished",
+        "predicate": {
+          "kind": "pipeline-frames-uploaded"
+        }
+      }
+    },
+    {
+      "id": "pipeline",
+      "text": "The frames reach studio-frames, but nothing knows they arrived. Each new frame must get a preview (make-preview writes a record to frame-previews) and a message in audit-queue for the producer. A bucket sends each event to one place; an SNS topic sends a copy to every subscriber. Build it, then fly.",
+      "highlight": "palette:frame-approved",
+      "advanceWhen": {
+        "kind": "run-finished",
+        "predicate": {
+          "kind": "all-of",
+          "predicates": [
+            {
+              "kind": "pipeline-frames-uploaded"
+            },
+            {
+              "kind": "pipeline-frames-recorded",
+              "tableId": "frame-previews"
+            },
+            {
+              "kind": "pipeline-frames-kept",
+              "queueId": "audit-queue"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "night",
+      "text": "Tonight the render farm finishes scene 4, and the app uploads two frames a minute. At minute 5 the preview renderer goes down for its update, so make-preview fails for eight minutes. The director still wants every preview by morning. Fly the night, then click Kaito to follow the frames.",
+      "highlight": "button:fly",
+      "advanceWhen": {
+        "kind": "run-finished",
+        "predicate": {
+          "kind": "all-of",
+          "predicates": [
+            {
+              "kind": "pipeline-frames-recorded",
+              "tableId": "frame-previews"
+            },
+            {
+              "kind": "pipeline-frames-kept",
+              "queueId": "audit-queue"
+            },
+            {
+              "kind": "pipeline-none-lost"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "wrap",
+      "text": "Every frame has its preview and its audit line, and none was lost: [SQS](card:sqs-queue) held the frames while the function was down, and [SNS](card:sns-topic) gave each queue its own copy. Missing a star? Nobody at the studio knew the previews had stopped until the director saw it in the morning.",
+      "advanceWhen": {
+        "kind": "level-complete"
+      }
+    }
+  ],
+  "initialScene": {
+    "vpc": {
+      "cidr": "10.0.0.0/16"
+    },
+    "subnets": [
+      {
+        "id": "public-a",
+        "name": "Public subnet A",
+        "availabilityZone": "a",
+        "band": "low",
+        "cidr": "10.0.1.0/24",
+        "routeTableId": "rt-public",
+        "networkAclId": "nacl-default"
+      },
+      {
+        "id": "public-b",
+        "name": "Public subnet B",
+        "availabilityZone": "b",
+        "band": "low",
+        "cidr": "10.0.2.0/24",
+        "routeTableId": "rt-public",
+        "networkAclId": "nacl-default"
+      },
+      {
+        "id": "private-a",
+        "name": "Private subnet A",
+        "availabilityZone": "a",
+        "band": "mid",
+        "cidr": "10.0.11.0/24",
+        "routeTableId": "rt-private",
+        "networkAclId": "nacl-default"
+      },
+      {
+        "id": "private-b",
+        "name": "Private subnet B",
+        "availabilityZone": "b",
+        "band": "mid",
+        "cidr": "10.0.12.0/24",
+        "routeTableId": "rt-private",
+        "networkAclId": "nacl-default"
+      }
+    ],
+    "routeTables": [
+      {
+        "id": "rt-public",
+        "name": "Public route table",
+        "routes": [
+          {
+            "destination": "internet",
+            "target": {
+              "kind": "internet-gateway"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rt-private",
+        "name": "Private route table",
+        "routes": []
+      }
+    ],
+    "networkAcls": [
+      {
+        "id": "nacl-default",
+        "name": "Default NACL",
+        "isDefault": true,
+        "inbound": [
+          {
+            "number": 100,
+            "action": "allow",
+            "peer": {
+              "kind": "anywhere"
+            },
+            "ports": "all"
+          }
+        ],
+        "outbound": [
+          {
+            "number": 100,
+            "action": "allow",
+            "peer": {
+              "kind": "anywhere"
+            },
+            "ports": "all"
+          }
+        ]
+      }
+    ],
+    "securityGroups": [
+      {
+        "id": "sg-alb",
+        "name": "alb-sg",
+        "inbound": [
+          {
+            "ports": "https",
+            "peer": {
+              "kind": "anywhere"
+            }
+          }
+        ],
+        "outbound": [
+          {
+            "ports": "http",
+            "peer": {
+              "kind": "security-group",
+              "securityGroupId": "sg-app"
+            }
+          }
+        ]
+      },
+      {
+        "id": "sg-app",
+        "name": "ec2-app-sg",
+        "inbound": [
+          {
+            "ports": "http",
+            "peer": {
+              "kind": "security-group",
+              "securityGroupId": "sg-alb"
+            }
+          }
+        ],
+        "outbound": [
+          {
+            "ports": "nfs",
+            "peer": {
+              "kind": "security-group",
+              "securityGroupId": "sg-efs"
+            }
+          }
+        ]
+      },
+      {
+        "id": "sg-efs",
+        "name": "efs-sg",
+        "inbound": [
+          {
+            "ports": "nfs",
+            "peer": {
+              "kind": "security-group",
+              "securityGroupId": "sg-app"
+            }
+          }
+        ],
+        "outbound": []
+      }
+    ],
+    "resources": [
+      {
+        "kind": "internet-gateway",
+        "id": "igw",
+        "name": "Internet Gateway"
+      },
+      {
+        "kind": "load-balancer",
+        "id": "alb",
+        "name": "Application Load Balancer",
+        "scheme": "internet-facing",
+        "subnetIds": [
+          "public-a",
+          "public-b"
+        ],
+        "securityGroupIds": [
+          "sg-alb"
+        ],
+        "listener": "https",
+        "targetIds": [
+          "asset-a",
+          "asset-b"
+        ],
+        "signInUserPoolId": "studio-artists"
+      },
+      {
+        "kind": "ec2-instance",
+        "id": "asset-a",
+        "name": "Studio app A",
+        "subnetId": "private-a",
+        "securityGroupIds": [
+          "sg-app"
+        ],
+        "roleId": null,
+        "size": "small",
+        "healthy": true,
+        "sharedFolderId": "studio-files"
+      },
+      {
+        "kind": "ec2-instance",
+        "id": "asset-b",
+        "name": "Studio app B",
+        "subnetId": "private-b",
+        "securityGroupIds": [
+          "sg-app"
+        ],
+        "roleId": null,
+        "size": "small",
+        "healthy": true,
+        "sharedFolderId": "studio-files"
+      },
+      {
+        "kind": "efs-file-system",
+        "id": "studio-files",
+        "name": "studio-files",
+        "mountTargets": [
+          {
+            "subnetId": "private-a",
+            "securityGroupIds": [
+              "sg-efs"
+            ]
+          },
+          {
+            "subnetId": "private-b",
+            "securityGroupIds": [
+              "sg-efs"
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "cognito-user-pool",
+        "id": "studio-artists",
+        "name": "studio-artists"
+      },
+      {
+        "kind": "s3-bucket",
+        "id": "studio-frames",
+        "name": "studio-frames",
+        "blockPublicAccess": true,
+        "policy": [],
+        "dataClass": "sensitive",
+        "encryption": {
+          "kind": "sse-s3"
+        }
+      },
+      {
+        "kind": "sns-topic",
+        "id": "night-shift",
+        "name": "night-shift",
+        "subscriptionIds": [],
+        "subscribedPeople": [
+          "the night shift's phones"
+        ]
+      }
+    ]
+  },
+  "population": [
+    {
+      "id": "green-1",
+      "kind": "friendly",
+      "groundPosition": 0,
+      "ip": "203.0.113.10",
+      "destinationId": "alb",
+      "port": 443,
+      "payload": "clean",
+      "name": "Aoi, key animator",
+      "signedIn": true,
+      "file": {
+        "action": "write",
+        "name": "key frame 31"
+      },
+      "label": "uploads key frame 31",
+      "says": "Key frame 31 is the last of scene 4: the first snow on the river.",
+      "saysAfter": {
+        "delivered": "Key frame 31 is up. Kaito's turn now.",
+        "failed": "My upload didn't go through."
+      },
+      "labelAfter": {
+        "delivered": "uploaded key frame 31",
+        "failed": "couldn't upload key frame 31"
+      }
+    },
+    {
+      "id": "green-3",
+      "kind": "friendly",
+      "groundPosition": 1,
+      "ip": "203.0.113.32",
+      "destinationId": "alb",
+      "port": 443,
+      "payload": "clean",
+      "name": "Mei, in-between animator",
+      "signedIn": true,
+      "file": {
+        "action": "read",
+        "name": "key frame 31"
+      },
+      "label": "fetches key frame 31 for the in-betweens",
+      "says": "I need key frame 31 for the last in-betweens of scene 4.",
+      "saysAfter": {
+        "delivered": "Got it. The in-betweens are done tonight.",
+        "failed": "No key frame 31 for me."
+      },
+      "labelAfter": {
+        "delivered": "got key frame 31 for the in-betweens",
+        "failed": "couldn't get key frame 31"
+      }
+    },
+    {
+      "id": "kaito",
+      "kind": "friendly",
+      "groundPosition": 3,
+      "ip": "192.0.2.70",
+      "destinationId": "alb",
+      "port": 443,
+      "payload": "clean",
+      "name": "Kaito, animation supervisor",
+      "signedIn": true,
+      "backendCall": {
+        "destinationId": "studio-frames",
+        "action": "s3:Write"
+      },
+      "label": "approves frames, and the app uploads them to studio-frames",
+      "says": "I approve the finished frames. Each one goes to studio-frames, and the director wants a preview of every one by morning.",
+      "saysAfter": {
+        "delivered": "Approved, and uploaded to studio-frames. Click me to follow the frames.",
+        "failed": "I approved them, but they never left the studio. Click me to see why."
+      },
+      "labelAfter": {
+        "delivered": "approved frames reached studio-frames",
+        "failed": "approved frames never reached studio-frames"
+      }
+    }
+  ],
+  "pipeline": {
+    "sourceKiteId": "kaito",
+    "nights": [
+      {
+        "fromStep": "brief",
+        "ticks": 10,
+        "uploads": [
+          {
+            "atTick": 1,
+            "count": 2,
+            "label": "scene 3"
+          },
+          {
+            "atTick": 2,
+            "count": 2,
+            "label": "scene 3"
+          }
+        ],
+        "failures": []
+      },
+      {
+        "fromStep": "night",
+        "ticks": 30,
+        "uploads": [
+          {
+            "atTick": 1,
+            "count": 2,
+            "label": "scene 4"
+          },
+          {
+            "atTick": 2,
+            "count": 2,
+            "label": "scene 4"
+          },
+          {
+            "atTick": 3,
+            "count": 2,
+            "label": "scene 4"
+          },
+          {
+            "atTick": 4,
+            "count": 2,
+            "label": "scene 4"
+          },
+          {
+            "atTick": 5,
+            "count": 2,
+            "label": "scene 4"
+          },
+          {
+            "atTick": 6,
+            "count": 2,
+            "label": "scene 4"
+          },
+          {
+            "atTick": 7,
+            "count": 2,
+            "label": "scene 4"
+          },
+          {
+            "atTick": 8,
+            "count": 2,
+            "label": "scene 4"
+          },
+          {
+            "atTick": 9,
+            "count": 2,
+            "label": "scene 4"
+          },
+          {
+            "atTick": 10,
+            "count": 2,
+            "label": "scene 4"
+          },
+          {
+            "atTick": 11,
+            "count": 2,
+            "label": "scene 4"
+          },
+          {
+            "atTick": 12,
+            "count": 2,
+            "label": "scene 4"
+          },
+          {
+            "atTick": 13,
+            "count": 2,
+            "label": "scene 4"
+          },
+          {
+            "atTick": 14,
+            "count": 2,
+            "label": "scene 4"
+          },
+          {
+            "atTick": 15,
+            "count": 2,
+            "label": "scene 4"
+          }
+        ],
+        "failures": [
+          {
+            "functionId": "make-preview",
+            "fromTick": 5,
+            "toTick": 13,
+            "reason": "the preview renderer it calls is down for its update"
+          }
+        ]
+      }
+    ]
+  },
+  "events": [],
+  "objectives": [
+    {
+      "id": "artists",
+      "text": "The artists still share their frames through the shared folder",
+      "predicate": {
+        "kind": "flows-delivered",
+        "flows": {
+          "flowIds": [
+            "green-1",
+            "green-3"
+          ]
+        }
+      }
+    },
+    {
+      "id": "uploaded",
+      "text": "Every frame Kaito approves reaches studio-frames",
+      "predicate": {
+        "kind": "pipeline-frames-uploaded"
+      }
+    },
+    {
+      "id": "previews",
+      "text": "Every frame gets a preview record in frame-previews by morning",
+      "predicate": {
+        "kind": "pipeline-frames-recorded",
+        "tableId": "frame-previews"
+      }
+    },
+    {
+      "id": "audit",
+      "text": "Every frame leaves a message in audit-queue for the producer",
+      "predicate": {
+        "kind": "pipeline-frames-kept",
+        "queueId": "audit-queue"
+      }
+    },
+    {
+      "id": "none-lost",
+      "text": "No frame is lost while make-preview is down",
+      "predicate": {
+        "kind": "pipeline-none-lost"
+      }
+    }
+  ],
+  "stars": {
+    "wellArchitected": {
+      "text": "The night shift hears about a backlog before the director does: an alarm on previews-queue tells them",
+      "predicates": [
+        {
+          "kind": "alarm-warned-of-backlog",
+          "queueId": "previews-queue"
+        }
+      ]
+    }
+  },
+  "hints": [
+    {
+      "objectiveId": "artists",
+      "nudge": "Click Mei and follow her kite: where did it stop?",
+      "pointer": {
+        "text": "The shared folder still needs its NFS connection (TCP 2049): out through the servers' security group, in through the mount target's.",
+        "highlight": "resource:studio-files"
+      },
+      "nearAnswer": "Keep ec2-app-sg's outbound NFS rule to efs-sg when you add the HTTPS one, and efs-sg's inbound NFS rule from ec2-app-sg."
+    },
+    {
+      "objectiveId": "uploaded",
+      "nudge": "Click Kaito and follow his kite past the app server: which check stops the upload?",
+      "pointer": {
+        "text": "From a private subnet, S3 needs three things: a route (a gateway endpoint on the route table), a way out through the server's security group (HTTPS), and a role on the server that allows s3:Write on the bucket.",
+        "highlight": "resource:asset-a"
+      },
+      "nearAnswer": "On the private route table, add the S3 gateway endpoint. On ec2-app-sg, add an outbound rule: HTTPS to anywhere (S3's addresses are outside the VPC). Drag studio-app-role into the sky, give it s3:Write on studio-frames, and attach it to both Studio app A and Studio app B."
+    },
+    {
+      "objectiveId": "previews",
+      "nudge": "Click Kaito and open a frame from the last flight: how far did its event get after the bucket?",
+      "pointer": {
+        "text": "studio-frames sends its events to one destination; frame-approved can copy each one to several. make-preview needs a trigger, a table to write to, and a role allowing s3:Read on the bucket and dynamodb:Write on the table.",
+        "highlight": "resource:studio-frames"
+      },
+      "nearAnswer": "On studio-frames, send new-object events to frame-approved. Subscribe previews-queue and audit-queue to frame-approved. On make-preview, set the trigger to previews-queue, the table to frame-previews and the role to preview-role. Give preview-role sqs:Receive on previews-queue, s3:Read on studio-frames and dynamodb:Write on frame-previews."
+    },
+    {
+      "objectiveId": "audit",
+      "nudge": "What keeps a line for the producer once a frame has gone by? Something has to hold on to it.",
+      "pointer": {
+        "text": "A queue that nothing reads from keeps every message, for 4 days by default: a trail the producer reads each morning.",
+        "highlight": "palette:audit-queue"
+      },
+      "nearAnswer": "Drag audit-queue into the Regional column and subscribe it to frame-approved. Nothing should receive from it."
+    },
+    {
+      "objectiveId": "none-lost",
+      "nudge": "Click Kaito and open a frame that was lost: how many times was make-preview tried on it?",
+      "pointer": {
+        "text": "Invoked straight from a topic or a bucket, Lambda retries a failed event twice and then discards it. A queue keeps every message until the function is back.",
+        "highlight": "resource:make-preview"
+      },
+      "nearAnswer": "Subscribe previews-queue to frame-approved instead of make-preview, and set make-preview's trigger to previews-queue (preview-role needs sqs:Receive on it). For the third star, drag in previews-backlog, set it to watch previews-queue and notify night-shift."
+    }
+  ],
+  "factCards": [
+    "sns-topic",
+    "sqs-queue",
+    "lambda-function",
+    "concept-retries-and-queues",
+    "dynamodb-table",
+    "cloudwatch-alarm",
+    "gateway-endpoint",
+    "concept-cognito-groups"
+  ],
+  "referenceSolution": {
+    "vpc": {
+      "cidr": "10.0.0.0/16"
+    },
+    "subnets": [
+      {
+        "id": "public-a",
+        "name": "Public subnet A",
+        "availabilityZone": "a",
+        "band": "low",
+        "cidr": "10.0.1.0/24",
+        "routeTableId": "rt-public",
+        "networkAclId": "nacl-default"
+      },
+      {
+        "id": "public-b",
+        "name": "Public subnet B",
+        "availabilityZone": "b",
+        "band": "low",
+        "cidr": "10.0.2.0/24",
+        "routeTableId": "rt-public",
+        "networkAclId": "nacl-default"
+      },
+      {
+        "id": "private-a",
+        "name": "Private subnet A",
+        "availabilityZone": "a",
+        "band": "mid",
+        "cidr": "10.0.11.0/24",
+        "routeTableId": "rt-private",
+        "networkAclId": "nacl-default"
+      },
+      {
+        "id": "private-b",
+        "name": "Private subnet B",
+        "availabilityZone": "b",
+        "band": "mid",
+        "cidr": "10.0.12.0/24",
+        "routeTableId": "rt-private",
+        "networkAclId": "nacl-default"
+      }
+    ],
+    "routeTables": [
+      {
+        "id": "rt-public",
+        "name": "Public route table",
+        "routes": [
+          {
+            "destination": "internet",
+            "target": {
+              "kind": "internet-gateway"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rt-private",
+        "name": "Private route table",
+        "routes": [
+          {
+            "destination": "s3",
+            "target": {
+              "kind": "gateway-endpoint",
+              "service": "s3"
+            }
+          }
+        ]
+      }
+    ],
+    "networkAcls": [
+      {
+        "id": "nacl-default",
+        "name": "Default NACL",
+        "isDefault": true,
+        "inbound": [
+          {
+            "number": 100,
+            "action": "allow",
+            "peer": {
+              "kind": "anywhere"
+            },
+            "ports": "all"
+          }
+        ],
+        "outbound": [
+          {
+            "number": 100,
+            "action": "allow",
+            "peer": {
+              "kind": "anywhere"
+            },
+            "ports": "all"
+          }
+        ]
+      }
+    ],
+    "securityGroups": [
+      {
+        "id": "sg-alb",
+        "name": "alb-sg",
+        "inbound": [
+          {
+            "ports": "https",
+            "peer": {
+              "kind": "anywhere"
+            }
+          }
+        ],
+        "outbound": [
+          {
+            "ports": "http",
+            "peer": {
+              "kind": "security-group",
+              "securityGroupId": "sg-app"
+            }
+          }
+        ]
+      },
+      {
+        "id": "sg-app",
+        "name": "ec2-app-sg",
+        "inbound": [
+          {
+            "ports": "http",
+            "peer": {
+              "kind": "security-group",
+              "securityGroupId": "sg-alb"
+            }
+          }
+        ],
+        "outbound": [
+          {
+            "ports": "nfs",
+            "peer": {
+              "kind": "security-group",
+              "securityGroupId": "sg-efs"
+            }
+          },
+          {
+            "ports": "https",
+            "peer": {
+              "kind": "anywhere"
+            }
+          }
+        ]
+      },
+      {
+        "id": "sg-efs",
+        "name": "efs-sg",
+        "inbound": [
+          {
+            "ports": "nfs",
+            "peer": {
+              "kind": "security-group",
+              "securityGroupId": "sg-app"
+            }
+          }
+        ],
+        "outbound": []
+      }
+    ],
+    "resources": [
+      {
+        "kind": "internet-gateway",
+        "id": "igw",
+        "name": "Internet Gateway"
+      },
+      {
+        "kind": "load-balancer",
+        "id": "alb",
+        "name": "Application Load Balancer",
+        "scheme": "internet-facing",
+        "subnetIds": [
+          "public-a",
+          "public-b"
+        ],
+        "securityGroupIds": [
+          "sg-alb"
+        ],
+        "listener": "https",
+        "targetIds": [
+          "asset-a",
+          "asset-b"
+        ],
+        "signInUserPoolId": "studio-artists"
+      },
+      {
+        "kind": "ec2-instance",
+        "id": "asset-a",
+        "name": "Studio app A",
+        "subnetId": "private-a",
+        "securityGroupIds": [
+          "sg-app"
+        ],
+        "roleId": "studio-app-role",
+        "size": "small",
+        "healthy": true,
+        "sharedFolderId": "studio-files"
+      },
+      {
+        "kind": "ec2-instance",
+        "id": "asset-b",
+        "name": "Studio app B",
+        "subnetId": "private-b",
+        "securityGroupIds": [
+          "sg-app"
+        ],
+        "roleId": "studio-app-role",
+        "size": "small",
+        "healthy": true,
+        "sharedFolderId": "studio-files"
+      },
+      {
+        "kind": "efs-file-system",
+        "id": "studio-files",
+        "name": "studio-files",
+        "mountTargets": [
+          {
+            "subnetId": "private-a",
+            "securityGroupIds": [
+              "sg-efs"
+            ]
+          },
+          {
+            "subnetId": "private-b",
+            "securityGroupIds": [
+              "sg-efs"
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "cognito-user-pool",
+        "id": "studio-artists",
+        "name": "studio-artists"
+      },
+      {
+        "kind": "s3-bucket",
+        "id": "studio-frames",
+        "name": "studio-frames",
+        "blockPublicAccess": true,
+        "policy": [],
+        "dataClass": "sensitive",
+        "encryption": {
+          "kind": "sse-s3"
+        },
+        "notifications": [
+          {
+            "destinationId": "frame-approved"
+          }
+        ]
+      },
+      {
+        "kind": "sns-topic",
+        "id": "night-shift",
+        "name": "night-shift",
+        "subscriptionIds": [],
+        "subscribedPeople": [
+          "the night shift's phones"
+        ]
+      },
+      {
+        "kind": "iam-role",
+        "id": "studio-app-role",
+        "name": "studio-app-role",
+        "statements": [
+          {
+            "effect": "allow",
+            "actions": [
+              "s3:Write"
+            ],
+            "resource": "studio-frames"
+          }
+        ]
+      },
+      {
+        "kind": "iam-role",
+        "id": "preview-role",
+        "name": "preview-role",
+        "statements": [
+          {
+            "effect": "allow",
+            "actions": [
+              "sqs:Receive"
+            ],
+            "resource": "previews-queue"
+          },
+          {
+            "effect": "allow",
+            "actions": [
+              "s3:Read"
+            ],
+            "resource": "studio-frames"
+          },
+          {
+            "effect": "allow",
+            "actions": [
+              "dynamodb:Write"
+            ],
+            "resource": "frame-previews"
+          }
+        ]
+      },
+      {
+        "kind": "sns-topic",
+        "id": "frame-approved",
+        "name": "frame-approved",
+        "subscriptionIds": [
+          "previews-queue",
+          "audit-queue"
+        ]
+      },
+      {
+        "kind": "sqs-queue",
+        "id": "previews-queue",
+        "name": "previews-queue"
+      },
+      {
+        "kind": "sqs-queue",
+        "id": "audit-queue",
+        "name": "audit-queue"
+      },
+      {
+        "kind": "lambda-function",
+        "id": "make-preview",
+        "name": "make-preview",
+        "roleId": "preview-role",
+        "concurrency": 4,
+        "triggerQueueId": "previews-queue",
+        "tableId": "frame-previews"
+      },
+      {
+        "kind": "dynamodb-table",
+        "id": "frame-previews",
+        "name": "frame-previews"
+      },
+      {
+        "kind": "cloudwatch-alarm",
+        "id": "previews-backlog",
+        "name": "previews-backlog",
+        "queueId": "previews-queue",
+        "threshold": 10,
+        "topicId": "night-shift"
+      }
+    ]
+  }
+}

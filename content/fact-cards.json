@@ -377,5 +377,68 @@
     "body": "Stored data is kept encrypted, so whoever got hold of the disks or the backups would find only scrambled bytes. It does not decide who may read the data: whoever the bucket or the database lets in gets it decrypted, which is why closing the bucket mattered first. Access control and encryption are different defences. S3 encrypts every new object by default, DynamoDB always encrypts, and an RDS database is encrypted if it was created that way. A customer managed key adds a second permission, checked separately: using the key.",
     "simplifications": [],
     "atlasPage": "TODO(Simon)"
+  },
+  "sns-topic": {
+    "title": "Amazon SNS topic",
+    "body": "A topic is a channel you publish messages to. Every subscriber gets its own copy: SQS queues, Lambda functions, email addresses, phones, web endpoints. Publishing once to many places like this is called fan-out. SNS doesn't keep a message: it delivers it and moves on.",
+    "simplifications": [
+      "The game's subscribers are queues and functions, plus people shown by name on a topic's card.",
+      "The access policy a topic needs before S3 may publish to it is written for you when you connect them, as the AWS console does."
+    ],
+    "atlasPage": "TODO(Simon)"
+  },
+  "sqs-queue": {
+    "title": "Amazon SQS queue",
+    "body": "A queue holds messages until something receives them. The consumer deletes a message once it has dealt with it; if it fails, the message becomes visible again and is received again. A standard queue keeps a message for 4 days by default, and up to 14. So a consumer that stops for a while loses nothing: the messages wait.",
+    "simplifications": [
+      "Visibility timeouts, receive counts and dead-letter queues are left out: a message the function fails on is simply received again the next minute.",
+      "The queue policy that lets an SNS topic send to it is written for you when you subscribe it, as the AWS console does."
+    ],
+    "atlasPage": "TODO(Simon)"
+  },
+  "lambda-function": {
+    "title": "AWS Lambda function",
+    "body": "A function is code that runs when an event arrives: a new object in S3, a message in a queue, a request. There is no server to manage, and you pay for each run. A function always runs with an execution role, which is everything it may do. By default it runs outside your VPC.",
+    "points": [
+      "Invoked directly by S3 or SNS, Lambda retries a failed event twice, then discards it unless a dead-letter queue or failure destination keeps it.",
+      "Reading from an SQS queue, Lambda polls with the function's role, so the role needs permission to receive from the queue."
+    ],
+    "simplifications": [
+      "Reserved concurrency is fixed by the level: how many frames the function can preview a minute.",
+      "The permission S3 or SNS needs to invoke the function is written for you when you connect them."
+    ],
+    "atlasPage": "TODO(Simon)"
+  },
+  "dynamodb-table": {
+    "title": "Amazon DynamoDB table",
+    "body": "A fully managed key-value and document database. It is Regional, outside your VPC, and reached with IAM permissions rather than network rules. It is always encrypted at rest. From a private subnet, an instance reaches it through a NAT gateway or a gateway endpoint; a Lambda function outside the VPC reaches it directly.",
+    "simplifications": [
+      "The game's table holds one record per frame; keys, capacity modes and indexes are left out."
+    ],
+    "atlasPage": "TODO(Simon)"
+  },
+  "cloudwatch-alarm": {
+    "title": "Amazon CloudWatch alarm",
+    "body": "An alarm watches one metric, such as the number of messages waiting in a queue. When the metric crosses its threshold for long enough, the alarm goes from OK into ALARM and runs its actions: publish to an SNS topic, scale an Auto Scaling group. An alarm with no action changes colour and tells nobody.",
+    "simplifications": [
+      "The game's alarm compares one minute's value with its threshold; real alarms can need several periods in a row, and also have an INSUFFICIENT_DATA state."
+    ],
+    "atlasPage": "TODO(Simon)"
+  },
+  "concept-retries-and-queues": {
+    "title": "Retries, and why a queue keeps what a retry loses",
+    "body": "When S3 or SNS invokes a function directly, Lambda tries a failed event three times in all, about a minute apart and then two minutes, and then discards it. That covers a blip, not an hour's outage. Put an SQS queue between them and nothing is discarded: the messages wait, the backlog shows on the queue's depth, and the function works through it when it is back.",
+    "simplifications": [
+      "A dead-letter queue or an on-failure destination can also keep discarded events in AWS; the game leaves both out."
+    ],
+    "atlasPage": "TODO(Simon)"
+  },
+  "concept-cognito-groups": {
+    "title": "Cognito groups: who may do what",
+    "body": "A Cognito user pool can sort its users into groups, such as animators, colour and supervisors. Each signed-in user's token lists their groups, so the app can decide what each may do: Kaito, in the supervisors group, may approve frames, and an artist's approval is refused. A group can also carry an IAM role, which an identity pool hands to its members.",
+    "simplifications": [
+      "In the game, approvals are part of the story: deciding who may approve happens in the studio's own code, not in a cloud setting."
+    ],
+    "atlasPage": "TODO(Simon)"
   }
 }

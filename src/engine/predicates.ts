@@ -336,11 +336,11 @@ export function evaluatePredicate(
       )
     case 'none-of':
       return predicate.predicates.every(
-        (inner) => !evaluatePredicate(authoredScene, runs, inner, crowd),
+        (inner) => !evaluatePredicate(authoredScene, runs, inner, crowd, pipeline),
       )
     case 'all-of':
       return predicate.predicates.every((inner) =>
-        evaluatePredicate(authoredScene, runs, inner, crowd),
+        evaluatePredicate(authoredScene, runs, inner, crowd, pipeline),
       )
     case 'session-opened': {
       const selected = selectRuns(runs, predicate.flows)

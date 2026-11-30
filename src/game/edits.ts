@@ -194,6 +194,24 @@ export function removeResource(scene: Scene, id: string): Scene {
       if (resource.kind === 'iam-role') {
         resource.statements = resource.statements.filter((statement) => statement.resource !== id)
       }
+      // The pipeline's connections to a removed cloud go with it (Level 11).
+      if (resource.kind === 's3-bucket' && resource.notifications) {
+        resource.notifications = resource.notifications.filter(
+          (notification) => notification.destinationId !== id,
+        )
+        if (resource.notifications.length === 0) delete resource.notifications
+      }
+      if (resource.kind === 'sns-topic')
+        resource.subscriptionIds = resource.subscriptionIds.filter((each) => each !== id)
+      if (resource.kind === 'lambda-function') {
+        if (resource.roleId === id) resource.roleId = null
+        if (resource.triggerQueueId === id) delete resource.triggerQueueId
+        if (resource.tableId === id) delete resource.tableId
+      }
+      if (resource.kind === 'cloudwatch-alarm') {
+        if (resource.queueId === id) resource.queueId = null
+        if (resource.topicId === id) resource.topicId = null
+      }
     }
     for (const table of draft.routeTables) {
       table.routes = table.routes.filter(
@@ -536,6 +554,12 @@ export function roleStatementProblem(scene: Scene, statement: PolicyStatement): 
       return `kms:Use is about a KMS key, and "${target.name}" is not one.`
     if (action.startsWith('s3:') && target.kind !== 's3-bucket')
       return `${action} is about an S3 bucket, and "${target.name}" is not one.`
+    if (action.startsWith('sqs:') && target.kind !== 'sqs-queue')
+      return `${action} is about an SQS queue, and "${target.name}" is not one.`
+    if (action.startsWith('dynamodb:') && target.kind !== 'dynamodb-table')
+      return `${action} is about a DynamoDB table, and "${target.name}" is not one.`
+    if (action === 'sns:Publish' && target.kind !== 'sns-topic')
+      return `sns:Publish is about an SNS topic, and "${target.name}" is not one.`
     if (action === 'ssm:ManagedInstance' && target.kind !== 'session-manager')
       return `ssm:ManagedInstance lets an instance's SSM Agent register with Systems Manager: name Session Manager, not "${target.name}".`
   }
@@ -562,6 +586,43 @@ export function connect(scene: Scene, fromId: string, toId: string): ConnectionR
   if (from.kind === 'iam-role' && to.kind === 'ec2-instance') {
     return { ok: true, scene: setInstanceRole(scene, to.id, from.id) }
   }
+  if (from.kind === 'iam-role' && to.kind === 'lambda-function') {
+    return { ok: true, scene: setFunctionRole(scene, to.id, from.id) }
+  }
+  // The pipeline, in the direction messages travel (Level 11).
+  if (from.kind === 's3-bucket') {
+    if (to.kind !== 'sns-topic' && to.kind !== 'sqs-queue' && to.kind !== 'lambda-function')
+      return {
+        ok: false,
+        reason: 'A bucket sends its events to an SNS topic, an SQS queue or a Lambda function.',
+      }
+    const problem = notificationProblem(scene, from.id, to.id)
+    if (problem) return { ok: false, reason: problem }
+    return { ok: true, scene: setBucketNotification(scene, from.id, to.id) }
+  }
+  if (from.kind === 'sns-topic') {
+    if (to.kind !== 'sqs-queue' && to.kind !== 'lambda-function')
+      return { ok: false, reason: 'A topic delivers to subscribers: an SQS queue or a Lambda function.' }
+    return { ok: true, scene: setSubscribed(scene, from.id, to.id, true) }
+  }
+  if (from.kind === 'sqs-queue') {
+    if (to.kind !== 'lambda-function')
+      return { ok: false, reason: 'A queue is read by a consumer: connect it to a Lambda function.' }
+    return { ok: true, scene: setFunctionTrigger(scene, to.id, from.id) }
+  }
+  if (from.kind === 'lambda-function') {
+    if (to.kind !== 'dynamodb-table')
+      return { ok: false, reason: 'This function writes its records to a DynamoDB table.' }
+    return { ok: true, scene: setFunctionTable(scene, from.id, to.id) }
+  }
+  if (from.kind === 'cloudwatch-alarm') {
+    if (to.kind === 'sqs-queue') return { ok: true, scene: setAlarm(scene, from.id, { queueId: to.id }) }
+    if (to.kind === 'sns-topic') return { ok: true, scene: setAlarm(scene, from.id, { topicId: to.id }) }
+    return {
+      ok: false,
+      reason: "An alarm watches a queue's depth and notifies an SNS topic: connect it to one of those.",
+    }
+  }
   if (from.kind === 'load-balancer') {
     return {
       ok: false,
@@ -570,12 +631,123 @@ export function connect(scene: Scene, fromId: string, toId: string): ConnectionR
     }
   }
   if (from.kind === 'iam-role') {
-    return { ok: false, reason: 'A role is worn by compute: connect it to an EC2 instance.' }
+    return {
+      ok: false,
+      reason: 'A role is worn by compute: connect it to an EC2 instance or a Lambda function.',
+    }
   }
   return { ok: false, reason: `${from.name} has nothing to connect.` }
 }
 
 /** Which kinds of cloud have a connector handle. */
 export function canStartConnection(kind: ResourceKind): boolean {
-  return kind === 'load-balancer' || kind === 'iam-role'
+  return [
+    'load-balancer',
+    'iam-role',
+    's3-bucket',
+    'sns-topic',
+    'sqs-queue',
+    'lambda-function',
+    'cloudwatch-alarm',
+  ].includes(kind)
+}
+
+// ---------------------------------------------------------------------------
+// The pipeline (Level 11, docs/ENGINE.md section 21)
+// ---------------------------------------------------------------------------
+
+/**
+ * Why S3 would refuse this event notification, or null. Each notification has one
+ * destination, and two for the same event type can't overlap; the game's have no
+ * filters, so a bucket has at most one.
+ */
+export function notificationProblem(
+  scene: Scene,
+  bucketId: string,
+  destinationId: string,
+): string | null {
+  const bucket = scene.resources.find((resource) => resource.id === bucketId)
+  if (bucket?.kind !== 's3-bucket') return 'That is not a bucket.'
+  const existing = bucket.notifications?.[0]
+  if (!existing || existing.destinationId === destinationId) return null
+  const name =
+    scene.resources.find((resource) => resource.id === existing.destinationId)?.name ??
+    existing.destinationId
+  return `"${bucket.name}" already sends its new-object events to "${name}". S3 refuses a second notification for the same events: send them to one SNS topic and let it fan out.`
+}
+
+/** Sends the bucket's new-object events to one destination, or to none (null). */
+export function setBucketNotification(
+  scene: Scene,
+  bucketId: string,
+  destinationId: string | null,
+): Scene {
+  return edit(scene, (draft) => {
+    const bucket = draft.resources.find((resource) => resource.id === bucketId)
+    if (bucket?.kind !== 's3-bucket') return
+    if (destinationId === null) delete bucket.notifications
+    else bucket.notifications = [{ destinationId }]
+  })
+}
+
+export function setSubscribed(
+  scene: Scene,
+  topicId: string,
+  endpointId: string,
+  subscribed: boolean,
+): Scene {
+  return edit(scene, (draft) => {
+    const topic = draft.resources.find((resource) => resource.id === topicId)
+    if (topic?.kind !== 'sns-topic') return
+    const others = topic.subscriptionIds.filter((each) => each !== endpointId)
+    topic.subscriptionIds = subscribed ? [...others, endpointId] : others
+  })
+}
+
+/** The function's event source mapping: the queue it polls, or none. */
+export function setFunctionTrigger(scene: Scene, functionId: string, queueId: string | null): Scene {
+  return editFunction(scene, functionId, (fn) => {
+    if (queueId === null) delete fn.triggerQueueId
+    else fn.triggerQueueId = queueId
+  })
+}
+
+export function setFunctionTable(scene: Scene, functionId: string, tableId: string | null): Scene {
+  return editFunction(scene, functionId, (fn) => {
+    if (tableId === null) delete fn.tableId
+    else fn.tableId = tableId
+  })
+}
+
+export function setFunctionRole(scene: Scene, functionId: string, roleId: string | null): Scene {
+  return editFunction(scene, functionId, (fn) => {
+    fn.roleId = roleId
+  })
+}
+
+function editFunction(
+  scene: Scene,
+  functionId: string,
+  change: (fn: Extract<Scene['resources'][number], { kind: 'lambda-function' }>) => void,
+): Scene {
+  return edit(scene, (draft) => {
+    const fn = draft.resources.find((resource) => resource.id === functionId)
+    if (fn?.kind === 'lambda-function') change(fn)
+  })
+}
+
+/** Changes what an alarm watches, its threshold (at least 1) or the topic it notifies. */
+export function setAlarm(
+  scene: Scene,
+  alarmId: string,
+  settings: { queueId?: string | null; threshold?: number; topicId?: string | null },
+): Scene {
+  return edit(scene, (draft) => {
+    const alarm = draft.resources.find((resource) => resource.id === alarmId)
+    if (alarm?.kind !== 'cloudwatch-alarm') return
+    if (settings.queueId !== undefined) alarm.queueId = settings.queueId
+    if (settings.topicId !== undefined) alarm.topicId = settings.topicId
+    if (settings.threshold !== undefined)
+      alarm.threshold = Math.max(1, Math.min(999, Math.round(settings.threshold)))
+  })
 }
