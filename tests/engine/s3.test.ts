@@ -108,6 +108,26 @@ describe('roles and bucket policies in one account', () => {
     expect(failingStep(result)?.check).toBe('iam')
   })
 
+  it('names the fix: the role, and the bucket policy only when it has statements', () => {
+    // Within one account an allow in either policy is enough, but a player told "nor the
+    // bucket policy" when the bucket has none goes looking for a policy to open.
+    const empty = sceneWith((s) => {
+      stripRole(s)
+      bucketOf(s).policy = []
+    })
+    const why = (scene: Scene) => failingStep(evaluateFlow(scene, uploadRequest()))?.explanation
+    expect(why(empty)).toMatch(/^The IAM role "app-role" does not allow s3:Write on the S3 bucket/)
+    expect(why(empty)).toContain(': add s3:Write on "photo-bucket" to the role.')
+    expect(why(empty)).not.toContain('bucket policy')
+    const withStatement = sceneWith((s) => {
+      stripRole(s)
+      bucketOf(s).policy = [
+        { effect: 'allow', principal: { kind: 'everyone' }, actions: ['s3:Read'] },
+      ]
+    })
+    expect(why(withStatement)).toContain(', and nor does its bucket policy.')
+  })
+
   it("lets an explicit deny in the bucket policy override the role's allow", () => {
     const scene = withBucket((b) => {
       b.policy = [

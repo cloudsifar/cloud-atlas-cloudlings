@@ -270,6 +270,14 @@ Running log. Newest state first; updated at the end of every milestone.
   endpoints), short of Undo or Reset level. The trace then suggests a NAT gateway, which
   does fix S3 too.
 
+- **Block Public Access doesn't stop a public policy being saved.** In AWS, with
+  BlockPublicPolicy on, S3 rejects a PutBucketPolicy that grants public access. Here the
+  bucket card lets the player tick "allow s3:Read to everyone" with Block Public Access
+  on, and an account's own role is then served by that statement (as RestrictPublicBuckets
+  allows for a policy already stored). In Level 11 that makes the function's read work
+  with a least-privilege finding instead of a refusal. Not yet disclosed in
+  SIMPLIFICATIONS row 11; the fix is for the edit to refuse with the reason.
+
 ## Not started (from the brief)
 
 - Engine: instance failure outside an AZ failure, RDS read replicas,
@@ -899,3 +907,12 @@ Two places where the brief's wording was made more exact:
   `gatewayEndpoints` has S3; a NAT gateway if the tray has one or the sky does). Level 11
   says "Add the S3 gateway endpoint to this route table: a private path to S3, at no
   extra charge." Level 3 names only its NAT gateway. 592 tests on both matcher sets.
+- **Session 3, continued: an S3 refusal names the role as the fix (1 December 2026).**
+  Simon, Level 11 step 3: "Neither the IAM role "lambda-exec-role" nor the bucket policy
+  allows s3:Read" sent him to the bucket card, whose only policy is "allow s3:Read to
+  everyone". The expected fix was always the role. The implicit deny now reads "The
+  execution role "lambda-exec-role" of the Lambda function "thumbnail-function" does not
+  allow s3:Read on the S3 bucket "frames-bucket". IAM denies anything that is not
+  explicitly allowed: add s3:Read on "frames-bucket" to the role." The bucket policy is
+  named only when it has statements (", and nor does its bucket policy"). The pipeline's
+  DynamoDB and SQS refusals end the same way. 594 tests on both matcher sets.

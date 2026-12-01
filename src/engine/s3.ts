@@ -7,7 +7,11 @@ import type { CheckKind, CheckOutcome } from './trace'
 /** Who is asking. Nobody in the game holds access keys, so a caller is a role or anonymous. */
 export type Caller =
   | { kind: 'anonymous' }
-  | { kind: 'role'; role: IamRole }
+  /**
+   * `description` names the role as the trace should, e.g. 'the execution role "x" of the
+   * Lambda function "y"'; left out, "the IAM role "x"".
+   */
+  | { kind: 'role'; role: IamRole; description?: string }
   /** An instance with no role attached has no credentials at all. */
   | { kind: 'no-credentials'; description: string }
 
@@ -101,6 +105,8 @@ export function evaluateBucketAccess(
   }
 
   const role = caller.role
+  const who = caller.description ?? `the IAM role "${role.name}"`
+  const Who = who.charAt(0).toUpperCase() + who.slice(1)
   // A bucket statement applies to this role if it names the role or names everyone.
   // (With Block Public Access on, a public statement still covers principals inside
   // the bucket owner's own account; it is anonymous and cross-account callers that are cut off.)
@@ -113,7 +119,7 @@ export function evaluateBucketAccess(
       check: 'iam',
       result: 'fail',
       ruleRef: `role "${role.name}": explicit deny`,
-      explanation: `The IAM role "${role.name}" has a statement that explicitly denies ${action} on the S3 bucket "${bucket.name}". An explicit deny overrides every allow.`,
+      explanation: `${Who} has a statement that explicitly denies ${action} on the S3 bucket "${bucket.name}". An explicit deny overrides every allow.`,
     }
   }
   if (findStatement(bucket, 'deny', action, coversRole) >= 0) {
@@ -136,7 +142,7 @@ export function evaluateBucketAccess(
         action,
         resourceId: bucket.id,
       },
-      explanation: `The IAM role "${role.name}" allows ${action} on the S3 bucket "${bucket.name}".`,
+      explanation: `${Who} allows ${action} on the S3 bucket "${bucket.name}".`,
     }
   }
   const bucketAllowIndex = findStatement(bucket, 'allow', action, coversRole)
@@ -153,6 +159,11 @@ export function evaluateBucketAccess(
     check: 'iam',
     result: 'fail',
     ruleRef: 'implicit deny',
-    explanation: `Neither the IAM role "${role.name}" nor the bucket policy allows ${action} on the S3 bucket "${bucket.name}". IAM denies anything that is not explicitly allowed.`,
+    // Within one account, an allow in the role or in the bucket policy is enough; the
+    // usual fix for your own role is the role. The bucket policy is named only when it
+    // has statements, so a player isn't sent to open the bucket to everyone.
+    explanation: `${Who} does not allow ${action} on the S3 bucket "${bucket.name}"${
+      bucket.policy.length > 0 ? ', and nor does its bucket policy' : ''
+    }. IAM denies anything that is not explicitly allowed: add ${action} on "${bucket.name}" to the role.`,
   }
 }

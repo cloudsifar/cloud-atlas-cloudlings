@@ -507,7 +507,15 @@ function readStep(
       ruleRef: 'no execution role',
       explanation: `${Typed(scene, fn.id)} has no execution role, so it has no permission to read the frame from ${typed(scene, bucket.id)}. In AWS a function always runs with one.`,
     })
-  const { check, ...outcome } = evaluateBucketAccess(bucket, { kind: 'role', role }, 's3:Read')
+  const { check, ...outcome } = evaluateBucketAccess(
+    bucket,
+    {
+      kind: 'role',
+      role,
+      description: `the execution role "${role.name}" of ${typed(scene, fn.id)}`,
+    },
+    's3:Read',
+  )
   return step(bucket.id, check, outcome)
 }
 
@@ -579,6 +587,6 @@ function roleAllows(
   return {
     result: 'fail',
     ruleRef: 'implicit deny',
-    explanation: `${theRole} does not allow ${action} on ${target}. IAM denies anything that is not explicitly allowed.`,
+    explanation: `${theRole} does not allow ${action} on ${target}. IAM denies anything that is not explicitly allowed: add ${action} on "${nameOf(scene, resourceId)}" to the role.`,
   }
 }

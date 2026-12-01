@@ -291,7 +291,22 @@ describe('Level 11 played through', () => {
       (step) => step.result === 'fail',
     )
     expect(failed?.explanation).toBe(
-      'The execution role "lambda-exec-role" of the Lambda function "thumbnail-function" does not allow dynamodb:Write on the DynamoDB table "catalogue-table". IAM denies anything that is not explicitly allowed.',
+      'The execution role "lambda-exec-role" of the Lambda function "thumbnail-function" does not allow dynamodb:Write on the DynamoDB table "catalogue-table". IAM denies anything that is not explicitly allowed: add dynamodb:Write on "catalogue-table" to the role.',
+    )
+  })
+
+  it('sends the player to the execution role, not the bucket policy, when the function can’t read', () => {
+    // Simon, 1 December 2026: the trace said "Neither the IAM role nor the bucket policy
+    // allows s3:Read", and the bucket card's only policy is "allow s3:Read to everyone".
+    const scene = structuredClone(level.referenceSolution)
+    const role = scene.resources.find((resource) => resource.id === 'lambda-exec-role')
+    if (role?.kind === 'iam-role')
+      role.statements = role.statements.filter((each) => !each.actions.includes('s3:Read'))
+    const failed = runLevel(level, scene).pipeline?.frames[0]?.trace.find(
+      (step) => step.result === 'fail',
+    )
+    expect(failed?.explanation).toBe(
+      'The execution role "lambda-exec-role" of the Lambda function "thumbnail-function" does not allow s3:Read on the S3 bucket "frames-bucket". IAM denies anything that is not explicitly allowed: add s3:Read on "frames-bucket" to the role.',
     )
   })
 
