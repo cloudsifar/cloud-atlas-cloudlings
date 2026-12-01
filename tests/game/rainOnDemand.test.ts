@@ -117,7 +117,7 @@ describe('Level 11 played through', () => {
       addRoleStatement(scene, 'ec2-app-role', {
         effect: 'allow',
         actions: ['s3:Write'],
-        resource: 'frames-bucket',
+        resource: 'animation-frames-bucket',
       }),
     )
     // The role on one server only: the frames the load balancer sends to the other fail.
@@ -148,9 +148,9 @@ describe('Level 11 played through', () => {
       expect(result.ok, `${from} → ${to}`).toBe(true)
       if (result.ok) edit(() => result.scene)
     }
-    wire('frames-bucket', 'uploads-topic')
+    wire('animation-frames-bucket', 'uploads-topic')
     // A second notification for the same events is refused, as S3 refuses it.
-    const second = connect(store.getState().scene, 'frames-bucket', 'producer-queue')
+    const second = connect(store.getState().scene, 'animation-frames-bucket', 'producer-queue')
     expect(second.ok).toBe(false)
     expect(second.ok ? '' : second.reason).toContain('let it fan out')
     wire('uploads-topic', 'producer-queue')
@@ -167,7 +167,7 @@ describe('Level 11 played through', () => {
       addRoleStatement(scene, 'lambda-exec-role', {
         effect: 'allow',
         actions: ['s3:Read'],
-        resource: 'frames-bucket',
+        resource: 'animation-frames-bucket',
       }),
     )
     edit((scene) =>
@@ -274,6 +274,15 @@ describe('Level 11 played through', () => {
     expect(stepId(store)).toBe('wrap')
   })
 
+  it('tells the player, before the night, what the alarm and the locked topic are for', () => {
+    // Simon, 1 December 2026: step 4 said nothing about the alarm or night-shift-topic.
+    const night = level.narration.find((step) => step.id === 'night')
+    expect(night?.text).toContain('a CloudWatch alarm on the queue the function reads')
+    expect(night?.text).toContain('night-shift-topic, the locked SNS topic that texts them')
+    expect(night?.text).toContain('Fly the kites.')
+    expect(night?.highlight).toBe('palette:backlog-alarm')
+  })
+
   it('keeps the producer’s copies in a queue read each morning, which is not a backlog', () => {
     const run = runLevel(level, level.referenceSolution)
     const kept = run.pipeline?.frames[0]?.trace.at(-1)
@@ -306,7 +315,7 @@ describe('Level 11 played through', () => {
       (step) => step.result === 'fail',
     )
     expect(failed?.explanation).toBe(
-      'The execution role "lambda-exec-role" of the Lambda function "thumbnail-function" does not allow s3:Read on the S3 bucket "frames-bucket". IAM denies anything that is not explicitly allowed: add s3:Read on "frames-bucket" to the role.',
+      'The execution role "lambda-exec-role" of the Lambda function "thumbnail-function" does not allow s3:Read on the S3 bucket "animation-frames-bucket". IAM denies anything that is not explicitly allowed: add s3:Read on "animation-frames-bucket" to the role.',
     )
   })
 
@@ -347,7 +356,7 @@ describe('Level 11 played through', () => {
     expect(fn?.kind === 'lambda-function' && fn.triggerQueueId).toBeUndefined()
     const alarm = scene.resources.find((resource) => resource.id === 'backlog-alarm')
     expect(alarm?.kind === 'cloudwatch-alarm' && alarm.queueId).toBeNull()
-    expect(notificationProblem(scene, 'frames-bucket', 'uploads-topic')).toBeNull()
+    expect(notificationProblem(scene, 'animation-frames-bucket', 'uploads-topic')).toBeNull()
     expect(setFunctionTrigger(scene, 'thumbnail-function', null)).toEqual(scene)
   })
 

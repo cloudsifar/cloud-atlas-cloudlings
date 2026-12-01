@@ -270,14 +270,6 @@ Running log. Newest state first; updated at the end of every milestone.
   endpoints), short of Undo or Reset level. The trace then suggests a NAT gateway, which
   does fix S3 too.
 
-- **Block Public Access doesn't stop a public policy being saved.** In AWS, with
-  BlockPublicPolicy on, S3 rejects a PutBucketPolicy that grants public access. Here the
-  bucket card lets the player tick "allow s3:Read to everyone" with Block Public Access
-  on, and an account's own role is then served by that statement (as RestrictPublicBuckets
-  allows for a policy already stored). In Level 11 that makes the function's read work
-  with a least-privilege finding instead of a refusal. Not yet disclosed in
-  SIMPLIFICATIONS row 11; the fix is for the edit to refuse with the reason.
-
 ## Not started (from the brief)
 
 - Engine: instance failure outside an AZ failure, RDS read replicas,
@@ -916,3 +908,18 @@ Two places where the brief's wording was made more exact:
   explicitly allowed: add s3:Read on "frames-bucket" to the role." The bucket policy is
   named only when it has statements (", and nor does its bucket policy"). The pipeline's
   DynamoDB and SQS refusals end the same way. 594 tests on both matcher sets.
+- **Session 3, continued: Block Public Access refuses a public policy; Level 11's
+  animators and step 4 (1 December 2026).**
+  - **Every level.** With Block Public Access on, the bucket card won't tick "allow
+    s3:Read to everyone" and says why (`publicReadProblem`; `setPublicRead` refuses it
+    too), as S3's BlockPublicPolicy rejects a public PutBucketPolicy. Turning Block
+    Public Access on over a stored public policy (Level 8) is still allowed. No level
+    starts or is solved with both. SIMPLIFICATIONS row 11 and ENGINE section 6 updated;
+    `tests/game/blockPublicAccess.test.ts` checks it in every level.
+  - **Level 11.** The bucket is animation-frames-bucket, and the text says Kaito approves
+    the animators' animation frames. Every step says "fly the kites". Step 4 now says what
+    the third star needs: a CloudWatch alarm on the queue the function reads, publishing
+    to night-shift-topic, "the locked SNS topic that texts them"; it highlights the alarm
+    in the tray. A locked topic with people subscribed says on its card that an alarm can
+    publish to it.
+  - **Checked.** 599 tests on both matcher sets; played in headless Chromium.

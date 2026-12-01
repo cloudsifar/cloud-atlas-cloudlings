@@ -485,8 +485,27 @@ export function setBlockPublicAccess(scene: Scene, bucketId: string, on: boolean
   })
 }
 
-/** Adds or removes the statement "allow s3:Read to everyone" on a bucket's policy. */
+/**
+ * Why S3 would refuse to add "allow s3:Read to everyone" to a bucket's policy, or null.
+ * With Block Public Access on (its BlockPublicPolicy setting), S3 rejects a
+ * PutBucketPolicy that grants public access:
+ * https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-control-block-public-access.html
+ * Turning Block Public Access on over a public policy is allowed; the policy stays, and
+ * no longer opens the bucket to the public.
+ */
+export function publicReadProblem(scene: Scene, bucketId: string): string | null {
+  const bucket = scene.resources.find((resource) => resource.id === bucketId)
+  if (bucket?.kind !== 's3-bucket') return 'That is not a bucket.'
+  if (!bucket.blockPublicAccess) return null
+  return `Block Public Access is on for "${bucket.name}", so S3 refuses a bucket policy that grants access to everyone. Turn Block Public Access off first, and only if the bucket is meant to be public.`
+}
+
+/**
+ * Adds or removes the statement "allow s3:Read to everyone" on a bucket's policy. Adding
+ * it while Block Public Access is on is refused, as S3 refuses it (`publicReadProblem`).
+ */
 export function setPublicRead(scene: Scene, bucketId: string, on: boolean): Scene {
+  if (on && publicReadProblem(scene, bucketId) !== null) return scene
   return changeResource(scene, 's3-bucket', bucketId, (bucket) => {
     bucket.policy = bucket.policy.filter(
       (statement) => !(statement.effect === 'allow' && statement.principal.kind === 'everyone'),

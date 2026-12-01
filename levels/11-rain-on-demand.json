@@ -91,7 +91,7 @@
   "narration": [
     {
       "id": "brief",
-      "text": "Rain on Demand, Tokyo, a week before the premiere. Kaito, the animation supervisor, approves finished frames, and the studio app uploads each one to an S3 bucket. By morning the director wants a thumbnail of every frame in a DynamoDB table, and the producer a report message for each. Fly, then click Kaito.",
+      "text": "Rain on Demand, Tokyo, a week before the premiere. Kaito, the animation supervisor, approves the animators' finished animation frames, and the studio app uploads each one to an S3 bucket. By morning the director wants a thumbnail of every frame in a DynamoDB table, and the producer a report message for each. Fly the kites.",
       "highlight": "button:fly",
       "advanceWhen": {
         "kind": "run-finished"
@@ -99,8 +99,8 @@
     },
     {
       "id": "upload",
-      "text": "Kaito's frames never left the studio. The app servers sit in private subnets with no way out to S3, and no permission to write there. A gateway endpoint gives a private route table a path to S3, and an IAM role worn by each server gives it permission. Follow Kaito's kite for the rest, then fly.",
-      "highlight": "resource:frames-bucket",
+      "text": "Kaito approved the animators' frames, but none left the studio. The app servers sit in private subnets with no way out to S3, and no permission to write there. A gateway endpoint gives a private route table a path to S3, and an IAM role worn by each server gives it permission. Follow Kaito's kite, then fly the kites.",
+      "highlight": "resource:animation-frames-bucket",
       "advanceWhen": {
         "kind": "run-finished",
         "predicate": {
@@ -110,7 +110,7 @@
     },
     {
       "id": "pipeline",
-      "text": "The frames reach the S3 bucket, but nothing hears about them. A bucket sends each new-object event to one place; an SNS topic copies it to every subscriber. One copy goes to the Lambda function, which writes a thumbnail record to the DynamoDB table; one waits in an SQS queue for the producer. Build it, then fly.",
+      "text": "The frames reach the S3 bucket, but nothing hears about them. A bucket sends each new-object event to one place; an SNS topic copies it to every subscriber. One copy goes to the Lambda function, which writes a thumbnail record to the DynamoDB table; one waits in an SQS queue for the producer. Build it, then fly the kites.",
       "highlight": "palette:uploads-topic",
       "advanceWhen": {
         "kind": "run-finished",
@@ -134,8 +134,8 @@
     },
     {
       "id": "night",
-      "text": "Tonight the render farm finishes scene 4: two frames a minute. At minute 5 the thumbnail service the Lambda function calls goes down for an update, so the function fails for eight minutes. The director still wants every thumbnail by morning. Fly the night, then click Kaito to follow the frames.",
-      "highlight": "button:fly",
+      "text": "Tonight Kaito approves scene 4: two frames a minute. From minute 5 the thumbnail service is down for eight minutes, so the Lambda function fails. Lose no frame, and warn the night shift: a CloudWatch alarm on the queue the function reads can publish to night-shift-topic, the locked SNS topic that texts them. Fly the kites.",
+      "highlight": "palette:backlog-alarm",
       "advanceWhen": {
         "kind": "run-finished",
         "predicate": {
@@ -159,7 +159,7 @@
     },
     {
       "id": "wrap",
-      "text": "Every frame has its thumbnail record and its report message, and none was lost: an [SQS](card:sqs-queue) queue held the events while the function was down, and [SNS](card:sns-topic) gave each queue its own copy. Missing a star? Nobody knew the thumbnails had stopped until the director looked in the morning.",
+      "text": "Every animation frame has its thumbnail record and its report message, and none was lost: an [SQS](card:sqs-queue) queue held the events while the function was down, and [SNS](card:sns-topic) gave each queue its own copy. Missing a star? Nobody knew the thumbnails had stopped until the director looked in the morning.",
       "advanceWhen": {
         "kind": "level-complete"
       }
@@ -373,8 +373,8 @@
       },
       {
         "kind": "s3-bucket",
-        "id": "frames-bucket",
-        "name": "frames-bucket",
+        "id": "animation-frames-bucket",
+        "name": "animation-frames-bucket",
         "blockPublicAccess": true,
         "policy": [],
         "dataClass": "sensitive",
@@ -453,18 +453,18 @@
       "name": "Kaito, animation supervisor",
       "signedIn": true,
       "backendCall": {
-        "destinationId": "frames-bucket",
+        "destinationId": "animation-frames-bucket",
         "action": "s3:Write"
       },
-      "label": "approves frames, and the app uploads them to the S3 bucket",
-      "says": "I approve the finished frames. The app uploads each one to the S3 bucket, and by morning the director wants a thumbnail of every one in the catalogue.",
+      "label": "approves the animators' frames; the app uploads them to the S3 bucket",
+      "says": "I approve the animators' finished animation frames. The studio app uploads each one to the S3 bucket, and by morning the director wants a thumbnail of every one in the catalogue.",
       "saysAfter": {
-        "delivered": "Approved, and uploaded to the bucket. Click me to follow the frames.",
+        "delivered": "Approved, and uploaded to the S3 bucket. Click me to follow the animation frames.",
         "failed": "I approved them, but they never left the studio. Click me to see why."
       },
       "labelAfter": {
-        "delivered": "approved frames reached the S3 bucket",
-        "failed": "approved frames never reached the S3 bucket"
+        "delivered": "approved animation frames reached the S3 bucket",
+        "failed": "approved animation frames never reached the S3 bucket"
       }
     }
   ],
@@ -583,7 +583,7 @@
   "objectives": [
     {
       "id": "artists",
-      "text": "The artists still share their frames through the shared folder",
+      "text": "The animators still share their key frames through the shared folder",
       "predicate": {
         "kind": "flows-delivered",
         "flows": {
@@ -593,7 +593,7 @@
     },
     {
       "id": "uploaded",
-      "text": "Every frame Kaito approves reaches the S3 bucket (frames-bucket)",
+      "text": "Every animation frame Kaito approves reaches the S3 bucket (animation-frames-bucket)",
       "predicate": {
         "kind": "pipeline-frames-uploaded"
       }
@@ -651,16 +651,16 @@
         "text": "From a private subnet, S3 needs three things: a route (an S3 gateway endpoint on the route table), a way out through the servers' security group (its outbound rules allow only NFS now), and an IAM role on each server that allows s3:Write on the bucket.",
         "highlight": "resource:asset-a"
       },
-      "nearAnswer": "On the private route table, add the S3 gateway endpoint. On ec2-app-sg, add an outbound rule: HTTPS to the Amazon S3 prefix list, which AWS keeps up to date, rather than to anywhere. Drag the IAM role ec2-app-role into the sky, give it s3:Write on frames-bucket, and attach it to both Studio app A and Studio app B."
+      "nearAnswer": "On the private route table, add the S3 gateway endpoint. On ec2-app-sg, add an outbound rule: HTTPS to the Amazon S3 prefix list, which AWS keeps up to date, rather than to anywhere. Drag the IAM role ec2-app-role into the sky, give it s3:Write on animation-frames-bucket, and attach it to both Studio app A and Studio app B."
     },
     {
       "objectiveId": "thumbnails",
       "nudge": "Click Kaito and open a frame from the last flight: how far did its event get after the bucket?",
       "pointer": {
         "text": "The S3 bucket sends its events to one destination; an SNS topic can copy each one to several. The Lambda function needs a trigger and a DynamoDB table to write to, and its execution role must allow s3:Read on the bucket and dynamodb:Write on the table.",
-        "highlight": "resource:frames-bucket"
+        "highlight": "resource:animation-frames-bucket"
       },
-      "nearAnswer": "On frames-bucket, send new-object events to uploads-topic. Subscribe thumbnail-queue and producer-queue to uploads-topic. On thumbnail-function, set the trigger to thumbnail-queue, the table to catalogue-table and the execution role to lambda-exec-role. Give lambda-exec-role sqs:Receive on thumbnail-queue, s3:Read on frames-bucket and dynamodb:Write on catalogue-table."
+      "nearAnswer": "On animation-frames-bucket, send new-object events to uploads-topic. Subscribe thumbnail-queue and producer-queue to uploads-topic. On thumbnail-function, set the trigger to thumbnail-queue, the table to catalogue-table and the execution role to lambda-exec-role. Give lambda-exec-role sqs:Receive on thumbnail-queue, s3:Read on animation-frames-bucket and dynamodb:Write on catalogue-table."
     },
     {
       "objectiveId": "report",
@@ -914,8 +914,8 @@
       },
       {
         "kind": "s3-bucket",
-        "id": "frames-bucket",
-        "name": "frames-bucket",
+        "id": "animation-frames-bucket",
+        "name": "animation-frames-bucket",
         "blockPublicAccess": true,
         "policy": [],
         "dataClass": "sensitive",
@@ -943,7 +943,7 @@
           {
             "effect": "allow",
             "actions": ["s3:Write"],
-            "resource": "frames-bucket"
+            "resource": "animation-frames-bucket"
           }
         ]
       },
@@ -960,7 +960,7 @@
           {
             "effect": "allow",
             "actions": ["s3:Read"],
-            "resource": "frames-bucket"
+            "resource": "animation-frames-bucket"
           },
           {
             "effect": "allow",

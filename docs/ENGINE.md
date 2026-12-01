@@ -156,7 +156,10 @@ only the S3 access decision applies.
 ## 8. S3: `s3.ts`
 
 - **Modelled.** A bucket is public only if Block Public Access is off _and_ its policy
-  grants everyone. Block Public Access overrides a public policy. Within one account, an
+  grants everyone. Block Public Access overrides a public policy. While it is on, the
+  game's edits refuse to add a public statement (`publicReadProblem`), as S3's
+  BlockPublicPolicy rejects one; turning it on over a stored public policy is allowed,
+  and the account's own roles are still covered by that statement. Within one account, an
   allow from the role's policy _or_ the bucket policy is enough; an explicit deny in
   either wins. A hostile kite reading a public bucket marked `sensitive` is a breach; a
   public bucket marked `public-content` is legitimate. Buckets are always encrypted at

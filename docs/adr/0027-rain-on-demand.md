@@ -102,7 +102,7 @@ morning, and a line in the producer's audit trail.
   record; fixed, with a test.
 
 **Addendum (30 November 2026, ADR 0029).** Resources renamed so each name says what it
-is: frames-bucket, uploads-topic, night-shift-topic, thumbnail-queue, producer-queue,
+is: animation-frames-bucket (frames-bucket at first), uploads-topic, night-shift-topic, thumbnail-queue, producer-queue,
 thumbnail-function, catalogue-table, ec2-app-role, lambda-exec-role and backlog-alarm.
 The function makes thumbnails, not previews; the audit queue is the producer's queue,
 read each morning. Names above are as built on the day.

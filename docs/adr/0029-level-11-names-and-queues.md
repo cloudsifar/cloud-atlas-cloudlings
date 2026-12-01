@@ -18,10 +18,12 @@
 
 **Decision.**
 
-- **Names say what each thing is.** frames-bucket (S3), uploads-topic and
+- **Names say what each thing is.** animation-frames-bucket (S3), uploads-topic and
   night-shift-topic (SNS), thumbnail-queue and producer-queue (SQS), thumbnail-function
   (Lambda), catalogue-table (DynamoDB), ec2-app-role and lambda-exec-role (IAM, named
-  like Level 10's ec2-app-sg), backlog-alarm (CloudWatch). "Frame" means only the image;
+  like Level 10's ec2-app-sg), backlog-alarm (CloudWatch). The bucket was frames-bucket at
+  first; Simon renamed it animation-frames-bucket on 1 December, and asked that the text
+  make plain the frames are the animators' animation frames. "Frame" means only the image;
   the function makes a thumbnail. Names are kept to 15 characters or so in the Regional
   column, where neighbouring labels sit about 107 px apart.
 - **The text names the service first.** Narration, hints, objectives and the star say

@@ -67,6 +67,7 @@ import {
   setFunctionTrigger,
   setSubscribed,
   setListener,
+  publicReadProblem,
   setPublicRead,
   setRoute,
   setTargetRegistered,
@@ -811,7 +812,11 @@ function pipelineCardBody(
         out.push(
           h('p', {
             class: 'note',
-            textContent: `Also subscribed by text message: ${listNames(resource.subscribedPeople ?? [])}.`,
+            textContent: `Also subscribed by text message: ${listNames(resource.subscribedPeople ?? [])}.${
+              locked
+                ? ' The topic is set up and locked: to reach them, have a CloudWatch alarm publish to it.'
+                : ''
+            }`,
           }),
         )
       const senders = resourcesOfKind(scene, 's3-bucket').filter((bucket) =>
@@ -1837,10 +1842,13 @@ function resourceCard(state: GameState, resource: Resource, actions: CardActions
       const isPublicRead = resource.policy.some(
         (statement) => statement.effect === 'allow' && statement.principal.kind === 'everyone',
       )
+      // With Block Public Access on, S3 refuses a public policy (BlockPublicPolicy): the
+      // box can be cleared but not ticked, and says why.
+      const refusal = isPublicRead ? null : publicReadProblem(scene, resource.id)
       const publicBox = h('input', {
         type: 'checkbox',
         checked: isPublicRead,
-        disabled: locked,
+        disabled: locked || refusal !== null,
         attrs: { 'data-focus-key': 'public-read' },
       })
       publicBox.onchange = () =>
@@ -1856,10 +1864,13 @@ function resourceCard(state: GameState, resource: Resource, actions: CardActions
           `bucket-bpa:${resource.id}`,
         ),
         h('label', { class: 'check' }, publicBox, 'Bucket policy: allow s3:Read to everyone'),
+        ...(refusal !== null && !locked ? [h('p', { class: 'note', textContent: refusal })] : []),
         h('p', {
           class: 'note',
           textContent:
-            'The bucket is public only if Block Public Access is off and the policy grants everyone.',
+            isPublicRead && resource.blockPublicAccess
+              ? 'Block Public Access is on, so this statement no longer opens the bucket to the public. The account’s own roles are still covered by it.'
+              : 'The bucket is public only if Block Public Access is off and the policy grants everyone.',
         }),
       )
       // Default encryption (docs/ENGINE.md, section 17): always on, and which keys.
