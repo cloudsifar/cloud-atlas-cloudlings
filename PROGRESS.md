@@ -923,3 +923,19 @@ Two places where the brief's wording was made more exact:
     in the tray. A locked topic with people subscribed says on its card that an alarm can
     publish to it.
   - **Checked.** 599 tests on both matcher sets; played in headless Chromium.
+- **Session 3, continued: a frame is lost only if no copy made its record (1 December
+  2026).** Simon had thumbnail-queue subscribed, the trigger and sqs:Receive set and the
+  alarm right, and still lost 8 frames: the function was also still subscribed to
+  uploads-topic from step 3. The direct copies were discarded while it failed, the queued
+  copies made every thumbnail, and the game called the frames lost. In AWS they aren't.
+  - **Engine.** `FrameRecord.lost`: an event discarded, and no other copy recorded or
+    waiting in a queue a function reads. `pipeline-none-lost` and Kaito's frame groups use
+    it. Each discarded frame's story ends by saying whether it was lost or another copy
+    made its record; the function's card says when a topic sends it every event twice.
+  - **Level 11.** The failure is now a faulty code update that breaks the function until
+    it's rolled back (the "thumbnail service" read as the thumbnail queue going down).
+    The objective is "No frame is lost while the Lambda function is failing"; the hint
+    says "Fly the kites" and to unsubscribe the function from the topic. The function's
+    card says the thumbnail image would go to a second bucket in AWS.
+  - SIMPLIFICATIONS rows 75 (the thumbnail image isn't stored) and 81 (no dead-letter
+    queue or on-failure destination for discarded events). 601 tests on both matcher sets.

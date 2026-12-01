@@ -792,21 +792,18 @@ function framesSection(frames: FrameRecord[], scene: Scene): HTMLElement {
     {
       title: 'Lost after the function’s retries',
       good: false,
-      members: frames.filter((frame) => frame.lostBy.length > 0),
+      members: frames.filter((frame) => frame.lost),
     },
     {
       title: 'Thumbnail recorded',
       good: true,
-      members: frames.filter(
-        (frame) => frame.lostBy.length === 0 && Object.keys(frame.recordedAt).length > 0,
-      ),
+      members: frames.filter((frame) => Object.keys(frame.recordedAt).length > 0),
     },
     {
       title: 'Uploaded, but not recorded in the table',
       good: false,
       members: frames.filter(
-        (frame) =>
-          frame.uploaded && frame.lostBy.length === 0 && Object.keys(frame.recordedAt).length === 0,
+        (frame) => frame.uploaded && !frame.lost && Object.keys(frame.recordedAt).length === 0,
       ),
     },
   ]

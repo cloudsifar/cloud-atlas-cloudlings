@@ -157,7 +157,8 @@ export type Predicate =
   /** Every frame that reached the bucket left a message waiting in this queue (an audit trail). */
   | { kind: 'pipeline-frames-kept'; queueId: string }
   /**
-   * No frame's event was discarded after Lambda's retries (needs at least one upload).
+   * No frame is lost: none had its event discarded after Lambda's retries with no other
+   * copy to make its record (needs at least one upload).
    * With `throughFailure`, the night must also have had a function failing: "nothing lost
    * while the function was down" can't be met on a night it never went down.
    */
@@ -519,7 +520,7 @@ export function evaluatePredicate(
       return (
         pipeline !== null &&
         pipeline.frames.some((frame) => frame.uploaded) &&
-        pipeline.frames.every((frame) => frame.lostBy.length === 0) &&
+        pipeline.frames.every((frame) => !frame.lost) &&
         (predicate.throughFailure !== true ||
           pipeline.ticks.some((tick) => tick.failing.length > 0))
       )

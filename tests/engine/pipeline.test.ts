@@ -237,9 +237,29 @@ describe('when the function fails', () => {
     expect(record.ticks[5]?.discarded).toBe(12)
     const trace = record.frames[0]?.trace ?? []
     expect(trace.filter((step) => step.ruleRef?.startsWith('function error'))).toHaveLength(3)
-    expect(trace.at(-2)?.ruleRef).toBe('discarded after 2 retries')
+    // The discard, then the audit queue's copy waiting, then the frame's verdict: lost.
+    expect(trace.at(-3)?.ruleRef).toBe('discarded after 2 retries')
+    expect(trace.at(-1)?.ruleRef).toBe('frame lost')
+    expect(record.frames.every((frame) => frame.lost)).toBe(true)
     expect(holds(scene, record, { kind: 'pipeline-none-lost' })).toBe(false)
     expect(holds(scene, record, { kind: 'pipeline-frames-recorded', tableId: 'table' })).toBe(false)
+  })
+
+  it('does not count a frame lost when a queued copy of its event makes the record', () => {
+    // A function subscribed to the topic directly and through its queue: the direct copies
+    // are discarded while it fails, but the queue keeps the other copy, and every frame
+    // gets its record. In AWS those frames aren't lost (Simon, 1 December 2026).
+    const scene = pipelineScene(({ topic }) => {
+      topic.subscriptionIds = ['make-preview', 'previews', 'audit']
+    })
+    const record = fly(scene, night)
+    expect(record.frames.some((frame) => frame.lostBy.includes('make-preview'))).toBe(true)
+    expect(record.frames.every((frame) => !frame.lost)).toBe(true)
+    expect(holds(scene, record, { kind: 'pipeline-none-lost' })).toBe(true)
+    expect(holds(scene, record, { kind: 'pipeline-frames-recorded', tableId: 'table' })).toBe(true)
+    const discarded = record.frames.find((frame) => frame.lostBy.length > 0)
+    expect(discarded?.trace.at(-1)?.ruleRef).toBe('a second copy made the record')
+    expect(discarded?.trace.at(-1)?.explanation).toContain('gets every event twice')
   })
 
   it('keeps an event whose retries outlast the failure', () => {

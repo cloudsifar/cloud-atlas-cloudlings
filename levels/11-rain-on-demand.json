@@ -134,7 +134,7 @@
     },
     {
       "id": "night",
-      "text": "Tonight Kaito approves scene 4: two frames a minute. From minute 5 the thumbnail service is down for eight minutes, so the Lambda function fails. Lose no frame, and warn the night shift: a CloudWatch alarm on the queue the function reads can publish to night-shift-topic, the locked SNS topic that texts them. Fly the kites.",
+      "text": "Tonight Kaito approves scene 4: two frames a minute. At minute 5 a faulty update breaks the Lambda function for eight minutes, until it's rolled back. Lose no frame, and warn the night shift: a CloudWatch alarm on the queue the function reads can publish to night-shift-topic, the locked SNS topic that texts them. Fly the kites.",
       "highlight": "palette:backlog-alarm",
       "advanceWhen": {
         "kind": "run-finished",
@@ -573,7 +573,7 @@
             "functionId": "thumbnail-function",
             "fromTick": 5,
             "toTick": 13,
-            "reason": "the render farm's thumbnail service, which it calls, is down for an update"
+            "reason": "a faulty code update makes every run fail until it is rolled back"
           }
         ]
       }
@@ -616,7 +616,7 @@
     },
     {
       "id": "none-lost",
-      "text": "No frame is lost on the night the Lambda function fails",
+      "text": "No frame is lost while the Lambda function is failing",
       "predicate": {
         "kind": "pipeline-none-lost",
         "throughFailure": true
@@ -673,12 +673,12 @@
     },
     {
       "objectiveId": "none-lost",
-      "nudge": "Fly the night, then click Kaito and open a frame that was lost: how many times did Lambda try the function on it?",
+      "nudge": "Fly the kites, then click Kaito and open a frame that was lost: how many times did Lambda try the function on it?",
       "pointer": {
-        "text": "Invoked straight from an SNS topic or an S3 bucket, Lambda retries a failed event twice and then discards it. An SQS queue in between keeps every message until the function is back.",
+        "text": "Invoked straight from an SNS topic, Lambda tries a failed event three times, then discards it. Read from an SQS queue, a failed message stays in the queue and is received again until the function works.",
         "highlight": "resource:thumbnail-function"
       },
-      "nearAnswer": "Subscribe thumbnail-queue to uploads-topic instead of the function, and set thumbnail-function's trigger to thumbnail-queue (lambda-exec-role needs sqs:Receive on it). For the third star, drag in backlog-alarm, set it to watch thumbnail-queue and publish to night-shift-topic."
+      "nearAnswer": "Subscribe thumbnail-queue to uploads-topic and unsubscribe thumbnail-function from it, so the function gets each frame only through the queue. Set thumbnail-function's trigger to thumbnail-queue (lambda-exec-role needs sqs:Receive on it). For the third star, drag in backlog-alarm, set it to watch thumbnail-queue and publish to night-shift-topic."
     }
   ],
   "factCards": [

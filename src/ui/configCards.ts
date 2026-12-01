@@ -893,7 +893,7 @@ function pipelineCardBody(
         }),
         h('p', {
           textContent:
-            'Its code reads each new frame from the S3 bucket, makes a thumbnail and writes a record of it to its DynamoDB table. Its execution role must allow each of those.',
+            'Its code reads each new frame from the S3 bucket, makes a thumbnail and writes a record of it to its DynamoDB table. Its execution role must allow each of those. (In AWS the thumbnail image itself would be saved to a second S3 bucket, and the record would say where; the game keeps only the record.)',
         }),
         dropdown(
           'Trigger: poll a queue',
@@ -945,15 +945,33 @@ function pipelineCardBody(
               : 'Polling a queue, Lambda uses the execution role, which needs permission to receive from it.',
         }),
       )
+      const twice = resourcesOfKind(scene, 'sns-topic').filter(
+        (topic) =>
+          resource.triggerQueueId !== undefined &&
+          topic.subscriptionIds.includes(resource.id) &&
+          topic.subscriptionIds.includes(resource.triggerQueueId),
+      )
+      for (const topic of twice)
+        out.push(
+          h('p', {
+            class: 'note rule-problem',
+            textContent: `${topic.name} sends it every event twice: once directly, and once through ${nameOf(resource.triggerQueueId ?? '')}, which it reads. While it fails, the direct copies are discarded; the rest make each thumbnail twice. Unsubscribe the function from ${topic.name} and let the queue deliver.`,
+          }),
+        )
       if (night) {
         const made = night.frames.filter(
           (frame) => resource.tableId && frame.recordedAt[resource.tableId] !== undefined,
         ).length
-        const lost = night.frames.filter((frame) => frame.lostBy.includes(resource.id)).length
+        const discarded = night.frames.filter((frame) => frame.lostBy.includes(resource.id))
+        const lost = discarded.filter((frame) => frame.lost).length
         out.push(
           h('p', {
             class: 'note',
-            textContent: `Last night: ${made} thumbnails recorded${lost > 0 ? `, ${lost} frames lost` : ''}.`,
+            textContent: `Last night: ${made} thumbnails recorded${lost > 0 ? `, ${lost} frames lost` : ''}${
+              discarded.length > lost
+                ? `, ${discarded.length - lost} direct ${discarded.length - lost === 1 ? 'copy' : 'copies'} discarded while a queued copy made the thumbnail`
+                : ''
+            }.`,
           }),
         )
       }

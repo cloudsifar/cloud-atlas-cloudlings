@@ -622,7 +622,11 @@ Level 11 (ADR 0027). A night is played minute by minute after the kites have flo
     "kept" rather than as a backlog, and an alarm on it says why it rings.
   - **Lambda.** A function handles up to `concurrency` events a minute. Invoked directly
     (by S3 or SNS), an event that fails is retried a minute later and two minutes after
-    that, then discarded (`lostBy`, `lostAt`); a throttled event waits. Polling a queue
+    that, then discarded (`lostBy`, `lostAt`); a throttled event waits. A frame is `lost`
+    only if an event was discarded and no other copy made its record or is waiting in a
+    queue a function reads: a function subscribed to a topic directly and through its
+    queue loses the direct copies while it fails, but the queued copies still make every
+    record, and the trace says it gets every event twice. Polling a queue
     (`triggerQueueId`), Lambda uses the execution role, which needs `sqs:Receive` on it.
     Each run reads the frame (`s3:Read` on the bucket, through `evaluateBucketAccess`),
     fails during a `FunctionFailure`, then writes the record (`dynamodb:Write` on

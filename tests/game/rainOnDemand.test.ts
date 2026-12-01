@@ -274,6 +274,19 @@ describe('Level 11 played through', () => {
     expect(stepId(store)).toBe('wrap')
   })
 
+  it('loses no frame when the function is subscribed directly as well as through its queue', () => {
+    // Simon had thumbnail-queue subscribed and the trigger set, but had left the function
+    // subscribed to uploads-topic from step 3: the game called 8 frames lost, though the
+    // queued copies made every thumbnail.
+    const scene = structuredClone(level.referenceSolution)
+    const topic = scene.resources.find((resource) => resource.id === 'uploads-topic')
+    if (topic?.kind === 'sns-topic') topic.subscriptionIds.push('thumbnail-function')
+    const run = runLevel(level, scene)
+    expect(run.pipeline?.frames.filter((frame) => frame.lostBy.length > 0)).toHaveLength(8)
+    expect(run.pipeline?.frames.every((frame) => !frame.lost)).toBe(true)
+    expect(run.objectives.every((objective) => objective.met)).toBe(true)
+  })
+
   it('tells the player, before the night, what the alarm and the locked topic are for', () => {
     // Simon, 1 December 2026: step 4 said nothing about the alarm or night-shift-topic.
     const night = level.narration.find((step) => step.id === 'night')

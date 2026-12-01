@@ -92,10 +92,17 @@ export type FrameRecord = {
   recordedAt: Record<string, number>
   /** Queues still holding a message for the frame when the night ends. */
   waitingIn: string[]
-  /** Functions that discarded the frame's event after their retries. */
+  /** Functions that discarded one of the frame's events after their retries. */
   lostBy: string[]
   /** The minute each of those functions discarded it, by function id. */
   lostAt: Record<string, number>
+  /**
+   * The frame is lost: an event was discarded, no other copy made its record, and none is
+   * waiting in a queue a function reads. A function subscribed to a topic directly and
+   * through a queue loses the direct copy while it fails, but the queued copy still makes
+   * the record: the frame is not lost (Simon, 1 December 2026).
+   */
+  lost: boolean
   /** From the bucket on: the frame's events, in the order they happened. */
   trace: TraceStep[]
 }
@@ -174,6 +181,7 @@ export function simulatePipeline(
         recordedAt: {},
         waitingIn: [],
         lostBy: [],
+        lost: false,
         lostAt: {},
         trace: [],
       })
@@ -371,7 +379,7 @@ export function simulatePipeline(
             step(fn.id, 'invocation', {
               result: 'fail',
               ruleRef: 'discarded after 2 retries',
-              explanation: `Lambda tried ${typed(scene, fn.id)} three times on this event (the first try and two retries), then discarded it. With nothing to keep it, ${frames[event.frame]?.label ?? 'the frame'} never gets its record.`,
+              explanation: `Lambda tried ${typed(scene, fn.id)} three times on this event (the first try and two retries), then discarded it. Nothing keeps an event Lambda gives up on.`,
             }),
           )
         } else {
@@ -480,6 +488,35 @@ export function simulatePipeline(
             }),
       )
     }
+  }
+
+  // Which frames are lost: an event discarded, and no other copy made or will make the
+  // record. Each discarded frame's story ends by saying which.
+  const readByFunction = new Set(functions.flatMap((fn) => fn.triggerQueueId ?? []))
+  for (const frame of frames) {
+    if (frame.lostBy.length === 0) continue
+    const recorded = Object.keys(frame.recordedAt).length > 0
+    const queued = frame.waitingIn.some((queueId) => readByFunction.has(queueId))
+    frame.lost = !recorded && !queued
+    const doubled = frame.lostBy.filter((fnId) => {
+      const fn = findResourceOfKind(scene, 'lambda-function', fnId)
+      return fn?.triggerQueueId !== undefined
+    })
+    note(
+      frame.index,
+      frame.lost
+        ? step(frame.lostBy[0] ?? bucketId, 'invocation', {
+            result: 'fail',
+            ruleRef: 'frame lost',
+            explanation: `${frame.label} is lost: its event was discarded, and nothing else kept a copy, so it never gets its record.`,
+          })
+        : step(frame.lostBy[0] ?? bucketId, 'invocation', {
+            result: 'pass',
+            ruleRef: 'a second copy made the record',
+            explanation:
+              `${frame.label} is not lost: the copy of its event in ${doubled.length > 0 ? typed(scene, findResourceOfKind(scene, 'lambda-function', doubled[0] ?? '')?.triggerQueueId ?? '') : 'a queue'} ${recorded ? 'made its record' : 'is still waiting to be received'}. ${doubled.length > 0 ? `${Typed(scene, doubled[0] ?? '')} gets every event twice, directly from a topic and through its queue: unsubscribe it from the topic, and the queue alone delivers each frame once.` : ''}`.trim(),
+          }),
+    )
   }
 
   const matches = frames
