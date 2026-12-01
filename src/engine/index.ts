@@ -13,6 +13,7 @@ export {
 } from './ports'
 export { cidrContains, addressInSubnet } from './address'
 export { evaluateFlow, healthyTargets, sharedFolderReachable, ENGINE_PORT } from './flow'
+export type { RouteOffers } from './flow'
 export { evaluateKeyUse, needsKeyCheck } from './kms'
 export {
   simulatePipeline,

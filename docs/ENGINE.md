@@ -77,7 +77,11 @@ sequence.
 **Journey 2: instance → S3**, as a backend call or on its own: outbound security group,
 outbound NACL, the route table's choice (gateway endpoint, NAT Gateway, or failure),
 the NAT Gateway's subnet NACLs where relevant, then the S3 access decision, then the
-reply through the NACLs.
+reply through the NACLs. When the route table has no path to S3, the failure suggests
+only what the player can build (`RouteOffers`, passed by `runLevel`): the S3 gateway
+endpoint if the level's route table card offers it, a route to a NAT gateway if one is
+in the sky or the tray. Left out, it names both, noting the endpoint's lack of charge
+and the NAT gateway's per-gigabyte one.
 
 **Journey 3: ground → bucket.** S3 is outside the VPC, so no VPC control takes part;
 only the S3 access decision applies.

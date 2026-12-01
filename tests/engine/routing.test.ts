@@ -148,6 +148,33 @@ describe('outbound from a private subnet to S3', () => {
     expect(failingStep(result)?.check).toBe('route')
   })
 
+  it('suggests only the fixes the player can build', () => {
+    // Gateway endpoints have no extra charge; a NAT gateway charges per gigabyte:
+    // https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-s3.html
+    const localOnly = (keepNat: boolean) =>
+      sceneWith((s) => {
+        byId(s.routeTables, 'rt-private').routes = []
+        if (!keepNat) s.resources = s.resources.filter((r) => r.id !== 'nat')
+      })
+    const why = (scene: Scene, offers?: { s3GatewayEndpoint: boolean; natGateway: boolean }) =>
+      failingStep(evaluateFlow(scene, uploadRequest(), new Map(), offers))?.explanation
+    // Left out, the trace names both, as AWS offers both.
+    expect(why(localOnly(false))).toContain('Add the S3 gateway endpoint to this route table')
+    expect(why(localOnly(false))).toContain('or a route to a NAT Gateway')
+    // Level 11: the endpoint only, and no NAT gateway to mention.
+    const endpointOnly = why(localOnly(false), { s3GatewayEndpoint: true, natGateway: false })
+    expect(endpointOnly).toContain('Add the S3 gateway endpoint to this route table')
+    expect(endpointOnly).not.toContain('NAT')
+    // A NAT gateway already in the sky can be routed to, offered or not.
+    expect(why(localOnly(true), { s3GatewayEndpoint: true, natGateway: false })).toContain(
+      'or a route to a NAT Gateway',
+    )
+    // Level 3: a NAT gateway, and no gateway endpoint on offer.
+    const natOnly = why(localOnly(true), { s3GatewayEndpoint: false, natGateway: true })
+    expect(natOnly).toContain('Add a route to a NAT Gateway in a public subnet.')
+    expect(natOnly).not.toContain('gateway endpoint')
+  })
+
   it('works through a gateway endpoint with no NAT Gateway at all', () => {
     const scene = sceneWith((s) => {
       s.resources = s.resources.filter((r) => r.id !== 'nat')

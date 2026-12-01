@@ -4,6 +4,7 @@
 import {
   crowdTimeline,
   evaluateFlow,
+  type RouteOffers,
   expandAutoScalingGroups,
   sharedFolderReachable,
   simulateCrowd,
@@ -164,6 +165,17 @@ function copyDisksAcross(scene: Scene, files: FileLedger): void {
 }
 
 /**
+ * What the level lets the player build towards S3, so a route failure suggests only those:
+ * the gateway endpoint if the route table card offers it, a NAT gateway if the tray does.
+ */
+function routeOffers(level: Level): RouteOffers {
+  return {
+    s3GatewayEndpoint: (level.gatewayEndpoints ?? []).includes('s3'),
+    natGateway: level.palette.some((item) => item.resource.kind === 'nat-gateway'),
+  }
+}
+
+/**
  * `narrationIndex` says where the narrator is, which decides where any moving Cloudling
  * stands (`populationAt`). Leave it out for the level as it ends: every move made.
  */
@@ -178,7 +190,7 @@ export function runLevel(
   copyDisksAcross(scene, files)
   const kiteRuns = populationAt(level, narrationIndex).map((kite, index) => {
     const flow = kiteToFlow(kite, index)
-    return { kite, flow, result: evaluateFlow(scene, flow, files) }
+    return { kite, flow, result: evaluateFlow(scene, flow, files, routeOffers(level)) }
   })
   // The crowd steps through the level's timeline: its usual size, changed by its events.
   const crowd = level.crowd
@@ -242,7 +254,7 @@ function runPipeline(
   if (!night || !source || !bucketId) return null
   const count = night.uploads.reduce((sum, batch) => sum + batch.count, 0)
   const uploads = Array.from({ length: count }, (_, index) =>
-    evaluateFlow(scene, kiteToFlow(source, index), files),
+    evaluateFlow(scene, kiteToFlow(source, index), files, routeOffers(level)),
   )
   return simulatePipeline(scene, bucketId, night, uploads)
 }

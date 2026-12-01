@@ -100,6 +100,10 @@ describe('Level 11 played through', () => {
     )
     run = fly(store)
     expect(kaitoStop(run)?.check).toBe('route')
+    // The level offers the gateway endpoint and no NAT gateway, so the trace names only
+    // the endpoint (Simon, 1 December 2026).
+    expect(kaitoStop(run)?.explanation).toContain('Add the S3 gateway endpoint to this route table')
+    expect(kaitoStop(run)?.explanation).not.toContain('NAT')
     edit((scene) =>
       setRoute(scene, 'rt-private', {
         destination: 's3',

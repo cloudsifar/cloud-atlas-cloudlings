@@ -265,6 +265,11 @@ Running log. Newest state first; updated at the end of every milestone.
   until the narrator reaches the last step, and/or the player can page back and forward
   through the steps already seen.
 
+- Level 9: the private route table is unlocked and starts with an S3 gateway endpoint
+  route, which the player can remove but not add back (the level offers no gateway
+  endpoints), short of Undo or Reset level. The trace then suggests a NAT gateway, which
+  does fix S3 too.
+
 ## Not started (from the brief)
 
 - Engine: instance failure outside an AZ failure, RDS read replicas,
@@ -886,3 +891,11 @@ Two places where the brief's wording was made more exact:
     can't tick "no frame lost on the night the function fails", so building the queue
     early no longer finishes the level at step 3. The narrator labels the level summary.
   - **Checked.** 591 tests offline on both matcher sets; played in headless Chromium.
+- **Session 3, continued: route failures suggest only what's on offer (1 December
+  2026).** Simon, Level 11 step 2: the trace said "add a gateway endpoint or a route to a
+  NAT Gateway", and the level has no NAT gateway. Rather than add one (Level 4 already
+  teaches endpoint against NAT, and its concept is to remove the NAT), the suggestion now
+  follows the level: `evaluateFlow` takes `RouteOffers` from `runLevel` (the endpoint if
+  `gatewayEndpoints` has S3; a NAT gateway if the tray has one or the sky does). Level 11
+  says "Add the S3 gateway endpoint to this route table: a private path to S3, at no
+  extra charge." Level 3 names only its NAT gateway. 592 tests on both matcher sets.

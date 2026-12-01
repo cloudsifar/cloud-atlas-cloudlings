@@ -99,10 +99,19 @@ function naclStep(
  * Throws only for source/destination pairings the game does not model, which
  * the level validator rules out before a level can ship.
  */
+/**
+ * What a player can build to give a private subnet a path to S3, so a route failure
+ * suggests only fixes that exist. AWS offers both; a level may offer one (Level 3 a NAT
+ * gateway, Level 11 the gateway endpoint). Left out, the trace names both. A NAT gateway
+ * already in the scene can always be routed to.
+ */
+export type RouteOffers = { s3GatewayEndpoint: boolean; natGateway: boolean }
+
 export function evaluateFlow(
   authoredScene: Scene,
   flow: Flow,
   files: FileLedger = new Map(),
+  offers?: RouteOffers,
 ): FlowResult {
   // Auto Scaling groups become ordinary instances first (see autoScaling.ts).
   const scene = expandAutoScalingGroups(authoredScene)
@@ -122,7 +131,14 @@ export function evaluateFlow(
   if (flow.source.kind === 'internet') {
     switch (destination.kind) {
       case 'load-balancer':
-        return evaluateInternetToLoadBalancer(scene, flow, flow.source.ip, destination, files)
+        return evaluateInternetToLoadBalancer(
+          scene,
+          flow,
+          flow.source.ip,
+          destination,
+          files,
+          offers,
+        )
       case 's3-bucket':
         return evaluateInternetToBucket(flow, destination)
       case 'ec2-instance':
@@ -137,7 +153,7 @@ export function evaluateFlow(
 
   const source = findResource(scene, flow.source.id)
   if (source?.kind === 'ec2-instance' && destination.kind === 's3-bucket') {
-    return evaluateInstanceToBucketFlow(scene, flow, source, destination)
+    return evaluateInstanceToBucketFlow(scene, flow, source, destination, offers)
   }
   throw new Error(
     `evaluateFlow does not model a flow from "${flow.source.id}" to "${flow.destination.id}"`,
@@ -154,6 +170,7 @@ function evaluateInternetToLoadBalancer(
   clientIp: string,
   loadBalancer: LoadBalancer,
   files: FileLedger,
+  offers: RouteOffers | undefined,
 ): FlowResult {
   const trace: TraceStep[] = []
   const sequence = flow.sequence ?? 0
@@ -308,6 +325,7 @@ function evaluateInternetToLoadBalancer(
       target,
       bucket,
       flow.backendCall.action ?? 's3:Read',
+      offers,
       {
         request: 'backend-request',
         response: 'backend-response',
@@ -729,8 +747,9 @@ function evaluateInstanceToBucketFlow(
   flow: Flow,
   instance: Ec2Instance,
   bucket: S3Bucket,
+  offers: RouteOffers | undefined,
 ): FlowResult {
-  const call = instanceToBucketChecks(scene, instance, bucket, flow.action ?? 's3:Read', {
+  const call = instanceToBucketChecks(scene, instance, bucket, flow.action ?? 's3:Read', offers, {
     request: 'request',
     response: 'response',
   })
@@ -755,6 +774,7 @@ function instanceToBucketChecks(
   instance: Ec2Instance,
   bucket: S3Bucket,
   action: ServiceAction,
+  offers: RouteOffers | undefined,
   legs: { request: Leg; response: Leg },
 ): { request: PendingCheck[]; response: PendingCheck[] } {
   const subnet = requireSubnet(scene, instance.subnetId)
@@ -933,12 +953,29 @@ function instanceToBucketChecks(
         request: [
           ...leaveInstance,
           ...routeFails(
-            `The route table of "${subnet.name}" has only the local VPC route. S3 is outside the VPC, so there is no way to reach it: add a gateway endpoint or a route to a NAT Gateway.`,
+            `The route table of "${subnet.name}" has only the local VPC route. S3 is outside the VPC, so there is no way to reach it. ${s3RouteRemedy(scene, offers)}`,
           ),
         ],
         response: [],
       }
   }
+}
+
+/**
+ * How to give a private subnet a path to S3, naming only what the player can build. A
+ * gateway endpoint has no extra charge; a NAT gateway charges for every gigabyte it
+ * processes, S3 traffic included.
+ * https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-s3.html
+ */
+function s3RouteRemedy(scene: Scene, offers: RouteOffers | undefined): string {
+  const endpoint = offers?.s3GatewayEndpoint ?? true
+  const nat =
+    (offers?.natGateway ?? true) || scene.resources.some((each) => each.kind === 'nat-gateway')
+  if (endpoint && nat)
+    return 'Add the S3 gateway endpoint to this route table, which keeps the traffic on the AWS network at no extra charge, or a route to a NAT Gateway, which charges for every gigabyte it carries.'
+  if (endpoint)
+    return 'Add the S3 gateway endpoint to this route table: a private path to S3, at no extra charge.'
+  return 'Add a route to a NAT Gateway in a public subnet.'
 }
 
 // ---------------------------------------------------------------------------
