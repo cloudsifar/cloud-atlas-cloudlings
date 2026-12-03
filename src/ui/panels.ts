@@ -16,6 +16,8 @@ import {
   type TraceStep,
 } from '../engine'
 import {
+  frameLabels,
+  wellArchitectedShortfalls,
   bandOf,
   CHECK_LABELS,
   crowdLog,
@@ -272,6 +274,19 @@ export function renderObjectives(
         'ul',
         { class: 'findings' },
         ...lastRun.findings.map((finding) => h('li', { textContent: finding.message })),
+      ),
+    )
+  }
+  // What the well-architected star still needs, where the game can tell (ADR 0034).
+  const shortfalls =
+    judged && stars?.works && lastRun ? wellArchitectedShortfalls(level, state.scene, lastRun) : []
+  if (shortfalls.length > 0) {
+    parts.push(h('p', { class: 'note', textContent: 'For the well-architected star:' }))
+    parts.push(
+      h(
+        'ul',
+        { class: 'findings' },
+        ...shortfalls.map((reason) => h('li', { textContent: reason })),
       ),
     )
   }
@@ -853,35 +868,8 @@ function framesSection(frames: FrameRecord[], scene: Scene): HTMLElement {
       count: frames.filter((frame) => frame.deadLetteredAt[id] !== undefined).length,
     })),
   ]
-  // "scene 4, frames 1–22 and 24–30": runs of frame numbers within each scene, so a gap
-  // (frame 23) shows rather than hiding inside "frame 1 … frame 30".
-  const labels = (members: FrameRecord[]) => {
-    const byScene = new Map<string, number[]>()
-    for (const frame of members) {
-      const match = /^(.*), frame (\d+)$/.exec(frame.label)
-      if (!match) return members.map((each) => each.label).join(', ')
-      const [, scene = '', number = '0'] = match
-      byScene.set(scene, [...(byScene.get(scene) ?? []), Number(number)])
-    }
-    return [...byScene]
-      .map(([scene, numbers]) => {
-        const runs: string[] = []
-        let start = numbers[0] ?? 0
-        numbers.forEach((number, index) => {
-          const next = numbers[index + 1]
-          if (next === number + 1) return
-          runs.push(start === number ? String(number) : `${start}–${number}`)
-          if (next !== undefined) start = next
-        })
-        const plural = numbers.length > 1 ? 'frames' : 'frame'
-        const list =
-          runs.length <= 2
-            ? runs.join(' and ')
-            : `${runs.slice(0, -1).join(', ')} and ${runs.at(-1)}`
-        return `${scene}, ${plural} ${list}`
-      })
-      .join('; ')
-  }
+  // "scene 4, frames 1–311 and 313–480" (frameLabels): a gap shows.
+  const labels = frameLabels
   return h(
     'section',
     { class: 'frames' },
@@ -1012,6 +1000,20 @@ export function renderResults(
             ...run.findings.map((finding) => h('li', { textContent: finding.message })),
           )
         : null,
+      // Why the well-architected star wasn't earned, where the game can tell (ADR 0034).
+      ...(() => {
+        const shortfalls = wellArchitectedShortfalls(state.level, state.scene, run)
+        return shortfalls.length > 0
+          ? [
+              h('p', { class: 'note', textContent: 'For the well-architected star:' }),
+              h(
+                'ul',
+                { class: 'findings' },
+                ...shortfalls.map((reason) => h('li', { textContent: reason })),
+              ),
+            ]
+          : []
+      })(),
       h('h4', { textContent: 'What you learned' }),
       ...state.level.factCards.map((id) => {
         const card = FACT_CARDS[id]

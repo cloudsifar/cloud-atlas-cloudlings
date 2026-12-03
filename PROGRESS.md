@@ -985,3 +985,9 @@ Two places where the brief's wording was made more exact:
   (`perTick`); a long night plays fast and slows for what happens (about 20 seconds). The
   narrator's numbers are tested against the engine. Step 21 says "follow the flight
   path"; step 25 says "configure"; the drag handle is left for an earlier level.
+- **Session 3, continued: why a star was withheld (ADR 0034, 3 December 2026).** Simon
+  finished Level 11 with every frame in place and no third star, and nothing said why.
+  The star also needs the alarm on the dead-letter queue to ring and reach people. The
+  objectives panel and results screen now say what the well-architected star still
+  needs (`wellArchitectedShortfalls`): the alarm's queue, topic, readers or threshold, or
+  which frames are wrongly set aside.

@@ -455,6 +455,11 @@ If a level needs a statement none of these can make, add a predicate to
 - ★ **Least privilege**: computed by the engine for every level (`src/engine/scoring.ts`).
   There is nothing to write in the level file.
 - ★ **Well architected**: `stars.wellArchitected`, a line of text and a list of predicates.
+  When the level works but this star is withheld, the objectives panel and the results
+  screen say what is missing, part by part, where the game can tell
+  (`wellArchitectedShortfalls`, `src/game/starShortfalls.ts`, ADR 0034). So far it can for
+  `pipeline-dead-lettered` and `alarm-warned-of-dead-letters`; for any other predicate the
+  star's text has to say enough on its own, and a new explanation there is welcome.
 
 ## Narration
 

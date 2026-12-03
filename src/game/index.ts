@@ -3,6 +3,8 @@
 export * from './edits'
 export * from './store'
 export * from './labels'
+export { frameLabels } from './frameLabels'
+export { wellArchitectedShortfalls } from './starShortfalls'
 export { createSkyView, type SkyView, type SkyCallbacks } from './skyView'
 export {
   layoutScene,
