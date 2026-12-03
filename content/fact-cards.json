@@ -381,7 +381,7 @@
   },
   "sns-topic": {
     "title": "Amazon SNS topic",
-    "body": "A topic is a channel you publish messages to. Every subscriber gets its own copy: SQS queues, Lambda functions, email addresses, phones, web endpoints. Publishing once to many places like this is called fan-out. SNS doesn't keep a message: it delivers it and moves on.",
+    "body": "A topic is a channel you publish messages to. Every subscriber gets its own copy: SQS queues, Lambda functions, email addresses, phones, web endpoints. Publishing once to many places like this is called fan-out. SNS doesn't keep a message: it delivers it and moves on, so give each job its own SQS queue under the topic to keep its copy.",
     "simplifications": [
       "The game's subscribers are queues and functions, plus people shown by name on a topic's card.",
       "The access policy a topic needs before S3 may publish to it is written for you when you connect them, as the AWS console does."
@@ -392,8 +392,22 @@
     "title": "Amazon SQS queue",
     "body": "A queue holds messages until something receives them. The consumer deletes a message once it has dealt with it; if it fails, the message becomes visible again and is received again. A standard queue keeps a message for 4 days by default, and up to 14. So a consumer that stops for a while loses nothing: the messages wait.",
     "simplifications": [
-      "Visibility timeouts, receive counts and dead-letter queues are left out: a message the function fails on is simply received again the next minute.",
+      "There is no visibility timeout: a message the function fails on is received again the next minute, and each failed receive counts towards its queue's redrive policy.",
       "The queue policy that lets an SNS topic send to it is written for you when you subscribe it, as the AWS console does."
+    ],
+    "atlasPage": "TODO(Simon)"
+  },
+  "dead-letter-queue": {
+    "title": "Dead-letter queue",
+    "body": "A dead-letter queue is an ordinary SQS queue that another queue sets messages aside in. The source queue's redrive policy names it, with a maxReceiveCount: after that many receives without being processed and deleted, SQS moves the message there. It's for a message that will never succeed, so it stops going round and a person can look at it.",
+    "points": [
+      "Set maxReceiveCount high enough to ride out a short failure: AWS recommends at least 5 for a queue Lambda reads.",
+      "Once the cause is fixed, a redrive moves the messages back to their source queue to be processed again.",
+      "An alarm on the dead-letter queue's depth tells someone the moment a message lands there."
+    ],
+    "simplifications": [
+      "Each failed receive takes a minute here; a visibility timeout of 30 seconds or more decides that in AWS.",
+      "Redrive happens in the morning, outside the game."
     ],
     "atlasPage": "TODO(Simon)"
   },
@@ -402,7 +416,8 @@
     "body": "A function is code that runs when an event arrives: a new object in S3, a message in a queue, a request. There is no server to manage, and you pay for each run. A function always runs with an execution role, which is everything it may do. By default it runs outside your VPC.",
     "points": [
       "Invoked directly by S3 or SNS, Lambda retries a failed event twice, then discards it unless a dead-letter queue or failure destination keeps it.",
-      "Reading from an SQS queue, Lambda polls with the function's role, so the role needs permission to receive from the queue."
+      "Reading from an SQS queue, Lambda polls with the function's role, so the role needs permission to receive from the queue.",
+      "A function that saves into the bucket whose events trigger it triggers itself again: a recursive loop. Save results to a second bucket; Lambda detects such loops between functions, SQS, S3 and SNS and stops them."
     ],
     "simplifications": [
       "Reserved concurrency is fixed by the level: how many frames the function can handle a minute.",
@@ -430,7 +445,7 @@
     "title": "Retries, and why a queue keeps what a retry loses",
     "body": "When S3 or SNS invokes a function directly, Lambda tries a failed event three times in all, about a minute apart and then two minutes, and then discards it. That covers a blip, not an hour's outage. Put an SQS queue between them and nothing is discarded: the messages wait, the backlog shows on the queue's depth, and the function works through it when it is back.",
     "simplifications": [
-      "A dead-letter queue or an on-failure destination can also keep discarded events in AWS; the game leaves both out."
+      "A function invoked directly can also keep the events it discards, with its own dead-letter queue or an on-failure destination; the game leaves both out and models the queue's dead-letter queue instead."
     ],
     "atlasPage": "TODO(Simon)"
   },

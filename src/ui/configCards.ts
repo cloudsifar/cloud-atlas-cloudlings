@@ -64,6 +64,9 @@ import {
   setBucketNotification,
   setFunctionRole,
   setFunctionTable,
+  setFunctionOutputBucket,
+  setQueueRedrive,
+  MAX_RECEIVE_CHOICES,
   setFunctionTrigger,
   setSubscribed,
   setListener,
@@ -855,20 +858,88 @@ function pipelineCardBody(
           textContent: `Filled by: ${feeders.length > 0 ? listNames(feeders.map((each) => each.name)) : 'nothing yet (subscribe it to a topic)'}. Read by: ${readers.length > 0 ? listNames(readers.map((each) => each.name)) : resource.readBy ? `${resource.readBy}, outside the sky` : 'nothing: its messages wait for whoever reads them'}.`,
         }),
       )
-      if (resource.readBy && readers.length === 0)
+      // Which queues set their failed messages aside here: this is their dead-letter queue.
+      const sources = resourcesOfKind(scene, 'sqs-queue').filter(
+        (queue) => queue.redrive?.deadLetterQueueId === resource.id,
+      )
+      if (sources.length > 0)
         out.push(
           h('p', {
             class: 'note',
-            textContent: `Nothing in the sky reads this queue, so it fills all night by design: that is not a backlog. A dead-letter queue is something else: where a queue moves messages its reader keeps failing on.`,
+            textContent: `The dead-letter queue for ${listNames(sources.map((each) => each.name))}: a message lands here after its reader has received it too many times without processing it. Nothing in the sky reads it; ${resource.readBy ?? 'a person'} does, fixes the cause, and redrives the messages to the source queue to be processed again.`,
+          }),
+        )
+      else if (resource.readBy && readers.length === 0)
+        out.push(
+          h('p', {
+            class: 'note',
+            textContent: `Nothing in the sky reads this queue, so it fills by design: that is not a backlog.`,
+          }),
+        )
+      // The redrive policy, for a queue a function reads: one choice of dead-letter queue
+      // and receive count together, with no default, so the count is a decision.
+      // A dead-letter queue is a queue nothing feeds and nothing in the sky reads: offering
+      // a working queue (the frame log's) would only confuse.
+      const fed = new Set([
+        ...resourcesOfKind(scene, 'sns-topic').flatMap((topic) => topic.subscriptionIds),
+        ...resourcesOfKind(scene, 's3-bucket').flatMap(
+          (bucket) => bucket.notifications?.map((each) => each.destinationId) ?? [],
+        ),
+        ...resourcesOfKind(scene, 'lambda-function').flatMap((fn) => fn.triggerQueueId ?? []),
+      ])
+      const candidates = resourcesOfKind(scene, 'sqs-queue').filter(
+        (queue) =>
+          queue.id !== resource.id &&
+          queue.redrive === undefined &&
+          (!fed.has(queue.id) || queue.id === resource.redrive?.deadLetterQueueId),
+      )
+      if (sources.length === 0 && (readers.length > 0 || resource.redrive))
+        out.push(
+          dropdown(
+            'Redrive policy: dead-letter queue, and maximum receives',
+            [
+              { value: '', label: 'No dead-letter queue' },
+              ...candidates.flatMap((queue) =>
+                MAX_RECEIVE_CHOICES.map((count) => ({
+                  value: `${queue.id}|${count}`,
+                  label: `To ${queue.name} after ${count} ${count === 1 ? 'receive' : 'receives'}`,
+                })),
+              ),
+            ],
+            resource.redrive
+              ? `${resource.redrive.deadLetterQueueId}|${resource.redrive.maxReceiveCount}`
+              : '',
+            (value) => {
+              const [queueId, count] = value.split('|')
+              actions.edit((current) =>
+                setQueueRedrive(
+                  current,
+                  resource.id,
+                  queueId ? { deadLetterQueueId: queueId, maxReceiveCount: Number(count) } : null,
+                ),
+              )
+            },
+            'queue-redrive',
+            locked,
+          ),
+          h('p', {
+            class: 'note',
+            textContent:
+              'Each time the reader receives a message and fails, the count goes up. At the maximum, SQS moves the message to the dead-letter queue. Too low, and a message a short outage only delayed is set aside; AWS recommends at least 5 for a queue Lambda reads.',
           }),
         )
       if (night) {
         const most = Math.max(0, ...night.ticks.map((tick) => tick.depths[resource.id] ?? 0))
         const last = night.ticks.at(-1)?.depths[resource.id] ?? 0
+        const moved = night.ticks.reduce(
+          (sum, tick) =>
+            sum + (resource.redrive ? (tick.moved[resource.redrive.deadLetterQueueId] ?? 0) : 0),
+          0,
+        )
         out.push(
           h('p', {
             class: 'note',
-            textContent: `Last night: at most ${most} waiting; ${last} still waiting at the end.`,
+            textContent: `Last night: at most ${most} waiting; ${last} still waiting at the end${moved > 0 ? `; ${moved} moved to the dead-letter queue` : ''}.`,
           }),
         )
       }
@@ -893,7 +964,9 @@ function pipelineCardBody(
         }),
         h('p', {
           textContent:
-            'Its code reads each new frame from the S3 bucket, makes a thumbnail and writes a record of it to its DynamoDB table. Its execution role must allow each of those. (In AWS the thumbnail image itself would be saved to a second S3 bucket, and the record would say where; the game keeps only the record.)',
+            resource.readsObject === false
+              ? 'Its code writes one record for each new frame’s event to its DynamoDB table: which frame, and when. It never opens the frame itself, so it needs no permission on the bucket.'
+              : 'Its code reads each new frame from the S3 bucket that sent the event, makes a thumbnail, and saves it to its output bucket. Its execution role must allow each of those: reading the frame, saving the thumbnail, and receiving from its queue.',
         }),
         dropdown(
           'Trigger: poll a queue',
@@ -909,6 +982,27 @@ function pipelineCardBody(
           'function-trigger',
           locked,
         ),
+        ...(resource.readsObject === false
+          ? []
+          : [
+              dropdown(
+                'Saves each result to',
+                [
+                  { value: '', label: 'No bucket' },
+                  ...resourcesOfKind(scene, 's3-bucket').map((bucket) => ({
+                    value: bucket.id,
+                    label: `Save to ${bucket.name}`,
+                  })),
+                ],
+                resource.outputBucketId ?? '',
+                (value) =>
+                  actions.edit((current) =>
+                    setFunctionOutputBucket(current, resource.id, value === '' ? null : value),
+                  ),
+                'function-output',
+                locked,
+              ),
+            ]),
         dropdown(
           'Writes records to',
           [
@@ -960,16 +1054,16 @@ function pipelineCardBody(
         )
       if (night) {
         const made = night.frames.filter(
-          (frame) => resource.tableId && frame.recordedAt[resource.tableId] !== undefined,
+          (frame) => frame.processedBy[resource.id] !== undefined,
         ).length
         const discarded = night.frames.filter((frame) => frame.lostBy.includes(resource.id))
         const lost = discarded.filter((frame) => frame.lost).length
         out.push(
           h('p', {
             class: 'note',
-            textContent: `Last night: ${made} thumbnails recorded${lost > 0 ? `, ${lost} frames lost` : ''}${
+            textContent: `Last night: ${made} frames processed${lost > 0 ? `, ${lost} frames lost` : ''}${
               discarded.length > lost
-                ? `, ${discarded.length - lost} direct ${discarded.length - lost === 1 ? 'copy' : 'copies'} discarded while a queued copy made the thumbnail`
+                ? `, ${discarded.length - lost} direct ${discarded.length - lost === 1 ? 'copy' : 'copies'} discarded while a queued copy got through`
                 : ''
             }.`,
           }),
@@ -1975,6 +2069,28 @@ function resourceCard(state: GameState, resource: Resource, actions: CardActions
               class: 'note',
               textContent:
                 'Each notification has one destination, and S3 refuses two for the same events. To reach several places, send them to one SNS topic and subscribe the rest to it.',
+            }),
+          )
+        }
+        // A bucket a function saves its results to (Level 11's thumbnails).
+        const savers = resourcesOfKind(scene, 'lambda-function').filter(
+          (fn) => fn.outputBucketId === resource.id,
+        )
+        if (savers.length > 0) {
+          const night = state.lastRunIsCurrent ? (state.lastRun?.pipeline ?? null) : null
+          const saved = night
+            ? night.frames.filter((frame) => frame.storedAt[resource.id] !== undefined).length
+            : null
+          body.append(
+            h('p', {
+              class: 'note',
+              textContent: `${listNames(savers.map((each) => each.name))} saves its results here.${
+                saved === null ? '' : ` Last night: ${saved} saved.`
+              }${
+                resource.notifications && resource.notifications.length > 0
+                  ? ' This bucket sends events for its new objects too: if they reach a function that saves here, each save triggers it again.'
+                  : ''
+              }`,
             }),
           )
         }

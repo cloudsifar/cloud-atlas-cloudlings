@@ -1,16 +1,26 @@
-// Level 11, Rain on Demand (ADR 0027): played through the way a player plays it, with the
-// game's own edits and flights, step by step. Kaito approves frames; the studio app
-// uploads each to the frames bucket, and each needs a thumbnail record and a report message.
+// Level 11, Rain on Demand (ADR 0027, rebuilt in ADR 0030): played through the way a
+// player plays it, with the game's own edits and flights, step by step. Kaito approves the
+// animators' frames; the studio app uploads each to the frames bucket. Each needs a
+// thumbnail in the second bucket and a row in the producer's frame log; tonight the
+// thumbnail function breaks for four minutes, and frame 23 can never be processed.
 //
-// AWS behaviour behind the steps (tests/engine/pipeline.test.ts has the rules):
+// AWS behaviour behind the steps (tests/engine/pipeline.test.ts and deadLetters.test.ts
+// have the rules):
 // - From a private subnet, an instance reaches S3 through a gateway endpoint on its route
 //   table, with a role that allows the action:
 //   https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-s3.html
 // - S3 sends each new object's event to one destination; overlapping notifications for
-//   the same event are refused, so a fan-out needs SNS:
+//   the same event are refused, so a fan-out needs SNS, one SQS queue per job:
 //   https://docs.aws.amazon.com/AmazonS3/latest/userguide/notification-how-to-filtering.html
+//   https://docs.aws.amazon.com/sns/latest/dg/sns-sqs-as-subscriber.html
 // - Invoked directly, a failed event is retried twice and then discarded; a queue keeps
 //   it: https://docs.aws.amazon.com/lambda/latest/dg/invocation-retries.html
+// - A thumbnail function saves to a second bucket:
+//   https://docs.aws.amazon.com/lambda/latest/dg/with-s3-tutorial.html
+// - A redrive policy moves a message to a dead-letter queue after maxReceiveCount
+//   receives; AWS recommends at least 5 for a queue Lambda reads:
+//   https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-dead-letter-queues.html
+//   https://docs.aws.amazon.com/lambda/latest/dg/services-sqs-configure.html
 // - A CloudWatch alarm on a queue's depth can notify an SNS topic:
 //   https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/AlarmThatSendsEmail.html
 
@@ -20,16 +30,25 @@ import {
   addRoleStatement,
   addSecurityGroupRule,
   connect,
-  notificationProblem,
   placeFromPalette,
   removeResource,
   setAlarm,
-  setFunctionTrigger,
+  setBucketNotification,
+  setFunctionOutputBucket,
   setInstanceRole,
+  setQueueRedrive,
   setRoute,
   setSubscribed,
 } from '../../src/game/edits'
-import { hasRegionColumn, layoutScene, REGION_COLUMN, SKY, vpcRectFor } from '../../src/game/layout'
+import {
+  hasRegionColumn,
+  layoutScene,
+  REGION_COLUMN,
+  SKY,
+  spriteIdFor,
+  vpcRectFor,
+  type Rect,
+} from '../../src/game/layout'
 import { createStore, type Store } from '../../src/game/store'
 import { FACT_CARDS, LEVELS, nightAt, runLevel } from '../../src/levels'
 
@@ -44,23 +63,38 @@ const entry = (id: string) => {
   return found
 }
 const stepId = (store: Store) => level.narration[store.getState().narrationIndex]?.id
+const stepIndex = (id: string) => level.narration.findIndex((step) => step.id === id)
 const fly = (store: Store) => {
   const run = store.startRun()
   store.finishRun()
   return run
 }
+/** Reads the narrator's reading steps, which move on with "Next". */
+const read = (store: Store, ...ids: string[]) => {
+  for (const id of ids) {
+    expect(stepId(store)).toBe(id)
+    store.acknowledgeNarration()
+  }
+}
 type Run = ReturnType<Store['startRun']>
 const frames = (run: Run) => run.pipeline?.frames ?? []
-const recorded = (run: Run) =>
-  frames(run).filter((frame) => frame.recordedAt['catalogue-table'] !== undefined).length
-const lost = (run: Run) => frames(run).filter((frame) => frame.lostBy.length > 0).length
+const thumbnails = (run: Run) =>
+  frames(run).filter((frame) => frame.storedAt['thumbnails-bucket'] !== undefined).length
+const logged = (run: Run) =>
+  frames(run).filter((frame) => frame.recordedAt['frame-log-table'] !== undefined).length
+const setAside = (run: Run) =>
+  frames(run)
+    .filter((frame) => frame.deadLetteredAt['thumbnail-dlq'] !== undefined)
+    .map((frame) => frame.label.replace('scene 4, ', ''))
 const kaitoStop = (run: Run) =>
   run.kiteRuns
     .find((each) => each.kite.id === 'kaito')
     ?.result.trace.find((step) => step.result === 'fail')
+const met = (run: Run) =>
+  run.objectives.filter((objective) => objective.met).map((objective) => objective.id)
 
 describe('Level 11 played through', () => {
-  it('starts from Level 10’s solved studio, a week on, with the old disks retired', () => {
+  it('starts from Level 10’s solved studio, a week on, with the frame log already built', () => {
     const solved = level10.referenceSolution
     const start = level.initialScene
     expect(start.securityGroups).toEqual(solved.securityGroups)
@@ -68,16 +102,35 @@ describe('Level 11 played through', () => {
     expect(start.resources.some((resource) => resource.kind === 'ebs-volume')).toBe(false)
     for (const id of ['alb', 'asset-a', 'asset-b', 'studio-files', 'studio-artists'])
       expect(start.resources.some((resource) => resource.id === id)).toBe(true)
-    const alb = start.resources.find((resource) => resource.id === 'alb')
-    expect(alb?.kind === 'load-balancer' && alb.signInUserPoolId).toBe('studio-artists')
+    // The producer's frame log: built by the studio's ops team, and locked.
+    for (const id of [
+      'frame-log-queue',
+      'frame-log-function',
+      'frame-log-table',
+      'frame-log-role',
+    ]) {
+      expect(
+        start.resources.some((resource) => resource.id === id),
+        id,
+      ).toBe(true)
+      expect(level.lockedIds, id).toContain(id)
+    }
+    const logFunction = start.resources.find((resource) => resource.id === 'frame-log-function')
+    expect(logFunction?.kind === 'lambda-function' && logFunction.readsObject).toBe(false)
   })
 
-  it('builds the upload path, the fan-out, and learns what a queue is for', () => {
+  it('reads the story, builds the upload path, the thumbnails, the fan-out and the dead-letter queue', () => {
     const store = createStore(level)
     const edit = (change: (scene: Scene) => Scene) => store.applyEdit(change)
+    const wire = (from: string, to: string) => {
+      const result = connect(store.getState().scene, from, to)
+      expect(result.ok, `${from} → ${to}`).toBe(true)
+      if (result.ok) edit(() => result.scene)
+    }
 
-    // Step 1: the frames never leave the studio. The artists' shared folder still works.
-    expect(stepId(store)).toBe('brief')
+    // The story first: three steps of reading, each moved on with Next.
+    read(store, 'welcome', 'two-jobs', 'unattended')
+    expect(stepId(store)).toBe('first-flight')
     let run = fly(store)
     expect(run.kiteRuns.map((each) => [each.kite.id, each.result.outcome])).toEqual([
       ['green-1', 'delivered'],
@@ -85,12 +138,9 @@ describe('Level 11 played through', () => {
       ['kaito', 'blocked'],
     ])
     expect(kaitoStop(run)?.check).toBe('security-group')
-    expect(frames(run).every((frame) => !frame.uploaded)).toBe(true)
     expect(stepId(store)).toBe('upload')
 
-    // Step 2, the path to S3: a rule out, a route, a role. Each fix moves the stop on.
-    // Level 10 narrowed the servers' outbound rules to NFS, so S3 traffic needs its own:
-    // HTTPS to the S3 prefix list, as AWS recommends.
+    // The path to S3: a rule out, a route, a role. Each fix moves the stop on.
     expect(kaitoStop(run)?.explanation).toContain('A role decides whether Amazon S3 accepts')
     edit((scene) =>
       addSecurityGroupRule(scene, 'sg-app', 'outbound', {
@@ -100,8 +150,6 @@ describe('Level 11 played through', () => {
     )
     run = fly(store)
     expect(kaitoStop(run)?.check).toBe('route')
-    // The level offers the gateway endpoint and no NAT gateway, so the trace names only
-    // the endpoint (Simon, 1 December 2026).
     expect(kaitoStop(run)?.explanation).toContain('Add the S3 gateway endpoint to this route table')
     expect(kaitoStop(run)?.explanation).not.toContain('NAT')
     edit((scene) =>
@@ -124,219 +172,253 @@ describe('Level 11 played through', () => {
     edit((scene) => setInstanceRole(scene, 'asset-a', 'ec2-app-role'))
     run = fly(store)
     expect(frames(run).map((frame) => frame.uploaded)).toEqual([true, true, false, false])
-    expect(stepId(store)).toBe('upload')
-    const connected = connect(store.getState().scene, 'ec2-app-role', 'asset-b')
-    expect(connected.ok).toBe(true)
-    if (connected.ok) edit(() => connected.scene)
+    wire('ec2-app-role', 'asset-b')
     run = fly(store)
     expect(frames(run).every((frame) => frame.uploaded)).toBe(true)
-    // Uploaded, but nothing hears about them.
     expect(frames(run)[0]?.trace[0]?.explanation).toContain('nothing hears about it')
-    expect(stepId(store)).toBe('pipeline')
 
-    // Step 3, the pipeline. The obvious wiring: the function straight on the topic.
+    // S3 events, Lambda, retries, queues, and why a second bucket.
+    read(store, 's3-events', 'lambda', 'retries', 'queues', 'second-bucket')
+    expect(stepId(store)).toBe('thumbnails')
+
+    // The thumbnails: bucket → queue → function → the second bucket.
     for (const id of [
-      'uploads-topic',
-      'producer-queue',
+      'thumbnails-bucket',
+      'thumbnail-queue',
       'thumbnail-function',
-      'catalogue-table',
-      'lambda-exec-role',
+      'thumbnail-role',
     ])
       edit((scene) => placeFromPalette(scene, entry(id)))
-    const wire = (from: string, to: string) => {
-      const result = connect(store.getState().scene, from, to)
-      expect(result.ok, `${from} → ${to}`).toBe(true)
-      if (result.ok) edit(() => result.scene)
-    }
-    wire('animation-frames-bucket', 'uploads-topic')
-    // A second notification for the same events is refused, as S3 refuses it.
-    const second = connect(store.getState().scene, 'animation-frames-bucket', 'producer-queue')
-    expect(second.ok).toBe(false)
-    expect(second.ok ? '' : second.reason).toContain('let it fan out')
-    wire('uploads-topic', 'producer-queue')
-    wire('uploads-topic', 'thumbnail-function')
-    wire('thumbnail-function', 'catalogue-table')
-    wire('lambda-exec-role', 'thumbnail-function')
-    run = fly(store)
-    // No permissions yet: the function can't read the frame. Direct invocation retries.
-    expect(recorded(run)).toBe(0)
-    expect(frames(run)[0]?.trace.find((step) => step.result === 'fail')?.explanation).toContain(
-      's3:Read',
-    )
-    edit((scene) =>
-      addRoleStatement(scene, 'lambda-exec-role', {
-        effect: 'allow',
-        actions: ['s3:Read'],
-        resource: 'animation-frames-bucket',
-      }),
-    )
-    edit((scene) =>
-      addRoleStatement(scene, 'lambda-exec-role', {
-        effect: 'allow',
-        actions: ['dynamodb:Write'],
-        resource: 'catalogue-table',
-      }),
-    )
-    run = fly(store)
-    // A calm evening: straight from the topic, every frame gets its thumbnail record.
-    expect(recorded(run)).toBe(4)
-    expect(frames(run).every((frame) => frame.waitingIn.includes('producer-queue'))).toBe(true)
-    expect(stepId(store)).toBe('night')
-    expect(store.getState().lastRunIsCurrent).toBe(false)
-
-    // Step 4, the night: the renderer goes down, and the directly invoked events are lost.
-    run = fly(store)
-    expect(frames(run)).toHaveLength(30)
-    // Frames arriving from minute 5 to 9 have all three tries inside the failure; with a
-    // concurrency of 4, a few retries are throttled to a later minute and survive.
-    expect(lost(run)).toBe(8)
-    const lostFrame = frames(run).find((frame) => frame.lostBy.length > 0)
-    expect(
-      lostFrame?.trace.filter((step) => step.ruleRef?.startsWith('function error')),
-    ).toHaveLength(3)
-    expect(lostFrame?.trace.some((step) => step.ruleRef === 'discarded after 2 retries')).toBe(true)
-    expect(stepId(store)).toBe('night')
-
-    // The fix: a queue between the topic and the function.
-    edit((scene) => placeFromPalette(scene, entry('thumbnail-queue')))
-    edit((scene) => setSubscribed(scene, 'uploads-topic', 'thumbnail-function', false))
-    wire('uploads-topic', 'thumbnail-queue')
+    wire('animation-frames-bucket', 'thumbnail-queue')
     wire('thumbnail-queue', 'thumbnail-function')
-    run = fly(store)
-    // The function's role may not poll the queue yet: the messages wait, none lost.
-    expect(recorded(run)).toBe(0)
-    expect(lost(run)).toBe(0)
+    wire('thumbnail-role', 'thumbnail-function')
+    // Saving into the frames bucket would trigger the function on its own output.
+    wire('thumbnail-function', 'animation-frames-bucket')
     edit((scene) =>
-      addRoleStatement(scene, 'lambda-exec-role', {
+      addRoleStatement(scene, 'thumbnail-role', {
         effect: 'allow',
         actions: ['sqs:Receive'],
         resource: 'thumbnail-queue',
       }),
     )
-    run = fly(store)
-    expect(recorded(run)).toBe(30)
-    expect(lost(run)).toBe(0)
-    expect(run.stars).toEqual({ works: true, leastPrivilege: true, wellArchitected: false })
-    expect(stepId(store)).toBe('wrap')
-
-    // The third star: an alarm on the thumbnail queue that tells the night shift. One on
-    // the producer's queue rings all evening and is not what the star asks for.
-    edit((scene) => placeFromPalette(scene, entry('backlog-alarm')))
     edit((scene) =>
-      setAlarm(scene, 'backlog-alarm', { queueId: 'producer-queue', topicId: 'night-shift-topic' }),
+      addRoleStatement(scene, 'thumbnail-role', {
+        effect: 'allow',
+        actions: ['s3:Read'],
+        resource: 'animation-frames-bucket',
+      }),
     )
     run = fly(store)
-    expect(run.stars.wellArchitected).toBe(false)
-    wire('backlog-alarm', 'thumbnail-queue')
+    expect(thumbnails(run)).toBe(0)
+    expect(frames(run)[0]?.trace.find((step) => step.ruleRef === 'recursive loop')).toBeDefined()
+    // To the second bucket: but the role may not write there yet.
+    wire('thumbnail-function', 'thumbnails-bucket')
     run = fly(store)
-    expect(
-      run.pipeline?.ticks.filter((tick) => tick.rang.length > 0).map((tick) => tick.tick),
-    ).toEqual([9])
+    expect(thumbnails(run)).toBe(0)
+    expect(frames(run)[0]?.trace.find((step) => step.result === 'fail')?.explanation).toContain(
+      'add s3:Write on "thumbnails-bucket" to the role',
+    )
+    edit((scene) =>
+      addRoleStatement(scene, 'thumbnail-role', {
+        effect: 'allow',
+        actions: ['s3:Write'],
+        resource: 'thumbnails-bucket',
+      }),
+    )
+    run = fly(store)
+    expect(thumbnails(run)).toBe(4)
+    expect(logged(run)).toBe(0)
+
+    // The frame log needs the same events: the bucket can't send them twice.
+    read(store, 'frame-log', 'fan-out')
+    expect(stepId(store)).toBe('fan-out-build')
+    edit((scene) => placeFromPalette(scene, entry('uploads-topic')))
+    const second = connect(store.getState().scene, 'animation-frames-bucket', 'uploads-topic')
+    expect(second.ok).toBe(false)
+    expect(second.ok ? '' : second.reason).toContain('let it fan out')
+    edit((scene) => setBucketNotification(scene, 'animation-frames-bucket', 'uploads-topic'))
+    wire('uploads-topic', 'thumbnail-queue')
+    wire('uploads-topic', 'frame-log-queue')
+    run = fly(store)
+    expect(thumbnails(run)).toBe(4)
+    expect(logged(run)).toBe(4)
+
+    // The night: the outage, and frame 23.
+    read(store, 'night')
+    expect(stepId(store)).toBe('night-flight')
+    expect(store.getState().lastRunIsCurrent).toBe(false)
+    run = fly(store)
+    expect(frames(run)).toHaveLength(30)
+    // The queue rode out the outage: nothing lost, every frame but 23 has its thumbnail.
+    expect(thumbnails(run)).toBe(29)
+    expect(logged(run)).toBe(30)
+    expect(frames(run).some((frame) => frame.lost)).toBe(false)
+    // Frame 23 goes round all night, and is still in the queue in the morning.
+    const stuck = frames(run)[22]
+    expect(stuck?.corrupt).toBe(true)
+    expect(stuck?.waitingIn).toContain('thumbnail-queue')
+    expect(met(run)).not.toContain('accounted')
+    expect(run.stars.works).toBe(false)
+    expect(stepId(store)).toBe('stuck')
+
+    // The dead-letter queue, and the count that is the lesson.
+    read(store, 'stuck', 'dead-letters', 'max-receives')
+    expect(stepId(store)).toBe('dead-letter-build')
+    edit((scene) => placeFromPalette(scene, entry('thumbnail-dlq')))
+    // A drag from queue to queue asks for the count on the card, rather than guessing one.
+    const dragged = connect(store.getState().scene, 'thumbnail-queue', 'thumbnail-dlq')
+    expect(dragged.ok ? '' : dragged.reason).toContain('choose its redrive policy')
+    // Too low: frames the outage only delayed are set aside with frame 23.
+    edit((scene) =>
+      setQueueRedrive(scene, 'thumbnail-queue', {
+        deadLetterQueueId: 'thumbnail-dlq',
+        maxReceiveCount: 3,
+      }),
+    )
+    run = fly(store)
+    expect(setAside(run).length).toBeGreaterThan(1)
+    expect(setAside(run)).toContain('frame 23')
+    // Every frame is accounted for, so the level is done; the star wants better.
+    expect(run.stars).toEqual({ works: true, leastPrivilege: true, wellArchitected: false })
+    expect(stepId(store)).toBe('morning')
+    // AWS's recommended minimum: only frame 23 is set aside.
+    edit((scene) =>
+      setQueueRedrive(scene, 'thumbnail-queue', {
+        deadLetterQueueId: 'thumbnail-dlq',
+        maxReceiveCount: 5,
+      }),
+    )
+    run = fly(store)
+    expect(setAside(run)).toEqual(['frame 23'])
+    expect(thumbnails(run)).toBe(29)
+    expect(run.stars.wellArchitected).toBe(false)
+    // And the night shift should hear about it.
+    edit((scene) => placeFromPalette(scene, entry('dead-letter-alarm')))
+    wire('dead-letter-alarm', 'thumbnail-dlq')
+    wire('dead-letter-alarm', 'night-shift-topic')
+    run = fly(store)
+    expect(run.pipeline?.ticks.filter((tick) => tick.rang.length > 0)).toHaveLength(1)
     expect(run.stars).toEqual({ works: true, leastPrivilege: true, wellArchitected: true })
-    expect(store.getState().phase).toBe('landed')
   })
 
-  it('reaches the reference solution’s three stars, and the brief’s ★3 is part of ★2', () => {
+  it('reaches the reference solution’s three stars, and judges the thumbnail role', () => {
     const run = runLevel(level, level.referenceSolution)
     expect(run.starCount).toBe(3)
-    // The brief's ★3: the role holds only what the night used. Anything more is a finding.
     const wider = structuredClone(level.referenceSolution)
-    const role = wider.resources.find((resource) => resource.id === 'lambda-exec-role')
+    const role = wider.resources.find((resource) => resource.id === 'thumbnail-role')
     if (role?.kind === 'iam-role')
       role.statements.push({
         effect: 'allow',
-        actions: ['dynamodb:Read'],
-        resource: 'catalogue-table',
+        actions: ['s3:Write'],
+        resource: 'animation-frames-bucket',
       })
     expect(runLevel(level, wider).findings.map((finding) => finding.message)).toEqual([
-      'Role "lambda-exec-role" allows dynamodb:Read, which the application never uses.',
+      'Role "thumbnail-role" allows s3:Write, which the application never uses.',
     ])
   })
 
-  it('can’t be finished on the evening: only the night shows nothing is lost while the function is down', () => {
-    // Simon built the whole pipeline at step 3, and the evening, which has no failure,
-    // completed the level. Now the night has to be flown.
-    const store = createStore(level)
-    store.applyEdit(() => structuredClone(level.referenceSolution))
-    const noneLost = (run: Run) =>
-      run.objectives.find((objective) => objective.id === 'none-lost')?.met
-    for (const step of ['upload', 'pipeline', 'night']) {
-      const run = fly(store)
-      expect(stepId(store)).toBe(step)
-      expect(frames(run).every((frame) => frame.lostBy.length === 0)).toBe(true)
-      expect(noneLost(run)).toBe(false)
-      expect(run.stars.works).toBe(false)
+  it('earns the star at 5 or 10 receives, not at 1 or 3', () => {
+    const at = (maxReceiveCount: number) =>
+      runLevel(
+        level,
+        setQueueRedrive(level.referenceSolution, 'thumbnail-queue', {
+          deadLetterQueueId: 'thumbnail-dlq',
+          maxReceiveCount,
+        }),
+      )
+    for (const count of [1, 3]) {
+      expect(at(count).stars.works, `${count}`).toBe(true)
+      expect(at(count).stars.wellArchitected, `${count}`).toBe(false)
     }
-    const night = fly(store)
-    expect(night.pipeline?.ticks.some((tick) => tick.failing.length > 0)).toBe(true)
-    expect(noneLost(night)).toBe(true)
-    expect(night.starCount).toBe(3)
-    expect(stepId(store)).toBe('wrap')
+    for (const count of [5, 10]) expect(at(count).stars.wellArchitected, `${count}`).toBe(true)
+  })
+
+  it('can’t be finished on the evening: only the night shows nothing is lost while the function is down', () => {
+    const evening = runLevel(level, level.referenceSolution, stepIndex('fan-out-build'))
+    expect(evening.pipeline?.frames).toHaveLength(4)
+    expect(met(evening)).not.toContain('none-lost')
+    expect(evening.stars.works).toBe(false)
+    const night = runLevel(level, level.referenceSolution, stepIndex('night'))
+    expect(night.pipeline?.frames).toHaveLength(30)
+    expect(night.stars.works).toBe(true)
+  })
+
+  it('needs the dead-letter queue to account for every frame', () => {
+    const scene = setQueueRedrive(level.referenceSolution, 'thumbnail-queue', null)
+    const run = runLevel(level, scene)
+    expect(met(run)).not.toContain('accounted')
+    expect(met(run)).toContain('none-lost')
+    expect(run.stars.works).toBe(false)
+  })
+
+  it('loses frames when the function takes its events straight from the topic', () => {
+    // Without the queue, Lambda's two retries don't outlast the four-minute outage.
+    const direct = structuredClone(level.referenceSolution)
+    const topic = direct.resources.find((resource) => resource.id === 'uploads-topic')
+    if (topic?.kind === 'sns-topic')
+      topic.subscriptionIds = ['frame-log-queue', 'thumbnail-function']
+    const fn = direct.resources.find((resource) => resource.id === 'thumbnail-function')
+    if (fn?.kind === 'lambda-function') delete fn.triggerQueueId
+    const run = runLevel(level, direct)
+    const lostFrames = run.pipeline?.frames.filter((frame) => frame.lost) ?? []
+    expect(lostFrames.length).toBeGreaterThan(0)
+    expect(lostFrames[0]?.trace.some((step) => step.ruleRef === 'discarded after 2 retries')).toBe(
+      true,
+    )
+    expect(met(run)).not.toContain('none-lost')
   })
 
   it('loses no frame when the function is subscribed directly as well as through its queue', () => {
-    // Simon had thumbnail-queue subscribed and the trigger set, but had left the function
-    // subscribed to uploads-topic from step 3: the game called 8 frames lost, though the
-    // queued copies made every thumbnail.
-    const scene = structuredClone(level.referenceSolution)
-    const topic = scene.resources.find((resource) => resource.id === 'uploads-topic')
-    if (topic?.kind === 'sns-topic') topic.subscriptionIds.push('thumbnail-function')
+    const scene = setSubscribed(
+      level.referenceSolution,
+      'uploads-topic',
+      'thumbnail-function',
+      true,
+    )
     const run = runLevel(level, scene)
-    expect(run.pipeline?.frames.filter((frame) => frame.lostBy.length > 0)).toHaveLength(8)
+    expect(run.pipeline?.frames.some((frame) => frame.lostBy.length > 0)).toBe(true)
     expect(run.pipeline?.frames.every((frame) => !frame.lost)).toBe(true)
     expect(run.objectives.every((objective) => objective.met)).toBe(true)
   })
 
-  it('tells the player, before the night, what the alarm and the locked topic are for', () => {
-    // Simon, 1 December 2026: step 4 said nothing about the alarm or night-shift-topic.
-    const night = level.narration.find((step) => step.id === 'night')
-    expect(night?.text).toContain('a CloudWatch alarm on the queue the function reads')
-    expect(night?.text).toContain('night-shift-topic, the locked SNS topic that texts them')
-    expect(night?.text).toContain('Fly the kites.')
-    expect(night?.highlight).toBe('palette:backlog-alarm')
-  })
-
-  it('keeps the producer’s copies in a queue read each morning, which is not a backlog', () => {
+  it('tells frame 23’s story: the outage, the broken file, the dead-letter queue, the redrive', () => {
     const run = runLevel(level, level.referenceSolution)
-    const kept = run.pipeline?.frames[0]?.trace.at(-1)
-    expect(kept?.explanation).toBe(
-      'The message is kept in the SQS queue "producer-queue" for the producer, each morning: nothing in the sky reads this queue, so it fills through the night by design.',
+    const story = run.pipeline?.frames[22]?.trace ?? []
+    const refs = story.map((step) => step.ruleRef ?? '')
+    expect(refs.some((ref) => ref.startsWith("can't process the object"))).toBe(true)
+    const moved = story.find((step) => step.ruleRef?.startsWith('moved to the dead-letter queue'))
+    expect(moved?.explanation).toContain('(maxReceiveCount 5)')
+    expect(
+      story.find((step) => step.ruleRef === 'kept in the dead-letter queue')?.explanation,
+    ).toBe(
+      'The message waits in the dead-letter queue "thumbnail-dlq" for the producer, each morning. Fix what made it fail, then redrive it to its source queue, and it is processed again.',
     )
   })
 
-  it('names each service in the trace: the execution role of the Lambda function', () => {
+  it('names each service in the trace, and sends the player to the execution role', () => {
     const scene = structuredClone(level.referenceSolution)
-    const role = scene.resources.find((resource) => resource.id === 'lambda-exec-role')
-    if (role?.kind === 'iam-role')
-      role.statements = role.statements.filter((each) => !each.actions.includes('dynamodb:Write'))
-    const failed = runLevel(level, scene).pipeline?.frames[0]?.trace.find(
-      (step) => step.result === 'fail',
-    )
-    expect(failed?.explanation).toBe(
-      'The execution role "lambda-exec-role" of the Lambda function "thumbnail-function" does not allow dynamodb:Write on the DynamoDB table "catalogue-table". IAM denies anything that is not explicitly allowed: add dynamodb:Write on "catalogue-table" to the role.',
-    )
-  })
-
-  it('sends the player to the execution role, not the bucket policy, when the function can’t read', () => {
-    // Simon, 1 December 2026: the trace said "Neither the IAM role nor the bucket policy
-    // allows s3:Read", and the bucket card's only policy is "allow s3:Read to everyone".
-    const scene = structuredClone(level.referenceSolution)
-    const role = scene.resources.find((resource) => resource.id === 'lambda-exec-role')
+    const role = scene.resources.find((resource) => resource.id === 'thumbnail-role')
     if (role?.kind === 'iam-role')
       role.statements = role.statements.filter((each) => !each.actions.includes('s3:Read'))
     const failed = runLevel(level, scene).pipeline?.frames[0]?.trace.find(
       (step) => step.result === 'fail',
     )
     expect(failed?.explanation).toBe(
-      'The execution role "lambda-exec-role" of the Lambda function "thumbnail-function" does not allow s3:Read on the S3 bucket "animation-frames-bucket". IAM denies anything that is not explicitly allowed: add s3:Read on "animation-frames-bucket" to the role.',
+      'The execution role "thumbnail-role" of the Lambda function "thumbnail-function" does not allow s3:Read on the S3 bucket "animation-frames-bucket". IAM denies anything that is not explicitly allowed: add s3:Read on "animation-frames-bucket" to the role.',
     )
   })
 
+  it('tells the player, before the last build, what the alarm and the locked topic are for', () => {
+    const build = level.narration.find((step) => step.id === 'dead-letter-build')
+    expect(build?.text).toContain('dead-letter-alarm: watch thumbnail-dlq, threshold 1')
+    expect(build?.text).toContain('night-shift-topic, the locked topic that texts the night shift')
+    expect(build?.text).toContain('Fly the kites.')
+    // Every reading step moves on with Next; every flight step says to fly.
+    for (const step of level.narration)
+      if (step.advanceWhen.kind === 'run-finished') expect(step.text, step.id).toMatch(/fly/i)
+  })
+
   it('reaches S3 with HTTPS to anywhere too, but AWS recommends the S3 prefix list', () => {
-    // Instances reaching S3 through a gateway endpoint need an outbound rule; AWS
-    // recommends it name the S3 prefix list, whose ranges AWS keeps up to date:
-    // https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-s3.html
-    // https://repost.aws/knowledge-center/connect-s3-vpc-endpoint
     const reference = level.referenceSolution.securityGroups.find((group) => group.id === 'sg-app')
     expect(reference?.outbound).toContainEqual({
       ports: 'https',
@@ -354,51 +436,88 @@ describe('Level 11 played through', () => {
     ])
   })
 
-  it('keeps the night going after the narrator’s night step, and the evening before it', () => {
-    const night = level.narration.findIndex((step) => step.id === 'night')
-    expect(nightAt(level, night - 1)?.failures).toEqual([])
-    expect(nightAt(level, night)?.failures).toHaveLength(1)
-    expect(nightAt(level, level.narration.length)?.ticks).toBe(30)
+  it('keeps the evening before the narrator’s night step, and the night after it', () => {
+    expect(nightAt(level, 0)?.uploads.reduce((sum, batch) => sum + batch.count, 0)).toBe(4)
+    expect(nightAt(level, stepIndex('night'))?.corruptFrames).toEqual([23])
   })
 
-  it('removing a queue takes its subscription and trigger with it', () => {
-    const scene = removeResource(level.referenceSolution, 'thumbnail-queue')
-    const topic = scene.resources.find((resource) => resource.id === 'uploads-topic')
-    const fn = scene.resources.find((resource) => resource.id === 'thumbnail-function')
-    expect(topic?.kind === 'sns-topic' && topic.subscriptionIds).toEqual(['producer-queue'])
-    expect(fn?.kind === 'lambda-function' && fn.triggerQueueId).toBeUndefined()
-    const alarm = scene.resources.find((resource) => resource.id === 'backlog-alarm')
+  it('removing the dead-letter queue takes the redrive policy with it', () => {
+    const scene = removeResource(level.referenceSolution, 'thumbnail-dlq')
+    const queue = scene.resources.find((resource) => resource.id === 'thumbnail-queue')
+    expect(queue?.kind === 'sqs-queue' && queue.redrive).toBeUndefined()
+    const alarm = scene.resources.find((resource) => resource.id === 'dead-letter-alarm')
     expect(alarm?.kind === 'cloudwatch-alarm' && alarm.queueId).toBeNull()
-    expect(notificationProblem(scene, 'animation-frames-bucket', 'uploads-topic')).toBeNull()
-    expect(setFunctionTrigger(scene, 'thumbnail-function', null)).toEqual(scene)
+    const noThumbnails = removeResource(level.referenceSolution, 'thumbnails-bucket')
+    expect(setFunctionOutputBucket(noThumbnails, 'thumbnail-function', null)).toEqual(noThumbnails)
   })
 
-  it('draws the new clouds in their own column outside the VPC', () => {
+  it('stacks the two buckets in the S3 column, and fits the Regional column', () => {
     const scene = level.referenceSolution
     expect(hasRegionColumn(scene)).toBe(true)
     const vpc = vpcRectFor(scene)
     expect(vpc.x + vpc.width).toBeLessThan(REGION_COLUMN.x)
-    expect(REGION_COLUMN.x + REGION_COLUMN.width).toBeLessThan(SKY.s3Column.x)
     const layout = layoutScene(scene)
-    for (const id of [
-      'uploads-topic',
-      'night-shift-topic',
-      'thumbnail-queue',
-      'producer-queue',
-      'thumbnail-function',
-      'catalogue-table',
-    ]) {
-      const rect = layout.clouds[id]
-      expect(rect, id).toBeDefined()
-      if (!rect) continue
-      expect(rect.x).toBeGreaterThanOrEqual(REGION_COLUMN.x)
-      expect(rect.x + rect.width).toBeLessThanOrEqual(REGION_COLUMN.x + REGION_COLUMN.width)
+    const inside = (rect: Rect | undefined, area: Rect) =>
+      rect !== undefined &&
+      rect.x >= area.x &&
+      rect.y >= area.y &&
+      rect.x + rect.width <= area.x + area.width &&
+      rect.y + rect.height <= area.y + area.height
+    const overlap = (a: Rect, b: Rect) =>
+      a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
+    // Two buckets, one above the other, each drawn with the paired art.
+    const frames = layout.clouds['animation-frames-bucket']
+    const thumbs = layout.clouds['thumbnails-bucket']
+    expect(inside(frames, SKY.s3Column)).toBe(true)
+    expect(inside(thumbs, SKY.s3Column)).toBe(true)
+    if (frames && thumbs) {
+      expect(frames.y + frames.height).toBeLessThanOrEqual(thumbs.y)
+      expect(overlap(frames, thumbs)).toBe(false)
     }
+    for (const id of ['animation-frames-bucket', 'thumbnails-bucket']) {
+      const bucket = scene.resources.find((resource) => resource.id === id)
+      if (bucket) expect(spriteIdFor(bucket, scene)).toBe('cloud.cumulonimbus.s3-bucket-pair')
+    }
+    // One bucket alone keeps the tall cumulonimbus (Level 10 has its own).
+    const lone = level10.referenceSolution.resources.find(
+      (resource) => resource.kind === 's3-bucket',
+    )
+    if (lone)
+      expect(spriteIdFor(lone, level10.referenceSolution)).toBe('cloud.cumulonimbus.s3-bucket')
+    // Every Regional cloud inside the column, none on top of another; the dead-letter queue
+    // in the bottom row with the table, where things are kept.
+    const regional = [
+      'night-shift-topic',
+      'uploads-topic',
+      'frame-log-queue',
+      'thumbnail-queue',
+      'frame-log-function',
+      'thumbnail-function',
+      'frame-log-table',
+      'thumbnail-dlq',
+    ]
+    const rects = regional.map((id) => layout.clouds[id])
+    regional.forEach((id, index) => expect(inside(rects[index], REGION_COLUMN), id).toBe(true))
+    for (let a = 0; a < rects.length; a++)
+      for (let b = a + 1; b < rects.length; b++) {
+        const first = rects[a]
+        const second = rects[b]
+        if (first && second)
+          expect(overlap(first, second), `${regional[a]} / ${regional[b]}`).toBe(false)
+      }
+    const middle = (rect: Rect | undefined) => (rect ? rect.y + rect.height / 2 : NaN)
+    expect(middle(layout.clouds['thumbnail-dlq'])).toBe(middle(layout.clouds['frame-log-table']))
     // Levels without the new services keep the full-width VPC.
     expect(vpcRectFor(level10.referenceSolution)).toEqual(SKY.vpc)
   })
 
-  it('has a fact card for every new service and concept it teaches', () => {
+  it('has a fact card for every service and concept it teaches', () => {
     for (const id of level.factCards) expect(FACT_CARDS[id], id).toBeDefined()
+  })
+
+  it('locks the night shift’s topic: an alarm reaches it, the player can’t change it', () => {
+    expect(level.lockedIds).toContain('night-shift-topic')
+    const scene = setAlarm(level.referenceSolution, 'dead-letter-alarm', { topicId: null })
+    expect(runLevel(level, scene).stars.wellArchitected).toBe(false)
   })
 })

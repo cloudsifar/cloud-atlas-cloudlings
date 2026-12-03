@@ -71,6 +71,16 @@
       "priority": 1,
       "description": "S3 bucket: a tall cumulonimbus with an anvil top, spanning every band of sky."
     },
+    "cloud.cumulonimbus.s3-bucket-pair": {
+      "file": null,
+      "width": 150,
+      "height": 165,
+      "anchor": [0.5, 0.5],
+      "highlight": null,
+      "group": "Clouds",
+      "priority": 1,
+      "description": "S3 bucket, one of two (Level 11): a shorter cumulonimbus with its own anvil, stacked with the other in the S3 column, the animation frames above and the thumbnails below. It should read as two buckets, not one cut in half."
+    },
     "cloud.cirrus.iam-role": {
       "file": null,
       "width": 130,

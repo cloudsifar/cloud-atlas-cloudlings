@@ -2,7 +2,7 @@
   "id": 11,
   "slug": "rain-on-demand",
   "title": "Rain on Demand",
-  "concept": "An S3 bucket can send an event for every new object to one destination. An SNS topic fans that event out to every subscriber. An SQS queue keeps each message until a consumer receives it, so a Lambda function reading it that fails for a while loses nothing; invoked directly, a failed event is retried twice and then discarded. The function's execution role needs only what it uses. A CloudWatch alarm on the depth of the queue the function reads tells people when a backlog builds.",
+  "concept": "An S3 bucket sends an event for each new object to one destination; an SNS topic fans it out, one SQS queue per job. A Lambda function polling its queue loses nothing when it fails: the message is tried again. A message that can never succeed is set aside in a dead-letter queue after maxReceiveCount tries (at least 5), for a person to fix and redrive.",
   "guidance": "hints",
   "judgeOutboundRules": true,
   "region": "ap-northeast-1",
@@ -17,7 +17,11 @@
     "private-b",
     "night-shift-topic",
     "studio-artists",
-    "studio-files"
+    "studio-files",
+    "frame-log-queue",
+    "frame-log-function",
+    "frame-log-table",
+    "frame-log-role"
   ],
   "palette": [
     {
@@ -30,9 +34,38 @@
     },
     {
       "resource": {
+        "kind": "s3-bucket",
+        "id": "thumbnails-bucket",
+        "name": "thumbnails-bucket",
+        "blockPublicAccess": true,
+        "policy": [],
+        "dataClass": "sensitive",
+        "encryption": {
+          "kind": "sse-s3"
+        }
+      }
+    },
+    {
+      "resource": {
+        "kind": "sqs-queue",
+        "id": "thumbnail-queue",
+        "name": "thumbnail-queue"
+      }
+    },
+    {
+      "resource": {
+        "kind": "lambda-function",
+        "id": "thumbnail-function",
+        "name": "thumbnail-function",
+        "roleId": null,
+        "concurrency": 4
+      }
+    },
+    {
+      "resource": {
         "kind": "iam-role",
-        "id": "lambda-exec-role",
-        "name": "lambda-exec-role",
+        "id": "thumbnail-role",
+        "name": "thumbnail-role",
         "statements": []
       }
     },
@@ -47,41 +80,18 @@
     {
       "resource": {
         "kind": "sqs-queue",
-        "id": "thumbnail-queue",
-        "name": "thumbnail-queue"
-      }
-    },
-    {
-      "resource": {
-        "kind": "sqs-queue",
-        "id": "producer-queue",
-        "name": "producer-queue",
+        "id": "thumbnail-dlq",
+        "name": "thumbnail-dlq",
         "readBy": "the producer, each morning"
       }
     },
     {
       "resource": {
-        "kind": "lambda-function",
-        "id": "thumbnail-function",
-        "name": "thumbnail-function",
-        "roleId": null,
-        "concurrency": 4
-      }
-    },
-    {
-      "resource": {
-        "kind": "dynamodb-table",
-        "id": "catalogue-table",
-        "name": "catalogue-table"
-      }
-    },
-    {
-      "resource": {
         "kind": "cloudwatch-alarm",
-        "id": "backlog-alarm",
-        "name": "backlog-alarm",
+        "id": "dead-letter-alarm",
+        "name": "dead-letter-alarm",
         "queueId": null,
-        "threshold": 10,
+        "threshold": 1,
         "topicId": null
       }
     }
@@ -90,8 +100,29 @@
   "gatewayEndpoints": ["s3"],
   "narration": [
     {
-      "id": "brief",
-      "text": "Rain on Demand, Tokyo, a week before the premiere. Kaito, the animation supervisor, approves the animators' finished animation frames, and the studio app uploads each one to an S3 bucket. By morning the director wants a thumbnail of every frame in a DynamoDB table, and the producer a report message for each. Fly the kites.",
+      "id": "welcome",
+      "text": "Rain on Demand, Tokyo, a week before the premiere. All evening the animators finish animation frames. Kaito, the animation supervisor, approves each one, and the studio app uploads it to an S3 bucket. By morning, every frame has to be ready for the director's review.",
+      "advanceWhen": {
+        "kind": "acknowledged"
+      }
+    },
+    {
+      "id": "two-jobs",
+      "text": "Two jobs wait on every frame. The director reviews thumbnails, small copies of each frame, so something has to make one and save it. The producer keeps a frame log, a row for every frame received, to check each morning that nothing is missing. You'll build the thumbnails; the studio's ops team built the frame log.",
+      "advanceWhen": {
+        "kind": "acknowledged"
+      }
+    },
+    {
+      "id": "unattended",
+      "text": "Nobody watches overnight. If something breaks at 2 a.m., the system has to keep every frame safe until it's fixed, and set aside anything that can never be done, so the producer's morning check shows every gap with its reason. Work that carries on, and fails safely, with nobody there: that's this level.",
+      "advanceWhen": {
+        "kind": "acknowledged"
+      }
+    },
+    {
+      "id": "first-flight",
+      "text": "First, the frames themselves. Fly the kites, then click Kaito to follow one of his uploads.",
       "highlight": "button:fly",
       "advanceWhen": {
         "kind": "run-finished"
@@ -109,8 +140,72 @@
       }
     },
     {
-      "id": "pipeline",
-      "text": "The frames reach the S3 bucket, but nothing hears about them. A bucket sends each new-object event to one place; an SNS topic copies it to every subscriber. One copy goes to the Lambda function, which writes a thumbnail record to the DynamoDB table; one waits in an SQS queue for the producer. Build it, then fly the kites.",
+      "id": "s3-events",
+      "text": "The frames reach the bucket. Now something has to hear about each one. An S3 bucket can send an event notification for every new object to one destination: an SNS topic, an SQS queue or a Lambda function. The event says which bucket and which file; it doesn't carry the file itself.",
+      "advanceWhen": {
+        "kind": "acknowledged"
+      },
+      "highlight": "resource:animation-frames-bucket"
+    },
+    {
+      "id": "lambda",
+      "text": "Meet [Lambda](card:lambda-function): your code, run when an event arrives, with no server to look after. You pay for each run, and it runs as many copies as the work needs, up to a limit. Every function has an execution role: an IAM role saying what its code may touch. A thumbnail function reads the frame, shrinks it, and saves the copy.",
+      "advanceWhen": {
+        "kind": "acknowledged"
+      }
+    },
+    {
+      "id": "retries",
+      "text": "How a function gets its events matters. Invoked straight from S3 or SNS, Lambda runs it in the background. If it fails, Lambda tries twice more, about a minute apart and then two minutes, and then throws the event away. That covers a blip. It doesn't cover an outage: anything that fails three times is gone.",
+      "advanceWhen": {
+        "kind": "acknowledged"
+      }
+    },
+    {
+      "id": "queues",
+      "text": "An [SQS](card:sqs-queue) queue in between changes that. The event waits in the queue; Lambda polls the queue and hands each message to the function. The message is deleted only when the function succeeds. If it fails, the message comes back and is tried again, for as long as it takes. Nothing is thrown away.",
+      "advanceWhen": {
+        "kind": "acknowledged"
+      }
+    },
+    {
+      "id": "second-bucket",
+      "text": "One more thing before you build: the thumbnails need a bucket of their own. Saved into the frames bucket, each thumbnail would send a new event, and the function would make a thumbnail of the thumbnail, and so on: a recursive loop. AWS's own thumbnail tutorial uses a second bucket. It stacks below the first.",
+      "advanceWhen": {
+        "kind": "acknowledged"
+      },
+      "highlight": "palette:thumbnails-bucket"
+    },
+    {
+      "id": "thumbnails",
+      "text": "Build it: drag in thumbnails-bucket, thumbnail-queue and thumbnail-function. Send the frames bucket's events to the queue. Set the function to poll the queue and save to thumbnails-bucket, with thumbnail-role as its execution role, allowed only what it uses. Then fly the kites.",
+      "highlight": "palette:thumbnail-queue",
+      "advanceWhen": {
+        "kind": "run-finished",
+        "predicate": {
+          "kind": "pipeline-frames-stored",
+          "bucketId": "thumbnails-bucket"
+        }
+      }
+    },
+    {
+      "id": "frame-log",
+      "text": "Every frame has its thumbnail. Now the producer's frame log: its queue, function and table are built and locked, on the left of the column. It needs the same events. But a bucket sends each event to one destination only: S3 refuses a second notification for the same events.",
+      "advanceWhen": {
+        "kind": "acknowledged"
+      },
+      "highlight": "resource:frame-log-queue"
+    },
+    {
+      "id": "fan-out",
+      "text": "That's what [SNS](card:sns-topic) is for. Send the bucket's events to one topic, and the topic delivers a copy to every subscriber. Give each job its own queue under the topic, and each keeps its own copy: if the thumbnails stall, the frame log carries on. One topic, one queue per job: the fan-out pattern.",
+      "advanceWhen": {
+        "kind": "acknowledged"
+      }
+    },
+    {
+      "id": "fan-out-build",
+      "text": "Drag in uploads-topic. Point the frames bucket's events at it instead of at the queue, then subscribe thumbnail-queue and frame-log-queue to it. Fly the kites: every frame should get its thumbnail and its row in the frame log.",
       "highlight": "palette:uploads-topic",
       "advanceWhen": {
         "kind": "run-finished",
@@ -118,15 +213,12 @@
           "kind": "all-of",
           "predicates": [
             {
-              "kind": "pipeline-frames-uploaded"
+              "kind": "pipeline-frames-stored",
+              "bucketId": "thumbnails-bucket"
             },
             {
               "kind": "pipeline-frames-recorded",
-              "tableId": "catalogue-table"
-            },
-            {
-              "kind": "pipeline-frames-kept",
-              "queueId": "producer-queue"
+              "tableId": "frame-log-table"
             }
           ]
         }
@@ -134,20 +226,57 @@
     },
     {
       "id": "night",
-      "text": "Tonight Kaito approves scene 4: two frames a minute. At minute 5 a faulty update breaks the Lambda function for eight minutes, until it's rolled back. Lose no frame, and warn the night shift: a CloudWatch alarm on the queue the function reads can publish to night-shift-topic, the locked SNS topic that texts them. Fly the kites.",
-      "highlight": "palette:backlog-alarm",
+      "text": "Tonight scene 4 is finished, and Kaito approves its 30 frames, two a minute. Two things will go wrong. At minute 5 a faulty update breaks the thumbnail function for four minutes, until it is rolled back. And frame 23 was exported half-finished: no function will ever make a thumbnail of it.",
+      "advanceWhen": {
+        "kind": "acknowledged"
+      }
+    },
+    {
+      "id": "night-flight",
+      "text": "Fly the kites and watch the night. Then click Kaito and open the frames: which ones waited out the outage in thumbnail-queue, and what happened to frame 23?",
+      "highlight": "button:fly",
+      "advanceWhen": {
+        "kind": "run-finished"
+      }
+    },
+    {
+      "id": "stuck",
+      "text": "The outage cost nothing: the queue held those frames, and the function caught up once the update was rolled back. Frame 23 is different. It fails every time, so it goes round and round, a run each minute, all night. In the morning it's one message stuck in the queue, and nobody knows why.",
+      "advanceWhen": {
+        "kind": "acknowledged"
+      }
+    },
+    {
+      "id": "dead-letters",
+      "text": "A [dead-letter queue](card:dead-letter-queue) sets a message like that aside. A redrive policy on thumbnail-queue says: after this many receives without success, move the message to the dead-letter queue. There it waits for the producer, who can fix the file and redrive it to its queue to be done again.",
+      "advanceWhen": {
+        "kind": "acknowledged"
+      }
+    },
+    {
+      "id": "max-receives",
+      "text": "The number is the lesson. Every failed try counts, outage or not. Set it too low and frames that only had to wait out the four-minute outage are set aside as if they were broken. AWS recommends at least 5 for a queue Lambda reads. You choose: 1, 3, 5 or 10.",
+      "advanceWhen": {
+        "kind": "acknowledged"
+      },
+      "highlight": "resource:thumbnail-queue"
+    },
+    {
+      "id": "dead-letter-build",
+      "text": "Drag in thumbnail-dlq. On thumbnail-queue, choose the redrive policy: the dead-letter queue, and after how many receives. Then drag in dead-letter-alarm: watch thumbnail-dlq, threshold 1, publish to night-shift-topic, the locked topic that texts the night shift. Fly the kites.",
+      "highlight": "palette:thumbnail-dlq",
       "advanceWhen": {
         "kind": "run-finished",
         "predicate": {
           "kind": "all-of",
           "predicates": [
             {
-              "kind": "pipeline-frames-recorded",
-              "tableId": "catalogue-table"
+              "kind": "pipeline-frames-accounted",
+              "bucketId": "thumbnails-bucket"
             },
             {
-              "kind": "pipeline-frames-kept",
-              "queueId": "producer-queue"
+              "kind": "pipeline-frames-recorded",
+              "tableId": "frame-log-table"
             },
             {
               "kind": "pipeline-none-lost",
@@ -158,8 +287,8 @@
       }
     },
     {
-      "id": "wrap",
-      "text": "Every animation frame has its thumbnail record and its report message, and none was lost: an [SQS](card:sqs-queue) queue held the events while the function was down, and [SNS](card:sns-topic) gave each queue its own copy. Missing a star? Nobody knew the thumbnails had stopped until the director looked in the morning.",
+      "id": "morning",
+      "text": "Morning. The producer opens the check: every frame in the frame log, a thumbnail for every frame that can have one, and the one that can't set aside with its reason. No frame lost, no gap unexplained. Missing a star? Only frame 23 belongs in the dead-letter queue, and the night shift should hear about it.",
       "advanceWhen": {
         "kind": "level-complete"
       }
@@ -388,6 +517,43 @@
         "name": "night-shift-topic",
         "subscriptionIds": [],
         "subscribedPeople": ["the night shift's phones"]
+      },
+      {
+        "kind": "iam-role",
+        "id": "frame-log-role",
+        "name": "frame-log-role",
+        "statements": [
+          {
+            "effect": "allow",
+            "actions": ["sqs:Receive"],
+            "resource": "frame-log-queue"
+          },
+          {
+            "effect": "allow",
+            "actions": ["dynamodb:Write"],
+            "resource": "frame-log-table"
+          }
+        ]
+      },
+      {
+        "kind": "sqs-queue",
+        "id": "frame-log-queue",
+        "name": "frame-log-queue"
+      },
+      {
+        "kind": "lambda-function",
+        "id": "frame-log-function",
+        "name": "frame-log-function",
+        "roleId": "frame-log-role",
+        "triggerQueueId": "frame-log-queue",
+        "tableId": "frame-log-table",
+        "readsObject": false,
+        "concurrency": 4
+      },
+      {
+        "kind": "dynamodb-table",
+        "id": "frame-log-table",
+        "name": "frame-log-table"
       }
     ]
   },
@@ -472,7 +638,7 @@
     "sourceKiteId": "kaito",
     "nights": [
       {
-        "fromStep": "brief",
+        "fromStep": "welcome",
         "ticks": 10,
         "uploads": [
           {
@@ -572,10 +738,12 @@
           {
             "functionId": "thumbnail-function",
             "fromTick": 5,
-            "toTick": 13,
+            "toTick": 9,
             "reason": "a faulty code update makes every run fail until it is rolled back"
           }
-        ]
+        ],
+        "corruptFrames": [23],
+        "corruptReason": "the file was exported half-finished, and cannot be decoded"
       }
     ]
   },
@@ -599,24 +767,24 @@
       }
     },
     {
-      "id": "thumbnails",
-      "text": "Every frame gets a thumbnail record in the DynamoDB table (catalogue-table) by morning",
+      "id": "logged",
+      "text": "Every frame has a row in the frame log (frame-log-table)",
       "predicate": {
         "kind": "pipeline-frames-recorded",
-        "tableId": "catalogue-table"
+        "tableId": "frame-log-table"
       }
     },
     {
-      "id": "report",
-      "text": "Every frame leaves a message in producer-queue, the SQS queue the producer reads each morning",
+      "id": "accounted",
+      "text": "By morning every frame is accounted for: its thumbnail in thumbnails-bucket, or set aside in a dead-letter queue",
       "predicate": {
-        "kind": "pipeline-frames-kept",
-        "queueId": "producer-queue"
+        "kind": "pipeline-frames-accounted",
+        "bucketId": "thumbnails-bucket"
       }
     },
     {
       "id": "none-lost",
-      "text": "No frame is lost while the Lambda function is failing",
+      "text": "No frame is lost while the thumbnail function is failing",
       "predicate": {
         "kind": "pipeline-none-lost",
         "throughFailure": true
@@ -625,11 +793,15 @@
   ],
   "stars": {
     "wellArchitected": {
-      "text": "The night shift hears about a backlog before the director does: a CloudWatch alarm on the queue the Lambda function reads tells them",
+      "text": "The dead-letter queue works properly: only the frame that can never be processed is set aside, and an alarm tells the night shift",
       "predicates": [
         {
-          "kind": "alarm-warned-of-backlog",
-          "queueId": "thumbnail-queue"
+          "kind": "pipeline-dead-lettered",
+          "queueId": "thumbnail-dlq"
+        },
+        {
+          "kind": "alarm-warned-of-dead-letters",
+          "queueId": "thumbnail-dlq"
         }
       ]
     }
@@ -654,38 +826,39 @@
       "nearAnswer": "On the private route table, add the S3 gateway endpoint. On ec2-app-sg, add an outbound rule: HTTPS to the Amazon S3 prefix list, which AWS keeps up to date, rather than to anywhere. Drag the IAM role ec2-app-role into the sky, give it s3:Write on animation-frames-bucket, and attach it to both Studio app A and Studio app B."
     },
     {
-      "objectiveId": "thumbnails",
-      "nudge": "Click Kaito and open a frame from the last flight: how far did its event get after the bucket?",
+      "objectiveId": "logged",
+      "nudge": "Click frame-log-queue: is anything filling it?",
       "pointer": {
-        "text": "The S3 bucket sends its events to one destination; an SNS topic can copy each one to several. The Lambda function needs a trigger and a DynamoDB table to write to, and its execution role must allow s3:Read on the bucket and dynamodb:Write on the table.",
-        "highlight": "resource:animation-frames-bucket"
+        "text": "A bucket sends its events to one destination. To reach both the thumbnails and the frame log, send them to an SNS topic and give each job its own queue under it.",
+        "highlight": "resource:frame-log-queue"
       },
-      "nearAnswer": "On animation-frames-bucket, send new-object events to uploads-topic. Subscribe thumbnail-queue and producer-queue to uploads-topic. On thumbnail-function, set the trigger to thumbnail-queue, the table to catalogue-table and the execution role to lambda-exec-role. Give lambda-exec-role sqs:Receive on thumbnail-queue, s3:Read on animation-frames-bucket and dynamodb:Write on catalogue-table."
+      "nearAnswer": "Drag in uploads-topic. On animation-frames-bucket, send new-object events to uploads-topic. On uploads-topic, subscribe thumbnail-queue and frame-log-queue."
     },
     {
-      "objectiveId": "report",
-      "nudge": "Where does the producer's copy of each event go? Something has to keep it until morning.",
+      "objectiveId": "accounted",
+      "nudge": "Click Kaito, open the frames, and find any that are still waiting in a queue in the morning. Why do they keep failing?",
       "pointer": {
-        "text": "An SQS queue keeps every message until someone reads it, for 4 days by default. The producer reads producer-queue each morning, so it is meant to fill up overnight.",
-        "highlight": "palette:producer-queue"
+        "text": "Every frame needs its thumbnail saved, or to be set aside for a person. thumbnail-function reads the frame (s3:Read), saves the thumbnail to the second bucket (s3:Write) and receives from its queue (sqs:Receive). A frame that can never be processed needs a dead-letter queue.",
+        "highlight": "resource:thumbnail-function"
       },
-      "nearAnswer": "Drag producer-queue into the Regional column and subscribe it to uploads-topic. Nothing in the sky should receive from it."
+      "nearAnswer": "Give thumbnail-role sqs:Receive on thumbnail-queue, s3:Read on animation-frames-bucket and s3:Write on thumbnails-bucket. Set thumbnail-function to poll thumbnail-queue and save to thumbnails-bucket. Drag in thumbnail-dlq, and on thumbnail-queue choose the redrive policy to thumbnail-dlq after 5 receives."
     },
     {
       "objectiveId": "none-lost",
       "nudge": "Fly the kites, then click Kaito and open a frame that was lost: how many times did Lambda try the function on it?",
       "pointer": {
-        "text": "Invoked straight from an SNS topic, Lambda tries a failed event three times, then discards it. Read from an SQS queue, a failed message stays in the queue and is received again until the function works.",
+        "text": "Invoked straight from an SNS topic or an S3 bucket, Lambda tries a failed event three times, then discards it. Read from an SQS queue, a failed message stays in the queue and is received again until the function works.",
         "highlight": "resource:thumbnail-function"
       },
-      "nearAnswer": "Subscribe thumbnail-queue to uploads-topic and unsubscribe thumbnail-function from it, so the function gets each frame only through the queue. Set thumbnail-function's trigger to thumbnail-queue (lambda-exec-role needs sqs:Receive on it). For the third star, drag in backlog-alarm, set it to watch thumbnail-queue and publish to night-shift-topic."
+      "nearAnswer": "Subscribe thumbnail-queue to uploads-topic, not thumbnail-function itself, and set thumbnail-function to poll thumbnail-queue (thumbnail-role needs sqs:Receive on it)."
     }
   ],
   "factCards": [
-    "sns-topic",
-    "sqs-queue",
     "lambda-function",
     "concept-retries-and-queues",
+    "sqs-queue",
+    "dead-letter-queue",
+    "sns-topic",
     "dynamodb-table",
     "cloudwatch-alarm",
     "gateway-endpoint",
@@ -937,6 +1110,43 @@
       },
       {
         "kind": "iam-role",
+        "id": "frame-log-role",
+        "name": "frame-log-role",
+        "statements": [
+          {
+            "effect": "allow",
+            "actions": ["sqs:Receive"],
+            "resource": "frame-log-queue"
+          },
+          {
+            "effect": "allow",
+            "actions": ["dynamodb:Write"],
+            "resource": "frame-log-table"
+          }
+        ]
+      },
+      {
+        "kind": "sqs-queue",
+        "id": "frame-log-queue",
+        "name": "frame-log-queue"
+      },
+      {
+        "kind": "lambda-function",
+        "id": "frame-log-function",
+        "name": "frame-log-function",
+        "roleId": "frame-log-role",
+        "triggerQueueId": "frame-log-queue",
+        "tableId": "frame-log-table",
+        "readsObject": false,
+        "concurrency": 4
+      },
+      {
+        "kind": "dynamodb-table",
+        "id": "frame-log-table",
+        "name": "frame-log-table"
+      },
+      {
+        "kind": "iam-role",
         "id": "ec2-app-role",
         "name": "ec2-app-role",
         "statements": [
@@ -948,9 +1158,38 @@
         ]
       },
       {
+        "kind": "s3-bucket",
+        "id": "thumbnails-bucket",
+        "name": "thumbnails-bucket",
+        "blockPublicAccess": true,
+        "policy": [],
+        "dataClass": "sensitive",
+        "encryption": {
+          "kind": "sse-s3"
+        }
+      },
+      {
+        "kind": "sqs-queue",
+        "id": "thumbnail-queue",
+        "name": "thumbnail-queue",
+        "redrive": {
+          "deadLetterQueueId": "thumbnail-dlq",
+          "maxReceiveCount": 5
+        }
+      },
+      {
+        "kind": "lambda-function",
+        "id": "thumbnail-function",
+        "name": "thumbnail-function",
+        "roleId": "thumbnail-role",
+        "concurrency": 4,
+        "triggerQueueId": "thumbnail-queue",
+        "outputBucketId": "thumbnails-bucket"
+      },
+      {
         "kind": "iam-role",
-        "id": "lambda-exec-role",
-        "name": "lambda-exec-role",
+        "id": "thumbnail-role",
+        "name": "thumbnail-role",
         "statements": [
           {
             "effect": "allow",
@@ -964,8 +1203,8 @@
           },
           {
             "effect": "allow",
-            "actions": ["dynamodb:Write"],
-            "resource": "catalogue-table"
+            "actions": ["s3:Write"],
+            "resource": "thumbnails-bucket"
           }
         ]
       },
@@ -973,39 +1212,20 @@
         "kind": "sns-topic",
         "id": "uploads-topic",
         "name": "uploads-topic",
-        "subscriptionIds": ["thumbnail-queue", "producer-queue"]
+        "subscriptionIds": ["frame-log-queue", "thumbnail-queue"]
       },
       {
         "kind": "sqs-queue",
-        "id": "thumbnail-queue",
-        "name": "thumbnail-queue"
-      },
-      {
-        "kind": "sqs-queue",
-        "id": "producer-queue",
-        "name": "producer-queue",
+        "id": "thumbnail-dlq",
+        "name": "thumbnail-dlq",
         "readBy": "the producer, each morning"
       },
       {
-        "kind": "lambda-function",
-        "id": "thumbnail-function",
-        "name": "thumbnail-function",
-        "roleId": "lambda-exec-role",
-        "concurrency": 4,
-        "triggerQueueId": "thumbnail-queue",
-        "tableId": "catalogue-table"
-      },
-      {
-        "kind": "dynamodb-table",
-        "id": "catalogue-table",
-        "name": "catalogue-table"
-      },
-      {
         "kind": "cloudwatch-alarm",
-        "id": "backlog-alarm",
-        "name": "backlog-alarm",
-        "queueId": "thumbnail-queue",
-        "threshold": 10,
+        "id": "dead-letter-alarm",
+        "name": "dead-letter-alarm",
+        "queueId": "thumbnail-dlq",
+        "threshold": 1,
         "topicId": "night-shift-topic"
       }
     ]

@@ -42,7 +42,8 @@ export function nightFrameAt(record: PipelineRecord, time: number): NightFrame |
   }
 }
 
-export type PipelineLinkKind = 'event' | 'subscription' | 'trigger' | 'write' | 'watch' | 'notify'
+export type PipelineLinkKind =
+  'event' | 'subscription' | 'trigger' | 'write' | 'redrive' | 'watch' | 'notify'
 export type PipelineLink = { kind: PipelineLinkKind; fromId: string; toId: string }
 
 /** Every connection in the pipeline, in the direction messages travel. */
@@ -54,9 +55,13 @@ export function pipelineLinks(scene: Scene): PipelineLink[] {
   for (const topic of resourcesOfKind(scene, 'sns-topic'))
     for (const id of topic.subscriptionIds)
       links.push({ kind: 'subscription', fromId: topic.id, toId: id })
+  for (const queue of resourcesOfKind(scene, 'sqs-queue'))
+    if (queue.redrive)
+      links.push({ kind: 'redrive', fromId: queue.id, toId: queue.redrive.deadLetterQueueId })
   for (const fn of resourcesOfKind(scene, 'lambda-function')) {
     if (fn.triggerQueueId) links.push({ kind: 'trigger', fromId: fn.triggerQueueId, toId: fn.id })
     if (fn.tableId) links.push({ kind: 'write', fromId: fn.id, toId: fn.tableId })
+    if (fn.outputBucketId) links.push({ kind: 'write', fromId: fn.id, toId: fn.outputBucketId })
   }
   for (const alarm of resourcesOfKind(scene, 'cloudwatch-alarm')) {
     if (alarm.queueId) links.push({ kind: 'watch', fromId: alarm.id, toId: alarm.queueId })
@@ -90,18 +95,22 @@ export function linkTraffic(
   for (const link of pipelineLinks(scene)) {
     if (link.kind === 'subscription' && fanned.has(link.fromId))
       traffic.set(linkKey(link), tick.arrived)
-    if (link.kind === 'trigger' || link.kind === 'write') {
-      const fn = resourcesOfKind(scene, 'lambda-function').find(
-        (each) => each.id === (link.kind === 'trigger' ? link.toId : link.fromId),
-      )
-      const written = fn?.tableId ? (tick.written[fn.tableId] ?? 0) : 0
-      traffic.set(linkKey(link), written)
+    if (link.kind === 'trigger') {
+      // What the function finished this minute: one save or record per frame.
+      const fn = resourcesOfKind(scene, 'lambda-function').find((each) => each.id === link.toId)
+      const target = fn?.outputBucketId ?? fn?.tableId
+      traffic.set(linkKey(link), target ? (tick.written[target] ?? 0) : 0)
     }
+    if (link.kind === 'write') traffic.set(linkKey(link), tick.written[link.toId] ?? 0)
+    if (link.kind === 'redrive') traffic.set(linkKey(link), tick.moved[link.toId] ?? 0)
   }
   return traffic
 }
 
-/** Records written to each table, and events discarded, up to and including `minute`. */
+/**
+ * Results saved to each table and output bucket, and events discarded, up to and
+ * including `minute`.
+ */
 export function totalsUpTo(
   record: PipelineRecord,
   minute: number,

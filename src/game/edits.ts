@@ -195,6 +195,9 @@ export function removeResource(scene: Scene, id: string): Scene {
         resource.statements = resource.statements.filter((statement) => statement.resource !== id)
       }
       // The pipeline's connections to a removed cloud go with it (Level 11).
+      // A queue whose dead-letter queue is removed loses its redrive policy.
+      if (resource.kind === 'sqs-queue' && resource.redrive?.deadLetterQueueId === id)
+        delete resource.redrive
       if (resource.kind === 's3-bucket' && resource.notifications) {
         resource.notifications = resource.notifications.filter(
           (notification) => notification.destinationId !== id,
@@ -207,6 +210,7 @@ export function removeResource(scene: Scene, id: string): Scene {
         if (resource.roleId === id) resource.roleId = null
         if (resource.triggerQueueId === id) delete resource.triggerQueueId
         if (resource.tableId === id) delete resource.tableId
+        if (resource.outputBucketId === id) delete resource.outputBucketId
       }
       if (resource.kind === 'cloudwatch-alarm') {
         if (resource.queueId === id) resource.queueId = null
@@ -628,6 +632,12 @@ export function connect(scene: Scene, fromId: string, toId: string): ConnectionR
     return { ok: true, scene: setSubscribed(scene, from.id, to.id, true) }
   }
   if (from.kind === 'sqs-queue') {
+    if (to.kind === 'sqs-queue')
+      // A redrive policy needs a receive count too: a decision, not a default.
+      return {
+        ok: false,
+        reason: `To make ${to.name} a dead-letter queue, open ${from.name}'s card and choose its redrive policy: the dead-letter queue, and after how many receives.`,
+      }
     if (to.kind !== 'lambda-function')
       return {
         ok: false,
@@ -636,8 +646,14 @@ export function connect(scene: Scene, fromId: string, toId: string): ConnectionR
     return { ok: true, scene: setFunctionTrigger(scene, to.id, from.id) }
   }
   if (from.kind === 'lambda-function') {
+    if (to.kind === 's3-bucket')
+      return { ok: true, scene: setFunctionOutputBucket(scene, from.id, to.id) }
     if (to.kind !== 'dynamodb-table')
-      return { ok: false, reason: 'This function writes its records to a DynamoDB table.' }
+      return {
+        ok: false,
+        reason:
+          'A function saves its results to an S3 bucket or writes records to a DynamoDB table: connect it to one of those.',
+      }
     return { ok: true, scene: setFunctionTable(scene, from.id, to.id) }
   }
   if (from.kind === 'cloudwatch-alarm') {
@@ -748,6 +764,45 @@ export function setFunctionTable(scene: Scene, functionId: string, tableId: stri
   return editFunction(scene, functionId, (fn) => {
     if (tableId === null) delete fn.tableId
     else fn.tableId = tableId
+  })
+}
+
+/** The S3 bucket the function saves each result to, or none (null). */
+export function setFunctionOutputBucket(
+  scene: Scene,
+  functionId: string,
+  bucketId: string | null,
+): Scene {
+  return editFunction(scene, functionId, (fn) => {
+    if (bucketId === null) delete fn.outputBucketId
+    else fn.outputBucketId = bucketId
+  })
+}
+
+/** The receive counts the queue card offers for a redrive policy (SQS allows 1 to 1,000). */
+export const MAX_RECEIVE_CHOICES = [1, 3, 5, 10] as const
+
+/**
+ * A queue's redrive policy: after `maxReceiveCount` receives without being processed,
+ * SQS moves a message to the dead-letter queue. Null removes it. A queue can't be its own
+ * dead-letter queue.
+ * https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-dead-letter-queues.html
+ */
+export function setQueueRedrive(
+  scene: Scene,
+  queueId: string,
+  redrive: { deadLetterQueueId: string; maxReceiveCount: number } | null,
+): Scene {
+  if (redrive && redrive.deadLetterQueueId === queueId) return scene
+  return edit(scene, (draft) => {
+    const queue = draft.resources.find((resource) => resource.id === queueId)
+    if (queue?.kind !== 'sqs-queue') return
+    if (redrive === null) delete queue.redrive
+    else
+      queue.redrive = {
+        deadLetterQueueId: redrive.deadLetterQueueId,
+        maxReceiveCount: Math.max(1, Math.min(1000, Math.round(redrive.maxReceiveCount))),
+      }
   })
 }
 

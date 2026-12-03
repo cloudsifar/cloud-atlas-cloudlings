@@ -169,6 +169,29 @@ export type Predicate =
    * its action publishes to a topic with people subscribed.
    */
   | { kind: 'alarm-warned-of-backlog'; queueId: string }
+  /**
+   * Every frame that reached the bucket and can be processed has its result in this
+   * output bucket by the night's end. A corrupt frame (`corruptFrames`) is left out: no
+   * function can process it.
+   */
+  | { kind: 'pipeline-frames-stored'; bucketId: string }
+  /**
+   * Every frame that reached the bucket is accounted for by morning: its result is in this
+   * output bucket, or its message was set aside in a dead-letter queue for a person. None
+   * is lost, and none is still going round a queue.
+   */
+  | { kind: 'pipeline-frames-accounted'; bucketId: string }
+  /**
+   * The dead-letter queue works: every corrupt frame that reached the bucket was set aside
+   * in it, and no frame that could be processed was (at least one corrupt frame needed).
+   * Too low a maxReceiveCount sets aside frames a short failure only delayed.
+   */
+  | { kind: 'pipeline-dead-lettered'; queueId: string }
+  /**
+   * An alarm on this dead-letter queue told someone: it went into ALARM during the night,
+   * and its action publishes to a topic with people subscribed.
+   */
+  | { kind: 'alarm-warned-of-dead-letters'; queueId: string }
 
 export type Objective = {
   id: string
@@ -524,6 +547,45 @@ export function evaluatePredicate(
         (predicate.throughFailure !== true ||
           pipeline.ticks.some((tick) => tick.failing.length > 0))
       )
+    case 'pipeline-frames-stored': {
+      const uploaded = pipeline?.frames.filter((frame) => frame.uploaded) ?? []
+      const processable = uploaded.filter((frame) => !frame.corrupt)
+      return (
+        processable.length > 0 &&
+        processable.every((frame) => frame.storedAt[predicate.bucketId] !== undefined)
+      )
+    }
+    case 'pipeline-frames-accounted': {
+      const uploaded = pipeline?.frames.filter((frame) => frame.uploaded) ?? []
+      return (
+        uploaded.length > 0 &&
+        uploaded.every(
+          (frame) =>
+            frame.storedAt[predicate.bucketId] !== undefined ||
+            Object.keys(frame.deadLetteredAt).length > 0,
+        )
+      )
+    }
+    case 'pipeline-dead-lettered': {
+      const uploaded = pipeline?.frames.filter((frame) => frame.uploaded) ?? []
+      const corrupt = uploaded.filter((frame) => frame.corrupt)
+      return (
+        corrupt.length > 0 &&
+        corrupt.every((frame) => frame.deadLetteredAt[predicate.queueId] !== undefined) &&
+        uploaded.every(
+          (frame) => frame.corrupt || frame.deadLetteredAt[predicate.queueId] === undefined,
+        )
+      )
+    }
+    case 'alarm-warned-of-dead-letters': {
+      if (!pipeline) return false
+      return resourcesOfKind(scene, 'cloudwatch-alarm').some((alarm) => {
+        if (alarm.queueId !== predicate.queueId || alarm.topicId === null) return false
+        const topic = findResourceOfKind(scene, 'sns-topic', alarm.topicId)
+        if (!topic || (topic.subscribedPeople ?? []).length === 0) return false
+        return pipeline.ticks.some((tick) => tick.rang.includes(alarm.id))
+      })
+    }
     case 'alarm-warned-of-backlog': {
       if (!pipeline) return false
       const readers = resourcesOfKind(scene, 'lambda-function')

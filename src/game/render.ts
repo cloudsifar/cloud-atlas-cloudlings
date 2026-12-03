@@ -41,7 +41,8 @@ import {
   SKY,
   REGION_COLUMN,
   hasRegionColumn,
-  spriteIdOf,
+  spriteIdFor,
+  shapeFor,
   spriteSize,
   STAGE,
   zoneAt,
@@ -1311,7 +1312,7 @@ function drawClouds(
       sunlight,
       burst: burstFor[resource.id] ?? 0,
       opacity: locked ? 0.62 : 1,
-      art: spriteIdOf(resource.kind),
+      art: spriteIdFor(resource, scene),
     }
     if (resource.kind === 'auto-scaling-group') {
       // A fleet is a patch of clouds, one per instance, that grows and shrinks. During a
@@ -1337,7 +1338,7 @@ function drawClouds(
       drawFleet(context, { ...rect, y }, view, slots, look, model.reducedMotion ? 0 : time)
     } else {
       if (resource.kind === 'efs-file-system') drawMountDips(context, scene, layout, resource, y)
-      drawCloud(context, GENUS_OF[resource.kind], rect.x, y, rect.width, rect.height, look)
+      drawCloud(context, shapeFor(resource, scene), rect.x, y, rect.width, rect.height, look)
     }
     context.restore()
     if (resource.kind === 'efs-file-system')
@@ -2578,16 +2579,33 @@ function linkEnds(layout: SceneLayout, link: PipelineLink): { from: Point; to: P
   if (!from || !to) return null
   const a = centreOf(from)
   const b = centreOf(to)
+  // A redrive (a queue to its dead-letter queue, below it) runs down the right side,
+  // round the function between them (ADR 0030).
+  if (link.kind === 'redrive')
+    return {
+      from: { x: from.x + from.width - 4, y: a.y },
+      to: { x: to.x + to.width - 4, y: b.y },
+    }
   // From the bucket (to the right of the column), leave from its left side.
   if (from.x > to.x + to.width)
     return { from: { x: from.x + 6, y: a.y }, to: { x: to.x + to.width - 6, y: b.y } }
+  // To a bucket (a function saving its result), arrive at its left side.
+  if (to.x > from.x + from.width)
+    return { from: { x: from.x + from.width - 6, y: a.y }, to: { x: to.x + 6, y: b.y } }
   if (to.y > from.y + from.height)
     return { from: { x: a.x, y: from.y + from.height - 4 }, to: { x: b.x, y: to.y + 4 } }
   return { from: a, to: b }
 }
 
-function pointOnLink(from: Point, to: Point, t: number): Point {
-  const control = { x: (from.x + to.x) / 2, y: Math.min(from.y, to.y) - 18 }
+/** The bend of a link's curve: above it, or out to the right for a redrive. */
+function linkControl(from: Point, to: Point, kind?: PipelineLink['kind']): Point {
+  return kind === 'redrive'
+    ? { x: Math.max(from.x, to.x) + 48, y: (from.y + to.y) / 2 }
+    : { x: (from.x + to.x) / 2, y: Math.min(from.y, to.y) - 18 }
+}
+
+function pointOnLink(from: Point, to: Point, t: number, kind?: PipelineLink['kind']): Point {
+  const control = linkControl(from, to, kind)
   const u = 1 - t
   return {
     x: u * u * from.x + 2 * u * t * control.x + t * t * to.x,
@@ -2616,8 +2634,9 @@ function drawPipelineLinks(
     const ends = linkEnds(layout, link)
     if (!ends) continue
     const { from, to } = ends
-    const control = { x: (from.x + to.x) / 2, y: Math.min(from.y, to.y) - 18 }
+    const control = linkControl(from, to, link.kind)
     const alarmLink = link.kind === 'watch' || link.kind === 'notify'
+    const redrive = link.kind === 'redrive'
     const trace = () => {
       context.beginPath()
       context.moveTo(from.x, from.y)
@@ -2631,15 +2650,24 @@ function drawPipelineLinks(
       context.stroke()
     }
     context.lineWidth = alarmLink ? 1.1 : 1.4
-    context.strokeStyle = alarmLink ? 'rgba(155, 44, 34, 0.7)' : 'rgba(70, 90, 130, 0.8)'
+    // Alarms red and fine; a redrive amber, the way set-aside messages go; the rest blue.
+    context.strokeStyle = alarmLink
+      ? 'rgba(155, 44, 34, 0.7)'
+      : redrive
+        ? 'rgba(138, 75, 18, 0.85)'
+        : 'rgba(70, 90, 130, 0.8)'
     context.setLineDash(alarmLink ? [2, 4] : [5, 4])
     trace()
     context.stroke()
     // The arrowhead, pointing along the curve's end.
-    const before = pointOnLink(from, to, 0.92)
+    const before = pointOnLink(from, to, 0.92, link.kind)
     const angle = Math.atan2(to.y - before.y, to.x - before.x)
     context.setLineDash([])
-    context.fillStyle = alarmLink ? 'rgba(155, 44, 34, 0.8)' : 'rgba(70, 90, 130, 0.9)'
+    context.fillStyle = alarmLink
+      ? 'rgba(155, 44, 34, 0.8)'
+      : redrive
+        ? 'rgba(138, 75, 18, 0.9)'
+        : 'rgba(70, 90, 130, 0.9)'
     context.beginPath()
     context.moveTo(to.x, to.y)
     context.lineTo(to.x - Math.cos(angle - 0.45) * 8, to.y - Math.sin(angle - 0.45) * 8)
@@ -2654,7 +2682,7 @@ function drawPipelineLinks(
       context.fillStyle = 'rgba(52, 104, 170, 0.9)'
       for (let index = 0; index < drops; index++) {
         const t = (night.progress + index / drops) % 1
-        const point = pointOnLink(from, to, t)
+        const point = pointOnLink(from, to, t, link.kind)
         context.beginPath()
         context.ellipse(point.x, point.y, 2.2, 3.4, 0, 0, Math.PI * 2)
         context.fill()
@@ -2754,11 +2782,12 @@ function drawPipelineStatus(
       if (!night.done && night.tick.failing.includes(resource.id))
         caption(context, '✗ failing', centreOf(rect).x, rect.y - 8, 11, 'center', '#9b2c22')
       const lost = record.frames.filter(
-        (frame) => (frame.lostAt[resource.id] ?? Infinity) <= night.minute,
+        (frame) => frame.lost && (frame.lostAt[resource.id] ?? Infinity) <= night.minute,
       ).length
       if (lost > 0) drawBadge(context, rect, `${lost} lost`, '#9b2c22')
     }
-    if (resource.kind === 'dynamodb-table') {
+    // A table's records, and a bucket's saved results (Level 11's thumbnails), so far.
+    if (resource.kind === 'dynamodb-table' || resource.kind === 's3-bucket') {
       const written = totals.written[resource.id] ?? 0
       if (written > 0) drawBadge(context, rect, String(written), '#3f7a4c')
     }

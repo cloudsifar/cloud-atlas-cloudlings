@@ -106,3 +106,8 @@ is: animation-frames-bucket (frames-bucket at first), uploads-topic, night-shift
 thumbnail-function, catalogue-table, ec2-app-role, lambda-exec-role and backlog-alarm.
 The function makes thumbnails, not previews; the audit queue is the producer's queue,
 read each morning. Names above are as built on the day.
+
+**Superseded in part by ADR 0030 (3 December 2026).** The level was rebuilt: a
+thumbnails bucket, the producer's frame log (pre-built), a dead-letter queue with a
+player-chosen maxReceiveCount, and reading steps that carry the story. The engine
+described above still stands, extended.

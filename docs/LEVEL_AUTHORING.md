@@ -320,7 +320,7 @@ under-built answer (too small a maximum, too high a CPU target) should fall shor
 
 ## A night's pipeline
 
-Level 11 (ADR 0027, `src/engine/pipeline.ts`). One Cloudling's approvals upload frames to a
+Level 11 (ADRs 0027 and 0030, `src/engine/pipeline.ts`). One Cloudling's approvals upload frames to a
 bucket, and each flight then plays a night: what S3, SNS, SQS, Lambda and CloudWatch do with
 each frame, minute by minute.
 
@@ -328,12 +328,14 @@ each frame, minute by minute.
 "pipeline": {
   "sourceKiteId": "kaito",
   "nights": [
-    { "fromStep": "brief", "ticks": 10, "failures": [],
+    { "fromStep": "welcome", "ticks": 10, "failures": [],
       "uploads": [{ "atTick": 1, "count": 2, "label": "scene 3" }] },
     { "fromStep": "night", "ticks": 30,
       "uploads": [{ "atTick": 1, "count": 2, "label": "scene 4" }],
-      "failures": [{ "functionId": "thumbnail-function", "fromTick": 5, "toTick": 13,
-                     "reason": "the render farm's thumbnail service, which it calls, is down for an update" }] }
+      "failures": [{ "functionId": "thumbnail-function", "fromTick": 5, "toTick": 9,
+                     "reason": "a faulty code update makes every run fail until it is rolled back" }],
+      "corruptFrames": [23],
+      "corruptReason": "the file was exported half-finished, and cannot be decoded" }
   ]
 }
 ```
@@ -344,14 +346,27 @@ each frame, minute by minute.
   has reached; a new night marks the last flight out of date, as a move does.
 - `uploads`: batches of frames, numbered within their label across batches ("scene 4,
   frame 7"). `failures`: a function fails every event from `fromTick` until just before
-  `toTick`.
+  `toTick`. `corruptFrames`: frames (by number in the night, 1 first) that every function
+  reading the object fails on, every time: what a dead-letter queue is for.
+- Functions: `triggerQueueId` (polls a queue), `outputBucketId` (saves each result to a
+  bucket; never the bucket whose events trigger it), `tableId` (writes a record),
+  `readsObject: false` for a function that only records the event (Level 11's frame log).
+- Queues: `redrive` (`deadLetterQueueId`, `maxReceiveCount`) for a dead-letter queue;
+  `readBy` for a queue someone outside the sky reads, drawn in the column's bottom row.
 - Predicates: `pipeline-frames-uploaded`, `pipeline-frames-recorded` (`tableId`),
-  `pipeline-frames-kept` (`queueId`: an audit queue nothing reads), `pipeline-none-lost`
-  and `alarm-warned-of-backlog` (`queueId`).
+  `pipeline-frames-kept` (`queueId`), `pipeline-frames-stored` (`bucketId`: every frame
+  that can be processed), `pipeline-frames-accounted` (`bucketId`: stored, or set aside in
+  a dead-letter queue), `pipeline-dead-lettered` (`queueId`: the corrupt frames and no
+  others), `pipeline-none-lost` (`throughFailure`), `alarm-warned-of-backlog` and
+  `alarm-warned-of-dead-letters` (`queueId`).
 - The new kinds (`sns-topic`, `sqs-queue`, `lambda-function`, `dynamodb-table`,
   `cloudwatch-alarm`) are drawn in the Regional column outside the VPC, or on the weather
-  station, and the VPC narrows when the scene has any of the first four. Keep high-band
-  clouds to three or fewer in such a level.
+  station, and the VPC narrows when the scene has any of the first four. Rows hold two
+  clouds each: topics, queues, functions, then tables and `readBy` queues. Two buckets
+  stack in the S3 column, drawn with the shorter paired cumulonimbus. Keep high-band
+  clouds to four or fewer in such a level.
+- Reading steps (`acknowledged`, a Next button) can carry a level's story and primers;
+  keep each step to 330 characters, and every flight step must say to fly.
 - A night's length on screen is `ticks` × 320 ms, after the kites land. Keep a long
   night's kites few.
 

@@ -304,6 +304,13 @@ export function validateScene(scene: Scene): SceneProblem[] {
           )
         )
           broken(resource.id, `"${resource.name}" writes to a table that does not exist.`)
+        if (
+          resource.outputBucketId !== undefined &&
+          !scene.resources.some(
+            (each) => each.id === resource.outputBucketId && each.kind === 's3-bucket',
+          )
+        )
+          broken(resource.id, `"${resource.name}" saves to a bucket that does not exist.`)
         if (!Number.isInteger(resource.concurrency) || resource.concurrency < 1)
           broken(resource.id, `"${resource.name}" needs a concurrency of at least 1.`)
         break
@@ -408,9 +415,22 @@ export function validateScene(scene: Scene): SceneProblem[] {
           misconfigured(resource.id, 'Session Manager is one service per Region: place it once.')
         break
       case 'internet-gateway':
+        break
+      case 'sqs-queue':
+        if (resource.redrive) {
+          const target = resource.redrive.deadLetterQueueId
+          if (target === resource.id)
+            broken(resource.id, `Queue "${resource.name}" can't be its own dead-letter queue.`)
+          else if (!scene.resources.some((each) => each.id === target && each.kind === 'sqs-queue'))
+            broken(resource.id, `Queue "${resource.name}" redrives to a queue that does not exist.`)
+          // SQS allows 1 to 1,000 receives before a message moves to the dead-letter queue.
+          const count = resource.redrive.maxReceiveCount
+          if (!Number.isInteger(count) || count < 1 || count > 1000)
+            broken(resource.id, `Queue "${resource.name}" needs a maxReceiveCount from 1 to 1,000.`)
+        }
+        break
       case 'kms-key':
       case 'cognito-user-pool':
-      case 'sqs-queue':
       case 'dynamodb-table':
         break
     }

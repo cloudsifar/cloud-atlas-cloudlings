@@ -783,40 +783,115 @@ export function renderTraceInspector(
  * story open to read in each group. The kite is one approval; each frame is an upload.
  */
 function framesSection(frames: FrameRecord[], scene: Scene): HTMLElement {
+  // Each frame once, by how its night ended (ADR 0030): the worst outcome first.
+  const readQueues = new Set(
+    resourcesOfKind(scene, 'lambda-function').flatMap((fn) => fn.triggerQueueId ?? []),
+  )
+  const savesResults = resourcesOfKind(scene, 'lambda-function').some(
+    (fn) => fn.outputBucketId !== undefined,
+  )
+  const setAside = (frame: FrameRecord) => Object.keys(frame.deadLetteredAt).length > 0
+  const done = (frame: FrameRecord) =>
+    Object.keys(savesResults ? frame.storedAt : frame.recordedAt).length > 0
+  const statusOf = (frame: FrameRecord) =>
+    !frame.uploaded
+      ? 'never'
+      : frame.lost
+        ? 'lost'
+        : setAside(frame)
+          ? frame.corrupt
+            ? 'set aside'
+            : 'set aside too soon'
+          : done(frame)
+            ? 'done'
+            : frame.waitingIn.some((queueId) => readQueues.has(queueId))
+              ? 'waiting'
+              : 'unprocessed'
   const groups: { title: string; good: boolean; members: FrameRecord[] }[] = [
+    { status: 'never', title: 'Never reached the bucket', good: false },
+    { status: 'lost', title: 'Lost after the function’s retries', good: false },
     {
-      title: 'Never reached the bucket',
+      status: 'set aside too soon',
+      title: 'Set aside in the dead-letter queue, though a later try would have worked',
       good: false,
-      members: frames.filter((frame) => !frame.uploaded),
     },
+    { status: 'waiting', title: 'Still waiting in a queue when the night ended', good: false },
+    { status: 'unprocessed', title: 'Uploaded, but never processed', good: false },
     {
-      title: 'Lost after the function’s retries',
-      good: false,
-      members: frames.filter((frame) => frame.lost),
-    },
-    {
-      title: 'Thumbnail recorded',
+      status: 'set aside',
+      title: 'Set aside in the dead-letter queue: it can never be processed',
       good: true,
-      members: frames.filter((frame) => Object.keys(frame.recordedAt).length > 0),
     },
-    {
-      title: 'Uploaded, but not recorded in the table',
-      good: false,
-      members: frames.filter(
-        (frame) => frame.uploaded && !frame.lost && Object.keys(frame.recordedAt).length === 0,
-      ),
-    },
+    { status: 'done', title: savesResults ? 'Thumbnail saved' : 'Recorded', good: true },
+  ].map(({ status, title, good }) => ({
+    title,
+    good,
+    members: frames.filter((frame) => statusOf(frame) === status),
+  }))
+  // The producer's morning check: what each table, output bucket and dead-letter queue
+  // holds, side by side, so every gap shows.
+  const deadLetterIds = new Set(
+    resourcesOfKind(scene, 'sqs-queue').flatMap((queue) => queue.redrive?.deadLetterQueueId ?? []),
+  )
+  const tally = [
+    ...resourcesOfKind(scene, 'dynamodb-table').map((table) => ({
+      name: table.name,
+      count: frames.filter((frame) => frame.recordedAt[table.id] !== undefined).length,
+    })),
+    ...resourcesOfKind(scene, 's3-bucket')
+      .filter((bucket) =>
+        resourcesOfKind(scene, 'lambda-function').some((fn) => fn.outputBucketId === bucket.id),
+      )
+      .map((bucket) => ({
+        name: bucket.name,
+        count: frames.filter((frame) => frame.storedAt[bucket.id] !== undefined).length,
+      })),
+    ...[...deadLetterIds].map((id) => ({
+      name: scene.resources.find((each) => each.id === id)?.name ?? id,
+      count: frames.filter((frame) => frame.deadLetteredAt[id] !== undefined).length,
+    })),
   ]
+  // "scene 4, frames 1–22 and 24–30": runs of frame numbers within each scene, so a gap
+  // (frame 23) shows rather than hiding inside "frame 1 … frame 30".
   const labels = (members: FrameRecord[]) => {
-    const first = members[0]?.label ?? ''
-    return members.length === 1
-      ? first
-      : `${first} … ${members.at(-1)?.label.replace(/^.*, /, '') ?? ''}`
+    const byScene = new Map<string, number[]>()
+    for (const frame of members) {
+      const match = /^(.*), frame (\d+)$/.exec(frame.label)
+      if (!match) return members.map((each) => each.label).join(', ')
+      const [, scene = '', number = '0'] = match
+      byScene.set(scene, [...(byScene.get(scene) ?? []), Number(number)])
+    }
+    return [...byScene]
+      .map(([scene, numbers]) => {
+        const runs: string[] = []
+        let start = numbers[0] ?? 0
+        numbers.forEach((number, index) => {
+          const next = numbers[index + 1]
+          if (next === number + 1) return
+          runs.push(start === number ? String(number) : `${start}–${number}`)
+          if (next !== undefined) start = next
+        })
+        const plural = numbers.length > 1 ? 'frames' : 'frame'
+        const list =
+          runs.length <= 2
+            ? runs.join(' and ')
+            : `${runs.slice(0, -1).join(', ')} and ${runs.at(-1)}`
+        return `${scene}, ${plural} ${list}`
+      })
+      .join('; ')
   }
   return h(
     'section',
     { class: 'frames' },
     h('h4', { textContent: `The frames: ${frames.length} approved` }),
+    ...(tally.length > 0
+      ? [
+          h('p', {
+            class: 'note morning-check',
+            textContent: `The morning check: ${tally.map((each) => `${each.name} ${each.count}`).join(' · ')}.`,
+          }),
+        ]
+      : []),
     ...groups
       .filter((group) => group.members.length > 0)
       .map((group) => {

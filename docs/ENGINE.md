@@ -601,7 +601,8 @@ instanceIds}`.
 
 ## 21. The frames pipeline: S3 events, SNS, SQS, Lambda, DynamoDB and alarms: `pipeline.ts`
 
-Level 11 (ADR 0027). A night is played minute by minute after the kites have flown.
+Level 11 (ADR 0027, rebuilt in ADR 0030). A night is played minute by minute after the
+kites have flown.
 
 - **Modelled.**
   - **Uploads.** A level's `pipeline` names the approving kite, whose `backendCall` is an
@@ -618,28 +619,44 @@ Level 11 (ADR 0027). A night is played minute by minute after the kites have flo
     function fails on stays and is received again the next minute. `depths` records the
     visible messages at the end of each minute. A queue's optional `readBy` names
     someone outside the sky who reads it (Level 11's producer, each morning): its
-    messages are meant to wait through the night, the trace says so, the sky badges them
-    "kept" rather than as a backlog, and an alarm on it says why it rings.
+    messages are meant to wait, the trace says so, the sky badges them "kept" rather than
+    as a backlog, and the queue is drawn in the Regional column's bottom row.
+  - **Dead-letter queues.** A queue's `redrive` (`deadLetterQueueId`, `maxReceiveCount`)
+    moves a message to the dead-letter queue once it has been received `maxReceiveCount`
+    times without being processed (`deadLetteredAt`, `moved` per minute). Every failed
+    receive counts, outage or not: too low a count sets aside messages a short failure
+    only delayed; AWS recommends at least 5 for a queue Lambda reads. A message in a
+    dead-letter queue waits for a person, who can redrive it to its source queue.
+  - **Frames that can never be processed.** A night's `corruptFrames` (by number) fail
+    every run of a function that reads them, with `corruptReason`; a function that
+    doesn't read the object (`readsObject: false`, Level 11's frame log) handles them.
   - **Lambda.** A function handles up to `concurrency` events a minute. Invoked directly
     (by S3 or SNS), an event that fails is retried a minute later and two minutes after
     that, then discarded (`lostBy`, `lostAt`); a throttled event waits. A frame is `lost`
     only if an event was discarded and no other copy made its record or is waiting in a
     queue a function reads: a function subscribed to a topic directly and through its
     queue loses the direct copies while it fails, but the queued copies still make every
-    record, and the trace says it gets every event twice. Polling a queue
+    record, and the trace says it gets every event twice. Losses are per function: the
+    frame log processing a frame doesn't save the thumbnail function's discarded copy;
+    a copy set aside in a dead-letter queue isn't lost either. Polling a queue
     (`triggerQueueId`), Lambda uses the execution role, which needs `sqs:Receive` on it.
-    Each run reads the frame (`s3:Read` on the bucket, through `evaluateBucketAccess`),
-    fails during a `FunctionFailure`, then writes the record (`dynamodb:Write` on
-    `tableId`).
+    Each run reads the frame (`s3:Read` on the event's bucket, through
+    `evaluateBucketAccess`) unless `readsObject` is false, fails during a
+    `FunctionFailure` or on a corrupt frame, then saves its result to `outputBucketId`
+    (`s3:Write`, `storedAt`) and/or writes a record to `tableId` (`dynamodb:Write`,
+    `recordedAt`); `processedBy` records each function that finished a frame. Saving into
+    a bucket whose events reach the function (through topics, queues or directly) is a
+    recursive loop, refused with the reason; Lambda detects such loops between functions,
+    SQS, S3 and SNS and stops them.
   - **CloudWatch alarms.** An alarm on a queue is in ALARM while the depth is at or
     above its threshold; `rang` records each minute it goes from OK to ALARM. Its
     `topicId` is the SNS topic it publishes to; a topic's `subscribedPeople` are people,
     shown on its card.
   - **Least privilege.** The night's role matches (`PipelineRecord.matches`) are passed to
     `scoreScene` as `pipelineMatches`, so a function's role is judged like an instance's.
-  - **The trace names each service** (`typed`): "the execution role "lambda-exec-role" of
-    the Lambda function "thumbnail-function" does not allow dynamodb:Write on the
-    DynamoDB table "catalogue-table"". A beginner reads what each thing is; the name says
+  - **The trace names each service** (`typed`): "the execution role "thumbnail-role" of
+    the Lambda function "thumbnail-function" does not allow s3:Write on the S3 bucket
+    "thumbnails-bucket"". A beginner reads what each thing is; the name says
     which one (ADR 0029).
   - **`pipeline-none-lost` with `throughFailure`** also needs a minute in which a function
     was failing: a night with no failure loses nothing but shows nothing about a
@@ -651,13 +668,21 @@ Level 11 (ADR 0027). A night is played minute by minute after the kites have flo
   [Lambda retry behaviour](https://docs.aws.amazon.com/lambda/latest/dg/invocation-retries.html),
   [asynchronous invocation error handling](https://docs.aws.amazon.com/lambda/latest/dg/invocation-async-error-handling.html),
   [Lambda with SQS](https://docs.aws.amazon.com/lambda/latest/dg/with-sqs.html),
+  [SQS event source mapping (maxReceiveCount of at least 5)](https://docs.aws.amazon.com/lambda/latest/dg/services-sqs-configure.html),
+  [SQS dead-letter queues](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-dead-letter-queues.html),
+  [dead-letter queue redrive](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-configure-dead-letter-queue-redrive.html),
+  [Lambda recursive loop detection](https://docs.aws.amazon.com/lambda/latest/dg/invocation-recursion.html),
+  [the S3 thumbnail tutorial (a second bucket)](https://docs.aws.amazon.com/lambda/latest/dg/with-s3-tutorial.html),
   [CloudWatch alarms that send notifications](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/AlarmThatSendsEmail.html).
 - **Code.** `simulatePipeline` in `pipeline.ts`; `runPipeline` and `nightAt` in
   `levels/run.ts`; predicates `pipeline-frames-uploaded`, `pipeline-frames-recorded`,
-  `pipeline-frames-kept`, `pipeline-none-lost` and `alarm-warned-of-backlog`; the edits
-  in `game/edits.ts` (`notificationProblem`, `setBucketNotification`, `setSubscribed`,
-  `setFunctionTrigger`, `setFunctionTable`, `setFunctionRole`, `setAlarm`, `connect`).
-- **Tests.** `tests/engine/pipeline.test.ts`; `tests/game/rainOnDemand.test.ts`.
+  `pipeline-frames-kept`, `pipeline-frames-stored`, `pipeline-frames-accounted`,
+  `pipeline-dead-lettered`, `pipeline-none-lost`, `alarm-warned-of-backlog` and
+  `alarm-warned-of-dead-letters`; the edits in `game/edits.ts` (`notificationProblem`,
+  `setBucketNotification`, `setSubscribed`, `setFunctionTrigger`, `setFunctionTable`,
+  `setFunctionOutputBucket`, `setFunctionRole`, `setQueueRedrive`, `setAlarm`, `connect`).
+- **Tests.** `tests/engine/pipeline.test.ts`; `tests/engine/deadLetters.test.ts`;
+  `tests/game/rainOnDemand.test.ts`.
 
 ## Not built yet
 

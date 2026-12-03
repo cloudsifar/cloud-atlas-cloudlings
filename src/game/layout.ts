@@ -15,6 +15,7 @@ import {
   type AvailabilityZone,
 } from '../engine'
 import manifest from '../../assets/manifest.json'
+import type { SpriteShape } from './placeholderArt'
 
 export type Point = { x: number; y: number }
 export type Rect = { x: number; y: number; width: number; height: number }
@@ -164,6 +165,23 @@ export function spriteIdOf(kind: ResourceKind): keyof typeof manifest.sprites {
   return `cloud.${GENUS_OF[kind]}.${kind}` as keyof typeof manifest.sprites
 }
 
+/**
+ * The art a resource in the sky is drawn with: its kind's, except an S3 bucket in a scene
+ * with two, which is drawn shorter so the pair stack in the S3 column (Level 11).
+ */
+export function spriteIdFor(resource: Resource, scene: Scene): keyof typeof manifest.sprites {
+  if (resource.kind === 's3-bucket' && resourcesOfKind(scene, 's3-bucket').length >= 2)
+    return 'cloud.cumulonimbus.s3-bucket-pair'
+  return spriteIdOf(resource.kind)
+}
+
+/** The placeholder shape for a resource in the sky (see spriteIdFor). */
+export function shapeFor(resource: Resource, scene: Scene): SpriteShape {
+  return spriteIdFor(resource, scene) === 'cloud.cumulonimbus.s3-bucket-pair'
+    ? 'cumulonimbusPair'
+    : GENUS_OF[resource.kind]
+}
+
 export function spriteSize(kind: ResourceKind): { width: number; height: number } {
   const sprite = manifest.sprites[spriteIdOf(kind)]
   return { width: sprite.width, height: sprite.height }
@@ -290,15 +308,29 @@ export function layoutScene(scene: Scene): SceneLayout {
         // One cumulus spanning both Availability Zone columns.
         clouds[resource.id] = centred({ x: vpcCentreX, y: lowCentreY + 4 }, resource.kind)
         break
-      case 's3-bucket':
-        clouds[resource.id] = centred(
-          {
-            x: SKY.s3Column.x + SKY.s3Column.width / 2,
-            y: SKY.s3Column.y + SKY.s3Column.height / 2,
-          },
-          resource.kind,
-        )
+      case 's3-bucket': {
+        // One bucket fills the S3 column; two stack in it, the first above (ADR 0030).
+        const buckets = resourcesOfKind(scene, 's3-bucket')
+        const index = buckets.findIndex((each) => each.id === resource.id)
+        const centreX = SKY.s3Column.x + SKY.s3Column.width / 2
+        if (buckets.length >= 2) {
+          // Each in its half of the column, at the top of it, leaving room beneath for its
+          // name and encryption caption before the next bucket starts.
+          const sprite = manifest.sprites[spriteIdFor(resource, scene)]
+          const half = SKY.s3Column.height / 2
+          clouds[resource.id] = {
+            x: centreX - sprite.width / 2,
+            y: SKY.s3Column.y + half * (index % 2) + 4,
+            width: sprite.width,
+            height: sprite.height,
+          }
+        } else
+          clouds[resource.id] = centred(
+            { x: centreX, y: SKY.s3Column.y + SKY.s3Column.height / 2 },
+            resource.kind,
+          )
         break
+      }
       case 'iam-role': {
         const index = resourcesOfKind(scene, 'iam-role').indexOf(resource)
         clouds[resource.id] = centred(
@@ -401,19 +433,34 @@ export function layoutScene(scene: Scene): SceneLayout {
       case 'lambda-function':
       case 'dynamodb-table': {
         // Rows down the Regional column, in the order messages travel: topics, queues,
-        // functions, tables. Up to two side by side in a row.
-        const row = REGIONAL_KINDS.indexOf(resource.kind)
-        const members = resourcesOfKind(scene, resource.kind)
+        // functions, tables. Up to two side by side in a row. A queue read outside the sky
+        // (a dead-letter queue, `readBy`) sits in the bottom row, with the tables, where
+        // things are kept (ADR 0030).
+        const kept = (each: Resource) => each.kind === 'sqs-queue' && each.readBy !== undefined
+        const row = kept(resource) ? 3 : REGIONAL_KINDS.indexOf(resource.kind)
+        const members =
+          row === 3
+            ? [
+                ...resourcesOfKind(scene, 'dynamodb-table'),
+                ...resourcesOfKind(scene, 'sqs-queue').filter(kept),
+              ]
+            : resourcesOfKind(scene, resource.kind).filter((each) => !kept(each))
         const index = members.findIndex((each) => each.id === resource.id)
         const slots = Math.min(members.length, 2)
         const slotWidth = REGION_COLUMN.width / slots
-        clouds[resource.id] = centred(
+        const rect = centred(
           {
             x: REGION_COLUMN.x + slotWidth * ((index % 2) + 0.5),
             y: REGION_COLUMN.y + 34 + row * 76,
           },
           resource.kind,
         )
+        // A cloud wider than its slot (a table beside a queue) stays inside the column.
+        rect.x = Math.min(
+          Math.max(rect.x, REGION_COLUMN.x),
+          REGION_COLUMN.x + REGION_COLUMN.width - rect.width,
+        )
+        clouds[resource.id] = rect
         break
       }
       case 'cloudwatch-alarm': {

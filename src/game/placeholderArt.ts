@@ -37,7 +37,7 @@ type Ellipse = [number, number, number, number]
  * What a sprite can be drawn as: a genus, or a `cloudlet`, one instance in an Auto
  * Scaling group's fleet.
  */
-export type SpriteShape = CloudGenus | 'cloudlet'
+export type SpriteShape = CloudGenus | 'cloudlet' | 'cumulonimbusPair'
 
 /**
  * Each genus is a list of puff groups. A group is outlined as one shape;
@@ -169,6 +169,18 @@ export const SILHOUETTES: Record<Exclude<SpriteShape, 'cirrus' | 'net'>, Ellipse
     [[0.42, 0.8, 0.07, 0.11]],
     [[0.58, 0.8, 0.07, 0.11]],
     [[0.74, 0.8, 0.07, 0.11]],
+  ],
+  // One of two buckets stacked in the S3 column (Level 11): a shorter tower, its anvil
+  // broad and its base flat, so two read as two clouds rather than one cut in half.
+  cumulonimbusPair: [
+    [
+      [0.5, 0.11, 0.48, 0.085],
+      [0.5, 0.25, 0.3, 0.11],
+      [0.42, 0.43, 0.3, 0.14],
+      [0.6, 0.47, 0.28, 0.14],
+      [0.5, 0.66, 0.38, 0.14],
+      [0.5, 0.84, 0.47, 0.11],
+    ],
   ],
   // Enormous and vertical: a tower with an anvil top.
   cumulonimbus: [

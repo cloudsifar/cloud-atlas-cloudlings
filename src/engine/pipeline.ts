@@ -55,7 +55,19 @@ export type FunctionFailure = {
 }
 
 /** One night: how many minutes it lasts, what arrives, and what goes wrong. */
-export type NightSchedule = { ticks: number; uploads: UploadBatch[]; failures: FunctionFailure[] }
+export type NightSchedule = {
+  ticks: number
+  uploads: UploadBatch[]
+  failures: FunctionFailure[]
+  /**
+   * Frames that can never be processed, by number in the night (1 is the first): a
+   * function that reads one fails on it every time, however often it tries. A queue's
+   * redrive policy can set such a message aside in a dead-letter queue.
+   */
+  corruptFrames?: number[]
+  /** Why, in the trace: "the file was exported half-finished". */
+  corruptReason?: string
+}
 
 /** Lambda's two retries of a failed asynchronous event: a minute, then two more. */
 export const ASYNC_RETRY_DELAYS = [1, 2] as const
@@ -70,8 +82,10 @@ export type PipelineTick = {
   depths: Record<string, number>
   /** Functions failing this minute. */
   failing: string[]
-  /** Records written this minute, by table id. */
+  /** Outputs saved this minute: records by table id, objects by bucket id. */
   written: Record<string, number>
+  /** Messages moved to each dead-letter queue this minute, by its id. */
+  moved: Record<string, number>
   /** Events discarded this minute after their retries. */
   discarded: number
   /** Each alarm's state at the end of the minute, by alarm id. */
@@ -88,8 +102,16 @@ export type FrameRecord = {
   upload: FlowResult
   /** Whether the frame reached the bucket. */
   uploaded: boolean
+  /** The frame can never be processed by a function that reads it (`corruptFrames`). */
+  corrupt: boolean
   /** The minute each table got the frame's record, by table id. */
   recordedAt: Record<string, number>
+  /** The minute each output bucket got the frame's result, by bucket id. */
+  storedAt: Record<string, number>
+  /** The minute each function finished processing the frame, by function id. */
+  processedBy: Record<string, number>
+  /** The minute the frame's message was moved to each dead-letter queue, by its id. */
+  deadLetteredAt: Record<string, number>
   /** Queues still holding a message for the frame when the night ends. */
   waitingIn: string[]
   /** Functions that discarded one of the frame's events after their retries. */
@@ -97,10 +119,11 @@ export type FrameRecord = {
   /** The minute each of those functions discarded it, by function id. */
   lostAt: Record<string, number>
   /**
-   * The frame is lost: an event was discarded, no other copy made its record, and none is
-   * waiting in a queue a function reads. A function subscribed to a topic directly and
-   * through a queue loses the direct copy while it fails, but the queued copy still makes
-   * the record: the frame is not lost (Simon, 1 December 2026).
+   * The frame is lost: a function's event for it was discarded, and that function never
+   * processed it from another copy, has none waiting in its queue, and has none set aside
+   * in its queue's dead-letter queue. A function subscribed to a topic directly and
+   * through a queue loses the direct copy while it fails, but the queued copy still gets
+   * processed: the frame is not lost (Simon, 1 December 2026).
    */
   lost: boolean
   /** From the bucket on: the frame's events, in the order they happened. */
@@ -115,7 +138,12 @@ export type PipelineRecord = {
 }
 
 type Pending = { frame: number; attempts: number; dueAt: number; throttledNoted: boolean }
-type Waiting = { frame: number; failures: number }
+/** A message in a queue: how often it failed, and the last kind of failure its story told. */
+type Waiting = { frame: number; failures: number; told?: string }
+
+/** A failure's kind, without its minute: "function error", "can't process the object". */
+const failureKind = (steps: TraceStep[]) =>
+  steps.find((each) => each.result === 'fail')?.ruleRef?.replace(/ \(minute \d+\)$/, '')
 
 const atResource = (id: string) => ({ kind: 'resource' as const, id })
 const step = (at: string, check: CheckKind, outcome: CheckOutcome): TraceStep => ({
@@ -163,6 +191,7 @@ export function simulatePipeline(
   uploads: FlowResult[],
 ): PipelineRecord {
   const bucket = findResourceOfKind(scene, 's3-bucket', bucketId)
+  const corruptNumbers = new Set(schedule.corruptFrames ?? [])
   const frames: FrameRecord[] = []
   // Frames are numbered within their label across batches: scene 4, frames 1 to 30.
   const numbered = new Map<string, number>()
@@ -178,7 +207,11 @@ export function simulatePipeline(
         arrivedAt: batch.atTick,
         upload,
         uploaded: upload.outcome === 'delivered' && bucket !== undefined,
+        corrupt: corruptNumbers.has(frames.length + 1),
         recordedAt: {},
+        storedAt: {},
+        processedBy: {},
+        deadLetteredAt: {},
         waitingIn: [],
         lostBy: [],
         lost: false,
@@ -250,9 +283,9 @@ export function simulatePipeline(
     }
   }
 
-  // One run of a function on one frame: read it, process it, write the record. The
-  // steps are returned rather than noted, so a message failing again each minute in a
-  // queue doesn't repeat its whole story every minute.
+  // One run of a function on one frame: read it, process it, save the result to its
+  // bucket and/or table. The steps are returned rather than noted, so a message failing
+  // again each minute in a queue doesn't repeat its whole story every minute.
   const run = (
     fn: LambdaFunction,
     frame: number,
@@ -260,9 +293,12 @@ export function simulatePipeline(
   ): { ok: boolean; steps: TraceStep[] } => {
     const steps: TraceStep[] = []
     const role = fn.roleId ? findResourceOfKind(scene, 'iam-role', fn.roleId) : undefined
-    const read = readStep(scene, fn, role, bucket)
-    steps.push(read)
-    if (read.result === 'fail') return { ok: false, steps }
+    const reads = fn.readsObject !== false
+    if (reads) {
+      const read = readStep(scene, fn, role, bucket)
+      steps.push(read)
+      if (read.result === 'fail') return { ok: false, steps }
+    }
     const failure = schedule.failures.find(
       (each) => each.functionId === fn.id && each.fromTick <= tick && tick < each.toTick,
     )
@@ -276,19 +312,54 @@ export function simulatePipeline(
       )
       return { ok: false, steps }
     }
-    const write = writeStep(scene, fn, role)
-    steps.push(write)
-    if (write.result === 'fail') return { ok: false, steps }
-    const table = fn.tableId ?? ''
     const done = frames[frame]
-    if (done) done.recordedAt[table] = tick
-    steps.push(
-      step(table, 'delivery', {
-        result: 'pass',
-        ruleRef: `record written (minute ${tick})`,
-        explanation: `${Typed(scene, fn.id)} processed ${done?.label ?? 'the frame'} and wrote its record to ${typed(scene, table)} at minute ${tick}.`,
-      }),
-    )
+    if (reads && done?.corrupt) {
+      steps.push(
+        step(fn.id, 'invocation', {
+          result: 'fail',
+          ruleRef: `can't process the object (minute ${tick})`,
+          explanation: `${Typed(scene, fn.id)} can't process ${done.label}: ${schedule.corruptReason ?? 'the file is damaged'}. It fails the same way every time.`,
+        }),
+      )
+      return { ok: false, steps }
+    }
+    if (fn.outputBucketId === undefined && fn.tableId === undefined) {
+      steps.push(
+        step(fn.id, 'invocation', {
+          result: 'fail',
+          ruleRef: 'nowhere to save',
+          explanation: `${Typed(scene, fn.id)} processed the frame but has nowhere to save the result: no output bucket and no DynamoDB table.`,
+        }),
+      )
+      return { ok: false, steps }
+    }
+    if (fn.outputBucketId !== undefined) {
+      const save = saveStep(scene, fn, role, fn.outputBucketId)
+      steps.push(save)
+      if (save.result === 'fail') return { ok: false, steps }
+      if (done) done.storedAt[fn.outputBucketId] = tick
+      steps.push(
+        step(fn.outputBucketId, 'delivery', {
+          result: 'pass',
+          ruleRef: `saved (minute ${tick})`,
+          explanation: `${Typed(scene, fn.id)} processed ${done?.label ?? 'the frame'} and saved the result to ${typed(scene, fn.outputBucketId)} at minute ${tick}.`,
+        }),
+      )
+    }
+    if (fn.tableId !== undefined) {
+      const write = writeStep(scene, fn, role)
+      steps.push(write)
+      if (write.result === 'fail') return { ok: false, steps }
+      if (done) done.recordedAt[fn.tableId] = tick
+      steps.push(
+        step(fn.tableId, 'delivery', {
+          result: 'pass',
+          ruleRef: `record written (minute ${tick})`,
+          explanation: `${Typed(scene, fn.id)} ${fn.outputBucketId !== undefined ? 'recorded' : 'processed'} ${done?.label ?? 'the frame'} in ${typed(scene, fn.tableId)} at minute ${tick}.`,
+        }),
+      )
+    }
+    if (done) done.processedBy[fn.id] = tick
     return { ok: true, steps }
   }
 
@@ -298,6 +369,7 @@ export function simulatePipeline(
 
   for (let tick = 0; tick < schedule.ticks; tick++) {
     const written: Record<string, number> = {}
+    const moved: Record<string, number> = {}
     let discarded = 0
     const arrivals = frames.filter((frame) => frame.arrivedAt === tick && frame.uploaded)
     for (const frame of arrivals) {
@@ -335,7 +407,9 @@ export function simulatePipeline(
         failing.push(fn.id)
       let budget = fn.concurrency
       const record = (ok: boolean) => {
-        if (ok && fn.tableId) written[fn.tableId] = (written[fn.tableId] ?? 0) + 1
+        if (!ok) return
+        for (const id of [fn.tableId, fn.outputBucketId])
+          if (id !== undefined) written[id] = (written[id] ?? 0) + 1
       }
 
       // Events invoked directly, oldest first, as many as the function's concurrency allows.
@@ -403,14 +477,35 @@ export function simulatePipeline(
         if (receive.result === 'pass') {
           const received = waiting.slice(0, budget)
           budget -= received.length
+          const queue = findResourceOfKind(scene, 'sqs-queue', fn.triggerQueueId)
+          const redrive = queue?.redrive
+          const deadLetter = redrive
+            ? findResourceOfKind(scene, 'sqs-queue', redrive.deadLetterQueueId)
+            : undefined
           for (const message of received) {
             const { ok, steps } = run(fn, message.frame, tick)
             record(ok)
-            if (message.failures === 0) {
+            const first = message.failures === 0
+            if (!ok) message.failures++
+            const setAside =
+              !ok &&
+              redrive !== undefined &&
+              deadLetter !== undefined &&
+              message.failures >= redrive.maxReceiveCount
+            const kind = ok ? undefined : failureKind(steps)
+            // A later failure of a new kind (the outage over, the file still broken) is told
+            // once, so the story says why the message keeps coming back.
+            const newKind = !first && !ok && kind !== message.told
+            if (!ok) message.told = kind
+            if (newKind) {
+              const failed = steps.find((each) => each.result === 'fail')
+              if (failed) note(message.frame, failed)
+            }
+            if (first) {
               // The first time: the whole story, success or failure.
               note(message.frame, receive)
               for (const each of steps) note(message.frame, each)
-              if (!ok)
+              if (!ok && !setAside)
                 note(
                   message.frame,
                   step(fn.triggerQueueId, 'queue', {
@@ -432,7 +527,24 @@ export function simulatePipeline(
               for (const each of steps) note(message.frame, each)
             }
             if (ok) waiting.splice(waiting.indexOf(message), 1)
-            else message.failures++
+            else if (setAside && redrive && deadLetter) {
+              // The redrive policy: received maxReceiveCount times without being processed,
+              // the message moves to the dead-letter queue.
+              waiting.splice(waiting.indexOf(message), 1)
+              queues.get(deadLetter.id)?.push({ frame: message.frame, failures: 0 })
+              moved[deadLetter.id] = (moved[deadLetter.id] ?? 0) + 1
+              const kept = frames[message.frame]
+              if (kept) kept.deadLetteredAt[deadLetter.id] = tick
+              const why = steps.find((each) => each.result === 'fail')?.explanation
+              note(
+                message.frame,
+                step(fn.triggerQueueId, 'queue', {
+                  result: 'pass',
+                  ruleRef: `moved to the dead-letter queue (minute ${tick})`,
+                  explanation: `${first || newKind ? '' : `The last try failed too (minute ${tick}): ${why ?? 'the function failed'} `}Received ${message.failures} ${message.failures === 1 ? 'time' : 'times'} without being processed, so the redrive policy on ${typed(scene, fn.triggerQueueId)} (maxReceiveCount ${redrive.maxReceiveCount}) moves it to the dead-letter queue "${deadLetter.name}".`,
+                }),
+              )
+            }
           }
         }
       }
@@ -456,6 +568,7 @@ export function simulatePipeline(
       depths,
       failing,
       written,
+      moved,
       discarded,
       alarms,
       rang,
@@ -464,11 +577,25 @@ export function simulatePipeline(
 
   // The night is over: say where each message still waiting is, and why.
   const readerOf = (queueId: string) => findResourceOfKind(scene, 'sqs-queue', queueId)?.readBy
+  const deadLetterQueues = new Set(
+    resourcesOfKind(scene, 'sqs-queue').flatMap((queue) => queue.redrive?.deadLetterQueueId ?? []),
+  )
   for (const [queueId, waiting] of queues) {
     const consumer = functions.find((fn) => fn.triggerQueueId === queueId)
     for (const message of waiting) {
       const frame = frames[message.frame]
       frame?.waitingIn.push(queueId)
+      if (deadLetterQueues.has(queueId) && !consumer) {
+        note(
+          message.frame,
+          step(queueId, 'queue', {
+            result: 'pass',
+            ruleRef: 'kept in the dead-letter queue',
+            explanation: `The message waits in the dead-letter queue "${nameOf(scene, queueId)}" for ${readerOf(queueId) ?? 'a person'}. Fix what made it fail, then redrive it to its source queue, and it is processed again.`,
+          }),
+        )
+        continue
+      }
       const role = consumer?.roleId
         ? findResourceOfKind(scene, 'iam-role', consumer.roleId)
         : undefined
@@ -490,31 +617,39 @@ export function simulatePipeline(
     }
   }
 
-  // Which frames are lost: an event discarded, and no other copy made or will make the
-  // record. Each discarded frame's story ends by saying which.
-  const readByFunction = new Set(functions.flatMap((fn) => fn.triggerQueueId ?? []))
+  // Which frames are lost: a function's event discarded, and no other copy of it was
+  // processed by that function, waits in its queue, or was set aside in its dead-letter
+  // queue. Each discarded frame's story ends by saying which.
   for (const frame of frames) {
     if (frame.lostBy.length === 0) continue
-    const recorded = Object.keys(frame.recordedAt).length > 0
-    const queued = frame.waitingIn.some((queueId) => readByFunction.has(queueId))
-    frame.lost = !recorded && !queued
-    const doubled = frame.lostBy.filter((fnId) => {
-      const fn = findResourceOfKind(scene, 'lambda-function', fnId)
-      return fn?.triggerQueueId !== undefined
-    })
+    const keptFor = (fnId: string): 'processed' | 'waiting' | 'set aside' | null => {
+      if (frame.processedBy[fnId] !== undefined) return 'processed'
+      const queueId = findResourceOfKind(scene, 'lambda-function', fnId)?.triggerQueueId
+      if (queueId === undefined) return null
+      if (frame.waitingIn.includes(queueId)) return 'waiting'
+      const deadLetterId = findResourceOfKind(scene, 'sqs-queue', queueId)?.redrive
+        ?.deadLetterQueueId
+      if (deadLetterId !== undefined && frame.deadLetteredAt[deadLetterId] !== undefined)
+        return 'set aside'
+      return null
+    }
+    const unkept = frame.lostBy.find((fnId) => keptFor(fnId) === null)
+    frame.lost = unkept !== undefined
+    const fnId = unkept ?? frame.lostBy[0] ?? ''
+    const queueId = findResourceOfKind(scene, 'lambda-function', fnId)?.triggerQueueId
+    const kept = keptFor(fnId)
     note(
       frame.index,
       frame.lost
-        ? step(frame.lostBy[0] ?? bucketId, 'invocation', {
+        ? step(fnId, 'invocation', {
             result: 'fail',
             ruleRef: 'frame lost',
-            explanation: `${frame.label} is lost: its event was discarded, and nothing else kept a copy, so it never gets its record.`,
+            explanation: `${frame.label} is lost: Lambda discarded its event for ${typed(scene, fnId)}, and nothing else kept a copy, so the function never processed it.`,
           })
-        : step(frame.lostBy[0] ?? bucketId, 'invocation', {
+        : step(fnId, 'invocation', {
             result: 'pass',
             ruleRef: 'a second copy made the record',
-            explanation:
-              `${frame.label} is not lost: the copy of its event in ${doubled.length > 0 ? typed(scene, findResourceOfKind(scene, 'lambda-function', doubled[0] ?? '')?.triggerQueueId ?? '') : 'a queue'} ${recorded ? 'made its record' : 'is still waiting to be received'}. ${doubled.length > 0 ? `${Typed(scene, doubled[0] ?? '')} gets every event twice, directly from a topic and through its queue: unsubscribe it from the topic, and the queue alone delivers each frame once.` : ''}`.trim(),
+            explanation: `${frame.label} is not lost: the copy of its event in ${queueId ? typed(scene, queueId) : 'a queue'} ${kept === 'processed' ? 'was processed' : kept === 'waiting' ? 'is still waiting to be received' : 'was set aside in the dead-letter queue'}. ${Typed(scene, fnId)} gets every event twice, directly from a topic and through its queue: unsubscribe it from the topic, and the queue alone delivers each frame once.`,
           }),
     )
   }
@@ -566,6 +701,70 @@ function writeStep(scene: Scene, fn: LambdaFunction, role: IamRole | undefined):
       explanation: `${Typed(scene, fn.id)} processed the frame but has no DynamoDB table to write its record to.`,
     })
   return step(table.id, 'iam', roleAllows(scene, role, fn, 'dynamodb:Write', table.id))
+}
+
+/**
+ * Whether a new object in `bucket` would, by its event notifications, end up invoking
+ * the function: through topics, queues their functions poll, or directly.
+ */
+function eventsReach(scene: Scene, bucket: S3Bucket, fnId: string): boolean {
+  const seen = new Set<string>()
+  const queue = (bucket.notifications ?? []).map((each) => each.destinationId)
+  while (queue.length > 0) {
+    const id = queue.shift() as string
+    if (seen.has(id)) continue
+    seen.add(id)
+    if (id === fnId) return true
+    const resource = findResource(scene, id)
+    if (resource?.kind === 'sns-topic') queue.push(...resource.subscriptionIds)
+    if (resource?.kind === 'sqs-queue')
+      for (const fn of resourcesOfKind(scene, 'lambda-function'))
+        if (fn.triggerQueueId === id) queue.push(fn.id)
+  }
+  return false
+}
+
+/**
+ * The function saves its result to its output bucket, with its execution role. Saving into
+ * a bucket whose events trigger the function is a recursive loop: each save triggers it
+ * again. Lambda detects such loops between functions, SQS, S3 and SNS and stops them:
+ * https://docs.aws.amazon.com/lambda/latest/dg/invocation-recursion.html
+ */
+function saveStep(
+  scene: Scene,
+  fn: LambdaFunction,
+  role: IamRole | undefined,
+  bucketId: string,
+): TraceStep {
+  const bucket = findResourceOfKind(scene, 's3-bucket', bucketId)
+  if (!bucket)
+    return step(fn.id, 'invocation', {
+      result: 'fail',
+      ruleRef: 'no output bucket',
+      explanation: `${Typed(scene, fn.id)} has no bucket to save its result to.`,
+    })
+  if (eventsReach(scene, bucket, fn.id))
+    return step(bucket.id, 'invocation', {
+      result: 'fail',
+      ruleRef: 'recursive loop',
+      explanation: `Saving into ${typed(scene, bucket.id)} would send a new event that triggers ${typed(scene, fn.id)} again, and again: a recursive loop. Lambda detects a loop like this and stops it after about 16 invocations. Save the result to a different bucket.`,
+    })
+  if (!role)
+    return step(bucket.id, 'iam', {
+      result: 'fail',
+      ruleRef: 'no execution role',
+      explanation: `${Typed(scene, fn.id)} has no execution role, so it has no permission to save to ${typed(scene, bucket.id)}.`,
+    })
+  const { check, ...outcome } = evaluateBucketAccess(
+    bucket,
+    {
+      kind: 'role',
+      role,
+      description: `the execution role "${role.name}" of ${typed(scene, fn.id)}`,
+    },
+    's3:Write',
+  )
+  return step(bucket.id, check, outcome)
 }
 
 /** Lambda polls the queue with the function's execution role (the event source mapping). */

@@ -939,3 +939,26 @@ Two places where the brief's wording was made more exact:
     card says the thumbnail image would go to a second bucket in AWS.
   - SIMPLIFICATIONS rows 75 (the thumbnail image isn't stored) and 81 (no dead-letter
     queue or on-failure destination for discarded events). 601 tests on both matcher sets.
+- **Session 3, continued: Level 11 rebuilt (ADR 0030, 3 December 2026).** Simon: the
+  level showed what the parts do but not why. Rebuilt around his story: the animators'
+  frames reach S3; two jobs (thumbnails for the director, the producer's frame log) need
+  every frame; a function fails overnight and one frame can never be processed; the
+  producer checks in the morning that every gap has a reason.
+  - **Engine.** Functions save to an output bucket (`outputBucketId`, `s3:Write`; a loop
+    back into the triggering bucket is refused) and may not read the object
+    (`readsObject`). Queues get redrive policies (`redrive`: dead-letter queue and
+    maxReceiveCount). Nights get `corruptFrames`. Losses are per function. Predicates
+    `pipeline-frames-stored`, `-accounted`, `pipeline-dead-lettered`,
+    `alarm-warned-of-dead-letters`.
+  - **Level.** 21 steps, most of them reading with Next: the story, and primers on S3
+    events, Lambda, retries, queues, a second bucket, fan-out, dead-letter queues and
+    maxReceiveCount. The frame log is pre-built and locked. Thumbnails first (S3 → SQS
+    → Lambda → thumbnails-bucket), then SNS in front for the frame log, then the night,
+    then the dead-letter queue. The third star: only frame 23 set aside (5 or 10
+    receives; 1 or 3 set good frames aside), and an alarm tells the night shift.
+  - **Sky.** Two buckets stack in the S3 column with new paired-cumulonimbus art (a
+    placeholder until painted; `docs/ASSET_LIST.md`). Dead-letter queues sit in the
+    column's bottom row; a redrive is an amber link round the function. Kaito's card
+    opens with the morning check and groups frames by how their night ended.
+  - **Checked.** 616 tests offline on both matcher sets; played through in headless
+    Chromium to three stars, including the 3-receive night.

@@ -307,10 +307,19 @@ export type SqsQueue = {
   name: string
   /**
    * Someone outside the sky who reads the queue, e.g. "the producer, each morning"
-   * (Level 11's report queue). Its messages are meant to wait through the night: the sky
-   * draws them as kept, not as a backlog, and an alarm on it says why it rings.
+   * (Level 11's dead-letter queue). Its messages are meant to wait through the night: the
+   * sky draws them as kept, not as a backlog, and draws the queue in the Regional column's
+   * bottom row, where things are kept.
    */
   readBy?: string
+  /**
+   * A redrive policy: after `maxReceiveCount` receives without being processed, SQS moves
+   * a message to the dead-letter queue. AWS recommends at least 5 for a queue Lambda
+   * reads, so a short failure is retried rather than set aside.
+   * https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-dead-letter-queues.html
+   * https://docs.aws.amazon.com/lambda/latest/dg/services-sqs-configure.html
+   */
+  redrive?: { deadLetterQueueId: string; maxReceiveCount: number }
 }
 
 /**
@@ -328,6 +337,16 @@ export type LambdaFunction = {
   triggerQueueId?: string
   /** The DynamoDB table its code writes each record to. */
   tableId?: string
+  /**
+   * The S3 bucket its code saves each output to (Level 11's thumbnails). Never the bucket
+   * whose events trigger it: each save would trigger it again, a recursive loop.
+   */
+  outputBucketId?: string
+  /**
+   * Whether its code reads the new object from the bucket that sent the event (true when
+   * left out). A function that only logs the event, like Level 11's frame log, doesn't.
+   */
+  readsObject?: boolean
   /** Reserved concurrency, set by the level: how many events it handles a minute. */
   concurrency: number
 }
