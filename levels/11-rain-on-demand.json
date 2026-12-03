@@ -137,7 +137,8 @@
         "predicate": {
           "kind": "pipeline-frames-uploaded"
         }
-      }
+      },
+      "notYet": "The frames still didn't reach the bucket: something else is in the way. Click Kaito's kite to follow it. Its log stops at the first thing that blocked it and says what to change there. Change that, then fly the kites again; each fix moves the stop on, until the frames get through."
     },
     {
       "id": "s3-events",

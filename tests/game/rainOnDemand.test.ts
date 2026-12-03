@@ -49,7 +49,7 @@ import {
   vpcRectFor,
   type Rect,
 } from '../../src/game/layout'
-import { createStore, type Store } from '../../src/game/store'
+import { createStore, narrationTextFor, type Store } from '../../src/game/store'
 import { FACT_CARDS, LEVELS, nightAt, runLevel } from '../../src/levels'
 
 const level = LEVELS.find((candidate) => candidate.slug === 'rain-on-demand')
@@ -139,6 +139,8 @@ describe('Level 11 played through', () => {
     ])
     expect(kaitoStop(run)?.check).toBe('security-group')
     expect(stepId(store)).toBe('upload')
+    // Nothing flown in this step yet: its own words, saying what to build.
+    expect(narrationTextFor(store.getState())).toBe(level.narration[stepIndex('upload')]?.text)
 
     // The path to S3: a rule out, a route, a role. Each fix moves the stop on.
     expect(kaitoStop(run)?.explanation).toContain('A role decides whether Amazon S3 accepts')
@@ -150,6 +152,8 @@ describe('Level 11 played through', () => {
     )
     run = fly(store)
     expect(kaitoStop(run)?.check).toBe('route')
+    // A flight in this step that fell short: the narrator says where to look.
+    expect(narrationTextFor(store.getState())).toBe(level.narration[stepIndex('upload')]?.notYet)
     expect(kaitoStop(run)?.explanation).toContain('Add the S3 gateway endpoint to this route table')
     expect(kaitoStop(run)?.explanation).not.toContain('NAT')
     edit((scene) =>
@@ -176,6 +180,7 @@ describe('Level 11 played through', () => {
     run = fly(store)
     expect(frames(run).every((frame) => frame.uploaded)).toBe(true)
     expect(frames(run)[0]?.trace[0]?.explanation).toContain('nothing hears about it')
+    expect(narrationTextFor(store.getState())).toBe(level.narration[stepIndex('s3-events')]?.text)
 
     // S3 events, Lambda, retries, queues, and why a second bucket.
     read(store, 's3-events', 'lambda', 'retries', 'queues', 'second-bucket')
@@ -416,6 +421,58 @@ describe('Level 11 played through', () => {
     // Every reading step moves on with Next; every flight step says to fly.
     for (const step of level.narration)
       if (step.advanceWhen.kind === 'run-finished') expect(step.text, step.id).toMatch(/fly/i)
+  })
+
+  it('says something is still in the way after a flight with the endpoint and role but no rule out', () => {
+    // Simon, 3 December 2026: step 5 names the gateway endpoint and the role; with both in,
+    // the app servers' security group still refuses HTTPS out to S3. The narrator says
+    // something else is in the way and sends the player to Kaito's kite, whose log names
+    // the stop and the change.
+    const store = createStore(level)
+    read(store, 'welcome', 'two-jobs', 'unattended')
+    fly(store)
+    expect(stepId(store)).toBe('upload')
+    const edit = (change: (scene: Scene) => Scene) => store.applyEdit(change)
+    edit((scene) =>
+      setRoute(scene, 'rt-private', {
+        destination: 's3',
+        target: { kind: 'gateway-endpoint', service: 's3' },
+      }),
+    )
+    edit((scene) => placeFromPalette(scene, entry('ec2-app-role')))
+    edit((scene) =>
+      addRoleStatement(scene, 'ec2-app-role', {
+        effect: 'allow',
+        actions: ['s3:Write'],
+        resource: 'animation-frames-bucket',
+      }),
+    )
+    edit((scene) => setInstanceRole(scene, 'asset-a', 'ec2-app-role'))
+    edit((scene) => setInstanceRole(scene, 'asset-b', 'ec2-app-role'))
+    expect(narrationTextFor(store.getState())).toBe(level.narration[stepIndex('upload')]?.text)
+
+    const run = fly(store)
+    expect(stepId(store)).toBe('upload')
+    const words = narrationTextFor(store.getState())
+    expect(words).toBe(level.narration[stepIndex('upload')]?.notYet)
+    expect(words).toContain("Click Kaito's kite")
+    expect(words).toMatch(/\bfly\b/)
+    // The kite's log names the stop and the change.
+    expect(kaitoStop(run)?.check).toBe('security-group')
+    expect(kaitoStop(run)?.explanation).toContain(
+      'has no outbound rule allowing HTTPS 443 to Amazon S3',
+    )
+    expect(kaitoStop(run)?.explanation).toContain("Amazon S3's prefix list")
+    // An edit after the flight keeps the words until the next flight shows otherwise.
+    edit((scene) =>
+      addSecurityGroupRule(scene, 'sg-app', 'outbound', {
+        ports: 'https',
+        peer: { kind: 'prefix-list', service: 's3' },
+      }),
+    )
+    expect(narrationTextFor(store.getState())).toBe(level.narration[stepIndex('upload')]?.notYet)
+    fly(store)
+    expect(stepId(store)).toBe('s3-events')
   })
 
   it('reaches S3 with HTTPS to anywhere too, but AWS recommends the S3 prefix list', () => {

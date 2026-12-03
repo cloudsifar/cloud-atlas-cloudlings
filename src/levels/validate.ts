@@ -359,13 +359,27 @@ export function validateLevel(value: unknown, knownFactCardIds: string[]): strin
   }
   // Card links in narration must name real cards.
   level.narration.forEach((step, index) => {
-    if (typeof step.text !== 'string') return
-    for (const segment of textSegments(step.text)) {
-      if (segment.factCardId !== undefined && !knownFactCardIds.includes(segment.factCardId))
-        errors.push(
-          `narration[${index}].text: links to a fact card "${segment.factCardId}" that does not exist`,
-        )
+    for (const field of ['text', 'notYet'] as const) {
+      const words = step[field]
+      if (typeof words !== 'string') continue
+      for (const segment of textSegments(words)) {
+        if (segment.factCardId !== undefined && !knownFactCardIds.includes(segment.factCardId))
+          errors.push(
+            `narration[${index}].${field}: links to a fact card "${segment.factCardId}" that does not exist`,
+          )
+      }
     }
+  })
+  // "Not yet" words are shown after a flight that fell short, so only a step that waits
+  // for a flight of a particular scene (a predicate) can have them (ADR 0031).
+  level.narration.forEach((step, index) => {
+    if (step.notYet === undefined) return
+    if (typeof step.notYet !== 'string' || step.notYet.trim() === '')
+      errors.push(`narration[${index}].notYet: expected the narrator's words`)
+    if (step.advanceWhen.kind !== 'run-finished' || step.advanceWhen.predicate === undefined)
+      errors.push(
+        `narration[${index}].notYet: only a step that waits for a flight with a predicate can say "not yet"`,
+      )
   })
 
   level.factCards.forEach((id, index) => {

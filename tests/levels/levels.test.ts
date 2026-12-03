@@ -83,6 +83,9 @@ describe('shipped levels', () => {
         for (const step of level.narration) {
           if (step.advanceWhen.kind !== 'run-finished') continue
           expect(step.text, `narration step "${step.id}"`).toMatch(/\bfly\b/i)
+          // Its "not yet" words replace the text after a flight that fell short (ADR 0031).
+          if (step.notYet !== undefined)
+            expect(step.notYet, `narration step "${step.id}", not yet`).toMatch(/\bfly\b/i)
         }
       })
 
@@ -277,6 +280,46 @@ describe('validateLevel', () => {
       if (steps[0]) steps[0].text = 'Read about [bastion hosts](card:concept-bastion-host) first.'
     })
     expect(errors).toEqual([])
+  })
+
+  describe('"not yet" words, after a flight that fell short (ADR 0031)', () => {
+    const rain = LEVELS.find((level) => level.slug === 'rain-on-demand')
+    type Step = { id: string; notYet?: string; advanceWhen: { kind: string } }
+    const brokenRain = (change: (steps: Step[]) => void) => {
+      const copy = structuredClone(rain) as unknown as Record<string, unknown>
+      change(copy.narration as Step[])
+      return validateLevel(copy, Object.keys(FACT_CARDS))
+    }
+    const index = (steps: Step[], id: string) => steps.findIndex((step) => step.id === id)
+
+    it('accepts them on a step that waits for a flight with a predicate', () => {
+      expect(brokenRain(() => undefined)).toEqual([])
+    })
+
+    it('rejects them on a step that moves on with Next, or after any flight', () => {
+      const onNext = brokenRain((steps) => {
+        steps[index(steps, 'welcome')]!.notYet = 'Not yet: fly the kites again.'
+      })
+      expect(onNext).toEqual([
+        'narration[0].notYet: only a step that waits for a flight with a predicate can say "not yet"',
+      ])
+      const anyFlight = brokenRain((steps) => {
+        steps[index(steps, 'first-flight')]!.notYet = 'Not yet: fly the kites again.'
+      })
+      expect(anyFlight[0]).toMatch('narration[3].notYet: only a step that waits')
+    })
+
+    it('rejects empty words, and a link to a fact card that does not exist', () => {
+      expect(
+        brokenRain((steps) => {
+          steps[index(steps, 'upload')]!.notYet = ' '
+        }),
+      ).toEqual(["narration[4].notYet: expected the narrator's words"])
+      const errors = brokenRain((steps) => {
+        steps[index(steps, 'upload')]!.notYet = 'See [endpoints](card:no-such-card), then fly.'
+      })
+      expect(errors[0]).toMatch('narration[4].notYet: links to a fact card "no-such-card"')
+    })
   })
 
   it('rejects a Cloudling with nothing to say', () => {

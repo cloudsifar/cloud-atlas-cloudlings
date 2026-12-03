@@ -962,3 +962,9 @@ Two places where the brief's wording was made more exact:
     opens with the morning check and groups frames by how their night ended.
   - **Checked.** 616 tests offline on both matcher sets; played through in headless
     Chromium to three stars, including the 3-receive night.
+- **Session 3, continued: "not yet" words (ADR 0031, 3 December 2026).** Simon, Level 11
+  step 5: with the gateway endpoint and the role in, the flight still fails at the
+  security group, and the narrator said the same thing as before. A step that waits for a
+  flight with a predicate can now have `notYet` words, shown after a flight in that step
+  falls short. Step 5's say that something else is in the way and to click Kaito's kite,
+  whose log names the stop and the fix. Played in headless Chromium in Simon's order.

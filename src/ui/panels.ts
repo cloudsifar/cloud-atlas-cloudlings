@@ -24,6 +24,7 @@ import {
   GENUS_OF,
   membersFailed,
   membersTimedOut,
+  narrationTextFor,
   OUTCOME_LABELS,
   playedTicks,
   spriteIdOf,
@@ -629,7 +630,8 @@ export function renderNarrator(
     h(
       'div',
       { class: 'narrator-text', attrs: { 'aria-live': 'polite' } },
-      narrationText(step.text, onOpenCard),
+      // The step's own words, or its "not yet" words after a flight that fell short.
+      narrationText(narrationTextFor(state) ?? step.text, onOpenCard),
       h('p', {
         class: 'step-count',
         textContent: `Step ${narrationIndex + 1} of ${level.narration.length}`,

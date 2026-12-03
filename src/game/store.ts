@@ -93,6 +93,31 @@ export function readyToFly(state: GameState): boolean {
   )
 }
 
+/**
+ * Whether the kites have flown in the current step without moving the narrator on: a
+ * step that waits for a flight with a predicate, and a flight has finished since it began.
+ * Had that flight satisfied it, the narrator would have moved on, so it fell short.
+ */
+export function flownWithoutAdvancing(state: GameState): boolean {
+  const trigger = state.level.narration[state.narrationIndex]?.advanceWhen
+  return (
+    trigger?.kind === 'run-finished' &&
+    trigger.predicate !== undefined &&
+    state.runCount > state.narrationRunBaseline
+  )
+}
+
+/**
+ * The words the narrator shows for its current step: the step's own, or its `notYet`
+ * words once a flight in this step has fallen short (ADR 0031). Past the last step there
+ * are none.
+ */
+export function narrationTextFor(state: GameState): string | null {
+  const step = state.level.narration[state.narrationIndex]
+  if (!step) return null
+  return step.notYet !== undefined && flownWithoutAdvancing(state) ? step.notYet : step.text
+}
+
 export function createStore(level: Level): Store {
   const initial = (): GameState => ({
     level,

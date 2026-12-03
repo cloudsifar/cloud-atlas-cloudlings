@@ -175,6 +175,14 @@ export type NarrationStep = {
    */
   pulse?: string[]
   advanceWhen: NarrationTrigger
+  /**
+   * Only on a step that waits for a flight with a predicate: what the narrator says
+   * instead of `text` once the kites have flown in this step without doing what it asked.
+   * `text` says what to build; this says that something is still in the way and where to
+   * look (Kaito's kite, whose log names the stop). It must still tell the player to fly.
+   * Simon, Level 11 step 5, 3 December 2026 (ADR 0031).
+   */
+  notYet?: string
 }
 
 /**

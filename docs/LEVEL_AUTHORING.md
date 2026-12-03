@@ -478,6 +478,13 @@ A step that waits for a flight shows no Next button, so its text must tell the p
 fly (a level test checks for the word). With a predicate, the Fly button also points
 itself out once the sky would satisfy it.
 
+`notYet` is optional, on a step that waits for a flight with a predicate. Once the kites
+have flown in that step without satisfying it, the narrator shows `notYet` instead of
+`text`, until the step moves on. `text` says what to build; `notYet` says that something
+is still in the way and where to look (the kite whose log names the stop), not the
+answer. It must also tell the player to fly (the same level test checks it) and fit the
+narrator's box. The validator rejects it on any other step (ADR 0031).
+
 `highlight` is optional: `palette:<id>`, `resource:<id>`, `subnet:<id>` or `button:fly`,
 or a list of them to point at several things at once (both EC2 instances that share a
 security group).
