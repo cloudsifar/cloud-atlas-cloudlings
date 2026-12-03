@@ -65,3 +65,7 @@ Smaller changes from the same playtest:
   now sends them back).
 - Guided narration should name the band or spot for every cloud it asks for.
 - Field Guide Part 3 (not yet built) should use "account" for the high band.
+
+**Amended by ADR 0032 (3 December 2026).** The narrator goes back no further than the
+last step the player read or flew past: coming forward again would ask for it a second
+time, and in Level 11 a night begins at a step.

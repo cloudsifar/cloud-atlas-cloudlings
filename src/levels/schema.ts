@@ -217,6 +217,11 @@ export const PULSE_SECTIONS = [
   'bucket-encryption',
   'database-encryption',
   'key-users',
+  // Level 11: the bucket's event notification, and the function's trigger, output and role.
+  'notification',
+  'function-trigger',
+  'function-output',
+  'function-role',
 ] as const
 
 /**

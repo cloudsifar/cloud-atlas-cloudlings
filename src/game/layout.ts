@@ -208,6 +208,39 @@ export type SceneLayout = {
   clouds: Record<string, Rect>
 }
 
+/** Kinds whose caption isn't the plain centred name under the cloud (render.ts). */
+const OWN_CAPTIONS: ReadonlySet<string> = new Set([
+  'auto-scaling-group',
+  'ebs-volume',
+  'efs-file-system',
+  'rds-database',
+  'waf-web-acl',
+])
+
+/**
+ * How wide a cloud's centred caption may be before it reaches the caption of a neighbour
+ * in the same row: the gap between their centres, less a margin. A row is clouds whose
+ * bottoms are level within a few pixels, so captions under them share a line. With no
+ * neighbour in the row there is no limit. Level 11's two Lambda functions sit 107 px apart
+ * in the Regional column, and "frame-log-function" at 12 px is wider than that.
+ */
+export function captionRoom(scene: Scene, layout: SceneLayout, resourceId: string): number {
+  const own = layout.clouds[resourceId]
+  if (!own) return Infinity
+  const bottom = own.y + own.height
+  const centre = own.x + own.width / 2
+  let room = Infinity
+  for (const [id, rect] of Object.entries(layout.clouds)) {
+    if (id === resourceId || Math.abs(rect.y + rect.height - bottom) > 6) continue
+    // Clouds captioned their own way (beside, inside, smaller) don't share the line.
+    const kind = scene.resources.find((each) => each.id === id)?.kind
+    if (kind === undefined || OWN_CAPTIONS.has(kind)) continue
+    const gap = Math.abs(rect.x + rect.width / 2 - centre)
+    if (gap > 0) room = Math.min(room, gap - 8)
+  }
+  return room
+}
+
 export function layoutScene(scene: Scene): SceneLayout {
   const vpc = vpcRectFor(scene)
   const subnets: Record<string, Rect> = {}

@@ -328,7 +328,7 @@ export function simulatePipeline(
         step(fn.id, 'invocation', {
           result: 'fail',
           ruleRef: 'nowhere to save',
-          explanation: `${Typed(scene, fn.id)} processed the frame but has nowhere to save the result: no output bucket and no DynamoDB table.`,
+          explanation: `${Typed(scene, fn.id)} processed the frame but was given nowhere to save the result. A function saves a file, such as a thumbnail, to an S3 bucket (its output bucket), and a record to a DynamoDB table: choose where this one saves.`,
         }),
       )
       return { ok: false, steps }
@@ -707,14 +707,19 @@ function writeStep(scene: Scene, fn: LambdaFunction, role: IamRole | undefined):
  * Whether a new object in `bucket` would, by its event notifications, end up invoking
  * the function: through topics, queues their functions poll, or directly.
  */
-function eventsReach(scene: Scene, bucket: S3Bucket, fnId: string): boolean {
+/**
+ * Whether the bucket's new-object events reach this resource: directly, through a topic's
+ * subscriptions, or through a queue to the functions polling it. Used for the loop check,
+ * and for the narrator's "the bucket tells the queue" step (predicate bucket-events-reach).
+ */
+export function eventsReach(scene: Scene, bucket: S3Bucket, targetId: string): boolean {
   const seen = new Set<string>()
   const queue = (bucket.notifications ?? []).map((each) => each.destinationId)
   while (queue.length > 0) {
     const id = queue.shift() as string
     if (seen.has(id)) continue
     seen.add(id)
-    if (id === fnId) return true
+    if (id === targetId) return true
     const resource = findResource(scene, id)
     if (resource?.kind === 'sns-topic') queue.push(...resource.subscriptionIds)
     if (resource?.kind === 'sqs-queue')

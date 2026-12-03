@@ -29,6 +29,7 @@ import { drawArt, drawArtAt, drawArtBetween, regionArtId } from './art'
 import { canStartConnection } from './edits'
 import { CHECK_LABELS, splitName } from './labels'
 import {
+  captionRoom,
   bandOf,
   centreOf,
   cidrLabelRect,
@@ -285,10 +286,9 @@ function caption(
   size = 13,
   align: CanvasTextAlign = 'center',
   colour = '#3d3a48',
+  maxWidth = Infinity,
 ): void {
   context.save()
-  const regular = `${size}px ${CAPTION_FONT}`
-  const bold = `bold ${size}px ${CAPTION_FONT}`
   context.textBaseline = 'middle'
   // A paper-coloured halo keeps hand-lettered captions legible over the sky.
   context.lineWidth = 3
@@ -297,11 +297,21 @@ function caption(
   context.fillStyle = colour
   // Zone and subnet letters are bold, as everywhere (letterSegments): laid out piece by
   // piece from the left, halos first so none covers a neighbour's letters.
-  const pieces = letterSegments(text).map((segment) => {
-    context.font = segment.bold ? bold : regular
-    return { ...segment, width: context.measureText(segment.text).width }
-  })
-  const total = pieces.reduce((sum, piece) => sum + piece.width, 0)
+  const measure = (at: number) =>
+    letterSegments(text).map((segment) => {
+      context.font = `${segment.bold ? 'bold ' : ''}${at}px ${CAPTION_FONT}`
+      return { ...segment, width: context.measureText(segment.text).width }
+    })
+  let pieces = measure(size)
+  let total = pieces.reduce((sum, piece) => sum + piece.width, 0)
+  // Too wide for the room beside a neighbour's caption (captionRoom): smaller, down to 9 px.
+  if (total > maxWidth) {
+    size = Math.max(9, Math.floor((size * maxWidth) / total))
+    pieces = measure(size)
+    total = pieces.reduce((sum, piece) => sum + piece.width, 0)
+  }
+  const regular = `${size}px ${CAPTION_FONT}`
+  const bold = `bold ${size}px ${CAPTION_FONT}`
   const start =
     align === 'center' ? x - total / 2 : align === 'right' || align === 'end' ? x - total : x
   context.textAlign = 'left'
@@ -1418,7 +1428,16 @@ function drawClouds(
         '#3c4a78',
       )
     } else {
-      caption(context, resource.name, centreOf(rect).x, labelY, 12)
+      caption(
+        context,
+        resource.name,
+        centreOf(rect).x,
+        labelY,
+        12,
+        'center',
+        undefined,
+        captionRoom(scene, layout, resource.id),
+      )
     }
     const encryption = encryptionCaption(scene, resource)
     if (encryption)

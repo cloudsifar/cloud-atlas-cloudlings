@@ -358,7 +358,10 @@ each frame, minute by minute.
   that can be processed), `pipeline-frames-accounted` (`bucketId`: stored, or set aside in
   a dead-letter queue), `pipeline-dead-lettered` (`queueId`: the corrupt frames and no
   others), `pipeline-none-lost` (`throughFailure`), `alarm-warned-of-backlog` and
-  `alarm-warned-of-dead-letters` (`queueId`).
+  `alarm-warned-of-dead-letters` (`queueId`). For scene steps that build the chain:
+  `bucket-events-reach` (`bucketId`, `targetId`: directly, or through a topic or a queue,
+  so it still holds once a topic goes in front) and `function-set-up` (`functionId`, and
+  any of `triggerQueueId`, `outputBucketId`, `roleId`).
 - The new kinds (`sns-topic`, `sqs-queue`, `lambda-function`, `dynamodb-table`,
   `cloudwatch-alarm`) are drawn in the Regional column outside the VPC, or on the weather
   station, and the VPC narrows when the scene has any of the first four. Rows hold two
@@ -498,7 +501,9 @@ say "over here" (ADR 0008), e.g. `"pulse": ["security-group:sg-alb"]`. The secti
 `network-acl:<network ACL id>` (its heading on a subnet's card),
 `subnet-network-acl:<subnet id>` (the subnet's "This subnet uses" choice),
 `web-acl-rules:<web ACL id>`, `bucket-bpa:<bucket id>`, `bucket-encryption:<bucket id>`,
-`database-encryption:<database id>` and `key-users:<kms-key id>`. In Levels 1–3 every step that asks for a setting to
+`database-encryption:<database id>`, `key-users:<kms-key id>`, and for Level 11
+`notification:<bucket id>` (its event notification), `function-trigger:<function id>`,
+`function-output:<function id>` and `function-role:<function id>`. In Levels 1–3 every step that asks for a setting to
 change must have one; the level tests check it.
 
 **Linking a phrase to a fact card.** A step's text may contain
@@ -510,9 +515,11 @@ else in a step is markup.
 **Scene steps can come back.** If the player undoes what a completed scene step asked
 for (removes the load balancer, takes away the route), the narrator returns to the
 earliest scene step that no longer holds, and the steps after it follow again as the
-player rebuilds. Steps that were acknowledged or saw a run stay done. So write scene
-steps cumulatively: each one should still hold in the reference solution. The level
-tests check exactly that, so a step that would bounce back fails them.
+player rebuilds. Steps that were acknowledged or saw a run stay done, and the narrator
+goes back no further than the last of them (ADR 0032): past a step read or flown, coming
+forward again would ask for it a second time. So write scene steps cumulatively: each
+one should still hold in the reference solution. The level tests check exactly that, so
+a step that would bounce back fails them.
 
 **Steps that build something the level later removes.** Level 9 builds a bastion host
 and then takes it away. Its steps are `run-finished` steps (they never come back), and

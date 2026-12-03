@@ -7,7 +7,7 @@
 import { expandAutoScalingGroups } from './autoScaling'
 import { costOfScene } from './cost'
 import { deliveredShare, type CrowdRecord } from './crowd'
-import type { PipelineRecord } from './pipeline'
+import { eventsReach, type PipelineRecord } from './pipeline'
 import {
   findResourceOfKind,
   requireSubnet,
@@ -192,6 +192,20 @@ export type Predicate =
    * and its action publishes to a topic with people subscribed.
    */
   | { kind: 'alarm-warned-of-dead-letters'; queueId: string }
+  /**
+   * The bucket's new-object events reach this resource: directly, through a topic, or
+   * through a queue to a function polling it. Still holds once a topic is put in front, so
+   * a narrator step that asks for it doesn't come undone at the fan-out.
+   */
+  | { kind: 'bucket-events-reach'; bucketId: string; targetId: string }
+  /** The Lambda function is set up as given: each field named must match. */
+  | {
+      kind: 'function-set-up'
+      functionId: string
+      triggerQueueId?: string
+      outputBucketId?: string
+      roleId?: string
+    }
 
 export type Objective = {
   id: string
@@ -575,6 +589,21 @@ export function evaluatePredicate(
         uploaded.every(
           (frame) => frame.corrupt || frame.deadLetteredAt[predicate.queueId] === undefined,
         )
+      )
+    }
+    case 'bucket-events-reach': {
+      const bucket = findResourceOfKind(scene, 's3-bucket', predicate.bucketId)
+      return bucket !== undefined && eventsReach(scene, bucket, predicate.targetId)
+    }
+    case 'function-set-up': {
+      const fn = findResourceOfKind(scene, 'lambda-function', predicate.functionId)
+      if (!fn) return false
+      return (
+        (predicate.triggerQueueId === undefined ||
+          fn.triggerQueueId === predicate.triggerQueueId) &&
+        (predicate.outputBucketId === undefined ||
+          fn.outputBucketId === predicate.outputBucketId) &&
+        (predicate.roleId === undefined || fn.roleId === predicate.roleId)
       )
     }
     case 'alarm-warned-of-dead-letters': {

@@ -182,23 +182,23 @@ describe('Level 11 played through', () => {
     expect(frames(run)[0]?.trace[0]?.explanation).toContain('nothing hears about it')
     expect(narrationTextFor(store.getState())).toBe(level.narration[stepIndex('s3-events')]?.text)
 
-    // S3 events, Lambda, retries, queues, and why a second bucket.
-    read(store, 's3-events', 'lambda', 'retries', 'queues', 'second-bucket')
-    expect(stepId(store)).toBe('thumbnails')
+    // S3 events, Lambda, retries, queues, why a second bucket, and the chain end to end.
+    read(store, 's3-events', 'lambda', 'retries', 'queues', 'second-bucket', 'thumbnail-chain')
+    expect(stepId(store)).toBe('thumbnail-place')
 
-    // The thumbnails: bucket → queue → function → the second bucket.
-    for (const id of [
-      'thumbnails-bucket',
-      'thumbnail-queue',
-      'thumbnail-function',
-      'thumbnail-role',
-    ])
+    // The thumbnails, one link at a time (Simon, 3 December 2026): each build step moves
+    // on by itself when its link is in.
+    for (const id of ['thumbnails-bucket', 'thumbnail-queue', 'thumbnail-function'])
       edit((scene) => placeFromPalette(scene, entry(id)))
+    expect(stepId(store)).toBe('thumbnail-event')
+    // The bucket tells the queue: thumbnail-queue, not the frame log's.
     wire('animation-frames-bucket', 'thumbnail-queue')
+    expect(stepId(store)).toBe('thumbnail-poll')
+    // The function polls the queue; it still has nowhere to save.
     wire('thumbnail-queue', 'thumbnail-function')
+    expect(stepId(store)).toBe('thumbnail-poll')
+    edit((scene) => placeFromPalette(scene, entry('thumbnail-role')))
     wire('thumbnail-role', 'thumbnail-function')
-    // Saving into the frames bucket would trigger the function on its own output.
-    wire('thumbnail-function', 'animation-frames-bucket')
     edit((scene) =>
       addRoleStatement(scene, 'thumbnail-role', {
         effect: 'allow',
@@ -214,11 +214,22 @@ describe('Level 11 played through', () => {
       }),
     )
     run = fly(store)
+    // Nowhere to save: the explanation says a file goes in a bucket, a record in a table,
+    // rather than reading as if either would do.
+    expect(
+      frames(run)[0]?.trace.find((step) => step.ruleRef === 'nowhere to save')?.explanation,
+    ).toContain('saves a file, such as a thumbnail, to an S3 bucket')
+    // Saving into the frames bucket would trigger the function on its own output.
+    wire('thumbnail-function', 'animation-frames-bucket')
+    expect(stepId(store)).toBe('thumbnail-poll')
+    run = fly(store)
     expect(thumbnails(run)).toBe(0)
     expect(frames(run)[0]?.trace.find((step) => step.ruleRef === 'recursive loop')).toBeDefined()
     // To the second bucket: but the role may not write there yet.
     wire('thumbnail-function', 'thumbnails-bucket')
+    expect(stepId(store)).toBe('thumbnail-role')
     run = fly(store)
+    expect(stepId(store)).toBe('thumbnail-role')
     expect(thumbnails(run)).toBe(0)
     expect(frames(run)[0]?.trace.find((step) => step.result === 'fail')?.explanation).toContain(
       'add s3:Write on "thumbnails-bucket" to the role',
@@ -230,6 +241,7 @@ describe('Level 11 played through', () => {
         resource: 'thumbnails-bucket',
       }),
     )
+    expect(stepId(store)).toBe('thumbnails')
     run = fly(store)
     expect(thumbnails(run)).toBe(4)
     expect(logged(run)).toBe(0)
@@ -242,6 +254,9 @@ describe('Level 11 played through', () => {
     expect(second.ok).toBe(false)
     expect(second.ok ? '' : second.reason).toContain('let it fan out')
     edit((scene) => setBucketNotification(scene, 'animation-frames-bucket', 'uploads-topic'))
+    // For a moment the thumbnail queue hears nothing, but the narrator stays at the
+    // fan-out: it never goes back past a step the player read or flew (ADR 0032).
+    expect(stepId(store)).toBe('fan-out-build')
     wire('uploads-topic', 'thumbnail-queue')
     wire('uploads-topic', 'frame-log-queue')
     run = fly(store)

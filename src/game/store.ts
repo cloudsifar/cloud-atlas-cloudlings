@@ -208,9 +208,17 @@ export function createStore(level: Level): Store {
    * the guidance for setting it up comes back with it. Only scene steps go back; steps
    * the player acknowledged or saw happen stay done. Levels keep their scene steps
    * cumulative (each still holds in the reference solution), which the level tests check.
+   *
+   * It goes back no further than the last step the player passed by reading or flying
+   * (ADR 0032). Past that, going forward again would stop at that step and ask for it
+   * again (a Next, a flight), and in Level 11 a night begins at a step: rewiring the
+   * bucket at the fan-out would have rolled the night back to the evening.
    */
   function rewindNarration(next: GameState): GameState {
-    for (let index = 0; index < next.narrationIndex; index++) {
+    let floor = 0
+    for (let index = 0; index < next.narrationIndex; index++)
+      if (level.narration[index]?.advanceWhen.kind !== 'scene') floor = index + 1
+    for (let index = floor; index < next.narrationIndex; index++) {
       const trigger = level.narration[index]?.advanceWhen
       if (trigger?.kind !== 'scene') continue
       const stillHolds = evaluatePredicate(

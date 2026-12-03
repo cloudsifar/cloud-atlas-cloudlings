@@ -677,8 +677,9 @@ kites have flown.
 - **Code.** `simulatePipeline` in `pipeline.ts`; `runPipeline` and `nightAt` in
   `levels/run.ts`; predicates `pipeline-frames-uploaded`, `pipeline-frames-recorded`,
   `pipeline-frames-kept`, `pipeline-frames-stored`, `pipeline-frames-accounted`,
-  `pipeline-dead-lettered`, `pipeline-none-lost`, `alarm-warned-of-backlog` and
-  `alarm-warned-of-dead-letters`; the edits in `game/edits.ts` (`notificationProblem`,
+  `pipeline-dead-lettered`, `pipeline-none-lost`, `alarm-warned-of-backlog`,
+  `alarm-warned-of-dead-letters`, and for the narrator's build steps `bucket-events-reach`
+  (with `eventsReach`, also the loop check) and `function-set-up`; the edits in `game/edits.ts` (`notificationProblem`,
   `setBucketNotification`, `setSubscribed`, `setFunctionTrigger`, `setFunctionTable`,
   `setFunctionOutputBucket`, `setFunctionRole`, `setQueueRedrive`, `setAlarm`, `connect`).
 - **Tests.** `tests/engine/pipeline.test.ts`; `tests/engine/deadLetters.test.ts`;

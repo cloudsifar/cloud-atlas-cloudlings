@@ -968,3 +968,11 @@ Two places where the brief's wording was made more exact:
   flight with a predicate can now have `notYet` words, shown after a flight in that step
   falls short. Step 5's say that something else is in the way and to click Kaito's kite,
   whose log names the stop and the fix. Played in headless Chromium in Simon's order.
+- **Session 3, continued: Level 11's thumbnail chain in steps (ADR 0032, 3 December 2026).**
+  Simon found step 11 inadequate: which queue, and what the function needs. It is now a
+  reading step laying out the chain and four build steps, one per link (place; the
+  bucket's event to thumbnail-queue; poll and save; the role with sqs:Receive, s3:Read and
+  s3:Write), each pulsing the card field it names, then the flight with "not yet" words.
+  New predicates `bucket-events-reach` and `function-set-up`. The narrator goes back no
+  further than the last step read or flown. The "nowhere to save" trace says files go in a
+  bucket and records in a table. Crowded captions shrink to fit (Level 11's functions).

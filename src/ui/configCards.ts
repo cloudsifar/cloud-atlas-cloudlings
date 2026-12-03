@@ -107,6 +107,12 @@ function attention<T extends Element | null>(element: T, actions: CardActions, k
   return element
 }
 
+/** A labelled field whose label pulses when the narrator points at it (`<section>:<id>`). */
+function pulsingField<T extends HTMLElement>(field: T, actions: CardActions, key: string): T {
+  attention(field.firstElementChild, actions, key)
+  return field
+}
+
 const NAMED_RANGES: Option<string>[] = [
   { value: '10.0.0.0/16', label: 'The VPC (10.0.0.0/16)' },
   { value: '192.0.2.0/24', label: '192.0.2.0/24' },
@@ -968,39 +974,47 @@ function pipelineCardBody(
               ? 'Its code writes one record for each new frame’s event to its DynamoDB table: which frame, and when. It never opens the frame itself, so it needs no permission on the bucket.'
               : 'Its code reads each new frame from the S3 bucket that sent the event, makes a thumbnail, and saves it to its output bucket. Its execution role must allow each of those: reading the frame, saving the thumbnail, and receiving from its queue.',
         }),
-        dropdown(
-          'Trigger: poll a queue',
-          [
-            { value: '', label: 'No queue' },
-            ...queues.map((queue) => ({ value: queue.id, label: `Poll ${queue.name}` })),
-          ],
-          resource.triggerQueueId ?? '',
-          (value) =>
-            actions.edit((current) =>
-              setFunctionTrigger(current, resource.id, value === '' ? null : value),
-            ),
-          'function-trigger',
-          locked,
+        pulsingField(
+          dropdown(
+            'Trigger: poll a queue',
+            [
+              { value: '', label: 'No queue' },
+              ...queues.map((queue) => ({ value: queue.id, label: `Poll ${queue.name}` })),
+            ],
+            resource.triggerQueueId ?? '',
+            (value) =>
+              actions.edit((current) =>
+                setFunctionTrigger(current, resource.id, value === '' ? null : value),
+              ),
+            'function-trigger',
+            locked,
+          ),
+          actions,
+          `function-trigger:${resource.id}`,
         ),
         ...(resource.readsObject === false
           ? []
           : [
-              dropdown(
-                'Saves each result to',
-                [
-                  { value: '', label: 'No bucket' },
-                  ...resourcesOfKind(scene, 's3-bucket').map((bucket) => ({
-                    value: bucket.id,
-                    label: `Save to ${bucket.name}`,
-                  })),
-                ],
-                resource.outputBucketId ?? '',
-                (value) =>
-                  actions.edit((current) =>
-                    setFunctionOutputBucket(current, resource.id, value === '' ? null : value),
-                  ),
-                'function-output',
-                locked,
+              pulsingField(
+                dropdown(
+                  'Saves each result to',
+                  [
+                    { value: '', label: 'No bucket' },
+                    ...resourcesOfKind(scene, 's3-bucket').map((bucket) => ({
+                      value: bucket.id,
+                      label: `Save to ${bucket.name}`,
+                    })),
+                  ],
+                  resource.outputBucketId ?? '',
+                  (value) =>
+                    actions.edit((current) =>
+                      setFunctionOutputBucket(current, resource.id, value === '' ? null : value),
+                    ),
+                  'function-output',
+                  locked,
+                ),
+                actions,
+                `function-output:${resource.id}`,
               ),
             ]),
         dropdown(
@@ -1017,19 +1031,23 @@ function pipelineCardBody(
           'function-table',
           locked,
         ),
-        dropdown(
-          'Execution role',
-          [
-            { value: '', label: 'None' },
-            ...roles.map((role) => ({ value: role.id, label: role.name })),
-          ],
-          resource.roleId ?? '',
-          (value) =>
-            actions.edit((current) =>
-              setFunctionRole(current, resource.id, value === '' ? null : value),
-            ),
-          'function-role',
-          locked,
+        pulsingField(
+          dropdown(
+            'Execution role',
+            [
+              { value: '', label: 'None' },
+              ...roles.map((role) => ({ value: role.id, label: role.name })),
+            ],
+            resource.roleId ?? '',
+            (value) =>
+              actions.edit((current) =>
+                setFunctionRole(current, resource.id, value === '' ? null : value),
+              ),
+            'function-role',
+            locked,
+          ),
+          actions,
+          `function-role:${resource.id}`,
         ),
         h('p', {
           class: 'note',

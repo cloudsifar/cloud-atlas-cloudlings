@@ -9,7 +9,7 @@
 
 import { describe, expect, it } from 'vitest'
 import { validSubnetsFor } from '../../src/game/edits'
-import { dropZones, layoutScene, SKY, zoneAt, type Point } from '../../src/game/layout'
+import { captionRoom, dropZones, layoutScene, SKY, zoneAt, type Point } from '../../src/game/layout'
 import { LEVELS } from '../../src/levels'
 
 const scene = () => {
@@ -74,5 +74,46 @@ describe('drop zones', () => {
     const zones = zonesFor('iam-role')
     expect(zoneAt(zones, highBandMiddle)).toBeDefined()
     expect(zoneAt(zones, lowBandMiddle)).toBeUndefined()
+  })
+})
+
+describe('a caption has room up to its neighbour in the row', () => {
+  // Level 11's two Lambda functions sit side by side in the Regional column, and
+  // "frame-log-function" at 12 px (108 px wide in the caption font) ran into
+  // "thumbnail-function". The renderer shrinks a caption that is wider than its room.
+  const level = (slug: string) => {
+    const found = LEVELS.find((candidate) => candidate.slug === slug)
+    if (!found) throw new Error(`${slug} is missing`)
+    return found
+  }
+
+  it('is the gap between the centres, less a margin, beside a neighbour', () => {
+    const scene = level('rain-on-demand').referenceSolution
+    const layout = layoutScene(scene)
+    const room = captionRoom(scene, layout, 'frame-log-function')
+    const a = layout.clouds['frame-log-function']!
+    const b = layout.clouds['thumbnail-function']!
+    expect(room).toBe(Math.abs(a.x + a.width / 2 - (b.x + b.width / 2)) - 8)
+    // At 11 px the name is 99 px wide (measured in Chromium): it fits.
+    expect(room).toBeGreaterThanOrEqual(99)
+    expect(room).toBeLessThan(108)
+    expect(captionRoom(scene, layout, 'thumbnail-function')).toBe(room)
+  })
+
+  it('has no limit with no neighbour in the row', () => {
+    const rain = level('rain-on-demand').referenceSolution
+    expect(captionRoom(rain, layoutScene(rain), 'animation-frames-bucket')).toBe(Infinity)
+  })
+
+  it('leaves out a neighbour captioned its own way', () => {
+    // Level 10: an EBS disk sits 73 px beside each app server, captioned beside itself;
+    // the room runs to the other app server instead.
+    const studio = LEVELS.find((candidate) => candidate.id === 10)!.referenceSolution
+    const layout = layoutScene(studio)
+    const a = layout.clouds['asset-a']!
+    const b = layout.clouds['asset-b']!
+    expect(captionRoom(studio, layout, 'asset-a')).toBe(
+      Math.abs(a.x + a.width / 2 - (b.x + b.width / 2)) - 8,
+    )
   })
 })

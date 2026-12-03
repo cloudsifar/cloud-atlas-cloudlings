@@ -178,16 +178,119 @@
       "highlight": "palette:thumbnails-bucket"
     },
     {
+      "id": "thumbnail-chain",
+      "text": "Here's the thumbnail job, link by link. A frame lands in animation-frames-bucket. The bucket sends an event to thumbnail-queue. Lambda polls the queue and starts thumbnail-function with each message. The function reads the frame from the frames bucket, shrinks it, and saves the thumbnail to thumbnails-bucket.",
+      "advanceWhen": {
+        "kind": "acknowledged"
+      }
+    },
+    {
+      "id": "thumbnail-place",
+      "text": "Drag in the job's three clouds: thumbnails-bucket, thumbnail-queue and thumbnail-function. The new bucket stacks under the frames bucket. The queue and function go outside the VPC, on the right of the frame log's own queue and function, which are locked: they belong to the producer's job.",
+      "advanceWhen": {
+        "kind": "scene",
+        "predicate": {
+          "kind": "all-of",
+          "predicates": [
+            {
+              "kind": "resource-exists",
+              "resourceId": "thumbnails-bucket"
+            },
+            {
+              "kind": "resource-exists",
+              "resourceId": "thumbnail-queue"
+            },
+            {
+              "kind": "resource-exists",
+              "resourceId": "thumbnail-function"
+            }
+          ]
+        }
+      },
+      "highlight": [
+        "palette:thumbnails-bucket",
+        "palette:thumbnail-queue",
+        "palette:thumbnail-function"
+      ]
+    },
+    {
+      "id": "thumbnail-event",
+      "text": "First link: the bucket tells the queue. Open animation-frames-bucket's card, and under Event notification send its new objects to thumbnail-queue. Not frame-log-queue: that one is the frame log's, and it gets its own copy later. The event names the new frame; it doesn't carry it.",
+      "advanceWhen": {
+        "kind": "scene",
+        "predicate": {
+          "kind": "bucket-events-reach",
+          "bucketId": "animation-frames-bucket",
+          "targetId": "thumbnail-queue"
+        }
+      },
+      "highlight": "resource:animation-frames-bucket",
+      "pulse": ["notification:animation-frames-bucket"]
+    },
+    {
+      "id": "thumbnail-poll",
+      "text": "Second link: the function. A queue calls nobody: Lambda polls it, and starts the function with each message it finds. On thumbnail-function's card, set Trigger to poll thumbnail-queue, and Saves each result to thumbnails-bucket. Files go in a bucket and records in a table: this job makes files.",
+      "advanceWhen": {
+        "kind": "scene",
+        "predicate": {
+          "kind": "function-set-up",
+          "functionId": "thumbnail-function",
+          "triggerQueueId": "thumbnail-queue",
+          "outputBucketId": "thumbnails-bucket"
+        }
+      },
+      "highlight": "resource:thumbnail-function",
+      "pulse": ["function-trigger:thumbnail-function", "function-output:thumbnail-function"]
+    },
+    {
+      "id": "thumbnail-role",
+      "text": "Third link: what the code may touch. Drag in thumbnail-role and make it the function's Execution role. On the role's card, allow just what the code does: sqs:Receive on thumbnail-queue, s3:Read on animation-frames-bucket (the event names the frame; the code fetches it), and s3:Write on thumbnails-bucket.",
+      "advanceWhen": {
+        "kind": "scene",
+        "predicate": {
+          "kind": "all-of",
+          "predicates": [
+            {
+              "kind": "function-set-up",
+              "functionId": "thumbnail-function",
+              "roleId": "thumbnail-role"
+            },
+            {
+              "kind": "role-allows",
+              "roleId": "thumbnail-role",
+              "action": "sqs:Receive",
+              "resourceId": "thumbnail-queue"
+            },
+            {
+              "kind": "role-allows",
+              "roleId": "thumbnail-role",
+              "action": "s3:Read",
+              "resourceId": "animation-frames-bucket"
+            },
+            {
+              "kind": "role-allows",
+              "roleId": "thumbnail-role",
+              "action": "s3:Write",
+              "resourceId": "thumbnails-bucket"
+            }
+          ]
+        }
+      },
+      "highlight": ["palette:thumbnail-role", "resource:thumbnail-function"],
+      "pulse": ["function-role:thumbnail-function", "role-statements:thumbnail-role"]
+    },
+    {
       "id": "thumbnails",
-      "text": "Build it: drag in thumbnails-bucket, thumbnail-queue and thumbnail-function. Send the frames bucket's events to the queue. Set the function to poll the queue and save to thumbnails-bucket, with thumbnail-role as its execution role, allowed only what it uses. Then fly the kites.",
-      "highlight": "palette:thumbnail-queue",
+      "text": "That's the whole chain: bucket, queue, function, role, and the thumbnails bucket at the end. Fly the kites. Every frame Kaito approves should come out as a thumbnail in thumbnails-bucket.",
+      "highlight": "button:fly",
       "advanceWhen": {
         "kind": "run-finished",
         "predicate": {
           "kind": "pipeline-frames-stored",
           "bucketId": "thumbnails-bucket"
         }
-      }
+      },
+      "notYet": "Some frames still have no thumbnail. Click Kaito's kite: his card lists every frame and where its trip stopped, and the link that failed says what to change. Change that, then fly the kites again."
     },
     {
       "id": "frame-log",
@@ -206,7 +309,7 @@
     },
     {
       "id": "fan-out-build",
-      "text": "Drag in uploads-topic. Point the frames bucket's events at it instead of at the queue, then subscribe thumbnail-queue and frame-log-queue to it. Fly the kites: every frame should get its thumbnail and its row in the frame log.",
+      "text": "Drag in uploads-topic. Point the frames bucket's events at it instead of at thumbnail-queue, then subscribe thumbnail-queue and frame-log-queue to it. Fly the kites: every frame should get its thumbnail and its row in the frame log.",
       "highlight": "palette:uploads-topic",
       "advanceWhen": {
         "kind": "run-finished",

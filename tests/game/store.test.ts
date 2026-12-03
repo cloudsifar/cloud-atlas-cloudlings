@@ -10,6 +10,7 @@ import {
   addNetworkAclRule,
   addSecurityGroupRule,
   removeResource,
+  removeRoleStatement,
   setSubnetNetworkAcl,
 } from '../../src/game/edits'
 import { createStore, readyToFly, type Store } from '../../src/game/store'
@@ -77,6 +78,64 @@ describe('narration rewinds when a completed step is undone', () => {
     )
     expect(store.getState().undoStack.length).toBe(2)
     expect(currentStep(store)).toBe('fly')
+  })
+})
+
+describe('narration goes back no further than the last step read or flown (ADR 0032)', () => {
+  // Level 11 builds its thumbnail chain in four scene steps, then flies, reads two steps
+  // and rewires the bucket for the fan-out. Going back past a step the player read or
+  // flew would ask for it again on the way forward, and a night begins at a step.
+  const rain = () => {
+    const level = LEVELS.find((candidate) => candidate.slug === 'rain-on-demand')
+    if (!level) throw new Error('Level 11 is missing')
+    return level
+  }
+  const flyAndLand = (store: Store) => {
+    store.startRun()
+    store.finishRun()
+  }
+  /** Level 11 with the reference solution built, at the step that flies the thumbnails. */
+  function atThumbnails(): Store {
+    const store = createStore(rain())
+    for (let read = 0; read < 3; read++) store.acknowledgeNarration()
+    flyAndLand(store) // the first flight
+    store.applyEdit(() => structuredClone(rain().referenceSolution))
+    flyAndLand(store) // the upload
+    // S3 events, Lambda, retries, queues, the second bucket, the chain: the four build
+    // steps after them already hold, so the narrator walks through them to the flight.
+    for (let read = 0; read < 6; read++) store.acknowledgeNarration()
+    return store
+  }
+  const withoutRead = (store: Store) =>
+    store.applyEdit((scene) => {
+      const role = scene.resources.find((each) => each.id === 'thumbnail-role')
+      const index =
+        role?.kind === 'iam-role'
+          ? role.statements.findIndex((statement) => statement.actions.includes('s3:Read'))
+          : -1
+      return removeRoleStatement(scene, 'thumbnail-role', index)
+    })
+
+  it('walks through build steps that already hold', () => {
+    expect(currentStep(atThumbnails())).toBe('thumbnails')
+  })
+
+  it('goes back within the build steps since the last step read', () => {
+    const store = atThumbnails()
+    withoutRead(store)
+    expect(currentStep(store)).toBe('thumbnail-role')
+    store.undo()
+    expect(currentStep(store)).toBe('thumbnails')
+  })
+
+  it('stays put once a flight and a step of reading lie in between', () => {
+    const store = atThumbnails()
+    flyAndLand(store) // the thumbnails
+    store.acknowledgeNarration() // the frame log
+    store.acknowledgeNarration() // fan-out
+    expect(currentStep(store)).toBe('fan-out-build')
+    withoutRead(store)
+    expect(currentStep(store)).toBe('fan-out-build')
   })
 })
 
