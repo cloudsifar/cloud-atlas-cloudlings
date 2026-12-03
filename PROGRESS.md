@@ -991,3 +991,9 @@ Two places where the brief's wording was made more exact:
   objectives panel and results screen now say what the well-architected star still
   needs (`wellArchitectedShortfalls`): the alarm's queue, topic, readers or threshold, or
   which frames are wrongly set aside.
+- **Session 3, continued: drawing the sky less often (ADR 0035, 3 December 2026).** Simon's
+  laptop fans raced. The sky was redrawn every display refresh even when idle. Now 20
+  frames a second while nothing moves, and every refresh during flights, drags, pointer
+  movement and changes (`src/game/framePacing.ts`); layouts are kept per scene; the
+  reduced-motion query is looked up once. Idle main-thread load in headless Chromium fell
+  from 48% to 17%.

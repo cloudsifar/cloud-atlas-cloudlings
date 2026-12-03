@@ -72,12 +72,16 @@ export function resetProgress(): void {
   save({ ...loadSavedData(), bestStars: {} })
 }
 
+/** The system's reduced-motion setting, looked up once: its `matches` follows changes. */
+let reducedMotionQuery: MediaQueryList | null | undefined
 export function prefersReducedMotion(): boolean {
   const chosen = loadSavedData().settings.reducedMotion
   if (chosen !== null) return chosen
   try {
-    return window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    reducedMotionQuery ??= window.matchMedia('(prefers-reduced-motion: reduce)')
+    return reducedMotionQuery.matches
   } catch {
+    reducedMotionQuery = null
     return false
   }
 }

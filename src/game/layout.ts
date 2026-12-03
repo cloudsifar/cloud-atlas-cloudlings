@@ -241,7 +241,21 @@ export function captionRoom(scene: Scene, layout: SceneLayout, resourceId: strin
   return room
 }
 
+/**
+ * Where everything in a scene is drawn. Scenes are never changed in place (every edit
+ * makes a new one), so each scene's layout is worked out once and kept: the sky asks for
+ * it every frame (ADR 0035).
+ */
+const layouts = new WeakMap<Scene, SceneLayout>()
 export function layoutScene(scene: Scene): SceneLayout {
+  const known = layouts.get(scene)
+  if (known) return known
+  const layout = computeLayout(scene)
+  layouts.set(scene, layout)
+  return layout
+}
+
+function computeLayout(scene: Scene): SceneLayout {
   const vpc = vpcRectFor(scene)
   const subnets: Record<string, Rect> = {}
   for (const subnet of scene.subnets) subnets[subnet.id] = subnetRect(subnet, vpc)

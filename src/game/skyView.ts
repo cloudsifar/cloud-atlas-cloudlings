@@ -3,6 +3,7 @@
 // through the store and the callbacks it is given, so it knows nothing about
 // the DOM panels around it.
 
+import { frameDue, needsFullRate } from './framePacing'
 import {
   resourcesOfKind,
   securityGroupIdsOf,
@@ -108,6 +109,12 @@ export function createSkyView(
   let speech: { kiteId: string; startedAt: number } | null = null
   let active = true
   let suspendedAt = 0
+  /** When the sky was last drawn, the state drawn, and when the player last moved or typed. */
+  let lastDrawnAt = -Infinity
+  let lastDrawnState: object | null = null
+  let lastInputAt = -Infinity
+  /** Highlights or the selected kite changed since the last frame drawn. */
+  let dirty = true
   /** The crowd minute last reported to the screen, so it hears of each change once. */
   let shownMinute: number | null = null
 
@@ -165,6 +172,24 @@ export function createSkyView(
   function frame(timestamp: number): void {
     now = timestamp
     const state = store.getState()
+    // Nothing moving faster than a slow bob: wait for the idle rate (framePacing.ts).
+    const fullRate = needsFullRate({
+      changed: dirty || state !== lastDrawnState,
+      flying: state.phase === 'flying',
+      handling: drag !== null || press !== null,
+      sinceInput: timestamp - lastInputAt,
+      animating:
+        (speech !== null && timestamp - speech.startedAt < SPEECH_DURATION) ||
+        standing.some((breach) => breach.snappedAt !== null),
+      effectAges: Object.values(sunlightStartedAt).map((started) => timestamp - started),
+    })
+    if (!frameDue(timestamp, lastDrawnAt, fullRate)) {
+      frameRequest = requestAnimationFrame(frame)
+      return
+    }
+    lastDrawnAt = timestamp
+    lastDrawnState = state
+    dirty = false
     if (state.scene !== lastScene) {
       noteSceneChange(lastScene, state.scene)
       lastScene = state.scene
@@ -335,6 +360,7 @@ export function createSkyView(
   }
 
   function onPointerDown(event: PointerEvent): void {
+    lastInputAt = performance.now()
     const state = store.getState()
     const point = toStage(event)
     const layout = layoutScene(state.scene)
@@ -388,6 +414,7 @@ export function createSkyView(
   }
 
   function onPointerMove(event: PointerEvent): void {
+    lastInputAt = performance.now()
     const point = toStage(event)
     if (!drag && !press) updateCursor(point)
     if (drag?.kind === 'connect') {
@@ -502,6 +529,7 @@ export function createSkyView(
 
   // A palette drag starts outside the canvas, so it is tracked on the window.
   function onWindowMove(event: PointerEvent): void {
+    if (drag) lastInputAt = performance.now()
     if (dragAction?.kind === 'palette' && drag?.kind === 'place')
       drag = { ...drag, point: toStage(event) }
   }
@@ -544,9 +572,11 @@ export function createSkyView(
     },
     setHighlights(next) {
       highlights = next
+      dirty = true
     },
     setSelectedKite(kiteId) {
       selectedKiteId = kiteId
+      dirty = true
     },
     setActive(next) {
       if (next === active) return
@@ -563,6 +593,7 @@ export function createSkyView(
       const paused = performance.now() - suspendedAt
       runStartedAt += paused
       if (speech) speech = { ...speech, startedAt: speech.startedAt + paused }
+      dirty = true
       frameRequest = requestAnimationFrame(frame)
     },
     play() {
