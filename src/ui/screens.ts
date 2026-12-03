@@ -67,9 +67,13 @@ function drawPlaceholderKeyArt(canvas: HTMLCanvasElement): void {
 export function mountStartScreen(root: HTMLElement, onStart: () => void): void {
   const art = h('canvas', { class: 'key-art', attrs: { 'aria-hidden': 'true' } })
   drawPlaceholderKeyArt(art)
+  // The final key art (ui.start-key-art), over the placeholder once it has loaded: a CSS
+  // background from loadArt's --art-ui-start-key-art, so nothing here waits for it.
+  const picture = h('div', { class: 'key-art-picture', attrs: { 'aria-hidden': 'true' } })
   const start = button('Start', onStart, 'start', 'primary start-button')
   root.replaceChildren(
     art,
+    picture,
     h(
       'div',
       { class: 'start-overlay' },

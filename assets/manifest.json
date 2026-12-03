@@ -763,20 +763,18 @@
       "width": 640,
       "height": 160,
       "anchor": [0.5, 0.5],
-      "status": "planned",
-      "group": "Planned: not drawn yet",
+      "group": "Start screen",
       "priority": 3,
-      "description": "The title logo for the start screen."
+      "description": "The title logo: 640 × 160 on the start screen, 320 × 80 in the level menu. 4:1, transparent background; 1280 × 320 stays sharp. The words stay in the page for screen readers."
     },
     "ui.start-key-art": {
       "file": null,
       "width": 1280,
       "height": 720,
       "anchor": [0.5, 0.5],
-      "status": "planned",
-      "group": "Planned: not drawn yet",
+      "group": "Start screen",
       "priority": 3,
-      "description": "The start screen's key art."
+      "description": "The start screen's key art, behind the title, the tagline and the Start button (centred, about the middle third). 16:9, covering the 1280 × 720 stage; at 2560 × 1440 it stays sharp on high-density screens."
     },
     "ui.link-preview": {
       "file": null,

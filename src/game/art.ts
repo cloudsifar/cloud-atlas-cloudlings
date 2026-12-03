@@ -60,7 +60,9 @@ export function artGeneration(): number {
  * Loads every picture the manifest names. Each one that arrives is drawn from then on;
  * one that fails to load leaves its placeholder. `onChange` is told when one arrives.
  * Interface pictures (ids starting `ui.`) are also offered to the stylesheet as
- * `--art-<id>` (dots as dashes), e.g. `--art-ui-narrator-idle`.
+ * `--art-<id>` (dots as dashes), e.g. `--art-ui-narrator-idle`, and the page gets the
+ * class `has-art-<id>` (`has-art-ui-title-logo`), for styles that change once the picture
+ * is there: the title's words give way to the logo.
  */
 export function loadArt(onChange?: () => void): void {
   if (typeof Image === 'undefined') return
@@ -75,11 +77,13 @@ export function loadArt(onChange?: () => void): void {
     picture.onload = () => {
       pictures.set(file, picture)
       generation++
+      // An address resolved against the page: a relative url() in a custom property is
+      // resolved where the stylesheet uses it, and the built stylesheet sits in assets/.
+      const address = new URL(`${ART_FOLDER}/${file}`, document.baseURI).href
       for (const id of ids.filter((candidate) => candidate.startsWith('ui.'))) {
-        document.documentElement.style.setProperty(
-          `--art-${id.replaceAll('.', '-')}`,
-          `url("${ART_FOLDER}/${file}")`,
-        )
+        const name = id.replaceAll('.', '-')
+        document.documentElement.style.setProperty(`--art-${name}`, `url("${address}")`)
+        document.documentElement.classList.add(`has-art-${name}`)
       }
       onChange?.()
     }

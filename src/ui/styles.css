@@ -759,6 +759,13 @@ label.field input[type='number'] {
   height: 100%;
   object-fit: cover;
 }
+/* The final key art (ui.start-key-art in assets/manifest.json) once it has loaded, over
+   the placeholder drawn in code. 16:9, covering the stage. */
+.key-art-picture {
+  position: absolute;
+  inset: 0;
+  background: var(--art-ui-start-key-art, none) center / cover no-repeat;
+}
 .start-overlay {
   position: absolute;
   inset: 0;
@@ -782,6 +789,23 @@ label.field input[type='number'] {
 }
 .title-logo.small {
   font-size: 32px;
+}
+/* The final title logo (ui.title-logo) once it has loaded: the picture shows; the words
+   stay in the page, unseen, as its heading for screen readers. 4:1. */
+.has-art-ui-title-logo .title-logo {
+  width: 640px;
+  height: 160px;
+  overflow: hidden;
+  background: var(--art-ui-title-logo) center / contain no-repeat;
+  color: transparent;
+  text-shadow: none;
+}
+.has-art-ui-title-logo .title-logo span {
+  color: transparent;
+}
+.has-art-ui-title-logo .title-logo.small {
+  width: 320px;
+  height: 80px;
 }
 .tagline {
   font-family: var(--caption-font);

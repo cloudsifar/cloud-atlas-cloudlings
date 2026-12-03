@@ -997,3 +997,8 @@ Two places where the brief's wording was made more exact:
   movement and changes (`src/game/framePacing.ts`); layouts are kept per scene; the
   reduced-motion query is looked up once. Idle main-thread load in headless Chromium fell
   from 48% to 17%.
+- **Session 3, continued: the start screen ready for its art (ADR 0016 addendum, 3
+  December 2026).** The key art and title logo are hooked up in the stylesheet (they were
+  planned, not drawn). Trying them in a scratch build found that interface pictures were
+  looked for in `assets/art/` once built; `loadArt` now resolves them against the page.
+  `public/art/README.md` lists the steps for adding a picture.

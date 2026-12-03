@@ -87,3 +87,15 @@ code, so a picture could not be dropped in without changing the code.
 - **Not done yet.** No picture exists, so the loader has not yet run against a real
   file in a browser. That needs checking when the first picture arrives: it loads,
   replaces its placeholder and keeps its anchor.
+
+**Addendum, 3 December 2026: the start screen.** Simon's first substitution. The start
+screen's key art (`ui.start-key-art`) and title logo (`ui.title-logo`) were planned, not
+drawn; they are now hooked up in the stylesheet: the key art is a layer over the coded
+placeholder (`var(--art-ui-start-key-art)`), and the logo replaces the title's words on
+the start screen and in the level menu once `has-art-ui-title-logo` is on the page (the
+words stay for screen readers). `loadArt` now adds that `has-art-<id>` class for every
+interface picture, and gives the stylesheet an address resolved against the page: a
+relative `url()` in a custom property is resolved where the stylesheet uses it, and the
+built stylesheet sits in `assets/`, so every interface picture would have been looked for
+in `assets/art/` and not found. The steps for adding a picture are in
+`public/art/README.md`.

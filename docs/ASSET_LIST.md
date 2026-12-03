@@ -153,6 +153,13 @@ No code changes. If a picture fails to load, its placeholder is drawn instead.
 | --- | --- | --- | --- | --- | --- | --- |
 | `ui.paper` | 1280 × 720 | 0, 0 | 1 |  | The paper background behind everything. | placeholder |
 
+### Start screen
+
+| Id | Size (px) | Anchor | Frames | Notes | Description | File |
+| --- | --- | --- | --- | --- | --- | --- |
+| `ui.title-logo` | 640 × 160 | 0.5, 0.5 | 1 |  | The title logo: 640 × 160 on the start screen, 320 × 80 in the level menu. 4:1, transparent background; 1280 × 320 stays sharp. The words stay in the page for screen readers. | placeholder |
+| `ui.start-key-art` | 1280 × 720 | 0.5, 0.5 | 1 |  | The start screen's key art, behind the title, the tagline and the Start button (centred, about the middle third). 16:9, covering the 1280 × 720 stage; at 2560 × 1440 it stays sharp on high-density screens. | placeholder |
+
 ## Planned: not drawn yet
 
 These are on the list so they can be made, but the game does not draw them yet. Each one is
@@ -166,7 +173,5 @@ hooked up, with its entry checked by the tests, when the feature that shows it i
 | `construct.az-divider` | 4 × 300 | The faint dotted line between Availability Zones (drawn in code for now). |
 | `ui.narrator.pointing` | 56 × 56 | The narrator pointing at something in the sky. |
 | `ui.narrator.pleased` | 56 × 56 | The narrator pleased, for a finished level. |
-| `ui.title-logo` | 640 × 160 | The title logo for the start screen. |
-| `ui.start-key-art` | 1280 × 720 | The start screen's key art. |
 | `ui.link-preview` | 1200 × 630 | The link-preview crop of the key art. |
 | `ui.field-guide-book` | 48 × 48 | The Field Guide to the Sky's book icon. |

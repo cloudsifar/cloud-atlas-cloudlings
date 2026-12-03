@@ -11,6 +11,7 @@ import manifest from '../../assets/manifest.json'
 import {
   ART,
   artPoint,
+  loadArt,
   cloudlingArtId,
   frameIndex,
   isArtId,
@@ -152,5 +153,55 @@ describe('drawing from a strip of frames', () => {
   it('falls back to a picture that exists for a mood or state with none of its own', () => {
     expect(cloudlingArtId('hostile', 'cheer')).toBe('cloudling.hostile.idle')
     expect(kiteArtId('friendly', 'spinning')).toBe('kite.friendly.flying')
+  })
+})
+
+describe('interface pictures reach the stylesheet (the start screen)', () => {
+  // A picture named for a `ui.` entry is offered to the stylesheet as --art-<id> and the
+  // page gets has-art-<id>. Its address is resolved against the page: a relative url() in
+  // a custom property is resolved where the stylesheet uses it, and the built stylesheet
+  // sits in assets/, which asked for assets/art/… (found trying the start screen's art,
+  // 3 December 2026).
+  it('gives the stylesheet the picture’s address from the page, and marks the page', async () => {
+    const properties: Record<string, string> = {}
+    const classes: string[] = []
+    const globals = globalThis as Record<string, unknown>
+    const saved = { Image: globals.Image, document: globals.document }
+    class FakeImage {
+      onload: (() => void) | null = null
+      onerror: (() => void) | null = null
+      set src(_value: string) {
+        queueMicrotask(() => this.onload?.())
+      }
+    }
+    globals.Image = FakeImage
+    globals.document = {
+      baseURI: 'https://example.org/cloudlings/',
+      documentElement: {
+        style: { setProperty: (name: string, value: string) => (properties[name] = value) },
+        classList: { add: (name: string) => classes.push(name) },
+      },
+    }
+    const entry = ART['ui.title-logo']
+    const before = entry.file
+    entry.file = 'title-logo.webp'
+    try {
+      await new Promise<void>((resolve) => loadArt(resolve))
+    } finally {
+      entry.file = before
+      globals.Image = saved.Image
+      globals.document = saved.document
+    }
+    expect(properties['--art-ui-title-logo']).toBe(
+      'url("https://example.org/cloudlings/art/title-logo.webp")',
+    )
+    expect(classes).toContain('has-art-ui-title-logo')
+  })
+
+  it('hooks the start screen’s key art and the title logo into the stylesheet', () => {
+    expect(stylesheet).toContain('var(--art-ui-start-key-art, none)')
+    expect(stylesheet).toContain('.has-art-ui-title-logo .title-logo')
+    expect(ART['ui.start-key-art'].status).toBeUndefined()
+    expect(ART['ui.title-logo'].status).toBeUndefined()
   })
 })
