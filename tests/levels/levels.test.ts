@@ -322,6 +322,48 @@ describe('validateLevel', () => {
     })
   })
 
+  describe('a night by the clock, spread over the minutes (ADR 0033)', () => {
+    const rain = LEVELS.find((level) => level.slug === 'rain-on-demand')
+    type Night = { ticks: number; startsAt?: string; uploads: Record<string, unknown>[] }
+    const brokenNight = (change: (night: Night) => void) => {
+      const copy = structuredClone(rain) as unknown as { pipeline: { nights: Night[] } }
+      change(copy.pipeline.nights[1]!)
+      return validateLevel(copy, Object.keys(FACT_CARDS))
+    }
+
+    it('accepts eight hours from 22:00, a frame a minute', () => {
+      expect(brokenNight(() => undefined)).toEqual([])
+    })
+
+    it('rejects a clock time that is not one', () => {
+      for (const startsAt of ['24:00', '9pm', '22:60'])
+        expect(
+          brokenNight((night) => {
+            night.startsAt = startsAt
+          }),
+          startsAt,
+        ).toEqual(['pipeline.nights[1].startsAt: expected a clock time, "22:00"'])
+    })
+
+    it('rejects frames spread past the end of the night', () => {
+      const errors = brokenNight((night) => {
+        night.ticks = 400
+        night.uploads = [{ atTick: 0, count: 480, label: 'scene 4', perTick: 1 }]
+      })
+      expect(errors.some((error) => error.startsWith('pipeline.nights[1].uploads[0]:'))).toBe(true)
+    })
+
+    it('allows a night of up to a day of minutes', () => {
+      expect(
+        brokenNight((night) => {
+          night.ticks = 1441
+        }),
+      ).toContain(
+        'pipeline.nights[1].ticks: expected a whole number from 1 to 1440 (a day of minutes)',
+      )
+    })
+  })
+
   it('rejects a Cloudling with nothing to say', () => {
     const errors = broken((level) => {
       const kites = level.population as { says: string }[]

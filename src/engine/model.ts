@@ -320,6 +320,16 @@ export type SqsQueue = {
    * https://docs.aws.amazon.com/lambda/latest/dg/services-sqs-configure.html
    */
   redrive?: { deadLetterQueueId: string; maxReceiveCount: number }
+  /**
+   * How long a received message stays hidden before it can be received again, if it isn't
+   * deleted: a failed run's message comes back when this runs out. In whole minutes, the
+   * night's step (SQS: 0 seconds to 12 hours, 30 seconds by default; for a queue Lambda
+   * reads AWS recommends at least six times the function's timeout). Unset: 1 minute, so
+   * a failed message is received again the next minute.
+   * https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-visibility-timeout.html
+   * https://docs.aws.amazon.com/lambda/latest/dg/services-sqs-configure.html
+   */
+  visibilityTimeoutMinutes?: number
 }
 
 /**

@@ -428,6 +428,15 @@ export function validateScene(scene: Scene): SceneProblem[] {
           if (!Number.isInteger(count) || count < 1 || count > 1000)
             broken(resource.id, `Queue "${resource.name}" needs a maxReceiveCount from 1 to 1,000.`)
         }
+        // A visibility timeout of up to 12 hours, in the night's whole minutes.
+        if (resource.visibilityTimeoutMinutes !== undefined) {
+          const minutes = resource.visibilityTimeoutMinutes
+          if (!Number.isInteger(minutes) || minutes < 1 || minutes > 720)
+            broken(
+              resource.id,
+              `Queue "${resource.name}" needs a visibility timeout from 1 to 720 minutes (12 hours).`,
+            )
+        }
         break
       case 'kms-key':
       case 'cognito-user-pool':

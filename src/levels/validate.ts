@@ -461,8 +461,14 @@ function checkPipeline(level: Level, errors: string[]): void {
       errors.push(`${path}.fromStep: "${String(night.fromStep)}" is not a narrator step`)
     else if (step <= previousStep) errors.push(`${path}.fromStep: nights must follow the narration`)
     previousStep = Math.max(previousStep, step)
-    if (!whole(night.ticks, 1) || Number(night.ticks) > 120)
-      errors.push(`${path}.ticks: expected a whole number from 1 to 120`)
+    // Up to a day: Level 11's night runs from 22:00 for eight hours and a bit.
+    if (!whole(night.ticks, 1) || Number(night.ticks) > 1440)
+      errors.push(`${path}.ticks: expected a whole number from 1 to 1440 (a day of minutes)`)
+    if (
+      night.startsAt !== undefined &&
+      !(typeof night.startsAt === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(night.startsAt))
+    )
+      errors.push(`${path}.startsAt: expected a clock time, "22:00"`)
     const ticks = Number(night.ticks)
     if (!Array.isArray(night.uploads) || night.uploads.length === 0)
       errors.push(`${path}.uploads: expected at least one batch`)
@@ -473,10 +479,17 @@ function checkPipeline(level: Level, errors: string[]): void {
           !whole(batch.atTick, 0) ||
           Number(batch.atTick) >= ticks ||
           !whole(batch.count, 1) ||
-          typeof batch.label !== 'string'
+          typeof batch.label !== 'string' ||
+          (batch.perTick !== undefined && !whole(batch.perTick, 1)) ||
+          // Spread over the minutes, the last frame must still arrive inside the night.
+          Number(batch.atTick) +
+            (batch.perTick === undefined
+              ? 0
+              : Math.ceil(Number(batch.count) / Number(batch.perTick)) - 1) >=
+            ticks
         )
           errors.push(
-            `${path}.uploads[${batchIndex}]: expected { atTick (inside the night), count (at least 1), label }`,
+            `${path}.uploads[${batchIndex}]: expected { atTick, count (at least 1), label, perTick (optional, at least 1) }, every frame arriving inside the night`,
           )
       })
     if (!Array.isArray(night.failures)) errors.push(`${path}.failures: expected a list`)

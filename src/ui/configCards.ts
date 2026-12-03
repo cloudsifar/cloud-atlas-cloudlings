@@ -4,6 +4,7 @@
 // with one of the pure edits from the game layer.
 
 import {
+  clockAt,
   evaluateIdentityPolicy,
   findResourceOfKind,
   isPublicSubnet,
@@ -859,6 +860,14 @@ function pipelineCardBody(
           textContent:
             'Messages wait here until something receives and deletes them, for 4 days by default. If the reader fails, the message becomes visible again and is received again: nothing is lost while it is down.',
         }),
+        ...(resource.visibilityTimeoutMinutes === undefined
+          ? []
+          : [
+              h('p', {
+                class: 'note',
+                textContent: `Visibility timeout: ${resource.visibilityTimeoutMinutes} ${resource.visibilityTimeoutMinutes === 1 ? 'minute' : 'minutes'}. A received message stays hidden this long; if the reader hasn't deleted it by then, it comes back. For a queue Lambda reads, AWS recommends at least six times the function's timeout.`,
+              }),
+            ]),
         h('p', {
           class: 'note',
           textContent: `Filled by: ${feeders.length > 0 ? listNames(feeders.map((each) => each.name)) : 'nothing yet (subscribe it to a topic)'}. Read by: ${readers.length > 0 ? listNames(readers.map((each) => each.name)) : resource.readBy ? `${resource.readBy}, outside the sky` : 'nothing: its messages wait for whoever reads them'}.`,
@@ -1197,7 +1206,9 @@ function pipelineCardBody(
             class: 'note',
             textContent:
               rang.length > 0
-                ? `Last night it rang at minute ${listNames(rang.map(String))}.`
+                ? night.startsAt
+                  ? `Last night it rang at ${listNames(rang.map((tick) => clockAt(night.startsAt, tick)))}.`
+                  : `Last night it rang at minute ${listNames(rang.map(String))}.`
                 : 'Last night it never rang.',
           }),
         )

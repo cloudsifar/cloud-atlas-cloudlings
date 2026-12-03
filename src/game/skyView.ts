@@ -207,7 +207,8 @@ export function createSkyView(
       // A night's pipeline (Level 11) plays after the kites have landed.
       const total = crowd
         ? crowdRunDuration(crowd)
-        : runDuration(scripts) + nightDuration(showRun ? (state.lastRun?.pipeline ?? null) : null)
+        : runDuration(scripts) +
+          nightDuration(showRun ? (state.lastRun?.pipeline ?? null) : null, state.scene)
       if (runTime >= total) store.finishRun()
     }
     const pipeline = showRun ? (state.lastRun?.pipeline ?? null) : null

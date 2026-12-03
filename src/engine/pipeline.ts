@@ -43,7 +43,12 @@ import { evaluateBucketAccess } from './s3'
 import type { CheckKind, CheckOutcome, FlowResult, RuleMatch, TraceStep } from './trace'
 
 /** Frames approved together: they reach the bucket at `atTick`, one upload each. */
-export type UploadBatch = { atTick: number; count: number; label: string }
+/**
+ * Frames that reach the bucket: `count` of them from `atTick`, all at once, or with
+ * `perTick` spread over the minutes, that many a minute (Level 11's night: one a minute
+ * for eight hours).
+ */
+export type UploadBatch = { atTick: number; count: number; label: string; perTick?: number }
 
 /** A function that fails every event from `fromTick` until just before `toTick`. */
 export type FunctionFailure = {
@@ -67,6 +72,19 @@ export type NightSchedule = {
   corruptFrames?: number[]
   /** Why, in the trace: "the file was exported half-finished". */
   corruptReason?: string
+  /**
+   * The clock time of the night's first minute, "22:00": with it, the trace and the sky
+   * say "01:07" rather than "minute 187".
+   */
+  startsAt?: string
+}
+
+/** When a minute of the night was, as the trace and the sky say it: "01:07", or "minute 5". */
+export function clockAt(startsAt: string | undefined, tick: number): string {
+  const match = startsAt === undefined ? null : /^(\d{1,2}):(\d{2})$/.exec(startsAt)
+  if (!match) return `minute ${tick}`
+  const total = (Number(match[1]) * 60 + Number(match[2]) + tick) % (24 * 60)
+  return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`
 }
 
 /** Lambda's two retries of a failed asynchronous event: a minute, then two more. */
@@ -133,17 +151,21 @@ export type FrameRecord = {
 export type PipelineRecord = {
   ticks: PipelineTick[]
   frames: FrameRecord[]
+  /** The night's clock, for saying when a minute was (clockAt). */
+  startsAt?: string
   /** Rule matches the night relied on, for the least-privilege star (scoring.ts). */
   matches: RuleMatch[]
 }
 
 type Pending = { frame: number; attempts: number; dueAt: number; throttledNoted: boolean }
 /** A message in a queue: how often it failed, and the last kind of failure its story told. */
-type Waiting = { frame: number; failures: number; told?: string }
+type Waiting = { frame: number; failures: number; told?: string; visibleAt: number }
 
-/** A failure's kind, without its minute: "function error", "can't process the object". */
+/** A failure's kind, without its time: "function error", "can't process the object". */
 const failureKind = (steps: TraceStep[]) =>
-  steps.find((each) => each.result === 'fail')?.ruleRef?.replace(/ \(minute \d+\)$/, '')
+  steps
+    .find((each) => each.result === 'fail')
+    ?.ruleRef?.replace(/ \((minute \d+|\d{2}:\d{2})\)$/, '')
 
 const atResource = (id: string) => ({ kind: 'resource' as const, id })
 const step = (at: string, check: CheckKind, outcome: CheckOutcome): TraceStep => ({
@@ -204,7 +226,7 @@ export function simulatePipeline(
       frames.push({
         index: frames.length,
         label: `${batch.label}, frame ${number}`,
-        arrivedAt: batch.atTick,
+        arrivedAt: batch.atTick + (batch.perTick ? Math.floor(k / batch.perTick) : 0),
         upload,
         uploaded: upload.outcome === 'delivered' && bucket !== undefined,
         corrupt: corruptNumbers.has(frames.length + 1),
@@ -221,6 +243,7 @@ export function simulatePipeline(
     }
   }
   const note = (frame: number, traceStep: TraceStep) => frames[frame]?.trace.push(traceStep)
+  const at = (tick: number) => clockAt(schedule.startsAt, tick)
 
   const queues = new Map<string, Waiting[]>()
   for (const queue of resourcesOfKind(scene, 'sqs-queue')) queues.set(queue.id, [])
@@ -259,7 +282,7 @@ export function simulatePipeline(
         deliver(subscriberId, frame, tick, seen)
       }
     } else if (destination?.kind === 'sqs-queue') {
-      queues.get(destination.id)?.push({ frame, failures: 0 })
+      queues.get(destination.id)?.push({ frame, failures: 0, visibleAt: tick })
       note(
         frame,
         step(destination.id, 'queue', {
@@ -306,8 +329,8 @@ export function simulatePipeline(
       steps.push(
         step(fn.id, 'invocation', {
           result: 'fail',
-          ruleRef: `function error (minute ${tick})`,
-          explanation: `${Typed(scene, fn.id)} failed at minute ${tick}: ${failure.reason ?? 'the service it calls is down'}.`,
+          ruleRef: `function error (${at(tick)})`,
+          explanation: `${Typed(scene, fn.id)} failed at ${at(tick)}: ${failure.reason ?? 'the service it calls is down'}.`,
         }),
       )
       return { ok: false, steps }
@@ -317,7 +340,7 @@ export function simulatePipeline(
       steps.push(
         step(fn.id, 'invocation', {
           result: 'fail',
-          ruleRef: `can't process the object (minute ${tick})`,
+          ruleRef: `can't process the object (${at(tick)})`,
           explanation: `${Typed(scene, fn.id)} can't process ${done.label}: ${schedule.corruptReason ?? 'the file is damaged'}. It fails the same way every time.`,
         }),
       )
@@ -341,8 +364,8 @@ export function simulatePipeline(
       steps.push(
         step(fn.outputBucketId, 'delivery', {
           result: 'pass',
-          ruleRef: `saved (minute ${tick})`,
-          explanation: `${Typed(scene, fn.id)} processed ${done?.label ?? 'the frame'} and saved the result to ${typed(scene, fn.outputBucketId)} at minute ${tick}.`,
+          ruleRef: `saved (${at(tick)})`,
+          explanation: `${Typed(scene, fn.id)} processed ${done?.label ?? 'the frame'} and saved the result to ${typed(scene, fn.outputBucketId)} at ${at(tick)}.`,
         }),
       )
     }
@@ -354,8 +377,8 @@ export function simulatePipeline(
       steps.push(
         step(fn.tableId, 'delivery', {
           result: 'pass',
-          ruleRef: `record written (minute ${tick})`,
-          explanation: `${Typed(scene, fn.id)} ${fn.outputBucketId !== undefined ? 'recorded' : 'processed'} ${done?.label ?? 'the frame'} in ${typed(scene, fn.tableId)} at minute ${tick}.`,
+          ruleRef: `record written (${at(tick)})`,
+          explanation: `${Typed(scene, fn.id)} ${fn.outputBucketId !== undefined ? 'recorded' : 'processed'} ${done?.label ?? 'the frame'} in ${typed(scene, fn.tableId)} at ${at(tick)}.`,
         }),
       )
     }
@@ -462,8 +485,8 @@ export function simulatePipeline(
             event.frame,
             step(fn.id, 'invocation', {
               result: 'pass',
-              ruleRef: `retry ${event.attempts} at minute ${tick + delay}`,
-              explanation: `Lambda will retry the event at minute ${tick + delay}.`,
+              ruleRef: `retry ${event.attempts} at ${at(tick + delay)}`,
+              explanation: `Lambda will retry the event at ${at(tick + delay)}.`,
             }),
           )
         }
@@ -475,9 +498,11 @@ export function simulatePipeline(
         const role = fn.roleId ? findResourceOfKind(scene, 'iam-role', fn.roleId) : undefined
         const receive = receiveStep(scene, fn, role, fn.triggerQueueId)
         if (receive.result === 'pass') {
-          const received = waiting.slice(0, budget)
+          // Only messages not hidden by an earlier receive's visibility timeout.
+          const received = waiting.filter((message) => message.visibleAt <= tick).slice(0, budget)
           budget -= received.length
           const queue = findResourceOfKind(scene, 'sqs-queue', fn.triggerQueueId)
+          const hidden = queue?.visibilityTimeoutMinutes ?? 1
           const redrive = queue?.redrive
           const deadLetter = redrive
             ? findResourceOfKind(scene, 'sqs-queue', redrive.deadLetterQueueId)
@@ -486,7 +511,10 @@ export function simulatePipeline(
             const { ok, steps } = run(fn, message.frame, tick)
             record(ok)
             const first = message.failures === 0
-            if (!ok) message.failures++
+            if (!ok) {
+              message.failures++
+              message.visibleAt = tick + hidden
+            }
             const setAside =
               !ok &&
               redrive !== undefined &&
@@ -511,7 +539,7 @@ export function simulatePipeline(
                   step(fn.triggerQueueId, 'queue', {
                     result: 'pass',
                     ruleRef: 'back in the queue',
-                    explanation: `${Typed(scene, fn.id)} didn't finish, so it didn't delete the message. It becomes visible in the queue again and is received again.`,
+                    explanation: `${Typed(scene, fn.id)} didn't finish, so it didn't delete the message. It becomes visible in the queue again ${hidden === 1 ? 'when its visibility timeout runs out' : `after the queue's visibility timeout, ${hidden} minutes`}, and is received again.`,
                   }),
                 )
             } else if (ok) {
@@ -520,8 +548,8 @@ export function simulatePipeline(
                 message.frame,
                 step(fn.triggerQueueId, 'queue', {
                   result: 'pass',
-                  ruleRef: `received again (minute ${tick})`,
-                  explanation: `${Typed(scene, fn.id)} received the message again at minute ${tick}, after ${message.failures} failed ${message.failures === 1 ? 'try' : 'tries'}.`,
+                  ruleRef: `received again (${at(tick)})`,
+                  explanation: `${Typed(scene, fn.id)} received the message again at ${at(tick)}, after ${message.failures} failed ${message.failures === 1 ? 'try' : 'tries'}.`,
                 }),
               )
               for (const each of steps) note(message.frame, each)
@@ -531,7 +559,9 @@ export function simulatePipeline(
               // The redrive policy: received maxReceiveCount times without being processed,
               // the message moves to the dead-letter queue.
               waiting.splice(waiting.indexOf(message), 1)
-              queues.get(deadLetter.id)?.push({ frame: message.frame, failures: 0 })
+              queues
+                .get(deadLetter.id)
+                ?.push({ frame: message.frame, failures: 0, visibleAt: tick })
               moved[deadLetter.id] = (moved[deadLetter.id] ?? 0) + 1
               const kept = frames[message.frame]
               if (kept) kept.deadLetteredAt[deadLetter.id] = tick
@@ -540,8 +570,8 @@ export function simulatePipeline(
                 message.frame,
                 step(fn.triggerQueueId, 'queue', {
                   result: 'pass',
-                  ruleRef: `moved to the dead-letter queue (minute ${tick})`,
-                  explanation: `${first || newKind ? '' : `The last try failed too (minute ${tick}): ${why ?? 'the function failed'} `}Received ${message.failures} ${message.failures === 1 ? 'time' : 'times'} without being processed, so the redrive policy on ${typed(scene, fn.triggerQueueId)} (maxReceiveCount ${redrive.maxReceiveCount}) moves it to the dead-letter queue "${deadLetter.name}".`,
+                  ruleRef: `moved to the dead-letter queue (${at(tick)})`,
+                  explanation: `${first || newKind ? '' : `The last try failed too (${at(tick)}): ${why ?? 'the function failed'} `}Received ${message.failures} ${message.failures === 1 ? 'time' : 'times'} without being processed, so the redrive policy on ${typed(scene, fn.triggerQueueId)} (maxReceiveCount ${redrive.maxReceiveCount}) moves it to the dead-letter queue "${deadLetter.name}".`,
                 }),
               )
             }
@@ -658,7 +688,7 @@ export function simulatePipeline(
     .flatMap((frame) => frame.trace)
     .filter((each) => each.result === 'pass' && each.matched !== undefined)
     .map((each) => each.matched as RuleMatch)
-  return { ticks, frames, matches }
+  return { ticks, frames, matches, ...(schedule.startsAt ? { startsAt: schedule.startsAt } : {}) }
 }
 
 /** The function's execution role reads the new frame from the bucket that sent the event. */

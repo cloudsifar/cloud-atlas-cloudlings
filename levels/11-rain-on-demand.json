@@ -49,7 +49,8 @@
       "resource": {
         "kind": "sqs-queue",
         "id": "thumbnail-queue",
-        "name": "thumbnail-queue"
+        "name": "thumbnail-queue",
+        "visibilityTimeoutMinutes": 5
       }
     },
     {
@@ -101,7 +102,7 @@
   "narration": [
     {
       "id": "welcome",
-      "text": "Rain on Demand, Tokyo, a week before the premiere. All evening the animators finish animation frames. Kaito, the animation supervisor, approves each one, and the studio app uploads it to an S3 bucket. By morning, every frame has to be ready for the director's review.",
+      "text": "Rain on Demand, Tokyo, a week before the premiere. The animators work through the night, finishing animation frames. Kaito, the animation supervisor, approves each one, and the studio app uploads it to an S3 bucket. By morning, every frame has to be ready for the director's review.",
       "advanceWhen": {
         "kind": "acknowledged"
       }
@@ -164,7 +165,7 @@
     },
     {
       "id": "queues",
-      "text": "An [SQS](card:sqs-queue) queue in between changes that. The event waits in the queue; Lambda polls the queue and hands each message to the function. The message is deleted only when the function succeeds. If it fails, the message comes back and is tried again, for as long as it takes. Nothing is thrown away.",
+      "text": "An [SQS](card:sqs-queue) queue in between changes that. The event waits in the queue; Lambda polls the queue and hands each message to the function. The message is deleted only when the function succeeds. If it fails, the message comes back after a pause, the queue's visibility timeout, and is tried again, as long as it takes.",
       "advanceWhen": {
         "kind": "acknowledged"
       }
@@ -330,14 +331,14 @@
     },
     {
       "id": "night",
-      "text": "Tonight scene 4 is finished, and Kaito approves its 30 frames, two a minute. Two things will go wrong. At minute 5 a faulty update breaks the thumbnail function for four minutes, until it is rolled back. And frame 23 was exported half-finished: no function will ever make a thumbnail of it.",
+      "text": "Tonight the animators finish scene 4: 480 frames, 20 seconds of film. From 22:00 to 6:00 Kaito approves a frame a minute. Two things will go wrong. At 2:00 a faulty update breaks the thumbnail function for 15 minutes, until it's rolled back. And frame 312 was exported half-finished: no function will ever make a thumbnail of it.",
       "advanceWhen": {
         "kind": "acknowledged"
       }
     },
     {
       "id": "night-flight",
-      "text": "Fly the kites and watch the night. Then click Kaito and open the frames: which ones waited out the outage in thumbnail-queue, and what happened to frame 23?",
+      "text": "Fly the kites and follow the flight path. The night plays fast, and slows down when something goes wrong. Then click Kaito and open the frames: which waited out the outage in thumbnail-queue, and what happened to frame 312?",
       "highlight": "button:fly",
       "advanceWhen": {
         "kind": "run-finished"
@@ -345,21 +346,21 @@
     },
     {
       "id": "stuck",
-      "text": "The outage cost nothing: the queue held those frames, and the function caught up once the update was rolled back. Frame 23 is different. It fails every time, so it goes round and round, a run each minute, all night. In the morning it's one message stuck in the queue, and nobody knows why.",
+      "text": "The outage cost nothing: thumbnail-queue held those 15 frames, and the function caught up once the update was rolled back. Invoked straight from S3 or SNS, Lambda would have given up on 12 of them after two retries: half a second of film. Frame 312 is different. It fails every time, so it comes back every 5 minutes, all night.",
       "advanceWhen": {
         "kind": "acknowledged"
       }
     },
     {
       "id": "dead-letters",
-      "text": "A [dead-letter queue](card:dead-letter-queue) sets a message like that aside. A redrive policy on thumbnail-queue says: after this many receives without success, move the message to the dead-letter queue. There it waits for the producer, who can fix the file and redrive it to its queue to be done again.",
+      "text": "By morning frame 312 is still going round, and nobody knows why. A [dead-letter queue](card:dead-letter-queue) sets a message like that aside. A redrive policy on thumbnail-queue says: after this many receives without success, move it to the dead-letter queue. There it waits for the producer, who can fix the file and redrive it.",
       "advanceWhen": {
         "kind": "acknowledged"
       }
     },
     {
       "id": "max-receives",
-      "text": "The number is the lesson. Every failed try counts, outage or not. Set it too low and frames that only had to wait out the four-minute outage are set aside as if they were broken. AWS recommends at least 5 for a queue Lambda reads. You choose: 1, 3, 5 or 10.",
+      "text": "The number is the lesson. A failed message comes back when its visibility timeout runs out: 5 minutes on these queues. So a frame caught by the 15-minute outage is received 3 times before the function recovers. At 3 or fewer, good frames are set aside as broken. AWS recommends at least 5. You choose: 1, 3, 5 or 10.",
       "advanceWhen": {
         "kind": "acknowledged"
       },
@@ -367,7 +368,7 @@
     },
     {
       "id": "dead-letter-build",
-      "text": "Drag in thumbnail-dlq. On thumbnail-queue, choose the redrive policy: the dead-letter queue, and after how many receives. Then drag in dead-letter-alarm: watch thumbnail-dlq, threshold 1, publish to night-shift-topic, the locked topic that texts the night shift. Fly the kites.",
+      "text": "Drag in thumbnail-dlq. On thumbnail-queue's card, choose the redrive policy: the dead-letter queue, and after how many receives. Then drag in dead-letter-alarm and configure it on its card: watch thumbnail-dlq, threshold 1, publish to night-shift-topic, the locked topic that texts the night shift. Fly the kites.",
       "highlight": "palette:thumbnail-dlq",
       "advanceWhen": {
         "kind": "run-finished",
@@ -392,7 +393,7 @@
     },
     {
       "id": "morning",
-      "text": "Morning. The producer opens the check: every frame in the frame log, a thumbnail for every frame that can have one, and the one that can't set aside with its reason. No frame lost, no gap unexplained. Missing a star? Only frame 23 belongs in the dead-letter queue, and the night shift should hear about it.",
+      "text": "Morning. The producer opens the check: 480 rows in the frame log, 479 thumbnails, and frame 312 set aside with its reason. No frame lost, no gap unexplained. Missing a star? Only frame 312 belongs in the dead-letter queue, and the night shift should hear about it.",
       "advanceWhen": {
         "kind": "level-complete"
       }
@@ -642,7 +643,8 @@
       {
         "kind": "sqs-queue",
         "id": "frame-log-queue",
-        "name": "frame-log-queue"
+        "name": "frame-log-queue",
+        "visibilityTimeoutMinutes": 5
       },
       {
         "kind": "lambda-function",
@@ -744,6 +746,7 @@
       {
         "fromStep": "welcome",
         "ticks": 10,
+        "startsAt": "20:00",
         "uploads": [
           {
             "atTick": 1,
@@ -760,93 +763,25 @@
       },
       {
         "fromStep": "night",
-        "ticks": 30,
+        "ticks": 490,
+        "startsAt": "22:00",
         "uploads": [
           {
-            "atTick": 1,
-            "count": 2,
-            "label": "scene 4"
-          },
-          {
-            "atTick": 2,
-            "count": 2,
-            "label": "scene 4"
-          },
-          {
-            "atTick": 3,
-            "count": 2,
-            "label": "scene 4"
-          },
-          {
-            "atTick": 4,
-            "count": 2,
-            "label": "scene 4"
-          },
-          {
-            "atTick": 5,
-            "count": 2,
-            "label": "scene 4"
-          },
-          {
-            "atTick": 6,
-            "count": 2,
-            "label": "scene 4"
-          },
-          {
-            "atTick": 7,
-            "count": 2,
-            "label": "scene 4"
-          },
-          {
-            "atTick": 8,
-            "count": 2,
-            "label": "scene 4"
-          },
-          {
-            "atTick": 9,
-            "count": 2,
-            "label": "scene 4"
-          },
-          {
-            "atTick": 10,
-            "count": 2,
-            "label": "scene 4"
-          },
-          {
-            "atTick": 11,
-            "count": 2,
-            "label": "scene 4"
-          },
-          {
-            "atTick": 12,
-            "count": 2,
-            "label": "scene 4"
-          },
-          {
-            "atTick": 13,
-            "count": 2,
-            "label": "scene 4"
-          },
-          {
-            "atTick": 14,
-            "count": 2,
-            "label": "scene 4"
-          },
-          {
-            "atTick": 15,
-            "count": 2,
-            "label": "scene 4"
+            "atTick": 0,
+            "count": 480,
+            "label": "scene 4",
+            "perTick": 1
           }
         ],
         "failures": [
           {
             "functionId": "thumbnail-function",
-            "fromTick": 5,
-            "toTick": 9,
+            "fromTick": 240,
+            "toTick": 255,
             "reason": "a faulty code update makes every run fail until it is rolled back"
           }
         ],
-        "corruptFrames": [23],
+        "corruptFrames": [312],
         "corruptReason": "the file was exported half-finished, and cannot be decoded"
       }
     ]
@@ -1232,7 +1167,8 @@
       {
         "kind": "sqs-queue",
         "id": "frame-log-queue",
-        "name": "frame-log-queue"
+        "name": "frame-log-queue",
+        "visibilityTimeoutMinutes": 5
       },
       {
         "kind": "lambda-function",
@@ -1276,6 +1212,7 @@
         "kind": "sqs-queue",
         "id": "thumbnail-queue",
         "name": "thumbnail-queue",
+        "visibilityTimeoutMinutes": 5,
         "redrive": {
           "deadLetterQueueId": "thumbnail-dlq",
           "maxReceiveCount": 5

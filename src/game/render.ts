@@ -6,6 +6,7 @@
 // change took effect", red-with-smoke means compromised.
 
 import {
+  clockAt,
   isPublicSubnet,
   ORDINARY_RATE,
   resolveRoute,
@@ -1286,7 +1287,7 @@ function drawClouds(
 ): void {
   const { scene, layout, time } = model
   // A function failing in this minute of the night is grey (Level 11).
-  const night = model.pipeline ? nightFrameAt(model.pipeline, model.nightTime) : null
+  const night = model.pipeline ? nightFrameAt(model.pipeline, model.nightTime, model.scene) : null
   const failingIds = new Set(night && !night.done ? night.tick.failing : [])
   for (const resource of scene.resources) {
     const rect = layout.clouds[resource.id]
@@ -2781,6 +2782,18 @@ function drawPipelineStatus(
   }
   const record = model.pipeline
   if (!record || !night) return
+  // The night's clock, under the ground's label, while the night plays: eight hours pass
+  // in seconds, so the player can tell when 2:00 comes (ADR 0033).
+  if (!night.done)
+    caption(
+      context,
+      `Night · ${clockAt(record.startsAt, night.minute)}`,
+      SKY.right - 10,
+      SKY.horizonY + 30,
+      13,
+      'right',
+      '#2f3a5c',
+    )
   const totals = totalsUpTo(record, night.minute)
   for (const resource of scene.resources) {
     const rect = layout.clouds[resource.id]
@@ -2799,7 +2812,8 @@ function drawPipelineStatus(
     }
     if (resource.kind === 'lambda-function') {
       if (!night.done && night.tick.failing.includes(resource.id))
-        caption(context, '✗ failing', centreOf(rect).x, rect.y - 8, 11, 'center', '#9b2c22')
+        // On the greyed cloud itself: above it is the queue's caption, in Level 11's column.
+        caption(context, '✗ failing', centreOf(rect).x, centreOf(rect).y, 11, 'center', '#9b2c22')
       const lost = record.frames.filter(
         (frame) => frame.lost && (frame.lostAt[resource.id] ?? Infinity) <= night.minute,
       ).length
@@ -2884,16 +2898,6 @@ function drawPipelineStation(
     context.lineTo(gauge.x + gauge.width + 4, line)
     context.stroke()
     caption(context, String(depth), gauge.x + gauge.width / 2, gauge.y - 9, 10, 'center')
-    if (!night.done)
-      caption(
-        context,
-        `minute ${night.minute}`,
-        gauge.x - 8,
-        gauge.y + gauge.height / 2,
-        10,
-        'right',
-        '#57536a',
-      )
   }
   context.restore()
 }
@@ -2910,7 +2914,7 @@ export function drawSky(context: CanvasRenderingContext2D, model: SkyViewModel):
   drawBackdrop(context, theme, model.level.region)
   drawContainers(context, model)
   drawConnections(context, model)
-  const night = model.pipeline ? nightFrameAt(model.pipeline, model.nightTime) : null
+  const night = model.pipeline ? nightFrameAt(model.pipeline, model.nightTime, model.scene) : null
   drawPipelineLinks(context, model, night)
 
   // White burst on the cloud a kite has just been delivered into.

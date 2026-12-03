@@ -602,7 +602,8 @@ instanceIds}`.
 ## 21. The frames pipeline: S3 events, SNS, SQS, Lambda, DynamoDB and alarms: `pipeline.ts`
 
 Level 11 (ADR 0027, rebuilt in ADR 0030). A night is played minute by minute after the
-kites have flown.
+kites have flown. Since ADR 0033 the night is eight hours, 480 frames from 22:00, with a
+clock (`startsAt`, `clockAt`) and a visibility timeout on its queues.
 
 - **Modelled.**
   - **Uploads.** A level's `pipeline` names the approving kite, whose `backendCall` is an
@@ -616,8 +617,13 @@ kites have flown.
   - **SNS.** A topic delivers a copy to every subscription (queues and functions); with no
     subscribers the message is delivered to nobody.
   - **SQS.** A queue keeps each message until its function receives it. A message the
-    function fails on stays and is received again the next minute. `depths` records the
-    visible messages at the end of each minute. A queue's optional `readBy` names
+    function fails on stays, hidden for the queue's `visibilityTimeoutMinutes` (unset: 1,
+    the next minute), and is received again when that runs out; meanwhile the function
+    receives the messages that are visible. `depths` records the messages waiting at the
+    end of each minute, hidden or not.
+  - **Uploads over the night.** An upload batch's `perTick` spreads its frames, so many a
+    minute from `atTick`. A night's `startsAt` ("22:00") makes the trace and the sky say
+    the time ("02:07") rather than the minute (`clockAt`). A queue's optional `readBy` names
     someone outside the sky who reads it (Level 11's producer, each morning): its
     messages are meant to wait, the trace says so, the sky badges them "kept" rather than
     as a backlog, and the queue is drawn in the Regional column's bottom row.

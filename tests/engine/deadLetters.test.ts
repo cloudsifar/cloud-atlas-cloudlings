@@ -20,9 +20,16 @@
 //   https://docs.aws.amazon.com/lambda/latest/dg/invocation-recursion.html
 // - The fan-out pattern: one SNS topic, one SQS queue per consumer:
 //   https://docs.aws.amazon.com/sns/latest/dg/sns-sqs-as-subscriber.html
+// - A received message stays hidden for the queue's visibility timeout (30 seconds by
+//   default, up to 12 hours); not deleted by then, it becomes visible again and is
+//   received again. For a queue Lambda reads, AWS recommends at least six times the
+//   function's timeout:
+//   https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-visibility-timeout.html
+//   https://docs.aws.amazon.com/lambda/latest/dg/services-sqs-configure.html
 
 import { describe, expect, it } from 'vitest'
 import {
+  clockAt,
   evaluatePredicate,
   scoreScene,
   simulatePipeline,
@@ -341,5 +348,119 @@ describe('validating redrive policies and output buckets', () => {
     expect(messages).toContain('Queue "thumbnail-queue" redrives to a queue that does not exist.')
     expect(messages).toContain('Queue "thumbnail-queue" needs a maxReceiveCount from 1 to 1,000.')
     expect(messages).toContain('"thumbnail-function" saves to a bucket that does not exist.')
+  })
+})
+
+describe('the visibility timeout: when a failed message comes back (ADR 0033)', () => {
+  /** One frame at minute 0, while the thumbnail function fails for 15 minutes. */
+  const outage: NightSchedule = {
+    ticks: 30,
+    uploads: [{ atTick: 0, count: 1, label: 'scene 4' }],
+    failures: [
+      { functionId: 'thumbnail-function', fromTick: 0, toTick: 15, reason: 'a bad update' },
+    ],
+  }
+  const one = (scene: Scene, schedule: NightSchedule) =>
+    simulatePipeline(scene, 'frames', schedule, [delivered])
+  const hiddenFor = (minutes: number | undefined, maxReceiveCount = 5) =>
+    studio(({ thumbnailQueue }) => {
+      thumbnailQueue.redrive = { deadLetterQueueId: 'thumbnail-dlq', maxReceiveCount }
+      if (minutes !== undefined) thumbnailQueue.visibilityTimeoutMinutes = minutes
+    })
+
+  it('hides a failed message for 5 minutes: three tries outlast a 15-minute outage', () => {
+    const frame = one(hiddenFor(5), outage).frames[0]
+    expect(frame?.storedAt.thumbnails).toBe(15)
+    expect(frame?.deadLetteredAt).toEqual({})
+    expect(
+      frame?.trace.find((step) => step.ruleRef === 'received again (minute 15)')?.explanation,
+    ).toBe(
+      'The Lambda function "thumbnail-function" received the message again at minute 15, after 3 failed tries.',
+    )
+    expect(
+      frame?.trace.find((step) => step.ruleRef === 'back in the queue')?.explanation,
+    ).toContain("after the queue's visibility timeout, 5 minutes")
+  })
+
+  it('without one, receives it every minute: five tries are spent in five minutes', () => {
+    const frame = one(hiddenFor(undefined), outage).frames[0]
+    expect(frame?.deadLetteredAt['thumbnail-dlq']).toBe(4)
+    expect(frame?.storedAt.thumbnails).toBeUndefined()
+  })
+
+  it('sets the message aside if maxReceiveCount runs out first', () => {
+    // 5 minutes hidden, 3 receives allowed: the third fails at minute 10, inside the outage.
+    const frame = one(hiddenFor(5, 3), outage).frames[0]
+    expect(frame?.deadLetteredAt['thumbnail-dlq']).toBe(10)
+  })
+
+  it('receives other messages while one is hidden', () => {
+    // One run at a time: frame 1 fails at minute 0 and hides until 5; frame 2, arriving
+    // at minute 1, doesn't wait behind it.
+    const scene = studio(({ thumbnailQueue, thumbnailFunction }) => {
+      thumbnailQueue.visibilityTimeoutMinutes = 5
+      thumbnailFunction.concurrency = 1
+    })
+    const record = simulatePipeline(
+      scene,
+      'frames',
+      {
+        ticks: 10,
+        uploads: [
+          { atTick: 0, count: 1, label: 'scene 4' },
+          { atTick: 1, count: 1, label: 'scene 4' },
+        ],
+        failures: [{ functionId: 'thumbnail-function', fromTick: 0, toTick: 1 }],
+      },
+      [delivered, delivered],
+    )
+    expect(record.frames.map((frame) => frame.storedAt.thumbnails)).toEqual([5, 1])
+  })
+
+  it('accepts 1 to 720 minutes (12 hours)', () => {
+    const problems = (minutes: number) =>
+      validateScene(hiddenFor(minutes)).map((problem) => problem.message)
+    expect(problems(5)).toEqual([])
+    expect(problems(720)).toEqual([])
+    for (const minutes of [0, 721, 2.5])
+      expect(problems(minutes), String(minutes)).toContain(
+        'Queue "thumbnail-queue" needs a visibility timeout from 1 to 720 minutes (12 hours).',
+      )
+  })
+})
+
+describe('a night spread over the minutes, told by the clock (ADR 0033)', () => {
+  it('spreads a batch: so many a minute from its first minute', () => {
+    const arrivals = (perTick: number) =>
+      simulatePipeline(
+        studio(),
+        'frames',
+        { ticks: 10, uploads: [{ atTick: 2, count: 5, label: 'scene 4', perTick }], failures: [] },
+        Array.from({ length: 5 }, () => delivered),
+      ).frames.map((frame) => frame.arrivedAt)
+    expect(arrivals(1)).toEqual([2, 3, 4, 5, 6])
+    expect(arrivals(2)).toEqual([2, 2, 3, 3, 4])
+  })
+
+  it('says a minute by the clock when the night has one, past midnight too', () => {
+    expect(clockAt(undefined, 5)).toBe('minute 5')
+    expect(clockAt('22:00', 0)).toBe('22:00')
+    expect(clockAt('22:00', 240)).toBe('02:00')
+    expect(clockAt('23:30', 45)).toBe('00:15')
+    const record = simulatePipeline(
+      studio(),
+      'frames',
+      {
+        ticks: 5,
+        startsAt: '23:58',
+        uploads: [{ atTick: 2, count: 1, label: 'scene 4' }],
+        failures: [{ functionId: 'thumbnail-function', fromTick: 2, toTick: 3 }],
+      },
+      [delivered],
+    )
+    expect(record.startsAt).toBe('23:58')
+    const refs = record.frames[0]?.trace.map((step) => step.ruleRef) ?? []
+    expect(refs).toContain('function error (00:00)')
+    expect(refs).toContain('received again (00:01)')
   })
 })

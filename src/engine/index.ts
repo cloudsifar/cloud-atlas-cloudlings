@@ -17,6 +17,7 @@ export type { RouteOffers } from './flow'
 export { evaluateKeyUse, needsKeyCheck } from './kms'
 export {
   simulatePipeline,
+  clockAt,
   ASYNC_RETRY_DELAYS,
   type AlarmStatus,
   type FrameRecord,

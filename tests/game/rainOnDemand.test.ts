@@ -1,8 +1,9 @@
 // Level 11, Rain on Demand (ADR 0027, rebuilt in ADR 0030): played through the way a
 // player plays it, with the game's own edits and flights, step by step. Kaito approves the
 // animators' frames; the studio app uploads each to the frames bucket. Each needs a
-// thumbnail in the second bucket and a row in the producer's frame log; tonight the
-// thumbnail function breaks for four minutes, and frame 23 can never be processed.
+// thumbnail in the second bucket and a row in the producer's frame log. Tonight, 480
+// frames from 22:00 to 6:00, the thumbnail function breaks for 15 minutes at 2:00, and
+// frame 312 can never be processed (ADR 0033).
 //
 // AWS behaviour behind the steps (tests/engine/pipeline.test.ts and deadLetters.test.ts
 // have the rules):
@@ -25,7 +26,7 @@
 //   https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/AlarmThatSendsEmail.html
 
 import { describe, expect, it } from 'vitest'
-import type { Scene } from '../../src/engine'
+import { clockAt, type Scene } from '../../src/engine'
 import {
   addRoleStatement,
   addSecurityGroupRule,
@@ -263,18 +264,18 @@ describe('Level 11 played through', () => {
     expect(thumbnails(run)).toBe(4)
     expect(logged(run)).toBe(4)
 
-    // The night: the outage, and frame 23.
+    // The night: the outage, and frame 312.
     read(store, 'night')
     expect(stepId(store)).toBe('night-flight')
     expect(store.getState().lastRunIsCurrent).toBe(false)
     run = fly(store)
-    expect(frames(run)).toHaveLength(30)
-    // The queue rode out the outage: nothing lost, every frame but 23 has its thumbnail.
-    expect(thumbnails(run)).toBe(29)
-    expect(logged(run)).toBe(30)
+    expect(frames(run)).toHaveLength(480)
+    // The queue rode out the outage: nothing lost, every frame but 312 has its thumbnail.
+    expect(thumbnails(run)).toBe(479)
+    expect(logged(run)).toBe(480)
     expect(frames(run).some((frame) => frame.lost)).toBe(false)
-    // Frame 23 goes round all night, and is still in the queue in the morning.
-    const stuck = frames(run)[22]
+    // Frame 312 goes round all night, and is still in the queue in the morning.
+    const stuck = frames(run)[311]
     expect(stuck?.corrupt).toBe(true)
     expect(stuck?.waitingIn).toContain('thumbnail-queue')
     expect(met(run)).not.toContain('accounted')
@@ -288,7 +289,9 @@ describe('Level 11 played through', () => {
     // A drag from queue to queue asks for the count on the card, rather than guessing one.
     const dragged = connect(store.getState().scene, 'thumbnail-queue', 'thumbnail-dlq')
     expect(dragged.ok ? '' : dragged.reason).toContain('choose its redrive policy')
-    // Too low: frames the outage only delayed are set aside with frame 23.
+    // Too low: frames the outage only delayed are set aside with frame 312. The queue hides
+    // a failed message for 5 minutes, so the first five frames of the 15-minute outage are
+    // received 3 times before the function recovers.
     edit((scene) =>
       setQueueRedrive(scene, 'thumbnail-queue', {
         deadLetterQueueId: 'thumbnail-dlq',
@@ -296,12 +299,18 @@ describe('Level 11 played through', () => {
       }),
     )
     run = fly(store)
-    expect(setAside(run).length).toBeGreaterThan(1)
-    expect(setAside(run)).toContain('frame 23')
+    expect(setAside(run)).toEqual([
+      'frame 241',
+      'frame 242',
+      'frame 243',
+      'frame 244',
+      'frame 245',
+      'frame 312',
+    ])
     // Every frame is accounted for, so the level is done; the star wants better.
     expect(run.stars).toEqual({ works: true, leastPrivilege: true, wellArchitected: false })
     expect(stepId(store)).toBe('morning')
-    // AWS's recommended minimum: only frame 23 is set aside.
+    // AWS's recommended minimum: only frame 312 is set aside.
     edit((scene) =>
       setQueueRedrive(scene, 'thumbnail-queue', {
         deadLetterQueueId: 'thumbnail-dlq',
@@ -309,8 +318,8 @@ describe('Level 11 played through', () => {
       }),
     )
     run = fly(store)
-    expect(setAside(run)).toEqual(['frame 23'])
-    expect(thumbnails(run)).toBe(29)
+    expect(setAside(run)).toEqual(['frame 312'])
+    expect(thumbnails(run)).toBe(479)
     expect(run.stars.wellArchitected).toBe(false)
     // And the night shift should hear about it.
     edit((scene) => placeFromPalette(scene, entry('dead-letter-alarm')))
@@ -359,7 +368,7 @@ describe('Level 11 played through', () => {
     expect(met(evening)).not.toContain('none-lost')
     expect(evening.stars.works).toBe(false)
     const night = runLevel(level, level.referenceSolution, stepIndex('night'))
-    expect(night.pipeline?.frames).toHaveLength(30)
+    expect(night.pipeline?.frames).toHaveLength(480)
     expect(night.stars.works).toBe(true)
   })
 
@@ -372,7 +381,8 @@ describe('Level 11 played through', () => {
   })
 
   it('loses frames when the function takes its events straight from the topic', () => {
-    // Without the queue, Lambda's two retries don't outlast the four-minute outage.
+    // Without the queue, Lambda's two retries (a minute, then two) don't outlast the
+    // 15-minute outage: every frame that arrived from 2:00 to 2:11 is gone.
     const direct = structuredClone(level.referenceSolution)
     const topic = direct.resources.find((resource) => resource.id === 'uploads-topic')
     if (topic?.kind === 'sns-topic')
@@ -381,7 +391,11 @@ describe('Level 11 played through', () => {
     if (fn?.kind === 'lambda-function') delete fn.triggerQueueId
     const run = runLevel(level, direct)
     const lostFrames = run.pipeline?.frames.filter((frame) => frame.lost) ?? []
-    expect(lostFrames.length).toBeGreaterThan(0)
+    // Twelve from the outage, and frame 312, which no retry can help.
+    expect(lostFrames.map((frame) => frame.label)).toEqual([
+      ...Array.from({ length: 12 }, (_, index) => `scene 4, frame ${241 + index}`),
+      'scene 4, frame 312',
+    ])
     expect(lostFrames[0]?.trace.some((step) => step.ruleRef === 'discarded after 2 retries')).toBe(
       true,
     )
@@ -401,17 +415,83 @@ describe('Level 11 played through', () => {
     expect(run.objectives.every((objective) => objective.met)).toBe(true)
   })
 
-  it('tells frame 23’s story: the outage, the broken file, the dead-letter queue, the redrive', () => {
+  it('tells frame 312’s story: the broken file, the dead-letter queue, the redrive', () => {
     const run = runLevel(level, level.referenceSolution)
-    const story = run.pipeline?.frames[22]?.trace ?? []
+    const story = run.pipeline?.frames[311]?.trace ?? []
     const refs = story.map((step) => step.ruleRef ?? '')
-    expect(refs.some((ref) => ref.startsWith("can't process the object"))).toBe(true)
+    // It reaches the bucket at 03:11, and fails every 5 minutes until its fifth receive.
+    expect(refs).toContain("can't process the object (03:11)")
     const moved = story.find((step) => step.ruleRef?.startsWith('moved to the dead-letter queue'))
+    expect(moved?.ruleRef).toBe('moved to the dead-letter queue (03:31)')
+    expect(moved?.explanation).toContain('Received 5 times without being processed')
     expect(moved?.explanation).toContain('(maxReceiveCount 5)')
     expect(
       story.find((step) => step.ruleRef === 'kept in the dead-letter queue')?.explanation,
     ).toBe(
       'The message waits in the dead-letter queue "thumbnail-dlq" for the producer, each morning. Fix what made it fail, then redrive it to its source queue, and it is processed again.',
+    )
+  })
+
+  it('tells a frame caught by the outage when it comes back, by the clock', () => {
+    // Frame 241 reaches the bucket at 2:00, as the update breaks the function. The queue
+    // hides it 5 minutes after each failed try: received at 2:00, 2:05 and 2:10, done at 2:15.
+    const run = runLevel(level, level.referenceSolution)
+    const story = run.pipeline?.frames[240]?.trace ?? []
+    const refs = story.map((step) => step.ruleRef)
+    for (const ref of [
+      'function error (02:00)',
+      'back in the queue',
+      'received again (02:15)',
+      'saved (02:15)',
+    ])
+      expect(refs, ref).toContain(ref)
+    expect(story.find((step) => step.ruleRef === 'back in the queue')?.explanation).toContain(
+      "after the queue's visibility timeout, 5 minutes",
+    )
+    expect(story.find((step) => step.ruleRef === 'received again (02:15)')?.explanation).toBe(
+      'The Lambda function "thumbnail-function" received the message again at 02:15, after 3 failed tries.',
+    )
+  })
+
+  it('says the numbers the night shows', () => {
+    // The narrator's numbers are checked against the engine, so a change to the night
+    // can't leave the story saying something else (Simon, 3 December 2026).
+    const text = (id: string) => level.narration.find((step) => step.id === id)?.text ?? ''
+    const night = nightAt(level, stepIndex('night'))
+    const run = runLevel(level, level.referenceSolution)
+    const frames = run.pipeline?.frames ?? []
+    expect(text('night')).toContain(`${frames.length} frames, 20 seconds of film`)
+    expect(frames.length / 24).toBe(20)
+    const outage = night?.failures[0]
+    expect(outage && outage.toTick - outage.fromTick).toBe(15)
+    expect(text('night')).toContain('for 15 minutes')
+    expect(outage && clockAt(night?.startsAt, outage.fromTick)).toBe('02:00')
+    expect(text('night')).toContain('At 2:00')
+    expect(night?.corruptFrames).toEqual([312])
+    expect(text('stuck')).toContain('held those 15 frames')
+    // Straight from the topic, 12 frames are lost: half a second of film.
+    const direct = structuredClone(level.referenceSolution)
+    const topic = direct.resources.find((resource) => resource.id === 'uploads-topic')
+    if (topic?.kind === 'sns-topic')
+      topic.subscriptionIds = ['frame-log-queue', 'thumbnail-function']
+    const fn = direct.resources.find((resource) => resource.id === 'thumbnail-function')
+    if (fn?.kind === 'lambda-function') delete fn.triggerQueueId
+    // Of the outage's frames (frame 312 is lost too, but no retry would help it).
+    const lost =
+      runLevel(level, direct).pipeline?.frames.filter((frame) => frame.lost && !frame.corrupt) ?? []
+    expect(lost.every((frame) => frame.arrivedAt >= 240 && frame.arrivedAt < 255)).toBe(true)
+    expect(text('stuck')).toContain(`given up on ${lost.length} of them`)
+    expect(lost.length / 24).toBe(0.5)
+    expect(text('stuck')).toContain('half a second of film')
+    // A frame caught at the outage's start is received 3 times before the function recovers.
+    const caught = frames[240]?.trace.find((step) => step.ruleRef?.startsWith('received again'))
+    expect(caught?.explanation).toContain('after 3 failed tries')
+    expect(text('max-receives')).toContain('received 3 times before the function recovers')
+    expect(text('max-receives')).toContain('5 minutes on these queues')
+    // The morning check.
+    const stored = frames.filter((frame) => frame.storedAt['thumbnails-bucket'] !== undefined)
+    expect(text('morning')).toContain(
+      `${frames.length} rows in the frame log, ${stored.length} thumbnails`,
     )
   })
 
@@ -430,7 +510,11 @@ describe('Level 11 played through', () => {
 
   it('tells the player, before the last build, what the alarm and the locked topic are for', () => {
     const build = level.narration.find((step) => step.id === 'dead-letter-build')
-    expect(build?.text).toContain('dead-letter-alarm: watch thumbnail-dlq, threshold 1')
+    expect(build?.text).toContain(
+      'dead-letter-alarm and configure it on its card: watch thumbnail-dlq, threshold 1',
+    )
+    // Not "drag from it": the connector handle is taught where dragging is first met (Simon).
+    expect(build?.text).not.toContain('drag from')
     expect(build?.text).toContain('night-shift-topic, the locked topic that texts the night shift')
     expect(build?.text).toContain('Fly the kites.')
     // Every reading step moves on with Next; every flight step says to fly.
@@ -510,7 +594,8 @@ describe('Level 11 played through', () => {
 
   it('keeps the evening before the narrator’s night step, and the night after it', () => {
     expect(nightAt(level, 0)?.uploads.reduce((sum, batch) => sum + batch.count, 0)).toBe(4)
-    expect(nightAt(level, stepIndex('night'))?.corruptFrames).toEqual([23])
+    expect(nightAt(level, stepIndex('night'))?.corruptFrames).toEqual([312])
+    expect(nightAt(level, stepIndex('night'))?.startsAt).toBe('22:00')
   })
 
   it('removing the dead-letter queue takes the redrive policy with it', () => {

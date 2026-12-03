@@ -976,3 +976,12 @@ Two places where the brief's wording was made more exact:
   New predicates `bucket-events-reach` and `function-set-up`. The narrator goes back no
   further than the last step read or flown. The "nowhere to save" trace says files go in a
   bucket and records in a table. Crowded captions shrink to fit (Level 11's functions).
+- **Session 3, continued: Level 11's night of 480 frames (ADR 0033, 3 December 2026).**
+  Simon: a frame a minute through an eight-hour night, 20 seconds of film; a 15-minute
+  outage. A 15-minute outage would have broken the maxReceiveCount lesson (a receive a
+  minute), so queues gained a visibility timeout (`visibilityTimeoutMinutes`, 5 on Level
+  11's, as AWS recommends six times the function's timeout): 1 or 3 set good frames
+  aside, 5 or 10 don't. Nights gained a clock (`startsAt`, `clockAt`) and spread uploads
+  (`perTick`); a long night plays fast and slows for what happens (about 20 seconds). The
+  narrator's numbers are tested against the engine. Step 21 says "follow the flight
+  path"; step 25 says "configure"; the drag handle is left for an earlier level.

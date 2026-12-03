@@ -5,13 +5,68 @@
 
 import { resourcesOfKind, type PipelineRecord, type PipelineTick, type Scene } from '../engine'
 
-/** How long one minute of the night lasts on screen, in milliseconds. */
+/** How long one minute of the night lasts on screen when something happens, in milliseconds. */
 export const NIGHT_MINUTE = 320
+/** The quickest a quiet minute passes, in a long night. */
+const QUIET_MINUTE_FLOOR = 30
+/** About how long a long night's quiet minutes take altogether. */
+const QUIET_NIGHT = 12000
+/** Minutes before and after something happens that play at full length too. */
+const LEAD_IN = 2
+const LEAD_OUT = 3
 /** A pause after the last minute, so the night's end can be seen before the run ends. */
 const NIGHT_SETTLE = 1400
 
-export function nightDuration(record: PipelineRecord | null): number {
-  return record && record.ticks.length > 0 ? record.ticks.length * NIGHT_MINUTE + NIGHT_SETTLE : 0
+/**
+ * How long each minute of the night lasts on screen (ADR 0033). A short night plays every
+ * minute at NIGHT_MINUTE. A long one, Level 11's eight hours, plays its quiet minutes fast
+ * and slows to NIGHT_MINUTE around anything that happens: a function failing, an event
+ * discarded, a message moved to a dead-letter queue, an alarm ringing, or a backlog in a
+ * queue a function reads (two or more waiting). Kept per record: render asks every frame.
+ */
+const durations = new WeakMap<PipelineRecord, { each: number[]; starts: number[] }>()
+function minutesOf(record: PipelineRecord, scene: Scene): { each: number[]; starts: number[] } {
+  const known = durations.get(record)
+  if (known) return known
+  const ticks = record.ticks
+  const quiet = Math.min(
+    NIGHT_MINUTE,
+    Math.max(QUIET_MINUTE_FLOOR, QUIET_NIGHT / Math.max(1, ticks.length)),
+  )
+  const read = new Set(
+    resourcesOfKind(scene, 'lambda-function').flatMap((fn) =>
+      fn.triggerQueueId === undefined ? [] : [fn.triggerQueueId],
+    ),
+  )
+  const eventful = ticks.map(
+    (tick) =>
+      tick.failing.length > 0 ||
+      tick.discarded > 0 ||
+      tick.rang.length > 0 ||
+      Object.values(tick.moved).some((count) => count > 0) ||
+      Object.entries(tick.depths).some(([id, depth]) => read.has(id) && depth >= 2),
+  )
+  const each = ticks.map((_, index) => {
+    for (let near = index - LEAD_OUT; near <= index + LEAD_IN; near++)
+      if (eventful[near]) return NIGHT_MINUTE
+    return quiet
+  })
+  const starts: number[] = []
+  let total = 0
+  for (const length of each) {
+    starts.push(total)
+    total += length
+  }
+  const result = { each, starts }
+  durations.set(record, result)
+  return result
+}
+
+/** How long the night lasts on screen, with the pause at the end. */
+export function nightDuration(record: PipelineRecord | null, scene: Scene): number {
+  if (!record || record.ticks.length === 0) return 0
+  const { each, starts } = minutesOf(record, scene)
+  return (starts[starts.length - 1] ?? 0) + (each[each.length - 1] ?? 0) + NIGHT_SETTLE
 }
 
 export type NightFrame = {
@@ -27,18 +82,37 @@ export type NightFrame = {
  * The minute on show `time` milliseconds into the night. Infinity is the night over (a
  * landed run); a negative time, before the night starts, gives null.
  */
-export function nightFrameAt(record: PipelineRecord, time: number): NightFrame | null {
+export function nightFrameAt(
+  record: PipelineRecord,
+  time: number,
+  scene: Scene,
+): NightFrame | null {
   const last = record.ticks.length - 1
   if (last < 0 || time < 0) return null
   const finite = Number.isFinite(time)
-  const minute = finite ? Math.min(last, Math.floor(time / NIGHT_MINUTE)) : last
+  const { each, starts } = minutesOf(record, scene)
+  // The last minute starting at or before `time` (a binary search: 490 minutes, every frame).
+  let minute = last
+  if (finite) {
+    let low = 0
+    let high = last
+    while (low < high) {
+      const middle = Math.ceil((low + high) / 2)
+      if ((starts[middle] ?? 0) <= time) low = middle
+      else high = middle - 1
+    }
+    minute = low
+  }
   const tick = record.ticks[minute]
   if (!tick) return null
+  const start = starts[minute] ?? 0
+  const length = each[minute] ?? NIGHT_MINUTE
+  const end = (starts[last] ?? 0) + (each[last] ?? 0)
   return {
     minute,
-    progress: finite ? Math.min(1, time / NIGHT_MINUTE - minute) : 1,
+    progress: finite ? Math.min(1, (time - start) / length) : 1,
     tick,
-    done: !finite || time >= record.ticks.length * NIGHT_MINUTE,
+    done: !finite || time >= end,
   }
 }
 

@@ -330,11 +330,11 @@ each frame, minute by minute.
   "nights": [
     { "fromStep": "welcome", "ticks": 10, "failures": [],
       "uploads": [{ "atTick": 1, "count": 2, "label": "scene 3" }] },
-    { "fromStep": "night", "ticks": 30,
-      "uploads": [{ "atTick": 1, "count": 2, "label": "scene 4" }],
-      "failures": [{ "functionId": "thumbnail-function", "fromTick": 5, "toTick": 9,
+    { "fromStep": "night", "ticks": 490, "startsAt": "22:00",
+      "uploads": [{ "atTick": 0, "count": 480, "label": "scene 4", "perTick": 1 }],
+      "failures": [{ "functionId": "thumbnail-function", "fromTick": 240, "toTick": 255,
                      "reason": "a faulty code update makes every run fail until it is rolled back" }],
-      "corruptFrames": [23],
+      "corruptFrames": [312],
       "corruptReason": "the file was exported half-finished, and cannot be decoded" }
   ]
 }
@@ -344,14 +344,18 @@ each frame, minute by minute.
   one upload by it, taking its own turn at the load balancer.
 - `nights`: in narrator order. The one in force is the last whose `fromStep` the narrator
   has reached; a new night marks the last flight out of date, as a move does.
+- `ticks`: minutes, up to a day (1,440). `startsAt`: optional clock time of the first
+  minute; the trace and the sky then say "02:07" rather than "minute 247". A long night
+  plays its quiet minutes fast on screen and slows down around anything that happens.
 - `uploads`: batches of frames, numbered within their label across batches ("scene 4,
-  frame 7"). `failures`: a function fails every event from `fromTick` until just before
+  frame 7"); `perTick` spreads a batch over the minutes, so many a minute. `failures`: a function fails every event from `fromTick` until just before
   `toTick`. `corruptFrames`: frames (by number in the night, 1 first) that every function
   reading the object fails on, every time: what a dead-letter queue is for.
 - Functions: `triggerQueueId` (polls a queue), `outputBucketId` (saves each result to a
   bucket; never the bucket whose events trigger it), `tableId` (writes a record),
   `readsObject: false` for a function that only records the event (Level 11's frame log).
-- Queues: `redrive` (`deadLetterQueueId`, `maxReceiveCount`) for a dead-letter queue;
+- Queues: `visibilityTimeoutMinutes` (how long a failed message stays hidden before it is
+  received again; unset, a minute); `redrive` (`deadLetterQueueId`, `maxReceiveCount`) for a dead-letter queue;
   `readBy` for a queue someone outside the sky reads, drawn in the column's bottom row.
 - Predicates: `pipeline-frames-uploaded`, `pipeline-frames-recorded` (`tableId`),
   `pipeline-frames-kept` (`queueId`), `pipeline-frames-stored` (`bucketId`: every frame

@@ -390,9 +390,12 @@
   },
   "sqs-queue": {
     "title": "Amazon SQS queue",
-    "body": "A queue holds messages until something receives them. The consumer deletes a message once it has dealt with it; if it fails, the message becomes visible again and is received again. A standard queue keeps a message for 4 days by default, and up to 14. So a consumer that stops for a while loses nothing: the messages wait.",
+    "body": "A queue holds messages until something receives them. A received message stays hidden for the queue's visibility timeout; the consumer deletes it once it has dealt with it. If it fails, the message becomes visible again when the timeout runs out, and is received again. A standard queue keeps a message for 4 days by default, and up to 14. So a consumer that stops for a while loses nothing: the messages wait.",
+    "points": [
+      "The visibility timeout is 30 seconds by default, up to 12 hours. For a queue Lambda reads, AWS recommends at least six times the function's timeout."
+    ],
     "simplifications": [
-      "There is no visibility timeout: a message the function fails on is received again the next minute, and each failed receive counts towards its queue's redrive policy.",
+      "Time passes in whole minutes: a visibility timeout is a whole number of minutes, and a queue without one gives a failed message back the next minute.",
       "The queue policy that lets an SNS topic send to it is written for you when you subscribe it, as the AWS console does."
     ],
     "atlasPage": "TODO(Simon)"
@@ -403,10 +406,11 @@
     "points": [
       "Set maxReceiveCount high enough to ride out a short failure: AWS recommends at least 5 for a queue Lambda reads.",
       "Once the cause is fixed, a redrive moves the messages back to their source queue to be processed again.",
-      "An alarm on the dead-letter queue's depth tells someone the moment a message lands there."
+      "An alarm on the dead-letter queue's depth tells someone the moment a message lands there.",
+      "maxReceiveCount times the visibility timeout is roughly how long a failure can last before good messages are set aside too: 5 receives, 5 minutes apart, ride out a 15-minute outage."
     ],
     "simplifications": [
-      "Each failed receive takes a minute here; a visibility timeout of 30 seconds or more decides that in AWS.",
+      "Time passes in whole minutes, so each receive is at least a minute apart.",
       "Redrive happens in the morning, outside the game."
     ],
     "atlasPage": "TODO(Simon)"
