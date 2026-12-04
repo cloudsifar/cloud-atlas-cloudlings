@@ -157,7 +157,7 @@ No code changes. If a picture fails to load, its placeholder is drawn instead.
 
 | Id | Size (px) | Anchor | Frames | Notes | Description | File |
 | --- | --- | --- | --- | --- | --- | --- |
-| `ui.start-key-art` | 1280 × 720 | 0.5, 0.5 | 1 |  | The start screen: one picture with the title and the credit painted in. The tagline sits at its foot on the left and the Start button below the city on the right (their places follow the painting, in src/ui/styles.css). About 16:9, covering the 1280 × 720 stage; drawn at 2752 × 1536. | `start-key-art.webp` |
+| `ui.start-key-art` | 1280 × 720 | 0.5, 0.5 | 1 |  | The start screen: one picture with the title and the credit painted in. The Start button sits in the middle, under the Cloudling's front shoe, covering its heel (its place follows the painting, in src/ui/styles.css). About 16:9, covering the 1280 × 720 stage; drawn at 2752 × 1536. | `start-key-art.webp` |
 
 ## Planned: not drawn yet
 

@@ -26,7 +26,7 @@ What to make, at what size, with which anchor, frames and layers, is listed in
 
 - `ui.start-key-art` (`start-key-art.webp`, Simon's painting of 4 December 2026): one
   picture, with the title and the credit painted in, covering the whole screen (about
-  16:9). The page's heading stays for screen readers, unseen. The tagline sits at the
-  foot on the left and the Start button below the city on the right; their places follow
-  this painting (`.start-overlay.with-key-art` in `src/ui/styles.css`), so a new painting
-  with a different layout may want them moved.
+  16:9). The page's heading stays for screen readers, unseen. The Start button sits in
+  the middle, under the Cloudling's front shoe, covering its heel, as though his next step
+  presses it; its place follows this painting (`.start-overlay.with-key-art` in
+  `src/ui/styles.css`), so a new painting with a different layout may want it moved.

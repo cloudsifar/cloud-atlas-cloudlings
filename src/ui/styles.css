@@ -22,7 +22,7 @@
   --good: #23602e;
   --bad: #8f1f1f;
   --point: #b85f14;
-  /* Notes and the tagline: upright, the body face (ADR 0009). No handwritten or italic faces. */
+  /* Notes and captions: upright, the body face (ADR 0009). No handwritten or italic faces. */
   --caption-font: var(--body-font);
   --body-font: 'Atkinson Hyperlegible', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
   /* Headings in panels, cards, menus and tiles: upright and bold, not the handwritten
@@ -791,9 +791,9 @@ label.field input[type='number'] {
   font-size: 32px;
 }
 /* With the final key art, which has the title and the credit painted in: the heading stays
-   in the page for screen readers, unseen; the tagline sits at the foot on the left, like
-   the credit on the right, and the Start button below the city, clear of the title and
-   the Cloudlings. The places follow Simon's painting of 4 December 2026. */
+   in the page for screen readers, unseen, and the Start button sits in the middle, just
+   under the Cloudling's front shoe, covering its heel, as though his next step presses
+   it (Simon, 4 December 2026). The place follows his painting of that day. */
 .start-overlay.with-key-art .title-logo {
   position: absolute;
   width: 1px;
@@ -802,31 +802,12 @@ label.field input[type='number'] {
   clip-path: inset(50%);
   white-space: nowrap;
 }
-.start-overlay.with-key-art .tagline {
-  position: absolute;
-  left: 22px;
-  bottom: 14px;
-  margin: 0;
-  padding: 0;
-  font-size: 17px;
-  color: #fffdf5;
-  background: none;
-  text-shadow:
-    0 1px 2px rgba(16, 24, 52, 0.95),
-    0 0 6px rgba(16, 24, 52, 0.7);
-}
 .start-overlay.with-key-art .start-button {
   position: absolute;
-  left: 780px;
-  top: 592px;
+  left: 640px;
+  top: 652px;
+  transform: translateX(-50%);
   margin: 0;
-}
-.tagline {
-  font-family: var(--caption-font);
-  font-size: 22px;
-  background: rgba(255, 253, 245, 0.8);
-  padding: 2px 12px;
-  border-radius: 8px;
 }
 .start-button {
   font-size: 30px !important;

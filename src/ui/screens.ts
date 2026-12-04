@@ -71,7 +71,8 @@ export function mountStartScreen(root: HTMLElement, onStart: () => void): void {
   // The final key art (ui.start-key-art) is one picture with the title and the credit
   // painted in. Named in the manifest, it shows over a plain sky once it has loaded (a
   // CSS background from loadArt's --art-ui-start-key-art), the heading stays in the page
-  // for screen readers, unseen, and the tagline and Start button sit at its foot.
+  // for screen readers, unseen, and the Start button sits under the Cloudling's front
+  // heel, as though his next step presses it. What the game is about comes after Start.
   const keyArt = ART['ui.start-key-art'].file !== null
   const art = h('canvas', { class: 'key-art', attrs: { 'aria-hidden': 'true' } })
   drawPlaceholderKeyArt(art, keyArt)
@@ -84,10 +85,6 @@ export function mountStartScreen(root: HTMLElement, onStart: () => void): void {
       'div',
       { class: keyArt ? 'start-overlay with-key-art' : 'start-overlay' },
       h('h1', { class: 'title-logo' }, 'Cloud Atlas', h('span', { textContent: 'Cloudlings' })),
-      h('p', {
-        class: 'tagline',
-        textContent: 'Build a cloud architecture in the sky. Fly kites to test it.',
-      }),
       start,
     ),
   )

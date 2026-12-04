@@ -1004,5 +1004,6 @@ Two places where the brief's wording was made more exact:
   `public/art/README.md` lists the steps for adding a picture.
 - **Session 3, continued: the first final art (4 December 2026).** Simon's start screen
   painting (`public/art/start-key-art.webp`, 2752 × 1536), with the title and his credit
-  painted in. The title logo entry is gone; the heading is hidden visually, the tagline
-  and Start button sit at the foot clear of the painting's title and characters.
+  painted in. The title logo entry is gone; the heading is hidden visually; the tagline
+  is gone (a prologue page after Start will say what the game is about, not built yet);
+  the Start button sits under the Cloudling's front heel, as though his step presses it.

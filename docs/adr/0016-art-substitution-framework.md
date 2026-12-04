@@ -104,6 +104,7 @@ in `assets/art/` and not found. The steps for adding a picture are in
 and his credit painted in, so there is no separate title logo: `ui.title-logo` is gone
 from the manifest and the stylesheet. With the key art named, the start screen hides its
 heading visually (it stays for screen readers), draws only a plain sky behind the
-picture while it loads, and places the tagline at the foot on the left and the Start
-button below the city, clear of the title and the Cloudlings. The menu's About text says
+picture while it loads, and places the Start button in the middle, under the Cloudling's
+front shoe, covering its heel, as though his next step presses it. The tagline is gone:
+what the game is about will be on a prologue page between Start and Level 1 (Simon). The menu's About text says
 that, apart from the start screen, art and sound are placeholders.

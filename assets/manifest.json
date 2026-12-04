@@ -765,7 +765,7 @@
       "anchor": [0.5, 0.5],
       "group": "Start screen",
       "priority": 3,
-      "description": "The start screen: one picture with the title and the credit painted in. The tagline sits at its foot on the left and the Start button below the city on the right (their places follow the painting, in src/ui/styles.css). About 16:9, covering the 1280 × 720 stage; drawn at 2752 × 1536."
+      "description": "The start screen: one picture with the title and the credit painted in. The Start button sits in the middle, under the Cloudling's front shoe, covering its heel (its place follows the painting, in src/ui/styles.css). About 16:9, covering the 1280 × 720 stage; drawn at 2752 × 1536."
     },
     "ui.link-preview": {
       "file": null,
