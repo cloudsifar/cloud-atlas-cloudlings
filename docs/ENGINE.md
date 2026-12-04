@@ -691,7 +691,85 @@ clock (`startsAt`, `clockAt`) and a visibility timeout on its queues.
 - **Tests.** `tests/engine/pipeline.test.ts`; `tests/engine/deadLetters.test.ts`;
   `tests/game/rainOnDemand.test.ts`.
 
+## 22. The edge and the night: Route 53, CloudFront, Spot and an application failure: `dns.ts`, `edge.ts`, `crowd.ts`
+
+Level 12 (ADR 0036). A festival preview served through CloudFront from a private bucket,
+bookings behind a load balancer, and a night with a Spot reclaim, a zone loss and a hasty
+fix that takes the booking app down.
+
+- **Modelled.**
+  - **Addresses.** A `route53-zone` (a public hosted zone, global, outside the VPC) holds
+    `records`: a name ("seats" answers seats.hatsuyuki.example) and an alias target, a load
+    balancer or a CloudFront distribution. A kite or a crowd aims at the zone with an
+    `address` (`Flow.address`, `Kite.address`, `Crowd.address`), and Route 53 answers first:
+    a `dns` step in the trace, then the journey to whatever it named. No record, or a
+    record with no target yet, answers nothing.
+  - **Failover.** A record with a `failoverTargetId` (a distribution) and `failoverPage`
+    is a failover pair. Route 53 answers the primary while it is healthy and the secondary
+    otherwise. A load balancer is healthy while it has at least one healthy target (the
+    alias evaluates target health, `aliasTargetHealthy`); Route 53 can't evaluate a
+    distribution's health, so a distribution always counts as healthy. An unhealthy
+    primary with no failover record is still answered, and the load balancer fails open.
+  - **CloudFront.** A `cloudfront-distribution` serves from an S3 bucket's REST endpoint
+    (`originBucketId`). The nearest edge answers over HTTPS (an `edge` step) and asks the
+    bucket only for what it doesn't hold. With `originAccessControl` it asks as itself, so
+    the bucket stays private and its policy admits it with a statement whose principal is
+    the distribution (`{ kind: 'distribution', distributionId }`); without it, it asks as
+    anyone, and Block Public Access refuses. A request for "/" gets the
+    `defaultRootObject`; with none, S3 is asked to list the bucket.
+  - **Files and listing.** A bucket may track its `files` by name. Asked for a file it
+    doesn't hold, S3 answers 404 Not Found to a caller allowed to list the bucket
+    (`s3:List`, the game's s3:ListBucket) and 403 Access Denied to anyone else, so they
+    can't tell whether it exists. The 403 is an access decision, so its trace step is a
+    `bucket-policy` check. A list handed to a hostile kite is a breach. An anonymous
+    request to list a bucket with Block Public Access on is refused with its own words:
+    AWS calls denying public listing a best practice.
+  - **The preview's audience.** `simulateAudience` counts viewers rather than flying them:
+    one journey per file decides for every viewer, views a minute step from rate to rate
+    (`views`), and the edge fetches each file once per edge location (`EDGE_LOCATIONS`,
+    6), so `originRequests` stays a handful however many watch. `terabytes` is what the
+    edge served. `runLevel` runs a level's `audience` over the crowd's minutes
+    (`LevelRun.audience`).
+  - **Spot.** An Auto Scaling group's `purchase` keeps its first `onDemandBase` instances
+    On-Demand and buys Spot above them (`spotAboveBase`). A `spot-reclaim` event
+    interrupts every Spot Instance at `atTick` (after the two-minute notice) and leaves
+    no Spot to be had for `ticks` minutes. The group keeps its desired capacity: it
+    replaces the lost instances as soon as Spot is back, without falling back to
+    On-Demand (Capacity Rebalancing is off). Scaling in removes Spot Instances first.
+  - **An application failure.** An `app-failure` event makes every target of a load
+    balancer fail its health check from `atTick` until `untilTick` (or the end). The
+    instances keep running and pass EC2 health checks, so the group replaces nothing
+    and they are still paid for. Route 53 sees the load balancer as unhealthy and fails
+    over. Each tick's record says who answered (`answeredBy`), how many got the failover
+    page (`backSoon`), and whether the app was down or Spot reclaimed.
+  - **The night's cost.** `fleetCostOfRun` pays for each group's instances minute by
+    minute from launch, a Spot Instance at a third of On-Demand (`instanceCoins`). Route 53
+    and CloudFront have no running cost here.
+  - **Least privilege.** A bucket policy statement admitting a distribution is judged
+    action by action: an action no viewer's request relied on (listing, usually) is a
+    finding.
+- **Sources.**
+  [CloudFront origin access control](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-restricting-access-to-s3.html),
+  [default root object](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/DefaultRootObject.html),
+  [403 without s3:ListBucket](https://aws.amazon.com/premiumsupport/knowledge-center/404-error-nosuchkey-s3),
+  [denying public listing](https://www.repost.aws/knowledge-center/s3-rest-api-cloudfront-error-403),
+  [Route 53 failover](https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/dns-failover-types.html),
+  [alias records and target health](https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/resource-record-sets-values-alias.html),
+  [Spot interruption notices](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/spot-instance-termination-notices.html),
+  [mixed instances groups](https://docs.aws.amazon.com/autoscaling/ec2/userguide/mixed-instances-groups-set-up-overview.html),
+  [Auto Scaling groups keep desired capacity](https://docs.aws.amazon.com/autoscaling/ec2/userguide/auto-scaling-groups.html),
+  [Capacity Rebalancing](https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-capacity-rebalancing.html).
+- **Code.** `answerAddress`, `hostOf` in `dns.ts`; `evaluateDistributionRequest`,
+  `simulateAudience` in `edge.ts`; `aliasTargetHealthy` and the address journey in
+  `flow.ts`; `distributionAccess` in `s3.ts`; the reclaim, replacements and failover in
+  `crowd.ts`; `AppFailure` and `SpotReclaim` in `timeline.ts`; `fleetCostOfRun` in
+  `cost.ts`; predicates `bucket-admits-only-distribution`, `distribution-serves`,
+  `record-answers`, `group-buys-spot`, `crowd-answered-throughout`,
+  `crowd-failed-over-while-app-down`, `crowd-sold-through-spot-reclaim`,
+  `crowd-fleet-cost-at-most`.
+- **Tests.** `tests/engine/edge.test.ts`; `tests/engine/festival-night.test.ts`.
+
 ## Not built yet
 
-DynamoDB from instances (gateway endpoint flows), Route 53, CloudFront (planned for Level
-12, ADR 0026), and CloudWatch alarms on other metrics. See `PROGRESS.md`.
+DynamoDB from instances (gateway endpoint flows), and CloudWatch alarms on other metrics.
+See `PROGRESS.md`.

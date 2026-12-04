@@ -758,6 +758,8 @@ function tintFor(resource: Resource, compromised: boolean, failing = false): str
   if (resource.kind === 'sns-topic' || resource.kind === 'sqs-queue') return [RAIN_TINT]
   // The rest of the Regional column, and the alarm on the station: the mid band's blue.
   if (band === 'regional' || band === 'station') return [BAND_TINT.mid]
+  // The edge's fog: the palest blue, nearest the ground.
+  if (band === 'edge') return [BAND_TINT.low]
   return [BAND_TINT[band]]
 }
 

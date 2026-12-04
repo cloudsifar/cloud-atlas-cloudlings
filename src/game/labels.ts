@@ -22,6 +22,8 @@ export const CHECK_LABELS: Record<CheckKind, string> = {
   subscription: 'SNS delivery',
   queue: 'SQS queue',
   invocation: 'Lambda',
+  dns: 'Route 53',
+  edge: 'CloudFront',
 }
 
 export const OUTCOME_LABELS: Record<FlowOutcome, string> = {

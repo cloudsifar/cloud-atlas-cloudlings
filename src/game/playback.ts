@@ -83,6 +83,9 @@ const BLOCK_SOUND: Record<CheckKind, SoundId> = {
   subscription: 'timed-out',
   queue: 'timed-out',
   invocation: 'timed-out',
+  // An address that answers nothing, or a distribution with no origin: nowhere to go.
+  dns: 'no-route',
+  edge: 'no-route',
 }
 
 function endingOf(kiteRun: KiteRun): Ending {

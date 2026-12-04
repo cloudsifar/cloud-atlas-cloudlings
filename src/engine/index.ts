@@ -12,7 +12,22 @@ export {
   MYSQL_PORT,
 } from './ports'
 export { cidrContains, addressInSubnet } from './address'
-export { evaluateFlow, healthyTargets, sharedFolderReachable, ENGINE_PORT } from './flow'
+export {
+  evaluateFlow,
+  healthyTargets,
+  sharedFolderReachable,
+  aliasTargetHealthy,
+  ENGINE_PORT,
+} from './flow'
+export { answerAddress, hostOf, type AddressAnswer } from './dns'
+export {
+  evaluateDistributionRequest,
+  simulateAudience,
+  EDGE_LOCATIONS,
+  type Audience,
+  type AudienceRecord,
+  type PreviewFile,
+} from './edge'
 export type { RouteOffers } from './flow'
 export { evaluateKeyUse, needsKeyCheck } from './kms'
 export {
@@ -52,12 +67,14 @@ export {
   surgeWindow,
   waveCrowdAt,
   failedZonesAt,
+  type AppFailure,
   type AzFailure,
   type Crowd,
   type CrowdMoment,
   type CrowdSurge,
   type CrowdWave,
   type ScenarioEvent,
+  type SpotReclaim,
 } from './timeline'
 export { resolveRoute, isPublicSubnet, type RouteDecision, type RouteQuery } from './routing'
 export { evaluateSecurityGroups, type ConnectionPeer } from './securityGroups'
@@ -82,4 +99,11 @@ export {
   type Predicate,
 } from './predicates'
 export { scoreScene, type Finding, type ScoringOptions } from './scoring'
-export { costOfScene, coinsFor, type CostLine, type SceneCost } from './cost'
+export {
+  costOfScene,
+  coinsFor,
+  fleetCostOfRun,
+  instanceCoins,
+  type CostLine,
+  type SceneCost,
+} from './cost'

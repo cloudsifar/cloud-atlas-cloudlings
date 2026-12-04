@@ -24,6 +24,13 @@ export type Flow = {
   payload: 'clean' | 'malicious'
   /** Who is flying the kite. A hostile flow that gets somewhere it should not is a breach. */
   intent: 'legitimate' | 'hostile'
+  /**
+   * The address asked for, when the destination is a Route 53 hosted zone (Level 12): the
+   * record's name ("seats"). Route 53 answers it, and the kite flies on to what it names.
+   */
+  address?: string
+  /** The object asked for, at a CloudFront address or an S3 bucket: "opening-scene-2160p.mp4". */
+  object?: string
   /** For flows that call a service directly (e.g. a kite reading a bucket). */
   action?: ServiceAction
   /** Work the application does once the request reaches it. */
@@ -110,6 +117,10 @@ export type CheckKind =
   | 'queue'
   /** A Lambda function runs on an event: succeeds, fails and is retried, or discards it. */
   | 'invocation'
+  /** Route 53 answers an address with a record's target, or its failover target (Level 12). */
+  | 'dns'
+  /** A CloudFront edge location answers, from its cache or by asking the origin (Level 12). */
+  | 'edge'
 
 /** The exact rule that decided a check, in a form code can use (scoring reads these). */
 export type RuleMatch =

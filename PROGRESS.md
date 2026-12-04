@@ -11,9 +11,9 @@ Running log. Newest state first; updated at the end of every milestone.
 - [x] **Milestone 2** — Levels 1–3 playable with placeholder art
 - [ ] **Milestone 3** — in progress: Levels 4 (Skyway), 5 (Crowd Day), 6 (Storm Front),
       7 (The Wrong Kite), 8 (Under Lock), 9 (No Keys at the Door), 10 (Shared Ground)
-      and 11 (Rain on Demand) finished; Level 12 and its engine (Route 53, CloudFront)
-      to do, planned in `docs/LEVEL_PLANS.md` (ADR 0026). See "Handover: what to build
-      next" below
+      and 11 (Rain on Demand) finished; Level 12's engine built (Route 53, CloudFront,
+      Spot, an application failure; ADR 0036, `docs/ENGINE.md` section 22); its sky,
+      cards and level data to do. See "Handover: what to build next" below
 - [ ] Milestone 4 — shell (partly started: start screen, level select with ticks and stars,
       Guided Run from Level 1 with "Next level", settings)
 - [ ] Milestone 5 — finish
@@ -292,10 +292,12 @@ folder holding `chai` and `@vitest/expect` (Vitest's own matchers; ADR 0002 adde
 and the level has been played through in a browser. The stand-in alone has let a
 failure through before.
 
-**Next: Level 12, The Grand Atlas (premiere night).** Planned in LEVEL_PLANS and ADR
-0026: Route 53 failover, CloudFront with origin access control, and a whole-application
-failure, built in two passes (engine and tests, then the level). It starts from an empty
-VPC, so the Regional column only appears if the player places a Regional service.
+**Next: Level 12, the festival preview and the night.** Designed in ADR 0036 (which
+supersedes parts of ADR 0026) and LEVEL_PLANS. The engine is built and tested (ENGINE
+section 22). Still to do: config cards for the hosted zone, the distribution, the bucket
+policy's distribution statement and the group's Spot option; dusk-to-night lighting with
+Simon's two backdrops; paced playback of a seven-hour night; the level's data, narration,
+fact cards and tests; a playthrough in a browser.
 
 **Rules that still apply (brief, Section 2).** AWS correctness first: check each rule
 against the current AWS docs before coding it, and cite the page at the top of the
@@ -1016,3 +1018,15 @@ Two places where the brief's wording was made more exact:
   painted backdrops. Primers for new services only. **Later, after all twelve levels:** a
   prologue page between Start and Level 1, with Simon's painting of the cloud professor
   explaining the game and what it teaches for Cloud Practitioner.
+- **Session 3, continued: Level 12's engine (ADR 0036, 4 December 2026).** Route 53 hosted
+  zones with alias and failover records, answered first on every kite's journey (`dns.ts`);
+  CloudFront with origin access control, a bucket policy that names the distribution, and
+  S3's 403-not-404 for a missing file without s3:ListBucket (`edge.ts`, `s3.ts`); the
+  preview's viewers counted per file, the origin asked once per edge location; Spot above
+  an On-Demand base, a reclaim that takes every Spot Instance and replaces them once Spot
+  is back; an application failure that fails every target's health check, so Route 53
+  fails over to the back-soon page; the night's fleet paid by the minute. Eight
+  predicates, validation for the new resources and events, least privilege for the
+  distribution's statement. 60 new tests citing AWS documentation
+  (`tests/engine/edge.test.ts`, `tests/engine/festival-night.test.ts`). The sky draws the
+  edge as a strip of fog below the VPC (stratus, brief Section 6).

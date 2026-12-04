@@ -108,6 +108,12 @@ export type ServiceAction =
   | 's3:Read'
   | 's3:Write'
   | 's3:Delete'
+  /**
+   * s3:ListBucket: list a bucket's files (Level 12). Without it, S3 answers a request for
+   * a file that isn't there with 403 Access Denied, not 404 Not Found, so the caller
+   * can't tell whether the file exists.
+   */
+  | 's3:List'
   | 'dynamodb:Read'
   | 'dynamodb:Write'
   | 'sqs:Send'
@@ -125,8 +131,15 @@ export type PolicyStatement = {
 
 export type BucketPolicyStatement = {
   effect: 'allow' | 'deny'
-  /** 'everyone' is the public principal ("Principal": "*"). */
-  principal: { kind: 'everyone' } | { kind: 'role'; roleId: string }
+  /**
+   * 'everyone' is the public principal ("Principal": "*"). 'distribution' is the CloudFront
+   * service principal, allowed only for requests on behalf of one distribution (a
+   * condition on its ARN): how origin access control is granted (Level 12).
+   */
+  principal:
+    | { kind: 'everyone' }
+    | { kind: 'role'; roleId: string }
+    | { kind: 'distribution'; distributionId: string }
   actions: ServiceAction[]
 }
 
@@ -233,6 +246,12 @@ export type S3Bucket = {
    * the first, which S3 refuses (docs/ENGINE.md, section 21). Absent means none.
    */
   notifications?: BucketNotification[]
+  /**
+   * The files the bucket holds, by name (Level 12's preview): asked for a name that isn't
+   * here, S3 answers 404 to a caller who may list the bucket, and 403 to anyone else.
+   * Absent: the game doesn't track the bucket's files.
+   */
+  files?: string[]
 }
 
 /** One S3 event notification for new objects (`s3:ObjectCreated:*`), with no filters. */
@@ -404,6 +423,13 @@ export type AutoScalingGroup = {
   max: number
   /** null means the group never changes size by itself. */
   scaling: TargetTrackingPolicy | null
+  /**
+   * How the group buys its instances (Level 12): the first `onDemandBase` are On-Demand,
+   * and above them Spot (`spotAboveBase`) or On-Demand. Spot Instances cost much less and
+   * can be reclaimed by AWS with two minutes' notice. Absent: all On-Demand. AWS allows
+   * any percentage of On-Demand above the base; the game offers all or none.
+   */
+  purchase?: { onDemandBase: number; spotAboveBase: boolean }
 }
 
 /**
@@ -476,6 +502,57 @@ export type WafWebAcl = {
   rules: WafRule[]
 }
 
+/**
+ * An Amazon Route 53 public hosted zone (Level 12): the records that answer the
+ * domain's addresses. Global, like IAM: it sits outside the VPC and the Region.
+ */
+export type Route53Zone = {
+  kind: 'route53-zone'
+  id: string
+  /** The domain, e.g. "hatsuyuki.example". */
+  name: string
+  records: Route53Record[]
+}
+
+/**
+ * One record: an alias to a load balancer or a CloudFront distribution. With a failover
+ * target it is a failover pair: Route 53 answers with the target while it is healthy,
+ * and with the failover target otherwise. A load balancer is healthy while it has at
+ * least one healthy target (the alias evaluates target health); Route 53 can't evaluate
+ * a distribution's health, so a distribution always counts as healthy.
+ */
+export type Route53Record = {
+  /** The address's first label: "seats" answers seats.hatsuyuki.example. */
+  name: string
+  /** The alias target: a load balancer or a distribution; null until chosen. */
+  targetId: string | null
+  /** The secondary of a failover pair: a distribution; absent for a simple record. */
+  failoverTargetId?: string | null
+  /** The file the failover distribution serves at this address, e.g. "back-soon.html". */
+  failoverPage?: string
+}
+
+/**
+ * An Amazon CloudFront distribution (Level 12): edge locations that answer viewers over
+ * HTTPS and keep copies of what they serve, fetching from the origin only what they
+ * don't hold yet. Global, like IAM.
+ */
+export type CloudFrontDistribution = {
+  kind: 'cloudfront-distribution'
+  id: string
+  name: string
+  /** The origin: an S3 bucket (its REST endpoint, not a website endpoint); null until chosen. */
+  originBucketId: string | null
+  /**
+   * Origin access control: CloudFront signs its requests to the bucket as itself, so a
+   * bucket policy can admit it while the bucket stays private. Without it CloudFront asks
+   * as anyone, which a private bucket refuses.
+   */
+  originAccessControl: boolean
+  /** The file served for the root of the address ("/"); null: S3 is asked to list the bucket. */
+  defaultRootObject: string | null
+}
+
 export type Resource =
   | InternetGateway
   | NatGateway
@@ -496,6 +573,8 @@ export type Resource =
   | LambdaFunction
   | DynamoDbTable
   | CloudWatchAlarm
+  | Route53Zone
+  | CloudFrontDistribution
 
 export type ResourceKind = Resource['kind']
 

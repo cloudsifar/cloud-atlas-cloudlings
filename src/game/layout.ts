@@ -44,6 +44,11 @@ export type CloudGenus =
   | 'nimbostratus'
   /** Not a cloud: a CloudWatch alarm is the bell on the weather station (brief, Section 6). */
   | 'bell'
+  /**
+   * Fog: the cloud that sits closest to the ground, where visitors first touch the system
+   * (brief, Section 6): Route 53, and CloudFront's edge beside it (Level 12, ADR 0036).
+   */
+  | 'stratus'
 
 export const GENUS_OF: Record<ResourceKind, CloudGenus> = {
   'internet-gateway': 'stratocumulus',
@@ -69,10 +74,16 @@ export const GENUS_OF: Record<ResourceKind, CloudGenus> = {
   'lambda-function': 'altocumulus',
   'dynamodb-table': 'altostratus',
   'cloudwatch-alarm': 'bell',
+  // The edge: DNS and the CDN, nearest the visitors (brief, Section 6: stratus).
+  'route53-zone': 'stratus',
+  'cloudfront-distribution': 'stratus',
 }
 
-/** Which band of sky each kind of cloud belongs to. 'vertical' spans every band. */
-export type SkyBand = 'low' | 'mid' | 'high' | 'vertical' | 'regional' | 'station'
+/**
+ * Which band of sky each kind of cloud belongs to. 'vertical' spans every band; 'edge' is
+ * the strip of fog below the VPC, nearest the ground (Level 12).
+ */
+export type SkyBand = 'low' | 'mid' | 'high' | 'vertical' | 'regional' | 'station' | 'edge'
 
 export const BAND_OF: Record<ResourceKind, SkyBand> = {
   'internet-gateway': 'low',
@@ -96,6 +107,10 @@ export const BAND_OF: Record<ResourceKind, SkyBand> = {
   'dynamodb-table': 'regional',
   // CloudWatch is the weather station on the ground (brief, Section 6).
   'cloudwatch-alarm': 'station',
+  // Global services outside the VPC and the Region, between the visitors and everything
+  // else: every kite asks Route 53 first (ADR 0036).
+  'route53-zone': 'edge',
+  'cloudfront-distribution': 'edge',
 }
 
 /**
@@ -119,6 +134,11 @@ export const SKY = {
   mid: { top: 174, bottom: 310 },
   low: { top: 322, bottom: 462 },
   s3Column: { x: 908, y: 64, width: 160, height: 410 } satisfies Rect,
+  /**
+   * The edge (Level 12): a strip of fog between the VPC's bottom border and the horizon,
+   * where Route 53 and CloudFront sit. Kites pass through it on the way up.
+   */
+  edge: { top: 478, bottom: 552 },
   /** The y of the Cloudlings' feet. */
   groundY: 612,
   horizonY: 556,
@@ -519,6 +539,15 @@ function computeLayout(scene: Scene): SceneLayout {
         clouds[resource.id] = { x: 966, y: SKY.groundY - 118 - index * 42, width: 108, height: 36 }
         break
       }
+      case 'route53-zone':
+      case 'cloudfront-distribution': {
+        // The edge strip below the VPC (Level 12): Route 53's fog on the left, where every
+        // kite asks first; CloudFront on the right, under the bucket's corner of the sky.
+        const edgeY = (SKY.edge.top + SKY.edge.bottom) / 2
+        const x = resource.kind === 'route53-zone' ? vpc.x + 150 : vpc.x + vpc.width - 150
+        clouds[resource.id] = centred({ x, y: edgeY }, resource.kind)
+        break
+      }
     }
   })
 
@@ -783,6 +812,18 @@ export function dropZones(
     case 'station':
       // The weather station on the ground, and the air just above it.
       return [{ rect: { x: 880, y: SKY.groundY - 190, width: 120, height: 200 } }]
+    case 'edge':
+      // The strip below the VPC, above the horizon.
+      return [
+        {
+          rect: {
+            x: layout.vpc.x,
+            y: SKY.edge.top,
+            width: layout.vpc.width,
+            height: SKY.edge.bottom - SKY.edge.top,
+          },
+        },
+      ]
   }
 }
 

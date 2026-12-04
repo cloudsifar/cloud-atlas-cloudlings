@@ -71,6 +71,8 @@ const RESOURCE_FIELDS: Record<ResourceKind, Record<string, 'string' | 'boolean' 
   'lambda-function': {},
   'dynamodb-table': {},
   'cloudwatch-alarm': {},
+  'route53-zone': { name: 'string', records: 'object' },
+  'cloudfront-distribution': { originAccessControl: 'boolean' },
 }
 
 /** Cloudlings must use the address ranges reserved for documentation (RFC 5737). */
@@ -330,6 +332,28 @@ export function validateLevel(value: unknown, knownFactCardIds: string[]): strin
         `${path}.destinationId: "${kite.destinationId}" does not exist in the reference solution or the tray`,
       )
     }
+    // A kite aimed at a hosted zone asks for one of its records (Level 12).
+    const aimedAt = level.referenceSolution.resources.find(
+      (resource) => resource.id === kite.destinationId,
+    )
+    if (aimedAt?.kind === 'route53-zone') {
+      if (
+        typeof kite.address !== 'string' ||
+        !aimedAt.records.some((record) => record.name === kite.address)
+      )
+        errors.push(
+          `${path}.address: expected the name of a record in the hosted zone "${aimedAt.name}"`,
+        )
+    } else if (kite.address !== undefined) {
+      errors.push(
+        `${path}.address: only a kite aimed at a Route 53 hosted zone asks for an address`,
+      )
+    }
+    if (
+      kite.object !== undefined &&
+      (typeof kite.object !== 'string' || kite.object === '' || kite.object.includes('/'))
+    )
+      errors.push(`${path}.object: expected a file name, like "index.html"`)
     if (kite.backendCall && !solutionIds.has(kite.backendCall.destinationId)) {
       errors.push(
         `${path}.backendCall.destinationId: "${kite.backendCall.destinationId}" does not exist in the reference solution`,
@@ -340,6 +364,7 @@ export function validateLevel(value: unknown, knownFactCardIds: string[]): strin
 
   checkCrowdAndEvents(level, errors)
   checkPipeline(level, errors)
+  checkAudience(level, errors)
 
   const objectiveIds = new Set(level.objectives.map((objective) => objective.id))
   if (objectiveIds.size !== level.objectives.length)
@@ -545,28 +570,89 @@ function checkCrowdAndEvents(level: Level, errors: string[]): void {
       errors.push('crowd.kitesPerTick: expected a whole number of at least 1')
     if (!wholeNumber(crowd.ticks, 1) || crowd.ticks > 120)
       errors.push('crowd.ticks: expected a whole number from 1 to 120')
+    if (crowd.startsAt !== undefined && !isClockTime(crowd.startsAt))
+      errors.push('crowd.startsAt: expected a time of day like "18:00"')
+    if (crowd.address !== undefined) {
+      // The crowd asks for an address whose record points at its load balancer (Level 12).
+      const zone = level.referenceSolution.resources.find(
+        (resource) => resource.id === crowd.address?.zoneId,
+      )
+      const record =
+        zone?.kind === 'route53-zone'
+          ? zone.records.find((each) => each.name === crowd.address?.name)
+          : undefined
+      if (record?.targetId !== crowd.loadBalancerId)
+        errors.push(
+          `crowd.address: expected a record in a hosted zone of the reference solution that points at "${crowd.loadBalancerId}"`,
+        )
+    }
   }
 
   let eventsValid = true
   level.events.forEach((event: unknown, index) => {
     const path = `events[${index}]`
-    const kinds = ['crowd-surge', 'crowd-arrives', 'crowd-leaves', 'az-failure']
+    const kinds = [
+      'crowd-surge',
+      'crowd-arrives',
+      'crowd-leaves',
+      'az-failure',
+      'app-failure',
+      'spot-reclaim',
+    ]
     if (!isObject(event) || !kinds.includes(String(event.kind))) {
       errors.push(
-        `${path}.kind: expected "crowd-surge", "crowd-arrives", "crowd-leaves" or "az-failure"`,
+        `${path}.kind: expected "crowd-surge", "crowd-arrives", "crowd-leaves", "az-failure", "app-failure" or "spot-reclaim"`,
       )
       eventsValid = false
       return
     }
     if (crowd === undefined) {
-      const what =
-        event.kind === 'crowd-surge'
-          ? 'crowd surge'
-          : event.kind === 'az-failure'
-            ? 'Availability Zone failure'
-            : 'crowd wave'
-      errors.push(`${path}: a ${what} needs the level to have a crowd`)
+      const what: Record<string, string> = {
+        'crowd-surge': 'crowd surge',
+        'az-failure': 'Availability Zone failure',
+        'app-failure': 'application failure',
+        'spot-reclaim': 'Spot reclaim',
+      }
+      errors.push(
+        `${path}: a ${what[String(event.kind)] ?? 'crowd wave'} needs the level to have a crowd`,
+      )
       eventsValid = false
+      return
+    }
+    if (event.kind === 'app-failure') {
+      // The application behind the crowd's load balancer fails during the run (Level 12).
+      if (!wholeNumber(event.atTick, 1) || Number(event.atTick) >= crowd.ticks) {
+        errors.push(`${path}.atTick: expected a tick from 1 to ${crowd.ticks - 1}`)
+        eventsValid = false
+      }
+      if (
+        event.untilTick !== undefined &&
+        (!wholeNumber(event.untilTick, Number(event.atTick) + 1) ||
+          Number(event.untilTick) > crowd.ticks)
+      ) {
+        errors.push(`${path}.untilTick: expected a tick after atTick, at most ${crowd.ticks}`)
+        eventsValid = false
+      }
+      const target = level.referenceSolution.resources.find(
+        (resource) => resource.id === event.loadBalancerId,
+      )
+      if (target?.kind !== 'load-balancer') {
+        errors.push(`${path}.loadBalancerId: expected a load balancer in the reference solution`)
+        eventsValid = false
+      }
+      return
+    }
+    if (event.kind === 'spot-reclaim') {
+      // AWS takes the Spot capacity back for a while, within the run (Level 12).
+      if (!wholeNumber(event.atTick, 1) || !wholeNumber(event.ticks, 1)) {
+        errors.push(`${path}: expected whole numbers atTick (from 1) and ticks (from 1)`)
+        eventsValid = false
+      } else if (Number(event.atTick) + Number(event.ticks) > crowd.ticks) {
+        errors.push(
+          `${path}: the reclaim must be over by the end of the run at tick ${crowd.ticks}`,
+        )
+        eventsValid = false
+      }
       return
     }
     if (event.kind === 'az-failure') {
@@ -619,8 +705,8 @@ function checkCrowdAndEvents(level: Level, errors: string[]): void {
     for (let tick = 0; tick < crowd.ticks; tick++) {
       let size = crowd.kitesPerTick
       for (const event of level.events) {
-        if (event.kind === 'crowd-surge' || event.kind === 'az-failure' || event.atTick > tick)
-          continue
+        if (event.kind !== 'crowd-arrives' && event.kind !== 'crowd-leaves') continue
+        if (event.atTick > tick) continue
         size += event.kind === 'crowd-arrives' ? event.cloudlings : -event.cloudlings
       }
       if (size < crowd.kitesPerTick) {
@@ -664,6 +750,74 @@ function checkCrowdAndEvents(level: Level, errors: string[]): void {
         'objectives: a predicate about the quiet start needs a crowd that is usual at first and grows later',
       )
     }
+  }
+}
+
+/** A time of day on a 24-hour clock, "18:00". */
+function isClockTime(value: unknown): boolean {
+  return typeof value === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(value)
+}
+
+/**
+ * The preview's viewers (Level 12): they ask for an address in a hosted zone of the
+ * reference solution, for files with a size and a share of the views, from a
+ * documentation address, at a number of views a minute from given ticks.
+ */
+function checkAudience(level: Level, errors: string[]): void {
+  const audience: unknown = level.audience
+  if (audience === undefined) return
+  if (!isObject(audience)) {
+    errors.push('audience: expected { zoneId, address, ip, files, views }')
+    return
+  }
+  const zone = level.referenceSolution.resources.find((resource) => resource.id === audience.zoneId)
+  if (
+    zone?.kind !== 'route53-zone' ||
+    !zone.records.some((record) => record.name === audience.address)
+  )
+    errors.push('audience.address: expected a record in a hosted zone of the reference solution')
+  if (
+    typeof audience.ip !== 'string' ||
+    !DOCUMENTATION_RANGES.some((range) => safeContains(range, String(audience.ip)))
+  )
+    errors.push(`audience.ip: expected an address in ${DOCUMENTATION_RANGES.join(', ')}`)
+  const files: unknown = audience.files
+  if (!Array.isArray(files) || files.length === 0) {
+    errors.push('audience.files: expected at least one file')
+  } else {
+    files.forEach((file: unknown, index) => {
+      const ok =
+        isObject(file) &&
+        typeof file.name === 'string' &&
+        file.name !== '' &&
+        typeof file.megabytes === 'number' &&
+        file.megabytes > 0 &&
+        typeof file.share === 'number' &&
+        file.share > 0
+      if (!ok)
+        errors.push(
+          `audience.files[${index}]: expected { name, megabytes, share }, sizes and shares above 0`,
+        )
+    })
+  }
+  const views: unknown = audience.views
+  const ticks = level.crowd?.ticks ?? 1
+  if (!Array.isArray(views) || views.length === 0) {
+    errors.push('audience.views: expected at least one { fromTick, perTick }')
+  } else {
+    views.forEach((step: unknown, index) => {
+      const ok =
+        isObject(step) &&
+        Number.isInteger(step.fromTick) &&
+        Number(step.fromTick) >= 0 &&
+        Number(step.fromTick) < ticks &&
+        Number.isInteger(step.perTick) &&
+        Number(step.perTick) >= 0
+      if (!ok)
+        errors.push(
+          `audience.views[${index}]: expected whole numbers, fromTick from 0 to ${ticks - 1} and perTick from 0`,
+        )
+    })
   }
 }
 

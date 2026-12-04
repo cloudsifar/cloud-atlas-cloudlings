@@ -1,7 +1,13 @@
 // Amazon S3 access decisions: identity policy + bucket policy + Block Public Access.
 
 import { evaluateIdentityPolicy } from './iam'
-import type { BucketPolicyStatement, IamRole, S3Bucket, ServiceAction } from './model'
+import type {
+  BucketPolicyStatement,
+  CloudFrontDistribution,
+  IamRole,
+  S3Bucket,
+  ServiceAction,
+} from './model'
 import type { CheckKind, CheckOutcome } from './trace'
 
 /** Who is asking. Nobody in the game holds access keys, so a caller is a role or anonymous. */
@@ -14,6 +20,13 @@ export type Caller =
   | { kind: 'role'; role: IamRole; description?: string }
   /** An instance with no role attached has no credentials at all. */
   | { kind: 'no-credentials'; description: string }
+  /**
+   * A CloudFront distribution with origin access control (Level 12): it signs its
+   * requests as the CloudFront service, on behalf of this distribution. Block Public
+   * Access doesn't stop it: a policy that admits one distribution doesn't make a bucket
+   * public. Without origin access control CloudFront asks as anyone (`anonymous`).
+   */
+  | { kind: 'distribution'; distribution: CloudFrontDistribution }
 
 export type BucketAccessDecision = CheckOutcome & { check: CheckKind }
 
@@ -69,7 +82,10 @@ export function evaluateBucketAccess(
         check: 'block-public-access',
         result: 'fail',
         ruleRef: 'Block Public Access: on',
-        explanation: `Block Public Access is on for "${bucket.name}". It overrides any policy that would open the bucket to everyone, so an anonymous request is refused.`,
+        explanation:
+          action === 's3:List'
+            ? `Listing a bucket (s3:ListBucket) shows every file's name and size. Block Public Access is on for "${bucket.name}", and nothing grants listing to anyone, so the list is refused. AWS calls denying public listing a security best practice.`
+            : `Block Public Access is on for "${bucket.name}". It overrides any policy that would open the bucket to everyone, so an anonymous request is refused.`,
       }
     }
     const everyone = (principal: BucketPolicyStatement['principal']) =>
@@ -104,6 +120,8 @@ export function evaluateBucketAccess(
     }
   }
 
+  if (caller.kind === 'distribution') return distributionAccess(bucket, caller.distribution, action)
+
   const role = caller.role
   const who = caller.description ?? `the IAM role "${role.name}"`
   const Who = who.charAt(0).toUpperCase() + who.slice(1)
@@ -111,7 +129,7 @@ export function evaluateBucketAccess(
   // (With Block Public Access on, a public statement still covers principals inside
   // the bucket owner's own account; it is anonymous and cross-account callers that are cut off.)
   const coversRole = (principal: BucketPolicyStatement['principal']) =>
-    principal.kind === 'everyone' || principal.roleId === role.id
+    principal.kind === 'everyone' || (principal.kind === 'role' && principal.roleId === role.id)
 
   const identity = evaluateIdentityPolicy(role, action, bucket.id)
   if (identity.verdict === 'explicit-deny') {
@@ -165,5 +183,46 @@ export function evaluateBucketAccess(
     explanation: `${Who} does not allow ${action} on the S3 bucket "${bucket.name}"${
       bucket.policy.length > 0 ? ', and nor does its bucket policy' : ''
     }. IAM denies anything that is not explicitly allowed: add ${action} on "${bucket.name}" to the role.`,
+  }
+}
+
+/**
+ * A CloudFront distribution's request to its origin bucket, signed through origin access
+ * control. Only the bucket policy can admit it, with a statement whose principal is the
+ * CloudFront service and whose condition names this distribution. AWS recommends
+ * granting it s3:GetObject (the game's s3:Read), and denying listing to the public.
+ * https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-restricting-access-to-s3.html
+ */
+function distributionAccess(
+  bucket: S3Bucket,
+  distribution: CloudFrontDistribution,
+  action: ServiceAction,
+): BucketAccessDecision {
+  const coversDistribution = (principal: BucketPolicyStatement['principal']) =>
+    principal.kind === 'distribution' && principal.distributionId === distribution.id
+  if (findStatement(bucket, 'deny', action, coversDistribution) >= 0)
+    return {
+      check: 'bucket-policy',
+      result: 'fail',
+      ruleRef: 'bucket policy: explicit deny',
+      explanation: `The bucket policy of "${bucket.name}" explicitly denies ${action} to the CloudFront distribution "${distribution.name}".`,
+    }
+  const allowIndex = findStatement(bucket, 'allow', action, coversDistribution)
+  if (allowIndex >= 0)
+    return {
+      check: 'bucket-policy',
+      result: 'pass',
+      ruleRef: `bucket policy: allow ${action} to "${distribution.name}"`,
+      matched: { kind: 'bucket-statement', bucketId: bucket.id, index: allowIndex, action },
+      explanation: `The bucket policy of "${bucket.name}" allows ${action} to the CloudFront service, for requests on behalf of the distribution "${distribution.name}" only. Origin access control signs the request, so the bucket can stay private.`,
+    }
+  return {
+    check: 'bucket-policy',
+    result: 'fail',
+    ruleRef: 'implicit deny',
+    explanation:
+      action === 's3:List'
+        ? `Nothing in the bucket policy of "${bucket.name}" lets the distribution "${distribution.name}" list the bucket (s3:ListBucket). Good: it only needs to read single files.`
+        : `Nothing in the bucket policy of "${bucket.name}" allows ${action} to the CloudFront distribution "${distribution.name}". With origin access control, the bucket policy must name the distribution: add a statement allowing ${action} to it.`,
   }
 }

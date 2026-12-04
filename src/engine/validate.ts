@@ -246,6 +246,17 @@ export function validateScene(scene: Scene): SceneProblem[] {
             `"${resource.name}" needs minimum ≤ desired ≤ maximum (it has ${resource.min}, ${resource.desired}, ${resource.max}).`,
           )
         }
+        // An On-Demand base from none to the group's maximum (Level 12).
+        if (
+          resource.purchase !== undefined &&
+          (!Number.isInteger(resource.purchase.onDemandBase) ||
+            resource.purchase.onDemandBase < 0 ||
+            resource.purchase.onDemandBase > resource.max)
+        )
+          broken(
+            resource.id,
+            `"${resource.name}" needs an On-Demand base from 0 to its maximum (${resource.max}).`,
+          )
         break
       case 's3-bucket':
         for (const statement of resource.policy) {
@@ -255,6 +266,19 @@ export function validateScene(scene: Scene): SceneProblem[] {
               `The bucket policy of "${resource.name}" names a role that does not exist.`,
             )
           }
+          if (
+            statement.principal.kind === 'distribution' &&
+            !scene.resources.some(
+              (each) =>
+                statement.principal.kind === 'distribution' &&
+                each.id === statement.principal.distributionId &&
+                each.kind === 'cloudfront-distribution',
+            )
+          )
+            broken(
+              resource.id,
+              `The bucket policy of "${resource.name}" names a CloudFront distribution that does not exist.`,
+            )
         }
         if (resource.encryption.kind === 'sse-kms' && resource.encryption.keyId !== null)
           requireKey(resource.id, resource.name, resource.encryption.keyId)
@@ -313,6 +337,51 @@ export function validateScene(scene: Scene): SceneProblem[] {
           broken(resource.id, `"${resource.name}" saves to a bucket that does not exist.`)
         if (!Number.isInteger(resource.concurrency) || resource.concurrency < 1)
           broken(resource.id, `"${resource.name}" needs a concurrency of at least 1.`)
+        break
+      case 'route53-zone': {
+        // Records: a label each, unique; an alias to a load balancer or a distribution;
+        // a failover target that is a distribution (Level 12).
+        const names = new Set<string>()
+        for (const record of resource.records) {
+          if (!/^[a-z0-9-]{1,63}$/.test(record.name))
+            broken(
+              resource.id,
+              `A record name in "${resource.name}" must be one label, like "seats".`,
+            )
+          if (names.has(record.name))
+            broken(resource.id, `"${resource.name}" has two records named "${record.name}".`)
+          names.add(record.name)
+          const target =
+            record.targetId === null
+              ? undefined
+              : scene.resources.find((each) => each.id === record.targetId)
+          if (
+            record.targetId !== null &&
+            (!target || !['load-balancer', 'cloudfront-distribution'].includes(target.kind))
+          )
+            broken(
+              resource.id,
+              `The record "${record.name}" must point at a load balancer or a CloudFront distribution.`,
+            )
+          if (record.failoverTargetId !== undefined && record.failoverTargetId !== null) {
+            const failover = scene.resources.find((each) => each.id === record.failoverTargetId)
+            if (failover?.kind !== 'cloudfront-distribution')
+              broken(
+                resource.id,
+                `The record "${record.name}" must fail over to a CloudFront distribution.`,
+              )
+          }
+        }
+        break
+      }
+      case 'cloudfront-distribution':
+        if (
+          resource.originBucketId !== null &&
+          !scene.resources.some(
+            (each) => each.id === resource.originBucketId && each.kind === 's3-bucket',
+          )
+        )
+          broken(resource.id, `"${resource.name}" serves from a bucket that does not exist.`)
         break
       case 'cloudwatch-alarm':
         if (

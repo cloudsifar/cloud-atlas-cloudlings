@@ -5,6 +5,7 @@
 // docs/LEVEL_AUTHORING.md explains each field with examples.
 
 import type {
+  Audience,
   BackendCall,
   Crowd,
   NightSchedule,
@@ -51,8 +52,19 @@ export type Kite = {
   groundPosition: number
   /** The Cloudling's address, from the documentation ranges. */
   ip: string
-  /** The id of the resource the kite aims at. */
+  /** The id of the resource the kite aims at: for an address, the Route 53 hosted zone. */
   destinationId: string
+  /**
+   * The name the kite asks for when it aims at a Route 53 hosted zone (Level 12): "seats"
+   * for seats.hatsuyuki.example. Route 53 answers it, and the kite flies on to whatever the
+   * record points at.
+   */
+  address?: string
+  /**
+   * The file the kite asks a CloudFront distribution for (Level 12), e.g.
+   * "extended-trailer-2160p.mp4". Left out, it asks for "/", the default root object.
+   */
+  object?: string
   port: number
   payload: 'clean' | 'malicious'
   /** For kites that call a service directly, e.g. reading a bucket. */
@@ -307,6 +319,12 @@ export type Level = {
    * night in force at the narrator's step.
    */
   pipeline?: Pipeline
+  /**
+   * The people watching a CloudFront distribution's files over the crowd's run (Level 12,
+   * src/engine/edge.ts): counted, not drawn one by one. One viewer's journey per file
+   * decides for all of them; the morning's numbers come from the count.
+   */
+  audience?: Audience
   events: LevelEvent[]
   objectives: Objective[]
   stars: {

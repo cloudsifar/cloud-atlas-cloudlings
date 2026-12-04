@@ -22,6 +22,7 @@ import {
   type IamRole,
   type MountTarget,
   type RdsDatabase,
+  type Route53Zone,
   type S3Bucket,
   type Scene,
   type SessionManager,
@@ -44,6 +45,8 @@ import { isPublicSubnet, resolveRoute } from './routing'
 import { evaluateIdentityPolicy } from './iam'
 import { evaluateKeyUse, needsKeyCheck } from './kms'
 import { evaluateBucketAccess, type Caller } from './s3'
+import { answerAddress } from './dns'
+import { evaluateDistributionRequest } from './edge'
 import { evaluateSecurityGroups, type ConnectionPeer } from './securityGroups'
 import type {
   CheckKind,
@@ -141,6 +144,10 @@ export function evaluateFlow(
         )
       case 's3-bucket':
         return evaluateInternetToBucket(flow, destination)
+      case 'route53-zone':
+        return evaluateAddress(scene, flow, flow.source.ip, destination, files, offers)
+      case 'cloudfront-distribution':
+        return evaluateDistributionRequest(scene, flow, destination)
       case 'ec2-instance':
         if (flow.shell) return evaluateShell(scene, flow, flow.source.ip, destination)
         if (destination.publicAddress)
@@ -158,6 +165,44 @@ export function evaluateFlow(
   throw new Error(
     `evaluateFlow does not model a flow from "${flow.source.id}" to "${flow.destination.id}"`,
   )
+}
+
+// ---------------------------------------------------------------------------
+// Journey 0: an address. Route 53 answers it, and the kite flies on (Level 12)
+// ---------------------------------------------------------------------------
+
+/**
+ * Whether Route 53 counts an alias target as healthy: a load balancer with at least one
+ * healthy target (the alias evaluates target health), a distribution always (Route 53
+ * can't evaluate a distribution's health). See dns.ts.
+ */
+export function aliasTargetHealthy(scene: Scene, targetId: string): boolean {
+  const target = findResource(scene, targetId)
+  if (target?.kind === 'load-balancer') return healthyTargets(scene, targetId).length > 0
+  return target?.kind === 'cloudfront-distribution'
+}
+
+function evaluateAddress(
+  scene: Scene,
+  flow: Flow,
+  clientIp: string,
+  zone: Route53Zone,
+  files: FileLedger,
+  offers: RouteOffers | undefined,
+): FlowResult {
+  const name = flow.address ?? ''
+  const answer = answerAddress(scene, zone, name, (id) => aliasTargetHealthy(scene, id))
+  const { result, ruleRef, explanation } = answer
+  const step = makeStep('request', atResource(zone.id), 'dns', { result, ruleRef, explanation })
+  if (answer.result === 'fail') return { outcome: 'blocked', trace: [step] }
+  const target = findResource(scene, answer.targetId)
+  if (target?.kind === 'load-balancer') {
+    const onward = evaluateInternetToLoadBalancer(scene, flow, clientIp, target, files, offers)
+    return { ...onward, trace: [step, ...onward.trace] }
+  }
+  if (target?.kind === 'cloudfront-distribution')
+    return evaluateDistributionRequest(scene, flow, target, answer.page, [step])
+  return { outcome: 'blocked', trace: [step] }
 }
 
 // ---------------------------------------------------------------------------

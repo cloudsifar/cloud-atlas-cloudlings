@@ -5,8 +5,14 @@
 // narrator's "has the player done this yet?" checks.
 
 import { expandAutoScalingGroups } from './autoScaling'
-import { costOfScene } from './cost'
-import { deliveredShare, type CrowdRecord } from './crowd'
+import { costOfScene, fleetCostOfRun } from './cost'
+import {
+  deliveredShare,
+  HEALTH_CHECK_TICKS,
+  LAUNCH_TICKS,
+  type CrowdRecord,
+  type TickRecord,
+} from './crowd'
 import { eventsReach, type PipelineRecord } from './pipeline'
 import {
   findResourceOfKind,
@@ -111,6 +117,45 @@ export type Predicate =
   | { kind: 'role-allows'; roleId: string; action: ServiceAction; resourceId: string }
   /** Block Public Access is on and the bucket policy grants nothing to everyone. */
   | { kind: 'bucket-locked-down'; bucketId: string }
+  /**
+   * Level 12, ★2: the bucket is private (Block Public Access on) and its policy allows one
+   * thing only: reading files (s3:Read) to one CloudFront distribution, through origin
+   * access control. No listing, no other principal.
+   */
+  | { kind: 'bucket-admits-only-distribution'; bucketId: string; distributionId: string }
+  /** The distribution serves from the bucket, with origin access control as given. */
+  | {
+      kind: 'distribution-serves'
+      distributionId: string
+      bucketId: string
+      originAccessControl?: boolean
+    }
+  /** A record in the hosted zone answers with the target, and fails over as given. */
+  | {
+      kind: 'record-answers'
+      zoneId: string
+      name: string
+      targetId: string
+      failoverTargetId?: string
+    }
+  /** The group buys Spot above its On-Demand base, with a base of at least `onDemandBase`. */
+  | { kind: 'group-buys-spot'; groupId: string; onDemandBase: number }
+  /**
+   * Level 12: every kite in the crowd got an answer (a booking, or the failover page)
+   * every tick, except on ticks excused: a database failing over, the few ticks after a
+   * zone fails while the group replaces what it lost, or a Spot reclaim while it lasts and the
+   * few ticks its replacements take to launch.
+   */
+  | {
+      kind: 'crowd-answered-throughout'
+      excuse: ('database-failover' | 'zone-recovery' | 'spot-reclaim')[]
+    }
+  /** While the application was failing, Route 53 sent every kite to the failover page. */
+  | { kind: 'crowd-failed-over-while-app-down' }
+  /** Bookings kept being made on every tick of a Spot reclaim, while no Spot could be had. */
+  | { kind: 'crowd-sold-through-spot-reclaim' }
+  /** The Auto Scaling groups' instances cost no more than this over the run (cost.ts). */
+  | { kind: 'crowd-fleet-cost-at-most'; coins: number }
   /** The bucket's default encryption is SSE-KMS with a customer managed key (an existing `kms-key`). */
   | { kind: 'bucket-encrypted-with-customer-key'; bucketId: string }
   /** The database is encrypted at rest, with any key. */
@@ -476,6 +521,87 @@ export function evaluatePredicate(
         ) ?? false
       )
     }
+    case 'bucket-admits-only-distribution': {
+      const bucket = findResourceOfKind(scene, 's3-bucket', predicate.bucketId)
+      if (!bucket || !bucket.blockPublicAccess) return false
+      const allows = bucket.policy.filter((statement) => statement.effect === 'allow')
+      return (
+        allows.length > 0 &&
+        allows.every(
+          (statement) =>
+            statement.principal.kind === 'distribution' &&
+            statement.principal.distributionId === predicate.distributionId &&
+            statement.actions.every((action) => action === 's3:Read'),
+        ) &&
+        allows.some((statement) => statement.actions.includes('s3:Read'))
+      )
+    }
+    case 'distribution-serves': {
+      const distribution = findResourceOfKind(
+        scene,
+        'cloudfront-distribution',
+        predicate.distributionId,
+      )
+      return (
+        distribution !== undefined &&
+        distribution.originBucketId === predicate.bucketId &&
+        (predicate.originAccessControl === undefined ||
+          distribution.originAccessControl === predicate.originAccessControl)
+      )
+    }
+    case 'record-answers': {
+      const zone = findResourceOfKind(scene, 'route53-zone', predicate.zoneId)
+      const record = zone?.records.find((each) => each.name === predicate.name)
+      return (
+        record !== undefined &&
+        record.targetId === predicate.targetId &&
+        (predicate.failoverTargetId === undefined ||
+          record.failoverTargetId === predicate.failoverTargetId)
+      )
+    }
+    case 'group-buys-spot': {
+      const group = findResourceOfKind(authoredScene, 'auto-scaling-group', predicate.groupId)
+      return (
+        group?.purchase !== undefined &&
+        group.purchase.spotAboveBase &&
+        group.purchase.onDemandBase >= predicate.onDemandBase
+      )
+    }
+    case 'crowd-answered-throughout': {
+      if (crowd === null || crowd.ticks.length === 0) return false
+      const zoneFailedAt = crowd.ticks.find((tick) => tick.failedZones.length > 0)?.tick
+      const excused = (tick: TickRecord) =>
+        (predicate.excuse.includes('database-failover') &&
+          tick.databases.some((database) => database.status === 'failing-over')) ||
+        (predicate.excuse.includes('zone-recovery') &&
+          zoneFailedAt !== undefined &&
+          tick.tick >= zoneFailedAt &&
+          tick.tick < zoneFailedAt + HEALTH_CHECK_TICKS + LAUNCH_TICKS + 1) ||
+        (predicate.excuse.includes('spot-reclaim') &&
+          // While the reclaim lasts, and the launch of the replacements once it is over.
+          crowd.ticks.some(
+            (other) =>
+              other.spotUnavailable &&
+              other.tick <= tick.tick &&
+              tick.tick - other.tick <= LAUNCH_TICKS,
+          ))
+      return crowd.ticks.every(
+        (tick) => tick.delivered + tick.backSoon === tick.demand || excused(tick),
+      )
+    }
+    case 'crowd-failed-over-while-app-down': {
+      const down = crowd?.ticks.filter((tick) => tick.appDown) ?? []
+      return (
+        down.length > 0 &&
+        down.every((tick) => tick.answeredBy === 'secondary' && tick.backSoon === tick.demand)
+      )
+    }
+    case 'crowd-sold-through-spot-reclaim': {
+      const reclaimed = crowd?.ticks.filter((tick) => tick.spotUnavailable) ?? []
+      return reclaimed.length > 0 && reclaimed.every((tick) => tick.delivered > 0)
+    }
+    case 'crowd-fleet-cost-at-most':
+      return crowd !== null && fleetCostOfRun(authoredScene, crowd).coins <= predicate.coins
     case 'bucket-locked-down': {
       const bucket = findResourceOfKind(scene, 's3-bucket', predicate.bucketId)
       return bucket !== undefined && bucket.blockPublicAccess && !hasPublicStatement(bucket)

@@ -40,14 +40,33 @@
 // - A database whose primary is there fails over to its Multi-AZ standby, which takes
 //   FAILOVER_TICKS; without a standby it is unavailable for the rest of the run.
 //
+// Level 12 (ADR 0036):
+// - A crowd can ask for an address (Route 53, dns.ts) instead of a load balancer. Each
+//   tick Route 53 answers it: while the load balancer has no healthy targets, a failover
+//   record sends the crowd to its secondary, a CloudFront distribution serving a page.
+//   Those visitors get the page, not a booking: they are counted as `backSoon`.
+// - An application failure (timeline.ts, `app-failure`) makes every target fail the load
+//   balancer's health check. The instances keep running, so an Auto Scaling group's EC2
+//   health checks still pass and it replaces nothing.
+// - Spot: a group with a purchase option keeps its first `onDemandBase` instances
+//   On-Demand and launches Spot above them. When AWS reclaims Spot capacity
+//   (`spot-reclaim`) every Spot Instance is interrupted, and none can be launched until
+//   the reclaim is over. The group keeps its desired capacity: it replaces them as soon as
+//   Spot is back, and doesn't fall back to On-Demand meanwhile. Scaling in removes Spot
+//   Instances first, so the On-Demand base stays.
+//   https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/spot-instance-termination-notices.html
+//   https://docs.aws.amazon.com/autoscaling/ec2/userguide/mixed-instances-groups-set-up-overview.html
+//
 // Each tick, a kite's journey is evaluated once for each healthy target, and the
 // crowd's kites are shared between targets by their room. So when some targets can
 // answer and others cannot (one is turned away by the database, say), the record
 // says how many of each.
 
 import { groupInstanceId, groupInstances } from './autoScaling'
-import { evaluateFlow, healthyTargets } from './flow'
+import { answerAddress } from './dns'
+import { aliasTargetHealthy, evaluateFlow, healthyTargets } from './flow'
 import {
+  findResource,
   findResourceOfKind,
   resourcesOfKind,
   type AutoScalingGroup,
@@ -99,6 +118,19 @@ export type TickRecord = {
   tick: number
   /** Kites flown this tick. */
   demand: number
+  /**
+   * Which record of a failover pair Route 53 answered with this tick, for a crowd that
+   * asks for an address (Level 12). Absent for a crowd sent straight to a load balancer.
+   */
+  answeredBy?: 'primary' | 'secondary'
+  /** Kites that got the failover distribution's page instead of a booking (Level 12). */
+  backSoon: number
+  /** The application behind the load balancer is failing this tick (app-failure). */
+  appDown: boolean
+  /** Spot Instances interrupted on this tick, across every group (spot-reclaim). */
+  spotReclaimed: number
+  /** No Spot capacity can be had this tick: the reclaim is still on. */
+  spotUnavailable: boolean
   /** True while a crowd surge is under way. */
   surge: boolean
   delivered: number
@@ -154,6 +186,8 @@ export type TickRecord = {
     zones: Record<AvailabilityZone, ZoneCount>
     /** Unhealthy instances the group terminated this tick, to launch replacements. */
     replaced: number
+    /** Of the instances counted in `inService` and `launching`, how many are Spot (Level 12). */
+    spot: number
   }[]
   /** How busy the load balancer's targets are: kites ÷ room, capped at 100. */
   cpuPercent: number
@@ -187,6 +221,8 @@ export type ZoneCount = {
 }
 
 export type CrowdRecord = {
+  /** The clock time of the first tick, "18:00" (Level 12): for saying when things happened. */
+  startsAt?: string
   ticks: TickRecord[]
   demand: number
   delivered: number
@@ -197,8 +233,8 @@ export type CrowdRecord = {
   finalTargetsInService: number
 }
 
-/** One instance of a group, by where it runs. */
-type Placed = { subnetId: string; zone: AvailabilityZone }
+/** One instance of a group, by where it runs, and whether it is a Spot Instance. */
+type Placed = { subnetId: string; zone: AvailabilityZone; spot?: boolean }
 
 type GroupState = {
   group: AutoScalingGroup
@@ -210,6 +246,11 @@ type GroupState = {
   launches: (Placed & { left: number })[]
   /** Ticks in a row on which CPU has been low enough to remove instances. */
   lowTicks: number
+  /**
+   * Spot Instances AWS reclaimed that the group hasn't replaced yet (Level 12). The group
+   * keeps its desired capacity, so it launches replacements as soon as it can.
+   */
+  toReplace: number
 }
 
 type DatabaseState = {
@@ -250,13 +291,29 @@ function nextSubnet(scene: Scene, state: GroupState, down: AvailabilityZone[]): 
   return { subnetId, zone: zoneOf(scene, subnetId) }
 }
 
-/** The instance to remove when scaling in: one from the zone with the most. Returns its zone. */
+/**
+ * Whether a group's next launch is a Spot Instance: On-Demand until it has its base,
+ * then Spot if its purchase option says so (Level 12).
+ */
+function nextIsSpot(state: GroupState): boolean {
+  const purchase = state.group.purchase
+  if (!purchase) return false
+  const onDemand = [...state.serving, ...state.launches].filter((placed) => !placed.spot).length
+  return onDemand >= purchase.onDemandBase && purchase.spotAboveBase
+}
+
+/**
+ * The instance to remove when scaling in: one from the zone with the most, a Spot
+ * Instance first, so the group keeps its On-Demand base. Returns its zone.
+ */
 function removeOne(state: GroupState): AvailabilityZone | null {
+  const anySpot = state.serving.some((placed) => placed.spot)
   const perSubnet = (subnetId: string) =>
     state.serving.filter((placed) => placed.subnetId === subnetId).length
   let index = -1
   let most = -1
   state.serving.forEach((placed, position) => {
+    if (anySpot && !placed.spot) return
     const count = perSubnet(placed.subnetId)
     if (count >= most) {
       most = count
@@ -280,18 +337,23 @@ const emptyZones = (): Record<AvailabilityZone, ZoneCount> => ({
  */
 export function simulateCrowd(
   scene: Scene,
-  crowd: Pick<Crowd, 'loadBalancerId' | 'ip' | 'backendCall'>,
+  crowd: Pick<Crowd, 'loadBalancerId' | 'ip' | 'backendCall' | 'address' | 'startsAt'>,
   timeline: CrowdMoment[],
 ): CrowdRecord {
   const groups: GroupState[] = resourcesOfKind(scene, 'auto-scaling-group').map((group) => ({
     group,
-    serving: groupInstances(group).map((instance) => ({
+    serving: groupInstances(group).map((instance, index) => ({
       subnetId: instance.subnetId,
       zone: zoneOf(scene, instance.subnetId),
+      spot:
+        group.purchase !== undefined &&
+        group.purchase.spotAboveBase &&
+        index >= group.purchase.onDemandBase,
     })),
     failed: [],
     launches: [],
     lowTicks: 0,
+    toReplace: 0,
   }))
   const databases: DatabaseState[] = resourcesOfKind(scene, 'rds-database').map((database) => {
     const primaryZone = zoneOf(scene, database.primarySubnetId)
@@ -315,6 +377,21 @@ export function simulateCrowd(
   timeline.forEach((moment, tick) => {
     const demand = moment.kites
     const down = moment.failedZones ?? []
+    const appDown = moment.appDown ?? []
+    const spotUnavailable = moment.spotUnavailable === true
+
+    // 0. AWS reclaims Spot capacity: every Spot Instance, serving or launching, goes. The
+    //    group will replace them, to keep its desired capacity, once Spot can be had again.
+    let spotReclaimed = 0
+    if (moment.spotReclaimed) {
+      for (const state of groups) {
+        const lost = [...state.serving, ...state.launches].filter((placed) => placed.spot).length
+        spotReclaimed += lost
+        state.toReplace += lost
+        state.serving = state.serving.filter((placed) => !placed.spot)
+        state.launches = state.launches.filter((launch) => !launch.spot)
+      }
+    }
 
     // 1. The outage, if any. Instances in a failed zone stop serving at once; launches
     //    there fail. Instances that have finished launching start serving.
@@ -350,7 +427,7 @@ export function simulateCrowd(
 
     // 2. The scene as it stands this tick: each group's instances where they are, the
     //    outage, and each database's state.
-    const live = liveScene(scene, groups, databases, down)
+    const live = liveScene(scene, groups, databases, down, appDown)
     const zonesAtStart = groups.map((state) => {
       const zones = emptyZones()
       for (const placed of state.serving) zones[placed.zone].serving += 1
@@ -358,10 +435,27 @@ export function simulateCrowd(
       return zones
     })
     const servingAtStart = groups.map((state) => state.serving.length)
+    const spotServingAtStart = groups.map(
+      (state) => state.serving.filter((placed) => placed.spot).length,
+    )
 
     // 3. A kite's journey through each healthy target. Every kite in the crowd is
-    //    alike, so the controls treat all kites sent to one target alike.
-    const targets = healthyTargets(live, crowd.loadBalancerId)
+    //    alike, so the controls treat all kites sent to one target alike. A crowd that
+    //    asks for an address asks Route 53 first (Level 12): answered with something
+    //    other than the load balancer, every kite takes the one journey there.
+    const zone = crowd.address
+      ? findResourceOfKind(live, 'route53-zone', crowd.address.zoneId)
+      : undefined
+    const answer =
+      crowd.address && zone
+        ? answerAddress(live, zone, crowd.address.name, (id) => aliasTargetHealthy(live, id))
+        : null
+    const elsewhere =
+      crowd.address !== undefined &&
+      (answer === null ||
+        answer.result === 'fail' ||
+        findResource(live, answer.targetId)?.kind !== 'load-balancer')
+    const targets = elsewhere ? [] : healthyTargets(live, crowd.loadBalancerId)
     const nodeCount = Math.max(
       1,
       (loadBalancer?.subnetIds ?? []).filter((id) => !down.includes(zoneOf(scene, id))).length,
@@ -370,7 +464,8 @@ export function simulateCrowd(
       evaluateFlow(live, {
         id: 'crowd',
         source: { kind: 'internet', ip: crowd.ip },
-        destination: { kind: 'resource', id: crowd.loadBalancerId },
+        destination: { kind: 'resource', id: crowd.address?.zoneId ?? crowd.loadBalancerId },
+        ...(crowd.address ? { address: crowd.address.name } : {}),
         port: HTTPS_PORT,
         payload: 'clean',
         intent: 'legitimate',
@@ -394,7 +489,13 @@ export function simulateCrowd(
     let delivered = 0
     let dropped = 0
     let blocked = 0
-    if (capacity === 0) {
+    let backSoon = 0
+    if (elsewhere) {
+      // Route 53 sent the crowd to the failover distribution (or answered nothing): the
+      // edge has room for everyone, so its one journey decides for all of them.
+      if (journeys[0]?.result.outcome === 'delivered') backSoon = demand
+      else blocked = demand
+    } else if (capacity === 0) {
       // No healthy target: the one journey says whether the kites were stopped on the
       // way in, or reached a load balancer with nothing healthy behind it.
       if (journeys[0]?.result.outcome === 'blocked') blocked = demand
@@ -446,8 +547,10 @@ export function simulateCrowd(
       for (const placed of noticed) {
         const where = nextSubnet(scene, state, down)
         if (!where) continue // Nowhere to launch: the group keeps trying.
+        const spot = nextIsSpot(state)
+        if (spot && spotUnavailable) continue // No Spot capacity: the group keeps trying.
         state.failed.splice(state.failed.indexOf(placed), 1)
-        state.launches.push({ ...where, left: LAUNCH_TICKS })
+        state.launches.push({ ...where, spot, left: LAUNCH_TICKS })
         replaced[index] = (replaced[index] ?? 0) + 1
         started[index] = (started[index] ?? 0) + 1
         const zones = zonesAtStart[index]
@@ -455,6 +558,18 @@ export function simulateCrowd(
           zones[placed.zone].terminated += 1
           zones[where.zone].started += 1
         }
+      }
+      // Reclaimed Spot Instances are replaced as soon as Spot capacity is back (Level 12).
+      while (state.toReplace > 0) {
+        const where = nextSubnet(scene, state, down)
+        if (!where) break
+        const spot = nextIsSpot(state)
+        if (spot && spotUnavailable) break // No Spot capacity: the group keeps trying.
+        state.launches.push({ ...where, spot, left: LAUNCH_TICKS })
+        state.toReplace -= 1
+        started[index] = (started[index] ?? 0) + 1
+        const zones = zonesAtStart[index]
+        if (zones) zones[where.zone].started += 1
       }
     })
 
@@ -466,7 +581,8 @@ export function simulateCrowd(
       // The group's own CPU: busy only if a load balancer sends it requests.
       const groupCpu = attachedIds.has(state.group.id) && reachedTargets ? cpuPercent : 0
       const inService = state.serving.length
-      const committed = inService + state.launches.length
+      // Replacements still owed count as committed: the group hasn't given them up.
+      const committed = inService + state.launches.length + state.toReplace
       if (groupCpu > policy.targetCpuPercent) {
         state.lowTicks = 0
         alarm = 'high-cpu'
@@ -476,7 +592,9 @@ export function simulateCrowd(
         for (let n = 0; n < toLaunch; n += 1) {
           const where = nextSubnet(scene, state, down)
           if (!where) break
-          state.launches.push({ ...where, left: LAUNCH_TICKS })
+          const spot = nextIsSpot(state)
+          if (spot && spotUnavailable) break // No Spot capacity: the group keeps trying.
+          state.launches.push({ ...where, spot, left: LAUNCH_TICKS })
           started[index] = (started[index] ?? 0) + 1
           const zones = zonesAtStart[index]
           if (zones) zones[where.zone].started += 1
@@ -490,6 +608,10 @@ export function simulateCrowd(
         Math.ceil((inService * groupCpu) / policy.targetCpuPercent),
         Math.ceil(inService / 2),
       )
+      // Scaling in first gives up replacements still owed (Level 12).
+      if (state.toReplace > 0 && enough < inService + state.toReplace) {
+        state.toReplace = Math.max(0, enough - inService)
+      }
       if (state.launches.length > 0 || enough >= inService) {
         state.lowTicks = 0
         return
@@ -515,6 +637,11 @@ export function simulateCrowd(
     ticks.push({
       tick,
       demand,
+      ...(answer?.result === 'pass' ? { answeredBy: answer.via } : {}),
+      backSoon,
+      appDown: appDown.length > 0,
+      spotReclaimed,
+      spotUnavailable,
       surge: moment.surge,
       delivered,
       dropped,
@@ -543,6 +670,9 @@ export function simulateCrowd(
           attached: attachedIds.has(state.group.id),
           zones,
           replaced: replaced[index] ?? 0,
+          spot:
+            (spotServingAtStart[index] ?? 0) +
+            state.launches.filter((launch) => launch.spot).length,
         }
       }),
       cpuPercent,
@@ -567,6 +697,7 @@ export function simulateCrowd(
 
   const whole = deliveredShare(ticks)
   return {
+    ...(crowd.startsAt ? { startsAt: crowd.startsAt } : {}),
     ticks,
     demand: whole.demand,
     delivered: whole.delivered,
@@ -588,6 +719,7 @@ function liveScene(
   groups: GroupState[],
   databases: DatabaseState[],
   down: AvailabilityZone[],
+  appDown: string[] = [],
 ): Scene {
   const instancesOf = new Map<string, Ec2Instance[]>()
   for (const state of groups) {
@@ -643,7 +775,21 @@ function liveScene(
         resources.push(resource)
     }
   }
-  return { ...scene, resources, ...(down.length > 0 ? { failedZones: down } : {}) }
+  // The application behind a failing load balancer: its targets fail the health check.
+  const broken = new Set(
+    resources.flatMap((resource) =>
+      resource.kind === 'load-balancer' && appDown.includes(resource.id) ? resource.targetIds : [],
+    ),
+  )
+  const withApp =
+    broken.size === 0
+      ? resources
+      : resources.map((resource) =>
+          resource.kind === 'ec2-instance' && broken.has(resource.id)
+            ? { ...resource, healthy: false }
+            : resource,
+        )
+  return { ...scene, resources: withApp, ...(down.length > 0 ? { failedZones: down } : {}) }
 }
 
 /**

@@ -836,6 +836,26 @@
       "group": "Clouds",
       "priority": 1,
       "description": "CloudWatch alarm: not a cloud. A small plate on the weather station's post naming the queue it watches and its threshold; the station's bell rings when it goes into ALARM."
+    },
+    "cloud.stratus.route53-zone": {
+      "file": null,
+      "width": 220,
+      "height": 46,
+      "anchor": [0.5, 0.5],
+      "highlight": null,
+      "group": "Clouds",
+      "priority": 1,
+      "description": "Route 53 hosted zone (Level 12): a long, flat bank of fog lying low below the VPC, at the left, where every kite asks first. Stratus: the cloud nearest the ground, where visitors first touch the system."
+    },
+    "cloud.stratus.cloudfront-distribution": {
+      "file": null,
+      "width": 200,
+      "height": 50,
+      "anchor": [0.5, 0.5],
+      "highlight": null,
+      "group": "Clouds",
+      "priority": 1,
+      "description": "CloudFront distribution (Level 12): a second low fog bank below the VPC, at the right, under the bucket's corner of the sky. A variant of Route 53's stratus: related, but distinguishable (the edge keeps copies; perhaps small bright pockets in the fog)."
     }
   }
 }

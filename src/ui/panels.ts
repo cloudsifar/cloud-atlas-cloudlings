@@ -59,6 +59,7 @@ const BAND_HEADINGS = {
   vertical: 'Every altitude',
   regional: 'Outside the VPC – Regional',
   station: 'Weather station – CloudWatch',
+  edge: 'The edge – nearest the visitors',
 }
 
 /** The service-family icon: a small silhouette of the family's cloud genus. */
@@ -104,7 +105,7 @@ export function renderPalette(
   } else if (available.length === 0) {
     parts.push(h('p', { class: 'note', textContent: 'Every cloud is in the sky.' }))
   }
-  for (const band of ['low', 'mid', 'high', 'vertical', 'regional', 'station'] as const) {
+  for (const band of ['edge', 'low', 'mid', 'high', 'vertical', 'regional', 'station'] as const) {
     const entries = available.filter((entry) => bandOf(entry.resource) === band)
     if (entries.length === 0) continue
     parts.push(h('h3', { textContent: BAND_HEADINGS[band] }))

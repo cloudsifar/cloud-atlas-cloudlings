@@ -219,6 +219,30 @@ export function scoreScene(
         message: `The policy of bucket "${bucket.name}" grants access to everyone.`,
       })
     }
+    // Statements admitting a CloudFront distribution (Level 12): each action should be one
+    // a viewer's request relied on. AWS has the distribution read single files
+    // (s3:GetObject) and recommends against public listing.
+    // https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-restricting-access-to-s3.html
+    bucket.policy.forEach((statement, index) => {
+      const principal = statement.principal
+      if (statement.effect !== 'allow' || principal.kind !== 'distribution') return
+      const distribution = scene.resources.find((each) => each.id === principal.distributionId)
+      for (const action of statement.actions) {
+        const relied = used.some(
+          (match) =>
+            match.kind === 'bucket-statement' &&
+            match.bucketId === bucket.id &&
+            match.index === index &&
+            match.action === action,
+        )
+        if (!relied) {
+          findings.push({
+            subjectId: bucket.id,
+            message: `The policy of bucket "${bucket.name}" allows ${action} to the distribution "${distribution?.name ?? principal.distributionId}", which no viewer needs.${action === 's3:List' ? " Listing shows every file's name: viewers only ever ask for one file." : ''}`,
+          })
+        }
+      }
+    })
   }
 
   return findings

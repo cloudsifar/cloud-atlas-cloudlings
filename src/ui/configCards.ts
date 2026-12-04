@@ -666,6 +666,8 @@ const KIND_SUBTITLE: Record<Resource['kind'], string> = {
   'lambda-function': 'Code that runs on each event, outside the VPC',
   'dynamodb-table': 'A managed key-value table',
   'cloudwatch-alarm': 'Watches a metric and acts when it crosses a line',
+  'route53-zone': 'DNS: the addresses visitors ask for, and where each leads',
+  'cloudfront-distribution': 'Edge locations that serve files over HTTPS, near the viewers',
 }
 
 /**

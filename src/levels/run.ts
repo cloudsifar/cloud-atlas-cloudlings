@@ -7,8 +7,10 @@ import {
   type RouteOffers,
   expandAutoScalingGroups,
   sharedFolderReachable,
+  simulateAudience,
   simulateCrowd,
   simulatePipeline,
+  type AudienceRecord,
   type CrowdRecord,
   type NightSchedule,
   type PipelineRecord,
@@ -41,6 +43,8 @@ export type LevelRun = {
   crowd: CrowdRecord | null
   /** The night's pipeline, for levels that have one (Level 11); otherwise null. */
   pipeline: PipelineRecord | null
+  /** The preview's viewers over the crowd's run, for levels that have them (Level 12). */
+  audience: AudienceRecord | null
   objectives: ObjectiveResult[]
   /** What stands between the player and the least-privilege star. */
   findings: Finding[]
@@ -61,6 +65,8 @@ export function kiteToFlow(kite: Kite, sequence: number): Flow {
     backendCall: kite.backendCall,
     rate: kite.rate,
     sequence,
+    ...(kite.address === undefined ? {} : { address: kite.address }),
+    ...(kite.object === undefined ? {} : { object: kite.object }),
     ...(kite.file ? { file: kite.file } : {}),
     ...(kite.signedIn ? { signedIn: true } : {}),
     ...(kite.kind === 'operator' ? { shell: kite.via ? { jumpHostId: kite.via } : {} } : {}),
@@ -197,6 +203,12 @@ export function runLevel(
     ? simulateCrowd(scene, level.crowd, crowdTimeline(level.crowd, level.events))
     : null
   const pipeline = runPipeline(level, scene, narrationIndex, files)
+  // The viewers watch over the same minutes as the crowd (or one minute, with no crowd).
+  const audience = level.audience
+    ? simulateAudience(level.audience, level.crowd?.ticks ?? 1, (flow) =>
+        evaluateFlow(scene, flow, files, routeOffers(level)),
+      )
+    : null
   const objectives = evaluateObjectives(scene, kiteRuns, level.objectives, crowd, pipeline)
   // Least privilege is judged on the instances that exist, including a group's.
   const findings = scoreScene(expandAutoScalingGroups(scene), kiteRuns, level.lockedIds, {
@@ -219,6 +231,7 @@ export function runLevel(
     kiteRuns,
     crowd,
     pipeline,
+    audience,
     objectives,
     findings,
     stars,

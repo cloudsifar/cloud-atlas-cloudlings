@@ -19,6 +19,14 @@ import type { BackendCall } from './trace'
 /** The usual crowd of friendly visitors, all sending HTTPS requests to one load balancer. */
 export type Crowd = {
   loadBalancerId: string
+  /**
+   * The address the crowd asks for (Level 12): a record in a Route 53 hosted zone. Route
+   * 53 answers it each tick, so when the load balancer has no healthy targets a failover
+   * record can send the crowd somewhere else. Absent: straight to the load balancer.
+   */
+  address?: { zoneId: string; name: string }
+  /** The clock time of the first tick, "18:00", for saying when things happened. */
+  startsAt?: string
   /** One representative address: every visitor in the crowd is treated alike. */
   ip: string
   /**
@@ -73,7 +81,29 @@ export type AzFailure = {
   zone: AvailabilityZone
 }
 
-export type ScenarioEvent = CrowdSurge | CrowdWave | AzFailure
+/**
+ * The application behind a load balancer fails, from `atTick` until `untilTick` (or the
+ * end of the run): Level 12's hasty fix. Every target fails the load balancer's health
+ * check, while the instances themselves keep running, so EC2 health checks still pass and
+ * an Auto Scaling group replaces nothing. Route 53 sees the load balancer as unhealthy.
+ */
+export type AppFailure = {
+  kind: 'app-failure'
+  atTick: number
+  untilTick?: number
+  loadBalancerId: string
+  /** Why, for the trace: "a hasty fix breaks the booking app". */
+  reason?: string
+}
+
+/**
+ * AWS reclaims Spot capacity (Level 12): every Spot Instance is interrupted at `atTick`
+ * (after a two-minute notice), and no Spot capacity is to be had for `ticks` ticks, so a
+ * group can't launch Spot Instances until then. On-Demand Instances are untouched.
+ */
+export type SpotReclaim = { kind: 'spot-reclaim'; atTick: number; ticks: number }
+
+export type ScenarioEvent = CrowdSurge | CrowdWave | AzFailure | AppFailure | SpotReclaim
 
 /** What happens on one tick. */
 export type CrowdMoment = {
@@ -86,6 +116,12 @@ export type CrowdMoment = {
   surge: boolean
   /** Availability Zones that are down on this tick. Absent means none. */
   failedZones?: AvailabilityZone[]
+  /** Load balancers whose application is failing this tick (app-failure). Absent means none. */
+  appDown?: string[]
+  /** Spot Instances are interrupted on this tick (spot-reclaim). */
+  spotReclaimed?: boolean
+  /** No Spot capacity can be had on this tick: the reclaim is still on. */
+  spotUnavailable?: boolean
 }
 
 /** The ticks a surge covers, first to last inclusive. */
@@ -117,7 +153,8 @@ export function surgeKitesAt(surge: CrowdSurge, usual: number, tick: number): nu
 export function waveCrowdAt(usual: number, events: ScenarioEvent[], tick: number): number {
   let size = usual
   for (const event of events) {
-    if (event.kind === 'crowd-surge' || event.kind === 'az-failure' || event.atTick > tick) continue
+    if (event.kind !== 'crowd-arrives' && event.kind !== 'crowd-leaves') continue
+    if (event.atTick > tick) continue
     size += event.kind === 'crowd-arrives' ? event.cloudlings : -event.cloudlings
   }
   return Math.max(usual, size)
@@ -145,6 +182,19 @@ export function crowdTimeline(crowd: Crowd, events: ScenarioEvent[]): CrowdMomen
     })
     const waves = waveCrowdAt(crowd.kitesPerTick, events, tick)
     const failedZones = failedZonesAt(events, tick)
+    const appDown = events
+      .filter(
+        (event): event is AppFailure =>
+          event.kind === 'app-failure' &&
+          event.atTick <= tick &&
+          (event.untilTick === undefined || tick < event.untilTick),
+      )
+      .map((event) => event.loadBalancerId)
+    const reclaims = events.filter((event): event is SpotReclaim => event.kind === 'spot-reclaim')
+    const spotReclaimed = reclaims.some((event) => event.atTick === tick)
+    const spotUnavailable = reclaims.some(
+      (event) => tick >= event.atTick && tick < event.atTick + event.ticks,
+    )
     return {
       kites: Math.max(
         waves,
@@ -152,6 +202,9 @@ export function crowdTimeline(crowd: Crowd, events: ScenarioEvent[]): CrowdMomen
       ),
       surge: active.length > 0 || waves > crowd.kitesPerTick,
       ...(failedZones.length > 0 ? { failedZones } : {}),
+      ...(appDown.length > 0 ? { appDown: [...new Set(appDown)] } : {}),
+      ...(spotReclaimed ? { spotReclaimed } : {}),
+      ...(spotUnavailable ? { spotUnavailable } : {}),
     }
   })
 }

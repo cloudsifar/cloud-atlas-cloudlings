@@ -20,11 +20,23 @@
 //   charged like any other.
 // - EBS is charged for the storage provisioned, EFS for the storage used; EFS mount
 //   targets cost nothing themselves.
+// - A Spot Instance costs much less than the same On-Demand Instance (AWS: up to 90%
+//   less); the game charges a third. Level 12 counts its bookings fleet minute by minute
+//   (`fleetCostOfRun`), because the fleet grows for the rush and loses its Spot Instances.
+// - A Route 53 hosted zone costs cents a month, and CloudFront charges for what it serves
+//   and by request, with no fixed charge: neither has a running cost here. Level 12 counts
+//   what the edge served instead (edge.ts).
 
 import { runningCount } from './autoScaling'
-import type { Resource, Scene } from './model'
+import type { CrowdRecord } from './crowd'
+import { findResourceOfKind, type Ec2Instance, type Resource, type Scene } from './model'
 
 const INSTANCE_COINS = { small: 2, medium: 4, large: 8 } as const
+
+/** What an instance costs an hour, in coins: On-Demand, or Spot at a third of that. */
+export function instanceCoins(size: Ec2Instance['size'], spot = false): number {
+  return spot ? INSTANCE_COINS[size] / 3 : INSTANCE_COINS[size]
+}
 
 /** The running cost of one resource, in coins. */
 export function coinsFor(resource: Resource): number {
@@ -63,7 +75,40 @@ export function coinsFor(resource: Resource): number {
     case 'lambda-function':
     case 'dynamodb-table':
     case 'cloudwatch-alarm':
+    case 'route53-zone':
+    case 'cloudfront-distribution':
       return 0
+  }
+}
+
+/**
+ * What the Auto Scaling groups' instances cost over a crowd's run (Level 12, ★3), in
+ * coins: each tick is a minute, and an instance is paid for from its launch, On-Demand or
+ * Spot. Coins are an hourly rate, so a minute costs a sixtieth.
+ */
+export function fleetCostOfRun(
+  scene: Scene,
+  record: CrowdRecord,
+): { coins: number; onDemandHours: number; spotHours: number } {
+  let coins = 0
+  let onDemandMinutes = 0
+  let spotMinutes = 0
+  for (const tick of record.ticks) {
+    for (const fleet of tick.fleets) {
+      const group = findResourceOfKind(scene, 'auto-scaling-group', fleet.groupId)
+      if (!group) continue
+      const running = fleet.inService + fleet.launching
+      const spot = Math.min(fleet.spot, running)
+      onDemandMinutes += running - spot
+      spotMinutes += spot
+      coins +=
+        ((running - spot) * instanceCoins(group.size) + spot * instanceCoins(group.size, true)) / 60
+    }
+  }
+  return {
+    coins: Math.round(coins * 10) / 10,
+    onDemandHours: Math.round((onDemandMinutes / 60) * 10) / 10,
+    spotHours: Math.round((spotMinutes / 60) * 10) / 10,
   }
 }
 

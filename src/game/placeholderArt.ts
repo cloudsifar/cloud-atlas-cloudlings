@@ -150,6 +150,17 @@ export const SILHOUETTES: Record<Exclude<SpriteShape, 'cirrus' | 'net'>, Ellipse
   ],
   // Not a cloud: a CloudWatch alarm, a small round plate beside the weather station's bell.
   bell: [[[0.5, 0.5, 0.48, 0.46]]],
+  // Fog: a long, flat, featureless layer lying low, with a soft top and a level base
+  // (Route 53 and CloudFront, the edge nearest the visitors, Level 12).
+  stratus: [
+    [
+      [0.5, 0.58, 0.49, 0.3],
+      [0.15, 0.52, 0.15, 0.3],
+      [0.37, 0.47, 0.19, 0.3],
+      [0.62, 0.48, 0.19, 0.3],
+      [0.85, 0.52, 0.15, 0.3],
+    ],
+  ],
   // High rippled "mackerel sky": rows of small, regular puffs, the control layer
   // above everything (Session Manager).
   cirrocumulus: [
