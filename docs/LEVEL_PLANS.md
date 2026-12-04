@@ -324,92 +324,84 @@ From the brief:
   - stay within a coin budget.
 - **Kites.** Every red kite seen so far.
 
-Decided with Simon, 29 November 2026 (ADR 0026): **premiere night**. A plan, not built.
+Planned with Simon on 29 November 2026 (ADR 0026) and **redesigned on 4 December 2026
+(ADR 0036)**, after Level 11. Not built yet.
 
-**The story.** On Saturday at 8pm the short premieres online, free to watch, and seats
-for one cinema screening go on sale at the same moment. The studio has decided to keep
-its production VPC (Levels 10–11: the studio app, the shared folder, the pipeline and
-the unreleased masters) apart from the one that serves the public. The narrator says so
-at the start: the premiere is built in a new, empty VPC.
+**The story.** Hatsuyuki Studio's short opens a film festival. The studio has block-booked
+screening rooms in cinemas across Tokyo and sells the tickets itself: 5,000 seats for the
+opening weekend. CloudFront serves a free **extended preview** (the trailer and the opening
+scene: MP4 files, H.265 video and AAC audio, in 1080p and 4K). The preview goes live first;
+bookings open after it. The premiere is built in a new, empty VPC, apart from the
+production VPC of Levels 10–11, where the full film stays.
 
-**Two halves, and the level shows why they are separate:**
+**Phases:**
 
-- **The film, the trailer and the stills don't change.** They sit in an S3 bucket behind
-  CloudFront. Block Public Access stays on, CloudFront reads the bucket through origin
-  access control (OAC), and the bucket policy lets in only that distribution.
-- **The bookings change.** A load balancer with WAF, an Auto Scaling group across both
-  zones, and an RDS database in two zones, encrypted with KMS. The bookings hold the
-  audience's names and email addresses: the brief's customer data.
-- **Route 53 in front.** The bookings record fails over: the primary is an alias to the
-  load balancer that evaluates its targets' health; the secondary is the back-soon page,
-  served through CloudFront.
+1. **16:00, dusk: the preview.** A private bucket (Block Public Access on) holding the
+   preview files and a page; a CloudFront distribution reading it through origin access
+   control, the bucket policy naming only the distribution; Route 53's `watch` address.
+   Fly: the artists watch, by name. The hooded Cloudling tries for the full film (below).
+2. **18:00: bookings open.** A load balancer (HTTPS) with WAF; an Auto Scaling group in
+   both zones, with an On-Demand base and Spot above it for ★3; a Multi-AZ RDS database
+   encrypted with KMS, holding the audience's names and emails. Route 53's `seats`
+   address. Fly: the artists book seats. Red kites: SQL injection, a flood, a port scanner.
+3. **The back-soon page.** `seats` fails over: the primary is the load balancer, evaluating
+   its targets' health; the secondary is the back-soon page, through CloudFront.
+4. **The night, 18:00 to 01:00**, one flight with the clock, fast through quiet stretches:
+   - the evening buzz: tens of thousands of preview views, bookings thick and fast;
+   - during the rush AWS reclaims the Spot Instances (two minutes' notice), none back for
+     a while;
+   - zone a goes down; zone b and the database's standby carry on;
+   - a hasty fix takes the whole booking app down; Route 53 sends visitors to "Seats are
+     back soon", with the preview on it. 2,000 seats sold before the site went down.
+5. **Morning** (told): the outage became the story; the other 3,000 sold out over the
+   weekend; the edge served terabytes, the bucket each file a handful of times.
 
-**Events**, as the brief's:
+**The hooded Cloudling**, after the full film, gently; each try teaches a lesson:
 
-1. **Afternoon.** The artists test the site as its first audience, by name.
-2. **8pm: the crowd.** CloudFront absorbs the viewers; the Auto Scaling group grows for
-   the booking rush.
-3. **Mid-screening: zone a goes down.** The second zone and the database's standby carry
-   it.
-4. **Midnight: a bad release takes the whole booking app down.** Route 53 sends visitors
-   to "Seats are back soon. The short is still playing." The page keeps working because
-   it never depended on the app.
+- through CloudFront, `full-film-2160p.mp4`: 403, not 404, because without s3:ListBucket
+  S3 won't say whether a file exists;
+- straight to the bucket: Block Public Access, and a policy that admits only the
+  distribution;
+- a list of the bucket: the policy grants reading single files, not listing;
+- a booking server's SSH door: the security groups.
 
-**Kites.** A green crowd with the five artists in it. Red: SQL injection (WAF's Core rule
-set), the flood (rate-based rule), the port scanner, the bucket thief, and Level 10's
-stranger, now after the masters.
+At the end he books a ticket: black hood, green kite.
 
-**Continuity.** Level 11's frames bucket stands in the S3 column, locked and private:
-where the release came from. The stranger tries it and finds it shut. The artists close
-the story from the crowd (Aoi sees frame 12 on the big screen). Outbound rules are judged
-(`judgeOutboundRules`), and the new VPC's security groups start with AWS's default
-outbound rule, so narrowing them is part of ★2.
+**Objectives (★1):**
 
-**Objectives** are the brief's requirements, each a checkable predicate:
-
-- everyone reaches the premiere over HTTPS, the back-soon page included;
-- the premiere survives the crowd and the loss of a zone;
-- the audience's bookings and the studio's masters stay private;
+- everyone reaches the preview and the bookings over HTTPS, by their addresses;
+- the preview's bucket stays private, and the bookings database is encrypted and private;
+- bookings keep selling through the crowd and the loss of zone a;
 - when the booking app fails, visitors get the back-soon page.
 
 **Stars.**
 
-- **★2, least privilege:** the bucket is not public, and its policy names only the
-  distribution; outbound rules as in Level 10.
-- **★3, within the coin budget with no avoidable drops.** Serving the film from the app
-  servers works, but the fleet it needs breaks the budget: CloudFront's caching is what
-  makes ★3 possible.
+- **★2, least privilege:** the bucket policy names only the distribution and grants only
+  reading files; outbound rules narrowed (`judgeOutboundRules`; the new VPC's groups start
+  with AWS's default outbound rule).
+- **★3, a cost-optimised bookings fleet:** within the night's budget, and still selling
+  seats while the Spot Instances are reclaimed. All On-Demand is over budget; all Spot
+  stops selling; an On-Demand base and Spot for the surge earns it.
 
-**Left to infer** (per "Difficulty in Levels 10–12"):
+**Guidance.** Primers and guided steps for CloudFront and origin access control, Route 53
+and failover, and Spot. Familiar services get the requirement only. "Not yet" words on
+every flight, kite logs, explained stars, hints ending in a near answer.
 
-- **The back-soon page needs HTTPS too.** The obvious first try, an S3 website endpoint
-  as the secondary, passes the failover and fails the HTTPS objective. The trace says
-  why (S3 website endpoints serve HTTP only), and the player routes the page through
-  CloudFront.
-- **A public bucket works, and costs ★2.**
+**Look.** 16:00 in dim light to night as the clock runs; two backdrops Simon paints (dusk
+and night, a different part of Tokyo); clouds, kites and Cloudlings lit in code.
 
-**Left out for now, as fact cards** (open to change after playtesting): audience accounts
-(Cognito self-sign-up), and signed URLs or cookies for critics' preview copies (CloudFront
-trusted key groups). One more fact card: a certificate for CloudFront comes from US East
-(N. Virginia), so a Tokyo studio's premiere depends on Level 1's region.
+**Fact cards.** CloudFront certificates come from US East (N. Virginia); S3 website
+endpoints serve HTTP only and need a public bucket; H.265 and AAC; Spot and the other
+pricing models (On-Demand, Savings Plans, Reserved Instances).
 
-**The engine** (two passes: the engine and its tests first, then the level). Keep each
-addition region-agnostic and reusable: Simon plans to release with 12 levels, and later
-levels could use other regions and scenarios.
+**The engine** (two passes: the engine and its tests, then the level; region-agnostic):
+Route 53 (hosted zone, records, alias, failover, target health); CloudFront (distribution,
+S3 origin with OAC, files, edge counting); crowds aimed at an address, a whole-app failure,
+a clock, preview viewers; Spot (On-Demand base, reclaim, the night's fleet cost).
 
-- **Route 53:** records, alias targets, failover routing, and the primary's health
-  (evaluating the load balancer's targets). Stratus, low band (brief, Section 6).
-- **CloudFront:** a distribution with origins (an S3 bucket through OAC, or a load
-  balancer), HTTPS to viewers, caching as the share of requests that reach the origin,
-  and its cost in coins. An edge (stratus) variant beside Route 53. Global, like IAM.
-- **S3 website endpoints:** HTTP only, so the HTTPS objective can tell them apart.
-- **A whole-application failure:** every target unhealthy at once, as an event beside
-  the zone failure.
-- **To design:** kites aim at a name that Route 53 resolves, rather than at a resource.
-
-AWS pages to cite in the tests (ADR 0026): S3 website endpoints; restricting access to
-an S3 origin (OAC); Route 53 active-passive failover; CloudFront certificate
-requirements.
+AWS pages to cite in the tests: S3 website endpoints; restricting access to an S3 origin
+(OAC); Route 53 failover and alias target health; Spot interruption notices; Auto Scaling
+mixed instances groups; S3's 403 for a missing object without s3:ListBucket.
 
 ## After Level 12: the Field Guide to the Sky
 

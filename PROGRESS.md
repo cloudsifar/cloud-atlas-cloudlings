@@ -1007,3 +1007,12 @@ Two places where the brief's wording was made more exact:
   painted in. The title logo entry is gone; the heading is hidden visually; the tagline
   is gone (a prologue page after Start will say what the game is about, not built yet);
   the Start button sits under the Cloudling's front heel, as though his step presses it.
+- **Session 3, continued: Level 12 redesigned (ADR 0036, 4 December 2026).** With Simon,
+  before the build: a festival preview through CloudFront (needed for ★1), bookings for
+  5,000 seats opening after it, a night from 18:00 to 01:00 with a Spot reclaim, a zone
+  loss and a hasty fix that fails over to the back-soon page; the hooded Cloudling's
+  gentle attempts on the full film, each a lesson, ending with a ticket; ★3 a
+  cost-optimised fleet (On-Demand base, Spot for the surge); dusk turning to night with two
+  painted backdrops. Primers for new services only. **Later, after all twelve levels:** a
+  prologue page between Start and Level 1, with Simon's painting of the cloud professor
+  explaining the game and what it teaches for Cloud Practitioner.

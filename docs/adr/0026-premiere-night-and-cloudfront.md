@@ -54,3 +54,8 @@ of scope for v1.
   engine additions should stay region-agnostic and reusable, so later levels can use
   other regions and scenarios.
 - **Not built yet.** Nothing in the engine changes with this ADR.
+
+**Superseded in part by ADR 0036 (4 December 2026).** The story became a festival preview
+and 5,000 seats; CloudFront is needed for the first star; the S3 website trap is dropped;
+the third star is a cost-optimised bookings fleet with Spot; the level turns from dusk to
+night. The AWS facts above stand.
