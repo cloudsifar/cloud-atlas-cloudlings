@@ -38,4 +38,4 @@ export {
   type LogEntry,
 } from './crowdPlayback'
 export { CAPTION_FONT, drawCloud, drawCloudling, drawKite, drawString } from './placeholderArt'
-export { loadArt, type ArtId } from './art'
+export { ART, loadArt, type ArtId } from './art'

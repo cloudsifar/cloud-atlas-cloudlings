@@ -61,8 +61,8 @@ export function artGeneration(): number {
  * one that fails to load leaves its placeholder. `onChange` is told when one arrives.
  * Interface pictures (ids starting `ui.`) are also offered to the stylesheet as
  * `--art-<id>` (dots as dashes), e.g. `--art-ui-narrator-idle`, and the page gets the
- * class `has-art-<id>` (`has-art-ui-title-logo`), for styles that change once the picture
- * is there: the title's words give way to the logo.
+ * class `has-art-<id>` (`has-art-ui-start-key-art`), for styles that change once the
+ * picture is there.
  */
 export function loadArt(onChange?: () => void): void {
   if (typeof Image === 'undefined') return

@@ -11,8 +11,8 @@ What to make, at what size, with which anchor, frames and layers, is listed in
 ## Adding a picture
 
 1. Save it here, in `public/art/`, as WebP (PNG works too), with a lowercase name and
-   hyphens: `start-key-art.webp`. Keep transparency where the entry needs it (logos,
-   clouds, Cloudlings). Drawing at twice the listed size keeps it sharp on high-density
+   hyphens: `start-key-art.webp`. Keep transparency where the entry needs it (clouds,
+   Cloudlings, kites). Drawing at twice the listed size keeps it sharp on high-density
    screens; the game scales it to the listed size.
 2. In `assets/manifest.json`, find the entry (`"ui.start-key-art"`) and change
    `"file": null` to `"file": "start-key-art.webp"`. Nothing else needs to change.
@@ -24,9 +24,9 @@ What to make, at what size, with which anchor, frames and layers, is listed in
 
 ## The start screen
 
-- `ui.start-key-art`: 16:9, covering the whole screen (1280 × 720; 2560 × 1440 for
-  sharpness). The title, tagline and Start button sit on top, centred in about the
-  middle third, so keep that area calm.
-- `ui.title-logo`: 4:1 with a transparent background (640 × 160; 1280 × 320 for
-  sharpness). It replaces the title's words on the start screen and, at half size, at the
-  top of the level menu. The words stay in the page for screen readers.
+- `ui.start-key-art` (`start-key-art.webp`, Simon's painting of 4 December 2026): one
+  picture, with the title and the credit painted in, covering the whole screen (about
+  16:9). The page's heading stays for screen readers, unseen. The tagline sits at the
+  foot on the left and the Start button below the city on the right; their places follow
+  this painting (`.start-overlay.with-key-art` in `src/ui/styles.css`), so a new painting
+  with a different layout may want them moved.

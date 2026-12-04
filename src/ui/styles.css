@@ -790,22 +790,36 @@ label.field input[type='number'] {
 .title-logo.small {
   font-size: 32px;
 }
-/* The final title logo (ui.title-logo) once it has loaded: the picture shows; the words
-   stay in the page, unseen, as its heading for screen readers. 4:1. */
-.has-art-ui-title-logo .title-logo {
-  width: 640px;
-  height: 160px;
+/* With the final key art, which has the title and the credit painted in: the heading stays
+   in the page for screen readers, unseen; the tagline sits at the foot on the left, like
+   the credit on the right, and the Start button below the city, clear of the title and
+   the Cloudlings. The places follow Simon's painting of 4 December 2026. */
+.start-overlay.with-key-art .title-logo {
+  position: absolute;
+  width: 1px;
+  height: 1px;
   overflow: hidden;
-  background: var(--art-ui-title-logo) center / contain no-repeat;
-  color: transparent;
-  text-shadow: none;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
-.has-art-ui-title-logo .title-logo span {
-  color: transparent;
+.start-overlay.with-key-art .tagline {
+  position: absolute;
+  left: 22px;
+  bottom: 14px;
+  margin: 0;
+  padding: 0;
+  font-size: 17px;
+  color: #fffdf5;
+  background: none;
+  text-shadow:
+    0 1px 2px rgba(16, 24, 52, 0.95),
+    0 0 6px rgba(16, 24, 52, 0.7);
 }
-.has-art-ui-title-logo .title-logo.small {
-  width: 320px;
-  height: 80px;
+.start-overlay.with-key-art .start-button {
+  position: absolute;
+  left: 780px;
+  top: 592px;
+  margin: 0;
 }
 .tagline {
   font-family: var(--caption-font);

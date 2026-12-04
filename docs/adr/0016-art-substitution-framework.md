@@ -99,3 +99,11 @@ relative `url()` in a custom property is resolved where the stylesheet uses it, 
 built stylesheet sits in `assets/`, so every interface picture would have been looked for
 in `assets/art/` and not found. The steps for adding a picture are in
 `public/art/README.md`.
+
+**Addendum, 4 December 2026: one picture.** Simon's key art has the title ("Cloudlings")
+and his credit painted in, so there is no separate title logo: `ui.title-logo` is gone
+from the manifest and the stylesheet. With the key art named, the start screen hides its
+heading visually (it stays for screen readers), draws only a plain sky behind the
+picture while it loads, and places the tagline at the foot on the left and the Start
+button below the city, clear of the title and the Cloudlings. The menu's About text says
+that, apart from the start screen, art and sound are placeholders.

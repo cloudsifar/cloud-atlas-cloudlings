@@ -157,8 +157,7 @@ No code changes. If a picture fails to load, its placeholder is drawn instead.
 
 | Id | Size (px) | Anchor | Frames | Notes | Description | File |
 | --- | --- | --- | --- | --- | --- | --- |
-| `ui.title-logo` | 640 × 160 | 0.5, 0.5 | 1 |  | The title logo: 640 × 160 on the start screen, 320 × 80 in the level menu. 4:1, transparent background; 1280 × 320 stays sharp. The words stay in the page for screen readers. | placeholder |
-| `ui.start-key-art` | 1280 × 720 | 0.5, 0.5 | 1 |  | The start screen's key art, behind the title, the tagline and the Start button (centred, about the middle third). 16:9, covering the 1280 × 720 stage; at 2560 × 1440 it stays sharp on high-density screens. | placeholder |
+| `ui.start-key-art` | 1280 × 720 | 0.5, 0.5 | 1 |  | The start screen: one picture with the title and the credit painted in. The tagline sits at its foot on the left and the Start button below the city on the right (their places follow the painting, in src/ui/styles.css). About 16:9, covering the 1280 × 720 stage; drawn at 2752 × 1536. | `start-key-art.webp` |
 
 ## Planned: not drawn yet
 

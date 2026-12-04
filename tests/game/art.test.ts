@@ -182,9 +182,9 @@ describe('interface pictures reach the stylesheet (the start screen)', () => {
         classList: { add: (name: string) => classes.push(name) },
       },
     }
-    const entry = ART['ui.title-logo']
+    const entry = ART['ui.start-key-art']
     const before = entry.file
-    entry.file = 'title-logo.webp'
+    entry.file = 'start-key-art.webp'
     try {
       await new Promise<void>((resolve) => loadArt(resolve))
     } finally {
@@ -192,16 +192,19 @@ describe('interface pictures reach the stylesheet (the start screen)', () => {
       globals.Image = saved.Image
       globals.document = saved.document
     }
-    expect(properties['--art-ui-title-logo']).toBe(
-      'url("https://example.org/cloudlings/art/title-logo.webp")',
+    expect(properties['--art-ui-start-key-art']).toBe(
+      'url("https://example.org/cloudlings/art/start-key-art.webp")',
     )
-    expect(classes).toContain('has-art-ui-title-logo')
+    expect(classes).toContain('has-art-ui-start-key-art')
   })
 
-  it('hooks the start screen’s key art and the title logo into the stylesheet', () => {
+  it('shows Simon’s key art on the start screen, with the title painted in', () => {
+    // One picture with the title and the credit (4 December 2026): no separate logo, and
+    // the page's heading stays for screen readers, unseen.
     expect(stylesheet).toContain('var(--art-ui-start-key-art, none)')
-    expect(stylesheet).toContain('.has-art-ui-title-logo .title-logo')
+    expect(stylesheet).toContain('.start-overlay.with-key-art .title-logo')
+    expect(ART['ui.start-key-art'].file).toBe('start-key-art.webp')
     expect(ART['ui.start-key-art'].status).toBeUndefined()
-    expect(ART['ui.title-logo'].status).toBeUndefined()
+    expect(isArtId('ui.title-logo')).toBe(false)
   })
 })

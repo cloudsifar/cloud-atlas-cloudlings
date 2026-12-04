@@ -3,6 +3,7 @@
 
 import {
   applyVolumeSettings,
+  ART,
   CAPTION_FONT,
   drawCloud,
   drawCloudling,
@@ -23,7 +24,7 @@ import { button, h } from './dom'
  * art is one image plus a separate transparent title logo; the Start button is
  * always HTML so it stays crisp, accessible and keyboard-operable.
  */
-function drawPlaceholderKeyArt(canvas: HTMLCanvasElement): void {
+function drawPlaceholderKeyArt(canvas: HTMLCanvasElement, skyOnly: boolean): void {
   canvas.width = STAGE.width
   canvas.height = STAGE.height
   const context = canvas.getContext('2d')
@@ -41,6 +42,8 @@ function drawPlaceholderKeyArt(canvas: HTMLCanvasElement): void {
   context.lineTo(1280, 720)
   context.lineTo(0, 720)
   context.fill()
+  // Final key art on its way: just the sky and the hill, so nothing flashes before it.
+  if (skyOnly) return
 
   const look = { sunlight: 0, burst: 0, opacity: 1 }
   drawCloud(context, 'cumulus', 120, 150, 380, 110, { ...look, tint: ['#d6e8f6'] })
@@ -65,10 +68,13 @@ function drawPlaceholderKeyArt(canvas: HTMLCanvasElement): void {
 }
 
 export function mountStartScreen(root: HTMLElement, onStart: () => void): void {
+  // The final key art (ui.start-key-art) is one picture with the title and the credit
+  // painted in. Named in the manifest, it shows over a plain sky once it has loaded (a
+  // CSS background from loadArt's --art-ui-start-key-art), the heading stays in the page
+  // for screen readers, unseen, and the tagline and Start button sit at its foot.
+  const keyArt = ART['ui.start-key-art'].file !== null
   const art = h('canvas', { class: 'key-art', attrs: { 'aria-hidden': 'true' } })
-  drawPlaceholderKeyArt(art)
-  // The final key art (ui.start-key-art), over the placeholder once it has loaded: a CSS
-  // background from loadArt's --art-ui-start-key-art, so nothing here waits for it.
+  drawPlaceholderKeyArt(art, keyArt)
   const picture = h('div', { class: 'key-art-picture', attrs: { 'aria-hidden': 'true' } })
   const start = button('Start', onStart, 'start', 'primary start-button')
   root.replaceChildren(
@@ -76,7 +82,7 @@ export function mountStartScreen(root: HTMLElement, onStart: () => void): void {
     picture,
     h(
       'div',
-      { class: 'start-overlay' },
+      { class: keyArt ? 'start-overlay with-key-art' : 'start-overlay' },
       h('h1', { class: 'title-logo' }, 'Cloud Atlas', h('span', { textContent: 'Cloudlings' })),
       h('p', {
         class: 'tagline',
@@ -234,7 +240,7 @@ export function mountMenu(root: HTMLElement, actions: MenuActions): void {
         h('p', {
           class: 'note',
           textContent:
-            'AWS services are deliberately simplified for Cloud Practitioner level. Each cloud\'s "What is this?" card lists what was left out. Art and sound are placeholders. Titles are set in Press Start 2P by CodeMan38, under the SIL Open Font License.',
+            'AWS services are deliberately simplified for Cloud Practitioner level. Each cloud\'s "What is this?" card lists what was left out. Apart from the start screen, art and sound are placeholders. Titles are set in Press Start 2P by CodeMan38, under the SIL Open Font License.',
         }),
       ),
     ),

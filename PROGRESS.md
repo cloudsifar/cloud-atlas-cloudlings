@@ -1002,3 +1002,7 @@ Two places where the brief's wording was made more exact:
   planned, not drawn). Trying them in a scratch build found that interface pictures were
   looked for in `assets/art/` once built; `loadArt` now resolves them against the page.
   `public/art/README.md` lists the steps for adding a picture.
+- **Session 3, continued: the first final art (4 December 2026).** Simon's start screen
+  painting (`public/art/start-key-art.webp`, 2752 × 1536), with the title and his credit
+  painted in. The title logo entry is gone; the heading is hidden visually, the tagline
+  and Start button sit at the foot clear of the painting's title and characters.
