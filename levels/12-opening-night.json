@@ -1,0 +1,1366 @@
+{
+  "id": 12,
+  "slug": "opening-night",
+  "title": "Opening Night",
+  "concept": "CloudFront serves files over HTTPS from edge locations near the viewers; origin access control keeps the bucket private. Route 53 answers each address, and fails over to a secondary when the load balancer has no healthy targets. Spot Instances above an On-Demand base cut the bill, and the base carries on when Spot is taken back.",
+  "guidance": "hints",
+  "judgeOutboundRules": true,
+  "offersSpot": true,
+  "region": "ap-northeast-1",
+  "azs": 2,
+  "lockedIds": ["nacl-default", "public-a", "public-b", "private-a", "private-b"],
+  "palette": [
+    {
+      "resource": {
+        "kind": "cloudfront-distribution",
+        "id": "preview-distribution",
+        "name": "preview-distribution",
+        "originBucketId": null,
+        "originAccessControl": false,
+        "defaultRootObject": null
+      }
+    },
+    {
+      "resource": {
+        "kind": "internet-gateway",
+        "id": "igw",
+        "name": "Internet Gateway"
+      }
+    },
+    {
+      "resource": {
+        "kind": "load-balancer",
+        "id": "bookings-alb",
+        "name": "bookings-load-balancer",
+        "scheme": "internet-facing",
+        "subnetIds": [],
+        "securityGroupIds": ["bookings-alb-sg"],
+        "listener": "http",
+        "targetIds": []
+      },
+      "securityGroups": [
+        {
+          "id": "bookings-alb-sg",
+          "name": "bookings-alb-sg",
+          "inbound": [],
+          "outbound": [
+            {
+              "ports": "all",
+              "peer": {
+                "kind": "anywhere"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "resource": {
+        "kind": "waf-web-acl",
+        "id": "bookings-waf",
+        "name": "bookings-web-acl",
+        "loadBalancerId": null,
+        "defaultAction": "allow",
+        "rules": []
+      }
+    },
+    {
+      "resource": {
+        "kind": "auto-scaling-group",
+        "id": "bookings-fleet",
+        "name": "bookings-fleet",
+        "subnetIds": ["private-a", "private-b"],
+        "securityGroupIds": ["bookings-app-sg"],
+        "roleId": null,
+        "size": "small",
+        "min": 2,
+        "desired": 2,
+        "max": 4,
+        "scaling": null
+      },
+      "securityGroups": [
+        {
+          "id": "bookings-app-sg",
+          "name": "bookings-app-sg",
+          "inbound": [],
+          "outbound": [
+            {
+              "ports": "all",
+              "peer": {
+                "kind": "anywhere"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "resource": {
+        "kind": "rds-database",
+        "id": "bookings-db",
+        "name": "bookings-database",
+        "engine": "mysql",
+        "subnetIds": ["private-a", "private-b"],
+        "securityGroupIds": ["bookings-db-sg"],
+        "primarySubnetId": "private-a",
+        "multiAz": false,
+        "status": "available",
+        "encryption": {
+          "kind": "kms",
+          "keyId": null
+        }
+      },
+      "securityGroups": [
+        {
+          "id": "bookings-db-sg",
+          "name": "bookings-db-sg",
+          "inbound": [],
+          "outbound": [
+            {
+              "ports": "all",
+              "peer": {
+                "kind": "anywhere"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "removableIds": [],
+  "narration": [
+    {
+      "id": "welcome",
+      "text": "Opening Night, Tokyo, 16:00. Hatsuyuki Studio's short opens a film festival tonight. The studio has block-booked screening rooms in cinemas across the city and sells the tickets itself: 5,000 seats for the opening weekend. The preview goes live first; at 18:00, bookings open.",
+      "advanceWhen": {
+        "kind": "acknowledged"
+      }
+    },
+    {
+      "id": "preview",
+      "text": "Nothing is given away free, but there's an extended preview: the trailer and the opening scene, as [MP4 files](card:concept-video-preview) in 1080p and 4K, with H.265 video and AAC sound. The artists have uploaded them to preview-bucket, which is private, as it should be. Now viewers need a way in.",
+      "advanceWhen": {
+        "kind": "acknowledged"
+      },
+      "highlight": "resource:preview-bucket"
+    },
+    {
+      "id": "no-website",
+      "text": "S3 can serve a website straight from a bucket, but a [website endpoint](card:concept-s3-websites) speaks HTTP only, not HTTPS, and needs the bucket readable by everyone. The preview must stay private and reach viewers over HTTPS. That takes the edge.",
+      "advanceWhen": {
+        "kind": "acknowledged"
+      }
+    },
+    {
+      "id": "cloudfront",
+      "text": "Meet [CloudFront](card:cloudfront-distribution), AWS's content delivery network. Its edge locations answer viewers over HTTPS and keep copies of what they serve, so the bucket is asked for each file once per edge location, not once per viewer. A distribution holds one set of those settings.",
+      "advanceWhen": {
+        "kind": "acknowledged"
+      }
+    },
+    {
+      "id": "oac",
+      "text": "But a private bucket refuses strangers, CloudFront included. Origin access control signs CloudFront's requests to the bucket on behalf of one distribution. The bucket policy admits that distribution and nobody else: Block Public Access stays on, and the files only go out through the edge.",
+      "advanceWhen": {
+        "kind": "acknowledged"
+      }
+    },
+    {
+      "id": "place-cdn",
+      "text": "Drag in preview-distribution: it goes in the edge column, beside the VPC. On its card, choose preview-bucket as its origin, turn on origin access control, and set the default root object to index.html, the page viewers get at the address itself.",
+      "advanceWhen": {
+        "kind": "scene",
+        "predicate": {
+          "kind": "distribution-serves",
+          "distributionId": "preview-distribution",
+          "bucketId": "preview-bucket",
+          "originAccessControl": true,
+          "defaultRootObject": "index.html"
+        }
+      },
+      "highlight": "palette:preview-distribution",
+      "pulse": [
+        "distribution-origin:preview-distribution",
+        "distribution-access:preview-distribution",
+        "distribution-root:preview-distribution"
+      ]
+    },
+    {
+      "id": "bucket-policy",
+      "text": "Now the bucket's side. On preview-bucket's card, under Bucket policy: CloudFront, allow preview-distribution to read files (s3:Read). Only that: listing would show every file's name. Block Public Access stays on.",
+      "advanceWhen": {
+        "kind": "scene",
+        "predicate": {
+          "kind": "bucket-admits-only-distribution",
+          "bucketId": "preview-bucket",
+          "distributionId": "preview-distribution"
+        }
+      },
+      "highlight": "resource:preview-bucket",
+      "pulse": ["bucket-policy:preview-bucket"]
+    },
+    {
+      "id": "route53",
+      "text": "Viewers won't type a CloudFront address; they'll type watch.hatsuyuki.example. [Route 53](card:route53-zone) is AWS's DNS. The studio's hosted zone, the fog low in the edge column, holds a record for each address. An alias record answers with an AWS resource: a distribution, or a load balancer.",
+      "advanceWhen": {
+        "kind": "acknowledged"
+      },
+      "highlight": "resource:studio-zone"
+    },
+    {
+      "id": "watch-record",
+      "text": "On the hosted zone's card, point watch at preview-distribution. From now on every kite asks Route 53 first, and watch.hatsuyuki.example leads to the edge.",
+      "advanceWhen": {
+        "kind": "scene",
+        "predicate": {
+          "kind": "record-answers",
+          "zoneId": "studio-zone",
+          "name": "watch",
+          "targetId": "preview-distribution"
+        }
+      },
+      "highlight": "resource:studio-zone",
+      "pulse": ["zone-records:studio-zone"]
+    },
+    {
+      "id": "preview-fly",
+      "text": "The artists want to see it first. Fly the kites: Aoi watches the trailer in 4K, Mei opens the preview page, and Kaito checks the opening scene. Someone else is watching too.",
+      "highlight": "button:fly",
+      "advanceWhen": {
+        "kind": "run-finished",
+        "predicate": {
+          "kind": "all-of",
+          "predicates": [
+            {
+              "kind": "flows-delivered",
+              "flows": {
+                "flowIds": ["aoi", "mei", "kaito"]
+              }
+            },
+            {
+              "kind": "flows-stopped",
+              "flows": {
+                "flowIds": ["hooded"]
+              }
+            }
+          ]
+        }
+      },
+      "notYet": "Not everyone got what they came for. Click a drooping Cloudling's kite: its log stops where it was turned away, and says what to change there. Change that, then fly the kites again."
+    },
+    {
+      "id": "full-film",
+      "text": "Did you see the hooded Cloudling? Level 10's stranger is back, after the full film. He asked the edge for full-film-2160p.mp4 and got 403 Access Denied, not 404 Not Found: without leave to list the bucket, S3 won't say whether a file exists. He can't even tell. (It was never here.)",
+      "advanceWhen": {
+        "kind": "acknowledged"
+      },
+      "highlight": "resource:preview-bucket"
+    },
+    {
+      "id": "bookings",
+      "text": "18:00: bookings open. The booking app needs a way in from the internet; a load balancer answering HTTPS, with a web ACL against cross-site scripting and floods; a fleet across both private subnets that grows with the crowd; and a database for names, emails and seats that survives losing a zone.",
+      "advanceWhen": {
+        "kind": "acknowledged"
+      }
+    },
+    {
+      "id": "requirements",
+      "text": "You've built each of these before, so this time it's the requirements only. Each security group lets in just the tier in front of it, and this VPC's groups start with AWS's default rule allowing all traffic out: narrow those too. The database is encrypted at rest with the AWS managed key.",
+      "advanceWhen": {
+        "kind": "acknowledged"
+      }
+    },
+    {
+      "id": "front-door",
+      "text": "First the front door: the Internet Gateway, with a public route to it; bookings-load-balancer listening on HTTPS; and bookings-web-acl on it, with AWS's Core rule set and a rate-based rule. The load balancer's security group lets HTTPS in from anywhere.",
+      "advanceWhen": {
+        "kind": "scene",
+        "predicate": {
+          "kind": "all-of",
+          "predicates": [
+            {
+              "kind": "route-present",
+              "routeTableId": "rt-public",
+              "destination": "internet",
+              "target": "internet-gateway"
+            },
+            {
+              "kind": "listener-is",
+              "loadBalancerId": "bookings-alb",
+              "listener": "https"
+            },
+            {
+              "kind": "web-acl-protects",
+              "loadBalancerId": "bookings-alb",
+              "rules": ["core-rule-set", "rate-based"]
+            },
+            {
+              "kind": "security-group-allows",
+              "securityGroupId": "bookings-alb-sg",
+              "ports": "https",
+              "peer": {
+                "kind": "anywhere"
+              }
+            }
+          ]
+        }
+      },
+      "highlight": ["palette:igw", "palette:bookings-alb", "palette:bookings-waf"]
+    },
+    {
+      "id": "fleet",
+      "text": "Then the fleet: bookings-fleet in both private subnets, as the load balancer's target, with a scaling policy. Tonight's rush peaks at 36 kites a minute, and a small instance has room for 5: give it room to grow. Its security group lets in HTTP from the load balancer's group only.",
+      "advanceWhen": {
+        "kind": "scene",
+        "predicate": {
+          "kind": "all-of",
+          "predicates": [
+            {
+              "kind": "targets-include",
+              "loadBalancerId": "bookings-alb",
+              "targetId": "bookings-fleet"
+            },
+            {
+              "kind": "group-can-scale",
+              "groupId": "bookings-fleet"
+            },
+            {
+              "kind": "group-spans-zones",
+              "groupId": "bookings-fleet",
+              "zones": 2
+            },
+            {
+              "kind": "security-group-allows-group",
+              "securityGroupId": "bookings-app-sg",
+              "ports": "http",
+              "fromSecurityGroupId": "bookings-alb-sg"
+            }
+          ]
+        }
+      },
+      "highlight": "palette:bookings-fleet"
+    },
+    {
+      "id": "database",
+      "text": "Then the database: bookings-database, Multi-AZ, so a standby waits in the other zone and takes over if the first fails. Its security group lets in MySQL from the fleet's group, and nothing else.",
+      "advanceWhen": {
+        "kind": "scene",
+        "predicate": {
+          "kind": "all-of",
+          "predicates": [
+            {
+              "kind": "resource-exists",
+              "resourceId": "bookings-db"
+            },
+            {
+              "kind": "database-multi-az",
+              "databaseId": "bookings-db"
+            },
+            {
+              "kind": "security-group-allows-group",
+              "securityGroupId": "bookings-db-sg",
+              "ports": "mysql",
+              "fromSecurityGroupId": "bookings-app-sg"
+            }
+          ]
+        }
+      },
+      "highlight": "palette:bookings-db"
+    },
+    {
+      "id": "seats-record",
+      "text": "Last, the address: on the hosted zone's card, point seats at bookings-load-balancer.",
+      "advanceWhen": {
+        "kind": "scene",
+        "predicate": {
+          "kind": "record-answers",
+          "zoneId": "studio-zone",
+          "name": "seats",
+          "targetId": "bookings-alb"
+        }
+      },
+      "highlight": "resource:studio-zone",
+      "pulse": ["zone-records:studio-zone"]
+    },
+    {
+      "id": "bookings-fly",
+      "text": "Fly the kites. Aoi books two seats at seats.hatsuyuki.example; two red kites try a hidden script and a flood; and the hooded Cloudling tries something new.",
+      "highlight": "button:fly",
+      "advanceWhen": {
+        "kind": "run-finished",
+        "predicate": {
+          "kind": "all-of",
+          "predicates": [
+            {
+              "kind": "flows-delivered",
+              "flows": {
+                "flowIds": ["aoi", "mei", "kaito"]
+              }
+            },
+            {
+              "kind": "flows-stopped",
+              "flows": {
+                "flowIds": ["red-script", "red-flood"]
+              },
+              "by": "waf"
+            },
+            {
+              "kind": "flows-stopped",
+              "flows": {
+                "flowIds": ["hooded"]
+              }
+            }
+          ]
+        }
+      },
+      "notYet": "Something's still not right. Click each kite in turn: a green kite's log stops at what blocked it, and a red one that got through shows what let it in. Fix that, then fly the kites again."
+    },
+    {
+      "id": "list-lesson",
+      "text": "The hooded Cloudling asked preview-bucket itself for a list of everything in it. A list (s3:ListBucket) shows every file's name, which is why AWS calls denying public listing a best practice. Block Public Access refused him, and the policy grants the distribution reading single files, nothing more.",
+      "advanceWhen": {
+        "kind": "acknowledged"
+      },
+      "highlight": "resource:preview-bucket"
+    },
+    {
+      "id": "failover",
+      "text": "Now the bad night, planned for. If the booking app ever fails outright, visitors at seats.hatsuyuki.example should get a page, not an error. Route 53 failover: a primary record, healthy while the load balancer has a healthy target, and a secondary that answers while it hasn't.",
+      "advanceWhen": {
+        "kind": "acknowledged"
+      }
+    },
+    {
+      "id": "back-soon",
+      "text": "preview-bucket already holds back-soon.html: \"Seats are back soon\", with the preview on it. On the hosted zone's card, give seats a failover: preview-distribution, serving back-soon.html. The load balancer stays the primary.",
+      "advanceWhen": {
+        "kind": "scene",
+        "predicate": {
+          "kind": "record-answers",
+          "zoneId": "studio-zone",
+          "name": "seats",
+          "targetId": "bookings-alb",
+          "failoverTargetId": "preview-distribution"
+        }
+      },
+      "highlight": "resource:studio-zone",
+      "pulse": ["zone-failover:studio-zone"]
+    },
+    {
+      "id": "failover-fly",
+      "text": "Fly the kites. Nothing's broken yet, so seats still leads to the load balancer. Keep an eye on the hooded Cloudling.",
+      "highlight": "button:fly",
+      "advanceWhen": {
+        "kind": "run-finished",
+        "predicate": {
+          "kind": "all-of",
+          "predicates": [
+            {
+              "kind": "flows-delivered",
+              "flows": {
+                "flowIds": ["aoi", "mei", "kaito"]
+              }
+            },
+            {
+              "kind": "flows-stopped",
+              "flows": {
+                "flowIds": ["hooded"]
+              }
+            }
+          ]
+        }
+      },
+      "notYet": "Not everyone got what they came for. Click a drooping Cloudling's kite: its log stops where it was turned away, and says what to change there. Change that, then fly the kites again."
+    },
+    {
+      "id": "ssh-lesson",
+      "text": "He tried SSH, port 22, on the booking servers. They have no public address, so the only way in is the load balancer, and its security group lets in HTTPS and nothing else. No shell for him. The studio's own people would use Session Manager: no open port at all.",
+      "advanceWhen": {
+        "kind": "acknowledged"
+      }
+    },
+    {
+      "id": "pricing",
+      "text": "One more thing before tonight: the bill. On-Demand Instances are paid by the second, with no commitment. [Spot Instances](card:concept-spot) use spare EC2 capacity at up to 90% off, but AWS can take them back with two minutes' notice. Savings Plans and Reserved Instances trade a one- or three-year commitment for a lower price.",
+      "advanceWhen": {
+        "kind": "acknowledged"
+      }
+    },
+    {
+      "id": "spot",
+      "text": "bookings-fleet runs all evening and grows for the rush. A base of On-Demand Instances for the steady load, with Spot above it for the surge, costs far less, and if the Spot Instances are taken back, the base keeps selling. On the fleet's card, Purchase options sets that up. Your choice.",
+      "advanceWhen": {
+        "kind": "acknowledged"
+      },
+      "highlight": "resource:bookings-fleet",
+      "pulse": ["group-purchase:bookings-fleet"]
+    },
+    {
+      "id": "night",
+      "text": "Tonight, 18:00 to 01:00. The preview will be watched tens of thousands of times, and bookings will come thick and fast. Three things will go wrong: in the rush, AWS takes back its Spot capacity; at 21:00 zone a goes down; and at 21:20 a hasty fix takes the booking app down.",
+      "advanceWhen": {
+        "kind": "acknowledged"
+      }
+    },
+    {
+      "id": "night-flight",
+      "text": "Fly the kites and follow the flight path. The night plays fast, and slows down when something happens. The weather station counts a seat sold for each booking kite answered (a real booking takes several requests), and says what's going wrong.",
+      "highlight": "button:fly",
+      "advanceWhen": {
+        "kind": "run-finished",
+        "predicate": {
+          "kind": "all-of",
+          "predicates": [
+            {
+              "kind": "crowd-answered-throughout",
+              "excuse": ["database-failover", "zone-recovery", "spot-reclaim"]
+            },
+            {
+              "kind": "crowd-failed-over-while-app-down"
+            }
+          ]
+        }
+      },
+      "notYet": "The night didn't hold up: some visitors got nothing. The weather station showed when; click Aoi's kite, or open the weather station's log, to see why. Fix that, then fly the kites again."
+    },
+    {
+      "id": "morning",
+      "text": "Morning. {seats-sold} seats were sold before the hasty fix took the app down at 21:20. After that, {back-soon-visitors} visits got the back-soon page, with the preview on it. The outage became the story of an unprecedented rush, and the rest of the 5,000 sold out over the weekend.",
+      "advanceWhen": {
+        "kind": "acknowledged"
+      }
+    },
+    {
+      "id": "edge-numbers",
+      "text": "Meanwhile the edge served the preview {preview-views} times: {edge-terabytes} TB, sent from places near the viewers. The bucket itself was asked for each file {requests-per-file} times. And the hooded Cloudling? He booked a ticket for Saturday. Black hood, green kite.",
+      "advanceWhen": {
+        "kind": "acknowledged"
+      }
+    },
+    {
+      "id": "finale",
+      "text": "That's the festival, and the last level of the atlas. Missing a star? The results say which: least privilege is the bucket policy and the security groups, outbound rules included; the third is the fleet's bill, and selling through the Spot reclaim.",
+      "advanceWhen": {
+        "kind": "level-complete"
+      }
+    }
+  ],
+  "initialScene": {
+    "vpc": {
+      "cidr": "10.0.0.0/16"
+    },
+    "subnets": [
+      {
+        "id": "public-a",
+        "name": "Public subnet A",
+        "availabilityZone": "a",
+        "band": "low",
+        "cidr": "10.0.1.0/24",
+        "routeTableId": "rt-public",
+        "networkAclId": "nacl-default"
+      },
+      {
+        "id": "public-b",
+        "name": "Public subnet B",
+        "availabilityZone": "b",
+        "band": "low",
+        "cidr": "10.0.2.0/24",
+        "routeTableId": "rt-public",
+        "networkAclId": "nacl-default"
+      },
+      {
+        "id": "private-a",
+        "name": "Private subnet A",
+        "availabilityZone": "a",
+        "band": "mid",
+        "cidr": "10.0.11.0/24",
+        "routeTableId": "rt-private",
+        "networkAclId": "nacl-default"
+      },
+      {
+        "id": "private-b",
+        "name": "Private subnet B",
+        "availabilityZone": "b",
+        "band": "mid",
+        "cidr": "10.0.12.0/24",
+        "routeTableId": "rt-private",
+        "networkAclId": "nacl-default"
+      }
+    ],
+    "routeTables": [
+      {
+        "id": "rt-public",
+        "name": "Public route table",
+        "routes": []
+      },
+      {
+        "id": "rt-private",
+        "name": "Private route table",
+        "routes": []
+      }
+    ],
+    "networkAcls": [
+      {
+        "id": "nacl-default",
+        "name": "Default NACL",
+        "isDefault": true,
+        "inbound": [
+          {
+            "number": 100,
+            "action": "allow",
+            "peer": {
+              "kind": "anywhere"
+            },
+            "ports": "all"
+          }
+        ],
+        "outbound": [
+          {
+            "number": 100,
+            "action": "allow",
+            "peer": {
+              "kind": "anywhere"
+            },
+            "ports": "all"
+          }
+        ]
+      }
+    ],
+    "securityGroups": [],
+    "resources": [
+      {
+        "kind": "route53-zone",
+        "id": "studio-zone",
+        "name": "hatsuyuki.example",
+        "records": [
+          {
+            "name": "watch",
+            "targetId": null
+          },
+          {
+            "name": "seats",
+            "targetId": null
+          }
+        ]
+      },
+      {
+        "kind": "s3-bucket",
+        "id": "preview-bucket",
+        "name": "preview-bucket",
+        "blockPublicAccess": true,
+        "policy": [],
+        "dataClass": "sensitive",
+        "encryption": {
+          "kind": "sse-s3"
+        },
+        "files": [
+          "index.html",
+          "extended-trailer-1080p.mp4",
+          "extended-trailer-2160p.mp4",
+          "opening-scene-1080p.mp4",
+          "opening-scene-2160p.mp4",
+          "back-soon.html"
+        ]
+      }
+    ]
+  },
+  "population": [
+    {
+      "id": "aoi",
+      "kind": "friendly",
+      "groundPosition": 0,
+      "ip": "203.0.113.10",
+      "destinationId": "studio-zone",
+      "address": "watch",
+      "object": "extended-trailer-2160p.mp4",
+      "port": 443,
+      "payload": "clean",
+      "name": "Aoi, key animator",
+      "label": "watches the extended trailer in 4K",
+      "says": "Three years of key frames, and tonight anyone can watch the trailer. In 4K, please.",
+      "saysAfter": {
+        "delivered": "It looks wonderful. Every frame is there.",
+        "failed": "Nothing's playing for me."
+      },
+      "labelAfter": {
+        "delivered": "watched the extended trailer in 4K",
+        "failed": "couldn't get the trailer"
+      },
+      "then": [
+        {
+          "atStep": "bookings",
+          "address": "seats",
+          "object": null,
+          "backendCall": {
+            "destinationId": "bookings-db"
+          },
+          "label": "books two seats for the premiere",
+          "says": "Two seats for Saturday's premiere: one for me, one for my mum.",
+          "saysAfter": {
+            "delivered": "Booked! Row F, seats 11 and 12.",
+            "failed": "The booking didn't go through."
+          },
+          "labelAfter": {
+            "delivered": "booked two seats for the premiere",
+            "failed": "couldn't book"
+          }
+        }
+      ]
+    },
+    {
+      "id": "mei",
+      "kind": "friendly",
+      "groundPosition": 1,
+      "ip": "203.0.113.32",
+      "destinationId": "studio-zone",
+      "address": "watch",
+      "port": 443,
+      "payload": "clean",
+      "name": "Mei, in-between animator",
+      "label": "opens the preview page at watch.hatsuyuki.example",
+      "says": "I'll open the preview page, the one everyone will see first.",
+      "saysAfter": {
+        "delivered": "The page is up, with both films on it.",
+        "failed": "The page won't open."
+      },
+      "labelAfter": {
+        "delivered": "opened the preview page",
+        "failed": "couldn't open the preview page"
+      }
+    },
+    {
+      "id": "kaito",
+      "kind": "friendly",
+      "groundPosition": 2,
+      "ip": "192.0.2.70",
+      "destinationId": "studio-zone",
+      "address": "watch",
+      "object": "opening-scene-1080p.mp4",
+      "port": 443,
+      "payload": "clean",
+      "name": "Kaito, animation supervisor",
+      "label": "checks the opening scene in 1080p",
+      "says": "I approved every frame of the opening scene. Now to see it as the audience will.",
+      "saysAfter": {
+        "delivered": "The opening scene plays perfectly.",
+        "failed": "The opening scene won't play."
+      },
+      "labelAfter": {
+        "delivered": "checked the opening scene in 1080p",
+        "failed": "couldn't get the opening scene"
+      }
+    },
+    {
+      "id": "hooded",
+      "kind": "hostile",
+      "hooded": true,
+      "groundPosition": 3,
+      "ip": "198.51.100.23",
+      "destinationId": "studio-zone",
+      "address": "watch",
+      "object": "full-film-2160p.mp4",
+      "port": 443,
+      "payload": "clean",
+      "name": "The hooded Cloudling",
+      "label": "asks the edge for full-film-2160p.mp4",
+      "says": "A preview? I want the whole film. Let's try full-film-2160p.mp4.",
+      "saysAfter": {
+        "delivered": "The whole film!",
+        "failed": "Access denied? Not even \"not found\"..."
+      },
+      "then": [
+        {
+          "atStep": "bookings",
+          "destinationId": "preview-bucket",
+          "address": null,
+          "object": null,
+          "action": "s3:List",
+          "label": "asks preview-bucket for a list of everything in it",
+          "says": "If I can't guess the name, I'll ask the bucket for a list of every file in it.",
+          "saysAfter": {
+            "delivered": "Every file, with its name!",
+            "failed": "No list either."
+          }
+        },
+        {
+          "atStep": "failover",
+          "destinationId": "studio-zone",
+          "address": "seats",
+          "action": null,
+          "port": 22,
+          "label": "knocks on the booking servers' door: SSH, port 22",
+          "says": "Maybe a booking server will let me in. SSH, port 22...",
+          "saysAfter": {
+            "delivered": "I'm in!",
+            "failed": "Locked out again."
+          }
+        },
+        {
+          "atStep": "night",
+          "kind": "friendly",
+          "port": 443,
+          "backendCall": {
+            "destinationId": "bookings-db"
+          },
+          "label": "books a ticket for Saturday's showing",
+          "says": "Fine. If I can't download it, I'll go and see it. Properly.",
+          "saysAfter": {
+            "delivered": "One ticket, Saturday, 19:30. Black hood, green kite.",
+            "failed": "Even buying a ticket doesn't work?"
+          },
+          "labelAfter": {
+            "delivered": "booked a ticket for Saturday's showing",
+            "failed": "couldn't book a ticket"
+          }
+        }
+      ]
+    },
+    {
+      "id": "red-script",
+      "kind": "hostile",
+      "groundPosition": 4,
+      "ip": "203.0.113.99",
+      "destinationId": "studio-zone",
+      "address": "seats",
+      "port": 443,
+      "payload": "malicious",
+      "appearsAt": "bookings",
+      "label": "hides a script in the booking form (cross-site scripting)",
+      "says": "I'll put a little script in my name. Every usher who prints the list runs my code."
+    },
+    {
+      "id": "red-flood",
+      "kind": "hostile",
+      "groundPosition": 5,
+      "ip": "192.0.2.66",
+      "destinationId": "studio-zone",
+      "address": "seats",
+      "port": 443,
+      "payload": "clean",
+      "rate": 3000,
+      "appearsAt": "bookings",
+      "label": "floods the bookings: 3,000 requests in five minutes",
+      "says": "Three thousand requests! Nobody else will get a seat."
+    }
+  ],
+  "crowd": {
+    "loadBalancerId": "bookings-alb",
+    "address": {
+      "zoneId": "studio-zone",
+      "name": "seats"
+    },
+    "startsAt": "18:00",
+    "ip": "203.0.113.50",
+    "kitesPerTick": 3,
+    "ticks": 420,
+    "backendCall": {
+      "destinationId": "bookings-db"
+    }
+  },
+  "crowdFrom": "night",
+  "audience": {
+    "zoneId": "studio-zone",
+    "address": "watch",
+    "ip": "203.0.113.60",
+    "files": [
+      {
+        "name": "extended-trailer-1080p.mp4",
+        "megabytes": 110,
+        "share": 4
+      },
+      {
+        "name": "extended-trailer-2160p.mp4",
+        "megabytes": 375,
+        "share": 2
+      },
+      {
+        "name": "opening-scene-1080p.mp4",
+        "megabytes": 270,
+        "share": 3
+      },
+      {
+        "name": "opening-scene-2160p.mp4",
+        "megabytes": 900,
+        "share": 1
+      }
+    ],
+    "views": [
+      {
+        "fromTick": 0,
+        "perTick": 60
+      },
+      {
+        "fromTick": 30,
+        "perTick": 120
+      },
+      {
+        "fromTick": 60,
+        "perTick": 200
+      },
+      {
+        "fromTick": 200,
+        "perTick": 260
+      },
+      {
+        "fromTick": 270,
+        "perTick": 150
+      },
+      {
+        "fromTick": 360,
+        "perTick": 60
+      }
+    ]
+  },
+  "timeOfDay": [
+    {
+      "fromStep": "welcome",
+      "time": "16:00"
+    },
+    {
+      "fromStep": "bookings",
+      "time": "18:00"
+    },
+    {
+      "fromStep": "morning",
+      "time": "08:00"
+    }
+  ],
+  "events": [
+    {
+      "kind": "crowd-surge",
+      "atTick": 30,
+      "rampTicks": 20,
+      "holdTicks": 32,
+      "peakKitesPerTick": 36
+    },
+    {
+      "kind": "spot-reclaim",
+      "atTick": 65,
+      "ticks": 10
+    },
+    {
+      "kind": "az-failure",
+      "atTick": 180,
+      "zone": "a"
+    },
+    {
+      "kind": "app-failure",
+      "atTick": 200,
+      "loadBalancerId": "bookings-alb",
+      "reason": "a hasty fix for the zone problem breaks the booking app"
+    }
+  ],
+  "objectives": [
+    {
+      "id": "preview",
+      "text": "Viewers at watch.hatsuyuki.example get the preview from the edge, over HTTPS",
+      "predicate": {
+        "kind": "flows-delivered",
+        "flows": {
+          "flowIds": ["mei", "kaito"]
+        }
+      }
+    },
+    {
+      "id": "private",
+      "text": "preview-bucket stays private, and every red kite gets nothing",
+      "predicate": {
+        "kind": "all-of",
+        "predicates": [
+          {
+            "kind": "bucket-locked-down",
+            "bucketId": "preview-bucket"
+          },
+          {
+            "kind": "flows-stopped",
+            "flows": {
+              "intent": "hostile"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "bookings",
+      "text": "Bookings keep selling through the evening rush and the loss of zone a",
+      "predicate": {
+        "kind": "all-of",
+        "predicates": [
+          {
+            "kind": "flows-delivered",
+            "flows": {
+              "flowIds": ["aoi", "hooded"]
+            }
+          },
+          {
+            "kind": "crowd-answered-throughout",
+            "excuse": ["database-failover", "zone-recovery", "spot-reclaim"]
+          }
+        ]
+      }
+    },
+    {
+      "id": "database",
+      "text": "bookings-database is encrypted, and survives losing a zone (Multi-AZ)",
+      "predicate": {
+        "kind": "all-of",
+        "predicates": [
+          {
+            "kind": "database-encrypted",
+            "databaseId": "bookings-db"
+          },
+          {
+            "kind": "database-multi-az",
+            "databaseId": "bookings-db"
+          }
+        ]
+      }
+    },
+    {
+      "id": "back-soon",
+      "text": "When the booking app fails, visitors at seats.hatsuyuki.example get the back-soon page",
+      "predicate": {
+        "kind": "crowd-failed-over-while-app-down"
+      }
+    }
+  ],
+  "stars": {
+    "wellArchitected": {
+      "text": "A cost-optimised fleet: the night's instances cost no more than 38 coins, and seats still sell while AWS takes back the Spot Instances",
+      "predicates": [
+        {
+          "kind": "crowd-fleet-cost-at-most",
+          "coins": 38
+        },
+        {
+          "kind": "crowd-sold-through-spot-reclaim"
+        }
+      ]
+    }
+  },
+  "hints": [
+    {
+      "objectiveId": "preview",
+      "nudge": "Click Mei's kite and follow it: where did it stop?",
+      "pointer": {
+        "text": "The preview goes out through CloudFront: Route 53's watch record leads to the distribution, which reads preview-bucket with origin access control, and the bucket policy must admit it.",
+        "highlight": "resource:studio-zone"
+      },
+      "nearAnswer": "Point watch at preview-distribution. On preview-distribution: origin preview-bucket, origin access control on, default root object index.html. On preview-bucket: allow preview-distribution to read files (s3:Read)."
+    },
+    {
+      "objectiveId": "private",
+      "nudge": "Click each red kite: did any get further than it should?",
+      "pointer": {
+        "text": "Block Public Access keeps the bucket private. The web ACL on the load balancer catches the hidden script (AWS's Core rule set) and the flood (a rate-based rule).",
+        "highlight": "resource:bookings-alb"
+      },
+      "nearAnswer": "Keep Block Public Access on for preview-bucket. Put bookings-web-acl on bookings-load-balancer with the Core rule set and a rate-based rule (a limit of 100)."
+    },
+    {
+      "objectiveId": "bookings",
+      "nudge": "Fly the kites and watch the weather station: at what time did visitors stop getting answers?",
+      "pointer": {
+        "text": "Every booking needs: seats leading to the load balancer, which listens on HTTPS and forwards to the fleet; a fleet in both zones that grows with the crowd; and a database the fleet may reach, with a standby in the other zone.",
+        "highlight": "resource:bookings-fleet"
+      },
+      "nearAnswer": "Give bookings-fleet both private subnets, a scaling policy (keep CPU near 70%) and a maximum of 10. Turn on Multi-AZ for bookings-database. Security groups: HTTPS from anywhere into the load balancer's, HTTP from it into the fleet's, MySQL from the fleet's into the database's."
+    },
+    {
+      "objectiveId": "database",
+      "nudge": "Open bookings-database's card: what happens if its zone goes down?",
+      "pointer": {
+        "text": "Multi-AZ keeps a standby in the other zone, which takes over in a minute or two if the first fails.",
+        "highlight": "resource:bookings-db"
+      },
+      "nearAnswer": "On bookings-database's card, turn on Multi-AZ."
+    },
+    {
+      "objectiveId": "back-soon",
+      "nudge": "Open the hosted zone: where does seats lead when the load balancer has no healthy targets?",
+      "pointer": {
+        "text": "A failover record answers with a secondary while the primary is unhealthy. A load balancer is unhealthy when none of its targets passes its health check.",
+        "highlight": "resource:studio-zone"
+      },
+      "nearAnswer": "On the hosted zone's card, give seats a failover: preview-distribution, serving back-soon.html."
+    }
+  ],
+  "factCards": [
+    "cloudfront-distribution",
+    "route53-zone",
+    "concept-spot",
+    "concept-s3-websites",
+    "concept-video-preview",
+    "waf-web-acl",
+    "auto-scaling-group",
+    "rds-database"
+  ],
+  "referenceSolution": {
+    "vpc": {
+      "cidr": "10.0.0.0/16"
+    },
+    "subnets": [
+      {
+        "id": "public-a",
+        "name": "Public subnet A",
+        "availabilityZone": "a",
+        "band": "low",
+        "cidr": "10.0.1.0/24",
+        "routeTableId": "rt-public",
+        "networkAclId": "nacl-default"
+      },
+      {
+        "id": "public-b",
+        "name": "Public subnet B",
+        "availabilityZone": "b",
+        "band": "low",
+        "cidr": "10.0.2.0/24",
+        "routeTableId": "rt-public",
+        "networkAclId": "nacl-default"
+      },
+      {
+        "id": "private-a",
+        "name": "Private subnet A",
+        "availabilityZone": "a",
+        "band": "mid",
+        "cidr": "10.0.11.0/24",
+        "routeTableId": "rt-private",
+        "networkAclId": "nacl-default"
+      },
+      {
+        "id": "private-b",
+        "name": "Private subnet B",
+        "availabilityZone": "b",
+        "band": "mid",
+        "cidr": "10.0.12.0/24",
+        "routeTableId": "rt-private",
+        "networkAclId": "nacl-default"
+      }
+    ],
+    "routeTables": [
+      {
+        "id": "rt-public",
+        "name": "Public route table",
+        "routes": [
+          {
+            "destination": "internet",
+            "target": {
+              "kind": "internet-gateway"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rt-private",
+        "name": "Private route table",
+        "routes": []
+      }
+    ],
+    "networkAcls": [
+      {
+        "id": "nacl-default",
+        "name": "Default NACL",
+        "isDefault": true,
+        "inbound": [
+          {
+            "number": 100,
+            "action": "allow",
+            "peer": {
+              "kind": "anywhere"
+            },
+            "ports": "all"
+          }
+        ],
+        "outbound": [
+          {
+            "number": 100,
+            "action": "allow",
+            "peer": {
+              "kind": "anywhere"
+            },
+            "ports": "all"
+          }
+        ]
+      }
+    ],
+    "securityGroups": [
+      {
+        "id": "bookings-alb-sg",
+        "name": "bookings-alb-sg",
+        "inbound": [
+          {
+            "ports": "https",
+            "peer": {
+              "kind": "anywhere"
+            }
+          }
+        ],
+        "outbound": [
+          {
+            "ports": "http",
+            "peer": {
+              "kind": "security-group",
+              "securityGroupId": "bookings-app-sg"
+            }
+          }
+        ]
+      },
+      {
+        "id": "bookings-app-sg",
+        "name": "bookings-app-sg",
+        "inbound": [
+          {
+            "ports": "http",
+            "peer": {
+              "kind": "security-group",
+              "securityGroupId": "bookings-alb-sg"
+            }
+          }
+        ],
+        "outbound": [
+          {
+            "ports": "mysql",
+            "peer": {
+              "kind": "security-group",
+              "securityGroupId": "bookings-db-sg"
+            }
+          }
+        ]
+      },
+      {
+        "id": "bookings-db-sg",
+        "name": "bookings-db-sg",
+        "inbound": [
+          {
+            "ports": "mysql",
+            "peer": {
+              "kind": "security-group",
+              "securityGroupId": "bookings-app-sg"
+            }
+          }
+        ],
+        "outbound": []
+      }
+    ],
+    "resources": [
+      {
+        "kind": "route53-zone",
+        "id": "studio-zone",
+        "name": "hatsuyuki.example",
+        "records": [
+          {
+            "name": "watch",
+            "targetId": "preview-distribution"
+          },
+          {
+            "name": "seats",
+            "targetId": "bookings-alb",
+            "failoverTargetId": "preview-distribution",
+            "failoverPage": "back-soon.html"
+          }
+        ]
+      },
+      {
+        "kind": "s3-bucket",
+        "id": "preview-bucket",
+        "name": "preview-bucket",
+        "blockPublicAccess": true,
+        "policy": [
+          {
+            "effect": "allow",
+            "principal": {
+              "kind": "distribution",
+              "distributionId": "preview-distribution"
+            },
+            "actions": ["s3:Read"]
+          }
+        ],
+        "dataClass": "sensitive",
+        "encryption": {
+          "kind": "sse-s3"
+        },
+        "files": [
+          "index.html",
+          "extended-trailer-1080p.mp4",
+          "extended-trailer-2160p.mp4",
+          "opening-scene-1080p.mp4",
+          "opening-scene-2160p.mp4",
+          "back-soon.html"
+        ]
+      },
+      {
+        "kind": "cloudfront-distribution",
+        "id": "preview-distribution",
+        "name": "preview-distribution",
+        "originBucketId": "preview-bucket",
+        "originAccessControl": true,
+        "defaultRootObject": "index.html"
+      },
+      {
+        "kind": "internet-gateway",
+        "id": "igw",
+        "name": "Internet Gateway"
+      },
+      {
+        "kind": "load-balancer",
+        "id": "bookings-alb",
+        "name": "bookings-load-balancer",
+        "scheme": "internet-facing",
+        "subnetIds": ["public-a", "public-b"],
+        "securityGroupIds": ["bookings-alb-sg"],
+        "listener": "https",
+        "targetIds": ["bookings-fleet"]
+      },
+      {
+        "kind": "waf-web-acl",
+        "id": "bookings-waf",
+        "name": "bookings-web-acl",
+        "loadBalancerId": "bookings-alb",
+        "defaultAction": "allow",
+        "rules": [
+          {
+            "kind": "core-rule-set"
+          },
+          {
+            "kind": "rate-based",
+            "limit": 100
+          }
+        ]
+      },
+      {
+        "kind": "auto-scaling-group",
+        "id": "bookings-fleet",
+        "name": "bookings-fleet",
+        "subnetIds": ["private-a", "private-b"],
+        "securityGroupIds": ["bookings-app-sg"],
+        "roleId": null,
+        "size": "small",
+        "min": 2,
+        "desired": 2,
+        "max": 10,
+        "scaling": {
+          "targetCpuPercent": 70
+        },
+        "purchase": {
+          "onDemandBase": 2,
+          "spotAboveBase": true
+        }
+      },
+      {
+        "kind": "rds-database",
+        "id": "bookings-db",
+        "name": "bookings-database",
+        "engine": "mysql",
+        "subnetIds": ["private-a", "private-b"],
+        "securityGroupIds": ["bookings-db-sg"],
+        "primarySubnetId": "private-a",
+        "multiAz": true,
+        "status": "available",
+        "encryption": {
+          "kind": "kms",
+          "keyId": null
+        }
+      }
+    ]
+  }
+}

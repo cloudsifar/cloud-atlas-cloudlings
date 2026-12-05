@@ -581,6 +581,10 @@ export function simulateCrowd(
       // The group's own CPU: busy only if a load balancer sends it requests.
       const groupCpu = attachedIds.has(state.group.id) && reachedTargets ? cpuPercent : 0
       const inService = state.serving.length
+      // With no instance running there is no CPU to measure, and target tracking takes no
+      // action on missing data: the group keeps its desired capacity (Level 12: all its
+      // Spot Instances taken back, it replaces every one once Spot is back).
+      if (inService === 0) return
       // Replacements still owed count as committed: the group hasn't given them up.
       const committed = inService + state.launches.length + state.toReplace
       if (groupCpu > policy.targetCpuPercent) {

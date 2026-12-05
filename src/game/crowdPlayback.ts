@@ -16,6 +16,7 @@
 // leavers reel their kites in and walk off.
 
 import {
+  clockAt,
   failingStep,
   LAUNCH_TICKS,
   type AvailabilityZone,
@@ -84,7 +85,8 @@ const stateOf = (tick: TickRecord): string =>
  */
 export function settledFrom(record: CrowdRecord): number | null {
   const last = record.ticks.at(-1)
-  if (!last || last.delivered > 0 || last.demand === 0) return null
+  // The back-soon page answers too (Level 12): a night that ends on it isn't over.
+  if (!last || last.delivered > 0 || last.backSoon > 0 || last.demand === 0) return null
   const state = stateOf(last)
   let from = record.ticks.length - 1
   while (from > 0 && stateOf(record.ticks[from - 1]!) === state) from--
@@ -147,29 +149,106 @@ export function heldMinutes(record: CrowdRecord): number[] {
 }
 
 /**
+ * A night with a clock longer than two hours (Level 12's 18:00 to 01:00): it plays fast
+ * through its quiet minutes (ADR 0036), as Level 11's night does (ADR 0033).
+ */
+export function isLongNight(record: CrowdRecord): boolean {
+  return record.startsAt !== undefined && record.ticks.length > 120
+}
+
+/** In a long night: how long a minute lasts when something happens, at full pace. */
+const KEY_MINUTE = TICK_DURATION
+/** In a long night: a busy minute (the crowd changes, kites fall, the fleet moves). */
+const BUSY_MINUTE = 300
+/** In a long night: the quickest a quiet minute passes, and about how long they all take. */
+const QUIET_MINUTE_FLOOR = 30
+const QUIET_NIGHT = 12000
+/** In a long night: minutes after a key moment that still play at full pace. */
+const KEY_LEAD_OUT = 1
+
+/**
+ * How long each played minute lasts on screen, and when each starts. A short day plays
+ * every minute at TICK_DURATION, its held minutes at HELD_MINUTE_DURATION. A long night
+ * plays its key moments at full pace (Spot reclaimed, a zone failing, the app failing,
+ * Route 53 failing over, a database changing state), its busy minutes faster, and its
+ * quiet ones fast. Kept per record: the clock asks every frame.
+ */
+function minuteLengths(record: CrowdRecord): { each: number[]; starts: number[] } {
+  const known = lengthsCache.get(record)
+  if (known) return known
+  const played = record.ticks.slice(0, playedTicks(record))
+  let each: number[]
+  if (!isLongNight(record)) {
+    const held = new Set(heldMinutes(record))
+    each = played.map((tick) => (held.has(tick.tick) ? HELD_MINUTE_DURATION : TICK_DURATION))
+  } else {
+    const quiet = Math.min(
+      BUSY_MINUTE,
+      Math.max(QUIET_MINUTE_FLOOR, QUIET_NIGHT / Math.max(1, played.length)),
+    )
+    const key = played.map((tick, index) => {
+      const previous = index > 0 ? played[index - 1] : undefined
+      if (!previous) return false
+      return (
+        tick.spotReclaimed > 0 ||
+        tick.failedZones.join() !== previous.failedZones.join() ||
+        tick.appDown !== previous.appDown ||
+        tick.answeredBy !== previous.answeredBy ||
+        tick.databases.some(
+          (database, at) =>
+            database.status === 'failing-over' ||
+            database.status !== previous.databases[at]?.status,
+        )
+      )
+    })
+    each = played.map((tick, index) => {
+      for (let near = index - KEY_LEAD_OUT; near <= index; near++) if (key[near]) return KEY_MINUTE
+      const previous = index > 0 ? played[index - 1] : undefined
+      const busy =
+        tick.dropped > 0 ||
+        (previous !== undefined && tick.demand !== previous.demand) ||
+        tick.fleets.some((fleet) => fleet.started > 0 || fleet.stopped > 0 || fleet.replaced > 0)
+      return busy ? BUSY_MINUTE : quiet
+    })
+  }
+  const starts: number[] = []
+  let total = 0
+  for (const length of each) {
+    starts.push(total)
+    total += length
+  }
+  const result = { each, starts }
+  lengthsCache.set(record, result)
+  return result
+}
+const lengthsCache = new WeakMap<CrowdRecord, { each: number[]; starts: number[] }>()
+
+/**
  * The crowd's clock: from the time since the run started to the time every other
- * function here reads (minute m starts at m × TICK_DURATION). Held minutes run at a
- * third of the speed; the rest, and the pause after the last minute, run as they are.
+ * function here reads (minute m starts at m × TICK_DURATION). Each minute takes its own
+ * time on screen (`minuteLengths`); the pause after the last minute runs as it is.
  */
 export function crowdClock(record: CrowdRecord, elapsed: number): number {
-  const held = new Set(heldMinutes(record))
-  const played = playedTicks(record)
-  let realStart = 0
-  for (let minute = 0; minute < played; minute++) {
-    const length = held.has(minute) ? HELD_MINUTE_DURATION : TICK_DURATION
-    if (elapsed < realStart + length) {
-      return (minute + (elapsed - realStart) / length) * TICK_DURATION
-    }
-    realStart += length
+  const { each, starts } = minuteLengths(record)
+  const played = each.length
+  const end = played > 0 ? starts[played - 1]! + each[played - 1]! : 0
+  if (elapsed >= end) return played * TICK_DURATION + (elapsed - end)
+  // The last minute starting at or before `elapsed` (a binary search: 420 minutes, every frame).
+  let low = 0
+  let high = played - 1
+  while (low < high) {
+    const middle = Math.ceil((low + high) / 2)
+    if (starts[middle]! <= elapsed) low = middle
+    else high = middle - 1
   }
-  return played * TICK_DURATION + (elapsed - realStart)
+  return (low + (elapsed - starts[low]!) / each[low]!) * TICK_DURATION
 }
 
 /** How long a crowd run takes on screen, held minutes included, a settled day cut short. */
 export function crowdRealDuration(record: CrowdRecord): number {
-  return (
-    crowdRunDuration(record) + heldMinutes(record).length * (HELD_MINUTE_DURATION - TICK_DURATION)
-  )
+  const { each, starts } = minuteLengths(record)
+  const end = each.length > 0 ? starts[each.length - 1]! + each[each.length - 1]! : 0
+  return end + (crowdRunDuration(record) - playedTicks(record) * TICK_DURATION)
 }
 
 export type CrowdFrame = {
@@ -772,6 +851,11 @@ export type LogEntry = {
   kind: 'crowd' | 'alarm' | 'fleet' | 'timeout' | 'info' | 'storm' | 'database'
 }
 
+/** A minute as the log and the panels say it: "19:05" on a night with a clock, else "65′". */
+export function minuteLabel(record: CrowdRecord, minute: number): string {
+  return record.startsAt ? clockAt(record.startsAt, minute) : `${minute}′`
+}
+
 const plural = (count: number, one: string, many = `${one}s`) =>
   `${count} ${count === 1 ? one : many}`
 
@@ -789,6 +873,30 @@ export function crowdLog(
     const previous = index > 0 ? record.ticks[index - 1]! : null
     const minute = index
     const room = `room for ${tick.capacity}`
+    // Level 12's night: Spot taken back, the app failing, Route 53 failing over.
+    if (tick.spotReclaimed > 0)
+      entries.push({
+        minute,
+        kind: 'storm',
+        text: `AWS takes back ${plural(tick.spotReclaimed, 'Spot Instance')}, after two minutes' notice. No Spot to be had for now`,
+      })
+    if (previous?.spotUnavailable && !tick.spotUnavailable)
+      entries.push({ minute, kind: 'info', text: 'Spot capacity is back: replacements launching' })
+    if (tick.appDown && !previous?.appDown)
+      entries.push({
+        minute,
+        kind: 'storm',
+        text: 'The booking app fails: every target fails its health check',
+      })
+    if (tick.answeredBy !== previous?.answeredBy && tick.answeredBy !== undefined && previous)
+      entries.push({
+        minute,
+        kind: tick.answeredBy === 'secondary' ? 'timeout' : 'info',
+        text:
+          tick.answeredBy === 'secondary'
+            ? 'Route 53 fails over: visitors get the back-soon page from CloudFront'
+            : 'Route 53 answers with the load balancer again',
+      })
     // The storm first: it is the cause of everything else that happens this minute.
     for (const zone of tick.failedZones) {
       if (previous?.failedZones.includes(zone)) continue
@@ -987,6 +1095,10 @@ export function cuesForTick(
     if (database.status === 'available')
       cues.push({ at: 0.05, cue: { sound: 'connected', volume: 0.8 } })
   }
+  // Level 12's night: Spot Instances taken back, and Route 53 failing over or back.
+  if (tick.spotReclaimed > 0) cues.push({ at: 0, cue: { sound: 'string-snap', volume: 0.9 } })
+  if (previous && tick.answeredBy !== previous.answeredBy && tick.answeredBy !== undefined)
+    cues.push({ at: 0.1, cue: { sound: 'failover', volume: 0.9 } })
   return cues
 }
 

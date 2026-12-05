@@ -37,6 +37,7 @@ import {
   type DragView,
   type StandingBreach,
 } from './render'
+import { minutesOfDay, timeOfDayAt } from './light'
 import { playSound } from './sound'
 import { prefersReducedMotion } from './storage'
 import { rehearse, type Store } from './store'
@@ -304,6 +305,17 @@ export function createSkyView(
       .filter((breach) => breach.snappedAt === null)
       .map((breach) => breach.resourceId)
 
+    // The light (Level 12): the night's clock while it flies, else the narrator's step's time.
+    const stepTime = timeOfDayAt(
+      state.level.timeOfDay,
+      state.level.narration,
+      state.narrationIndex,
+      null,
+    )
+    const timeOnShow =
+      stepTime !== null && state.phase === 'flying' && crowd?.startsAt && Number.isFinite(runTime)
+        ? minutesOfDay(crowd.startsAt) + runTime / TICK_DURATION
+        : stepTime
     lastHits = drawSky(context!, {
       level: state.level,
       population: populationAt(state.level, state.narrationIndex),
@@ -316,6 +328,8 @@ export function createSkyView(
       runTime,
       crowd,
       pipeline,
+      audience: showRun ? (state.lastRun?.audience ?? null) : null,
+      minutesOfDay: timeOnShow,
       nightTime,
       compromisedIds,
       standingBreaches: showRun ? [] : standing,

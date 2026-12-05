@@ -4,7 +4,14 @@
 // the named methods change, `subscribe` tells the UI to redraw.
 
 import { evaluatePredicate, type Scene } from '../engine'
-import { runLevel, type Level, type LevelRun, type NarrationTrigger } from '../levels'
+import {
+  narrationFigures,
+  runLevel,
+  withFigures,
+  type Level,
+  type LevelRun,
+  type NarrationTrigger,
+} from '../levels'
 
 export type GameState = {
   level: Level
@@ -115,7 +122,12 @@ export function flownWithoutAdvancing(state: GameState): boolean {
 export function narrationTextFor(state: GameState): string | null {
   const step = state.level.narration[state.narrationIndex]
   if (!step) return null
-  return step.notYet !== undefined && flownWithoutAdvancing(state) ? step.notYet : step.text
+  const text = step.notYet !== undefined && flownWithoutAdvancing(state) ? step.notYet : step.text
+  if (!/\{[a-z-]+\}/.test(text)) return text
+  // Figures from the last flight (Level 12's morning): the player's own night. Before
+  // any flight, the reference solution's night stands in.
+  const run = state.lastRun ?? rehearse(state.level, state.level.referenceSolution)
+  return withFigures(text, narrationFigures(run))
 }
 
 export function createStore(level: Level): Store {
@@ -190,9 +202,12 @@ export function createStore(level: Level): Store {
         (kite) =>
           kite.moves?.atStep === stepId ||
           kite.changes?.atStep === stepId ||
-          kite.appearsAt === stepId,
+          kite.appearsAt === stepId ||
+          (kite.then?.some((turn) => turn.atStep === stepId) ?? false),
       ) ||
-        (level.pipeline?.nights.some((night) => night.fromStep === stepId) ?? false))
+        (level.pipeline?.nights.some((night) => night.fromStep === stepId) ?? false) ||
+        // The night begins (Level 12): flights from here play the crowd.
+        level.crowdFrom === stepId)
     state = {
       ...state,
       narrationIndex,

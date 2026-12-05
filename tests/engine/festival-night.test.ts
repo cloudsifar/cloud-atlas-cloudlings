@@ -21,6 +21,9 @@
 //   unless the group also uses the load balancer's health checks:
 //   https://docs.aws.amazon.com/elasticloadbalancing/latest/application/target-group-health-checks.html
 //   https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-health-checks.html
+// - Target tracking can't scale a group while its metric is missing data points (the alarm
+//   is INSUFFICIENT_DATA), so a group with no instance running keeps its desired capacity:
+//   https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-scaling-target-tracking.html
 
 import { describe, expect, it } from 'vitest'
 import {
@@ -237,6 +240,26 @@ describe('Spot Instances in an Auto Scaling group', () => {
     expect(after?.delivered).toBe(10)
   })
 
+  it('all Spot with target tracking: no instance running means no CPU to measure, so the group replaces every one', () => {
+    const scaling = { targetCpuPercent: 60 }
+    const record = night(
+      nightScene({ group: { ...ALL_SPOT, min: 1, desired: 4, max: 8, scaling } }),
+      crowd(12, 10),
+      [RECLAIM],
+    )
+    const fleet = (tick: number) => record.ticks[tick]?.fleets[0]
+    expect(fleet(1)?.inService).toBe(4)
+    // Through the window nothing runs, so there is no data, and target tracking does
+    // nothing: it doesn't give up the four replacements the group owes.
+    for (const tick of [2, 3, 4, 5]) {
+      expect(fleet(tick)?.inService).toBe(0)
+      expect(fleet(tick)?.started).toBe(0)
+    }
+    // Spot is back: all four are launched again, and serve once launched.
+    expect(fleet(6)?.started).toBe(4)
+    expect(fleet(6 + LAUNCH_TICKS)?.inService).toBe(4)
+  })
+
   it('scaling in removes Spot Instances first, so the On-Demand base stays', () => {
     const record = night(
       nightScene({
@@ -372,6 +395,14 @@ describe('the Level 12 predicates', () => {
     expect(holds(serves(), scene, record)).toBe(true)
     expect(holds(serves(true), scene, record)).toBe(true)
     expect(holds(serves(false), scene, record)).toBe(false)
+    const root = (defaultRootObject: string): Predicate => ({
+      kind: 'distribution-serves',
+      distributionId: 'cdn',
+      bucketId: 'preview',
+      defaultRootObject,
+    })
+    expect(holds(root('index.html'), scene, record)).toBe(true)
+    expect(holds(root('back-soon.html'), scene, record)).toBe(false)
   })
 
   it('a record answers with its target, and fails over as asked', () => {

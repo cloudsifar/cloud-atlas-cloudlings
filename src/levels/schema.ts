@@ -39,6 +39,28 @@ export const REGION_NAMES: Record<RegionCode, string> = {
   'ap-northeast-1': 'Tokyo',
 }
 
+/**
+ * What a Cloudling does from a later narrator step on (Level 12: the hooded Cloudling tries
+ * something new at each phase, and at last books a ticket). Each field given replaces the
+ * kite's own; null takes it away. Turns apply in order, each from its step on.
+ */
+export type KiteTurn = {
+  atStep: string
+  kind?: 'friendly' | 'hostile' | 'operator'
+  destinationId?: string
+  address?: string | null
+  object?: string | null
+  port?: number
+  payload?: 'clean' | 'malicious'
+  action?: ServiceAction | null
+  backendCall?: BackendCall | null
+  rate?: number | null
+  label?: string
+  says?: string
+  saysAfter?: { delivered: string; failed: string } | null
+  labelAfter?: { delivered: string; failed?: string } | null
+}
+
 /** One Cloudling and the kite it flies. */
 export type Kite = {
   id: string
@@ -127,6 +149,13 @@ export type Kite = {
    * out of date, as a move does.
    */
   appearsAt?: string
+  /**
+   * Drawn in the black hood whatever kite it flies (Level 12's hooded Cloudling, who ends
+   * the night with a green kite, booking a ticket). Left out, the look follows `kind`.
+   */
+  hooded?: boolean
+  /** What it does from later narrator steps on, in step order (`KiteTurn`, Level 12). */
+  then?: KiteTurn[]
   /**
    * The Cloudling's next job, from narrator step `atStep` on (Level 10: the artist who
    * uploaded frame 12 at step 1 uploads frame 13 from step 3). What it did before has
@@ -234,7 +263,32 @@ export const PULSE_SECTIONS = [
   'function-trigger',
   'function-output',
   'function-role',
+  // Level 12: a hosted zone's records and failover; a distribution's origin, origin access
+  // control and root object; a bucket's statement for CloudFront; a group's Spot option.
+  'zone-records',
+  'zone-failover',
+  'distribution-origin',
+  'distribution-access',
+  'distribution-root',
+  'bucket-policy',
+  'group-purchase',
 ] as const
+
+/**
+ * Figures a narrator step may quote from the last flight, written `{seats-sold}` in its
+ * text (Level 12's morning): the seats booked before the app failed, the visitors who got
+ * the back-soon page, the preview's views and terabytes from the edge, and how many times
+ * the bucket was asked for each file. Each player's own night, so the words are always
+ * true. Only steps from the level's `crowdFrom` step on may quote them.
+ */
+export const NARRATION_FIGURES = [
+  'seats-sold',
+  'back-soon-visitors',
+  'preview-views',
+  'edge-terabytes',
+  'requests-per-file',
+] as const
+export type NarrationFigure = (typeof NARRATION_FIGURES)[number]
 
 /**
  * The biggest crowd a level may have: the ground has a place for this many Cloudlings,
@@ -270,6 +324,11 @@ export type Level = {
    * (ADR 0024: Levels 10 on). Left out, only inbound rules are judged.
    */
   judgeOutboundRules?: boolean
+  /**
+   * The Auto Scaling group card offers purchase options: an On-Demand base, and Spot
+   * Instances above it (Level 12). Left out, every group is all On-Demand.
+   */
+  offersSpot?: boolean
   region: RegionCode
   azs: 1 | 2
   /** Narrator steps, in order. May be empty for unguided levels. */
@@ -313,6 +372,18 @@ export type Level = {
    * inspector shows and what the least-privilege star is judged on.
    */
   crowd?: Crowd
+  /**
+   * The time of day from each narrator step on, for the light over the sky (Level 12:
+   * "16:00" as the preview goes live, "18:00" as bookings open). During a flight with a
+   * clock, the clock decides. Left out, the sky stays in daylight.
+   */
+  timeOfDay?: { fromStep: string; time: string }[]
+  /**
+   * The narrator step from which flights play the crowd, its events and the audience
+   * (Level 12: the build's flights are the named kites alone; the night starts at its
+   * step). Left out, every flight plays them.
+   */
+  crowdFrom?: string
   /**
    * The night's pipeline (Level 11, src/engine/pipeline.ts): the frames one Cloudling's
    * approvals upload, and what happens to each after the bucket. Each flight plays the

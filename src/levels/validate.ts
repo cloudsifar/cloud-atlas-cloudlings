@@ -14,7 +14,7 @@ import {
   type Scene,
 } from '../engine'
 import { textSegments } from './markup'
-import { MAX_CROWD, PULSE_SECTIONS, REGION_CODES, type Level } from './schema'
+import { MAX_CROWD, NARRATION_FIGURES, PULSE_SECTIONS, REGION_CODES, type Level } from './schema'
 
 type JsonObject = Record<string, unknown>
 
@@ -332,28 +332,77 @@ export function validateLevel(value: unknown, knownFactCardIds: string[]): strin
         `${path}.destinationId: "${kite.destinationId}" does not exist in the reference solution or the tray`,
       )
     }
-    // A kite aimed at a hosted zone asks for one of its records (Level 12).
-    const aimedAt = level.referenceSolution.resources.find(
-      (resource) => resource.id === kite.destinationId,
-    )
-    if (aimedAt?.kind === 'route53-zone') {
-      if (
-        typeof kite.address !== 'string' ||
-        !aimedAt.records.some((record) => record.name === kite.address)
-      )
-        errors.push(
-          `${path}.address: expected the name of a record in the hosted zone "${aimedAt.name}"`,
+    // A kite aimed at a hosted zone asks for one of its records (Level 12), as it starts
+    // and after each of its turns.
+    const journeys: {
+      where: string
+      destinationId: string
+      address?: unknown
+      object?: unknown
+    }[] = [{ where: path, ...kite }]
+    if (kite.then !== undefined && !Array.isArray(kite.then)) {
+      errors.push(`${path}.then: expected a list of turns`)
+    } else {
+      let journey: Record<string, unknown> = { ...kite }
+      let lastStep = -1
+      ;(kite.then ?? []).forEach((turn, turnIndex) => {
+        const where = `${path}.then[${turnIndex}]`
+        const step = level.narration.findIndex((candidate) => candidate.id === turn.atStep)
+        if (step < 0) errors.push(`${where}.atStep: there is no narrator step "${turn.atStep}"`)
+        else if (step <= lastStep)
+          errors.push(`${where}.atStep: turns must follow the narrator's steps in order`)
+        lastStep = Math.max(lastStep, step)
+        if (turn.kind !== undefined && !['friendly', 'hostile', 'operator'].includes(turn.kind))
+          errors.push(`${where}.kind: expected "friendly", "hostile" or "operator"`)
+        if (turn.destinationId !== undefined && !aimableIds.has(turn.destinationId))
+          errors.push(`${where}.destinationId: "${turn.destinationId}" does not exist`)
+        if (turn.port !== undefined && !(Number.isInteger(turn.port) && turn.port > 0))
+          errors.push(`${where}.port: expected a port number`)
+        if (
+          turn.backendCall !== undefined &&
+          turn.backendCall !== null &&
+          !solutionIds.has(turn.backendCall.destinationId)
         )
-    } else if (kite.address !== undefined) {
-      errors.push(
-        `${path}.address: only a kite aimed at a Route 53 hosted zone asks for an address`,
-      )
+          errors.push(
+            `${where}.backendCall.destinationId: does not exist in the reference solution`,
+          )
+        const next: Record<string, unknown> = { ...journey }
+        for (const [field, value] of Object.entries(turn)) {
+          if (field === 'atStep' || value === undefined) continue
+          if (value === null) delete next[field]
+          else next[field] = value
+        }
+        journey = next
+        journeys.push({ where, ...journey, destinationId: String(journey.destinationId) })
+      })
     }
-    if (
-      kite.object !== undefined &&
-      (typeof kite.object !== 'string' || kite.object === '' || kite.object.includes('/'))
-    )
-      errors.push(`${path}.object: expected a file name, like "index.html"`)
+    for (const journey of journeys) {
+      const aimedAt = level.referenceSolution.resources.find(
+        (resource) => resource.id === journey.destinationId,
+      )
+      if (aimedAt?.kind === 'route53-zone') {
+        if (
+          typeof journey.address !== 'string' ||
+          !aimedAt.records.some((record) => record.name === journey.address)
+        )
+          errors.push(
+            `${journey.where}.address: expected the name of a record in the hosted zone "${aimedAt.name}"`,
+          )
+      } else if (journey.address !== undefined) {
+        errors.push(
+          `${journey.where}.address: only a kite aimed at a Route 53 hosted zone asks for an address`,
+        )
+      }
+      if (
+        journey.object !== undefined &&
+        (typeof journey.object !== 'string' ||
+          journey.object === '' ||
+          journey.object.includes('/'))
+      )
+        errors.push(`${journey.where}.object: expected a file name, like "index.html"`)
+    }
+    if (kite.hooded !== undefined && typeof kite.hooded !== 'boolean')
+      errors.push(`${path}.hooded: expected true or false`)
     if (kite.backendCall && !solutionIds.has(kite.backendCall.destinationId)) {
       errors.push(
         `${path}.backendCall.destinationId: "${kite.backendCall.destinationId}" does not exist in the reference solution`,
@@ -365,6 +414,35 @@ export function validateLevel(value: unknown, knownFactCardIds: string[]): strin
   checkCrowdAndEvents(level, errors)
   checkPipeline(level, errors)
   checkAudience(level, errors)
+  // Figures quoted from a flight (`{seats-sold}`): known ones, and only once flights play
+  // the crowd, so there is a night to quote.
+  const crowdStep =
+    level.crowdFrom === undefined ? 0 : level.narration.findIndex((s) => s.id === level.crowdFrom)
+  level.narration.forEach((step, index) => {
+    for (const field of ['text', 'notYet'] as const) {
+      const words = step[field]
+      if (typeof words !== 'string') continue
+      for (const [, name] of words.matchAll(/\{([a-z-]+)\}/g)) {
+        if (!(NARRATION_FIGURES as readonly string[]).includes(name ?? ''))
+          errors.push(`narration[${index}].${field}: there is no figure "{${name}}"`)
+        else if (level.crowd === undefined || crowdStep < 0 || index <= crowdStep)
+          errors.push(
+            `narration[${index}].${field}: "{${name}}" quotes the night, so it needs a step after the crowd's first (crowdFrom)`,
+          )
+      }
+    }
+  })
+  ;(level.timeOfDay ?? []).forEach((entry, index) => {
+    if (!stepIds.has(entry.fromStep))
+      errors.push(`timeOfDay[${index}].fromStep: there is no narrator step "${entry.fromStep}"`)
+    if (!isClockTime(entry.time))
+      errors.push(`timeOfDay[${index}].time: expected a time of day like "16:00"`)
+  })
+  if (level.crowdFrom !== undefined) {
+    if (!stepIds.has(level.crowdFrom))
+      errors.push(`crowdFrom: there is no narrator step "${level.crowdFrom}"`)
+    if (level.crowd === undefined) errors.push('crowdFrom: the level has no crowd')
+  }
 
   const objectiveIds = new Set(level.objectives.map((objective) => objective.id))
   if (objectiveIds.size !== level.objectives.length)
@@ -568,8 +646,13 @@ function checkCrowdAndEvents(level: Level, errors: string[]): void {
     }
     if (!wholeNumber(crowd.kitesPerTick, 1))
       errors.push('crowd.kitesPerTick: expected a whole number of at least 1')
-    if (!wholeNumber(crowd.ticks, 1) || crowd.ticks > 120)
-      errors.push('crowd.ticks: expected a whole number from 1 to 120')
+    // A night with a clock plays fast through its quiet minutes (crowdPlayback.ts), so it
+    // may run longer: Level 12's 18:00 to 01:00 is 420 minutes.
+    const longest = crowd.startsAt === undefined ? 120 : 480
+    if (!wholeNumber(crowd.ticks, 1) || crowd.ticks > longest)
+      errors.push(
+        `crowd.ticks: expected a whole number from 1 to ${longest}${crowd.startsAt === undefined ? ' (480 for a crowd with a clock, startsAt)' : ''}`,
+      )
     if (crowd.startsAt !== undefined && !isClockTime(crowd.startsAt))
       errors.push('crowd.startsAt: expected a time of day like "18:00"')
     if (crowd.address !== undefined) {

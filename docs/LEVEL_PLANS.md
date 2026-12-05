@@ -310,7 +310,7 @@ For Hatsuyuki Studio (a plan, not built). It gets the coordination Simon describ
 - **The new clouds sit outside the VPC,** in a column between it and S3, and the old EBS
   disks are retired in the story to make room.
 
-## Level 12, The Grand Atlas (Tokyo)
+## Level 12, Opening Night (Tokyo): built
 
 From the brief:
 
@@ -325,7 +325,11 @@ From the brief:
 - **Kites.** Every red kite seen so far.
 
 Planned with Simon on 29 November 2026 (ADR 0026) and **redesigned on 4 December 2026
-(ADR 0036)**, after Level 11. Not built yet.
+(ADR 0036)**, after Level 11. **Built on 5 December 2026** as `levels/12-opening-night.json`,
+30 narrator steps. What changed in the build is in ADR 0036's addendum: the edge has a
+column of its own beside the VPC; the red kite tries cross-site scripting, which AWS's
+Core rule set covers, not SQL injection; the port scanner's lesson went to the hooded
+Cloudling's SSH try; the morning's figures are the player's own.
 
 **The story.** Hatsuyuki Studio's short opens a film festival. The studio has block-booked
 screening rooms in cinemas across Tokyo and sells the tickets itself: 5,000 seats for the
@@ -343,7 +347,8 @@ production VPC of Levels 10–11, where the full film stays.
 2. **18:00: bookings open.** A load balancer (HTTPS) with WAF; an Auto Scaling group in
    both zones, with an On-Demand base and Spot above it for ★3; a Multi-AZ RDS database
    encrypted with KMS, holding the audience's names and emails. Route 53's `seats`
-   address. Fly: the artists book seats. Red kites: SQL injection, a flood, a port scanner.
+   address. Fly: the artists book seats. Red kites: a hidden script (cross-site
+   scripting) and a flood; the hooded Cloudling tries SSH.
 3. **The back-soon page.** `seats` fails over: the primary is the load balancer, evaluating
    its targets' health; the secondary is the back-soon page, through CloudFront.
 4. **The night, 18:00 to 01:00**, one flight with the clock, fast through quiet stretches:
@@ -441,7 +446,9 @@ requirements, 27 November 2026:
 1. **Decided: Tokyo's business** is Hatsuyuki Studio (ADR 0021).
 2. **Decided in Level 9:** the address change is a per-kite `moves` at a narrator step,
    and the "In the real world" card is a fact card of its own.
-3. **Long narrator steps.** Several older steps (Level 2's `explain`, `chain` and `wrap`)
-   run past three lines and scroll inside the narrator box. They work, but the step
-   counter is hidden until the player scrolls. Shorten them when Level 2 is next
-   touched.
+3. **Long narrator steps.** Several older steps (Level 2's `explain`, `chain` and `wrap`,
+   and Level 5's `brief` by one character) run past three lines and scroll inside the
+   narrator box. They work, but the step counter is hidden until the player scrolls.
+   Shorten them when those levels are next touched, and take them off
+   `LONG_STEPS_TO_SHORTEN` in `tests/levels/levels.test.ts`, which holds every other step
+   to 330 characters.

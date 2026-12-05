@@ -97,6 +97,8 @@ export {
   type Objective,
   type ObjectiveResult,
   type Predicate,
+  excusedTick,
+  type CrowdExcuse,
 } from './predicates'
 export { scoreScene, type Finding, type ScoringOptions } from './scoring'
 export {

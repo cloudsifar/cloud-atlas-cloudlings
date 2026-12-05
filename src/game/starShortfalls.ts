@@ -1,7 +1,10 @@
 import {
+  clockAt,
   evaluatePredicate,
   findResourceOfKind,
+  fleetCostOfRun,
   resourcesOfKind,
+  type CrowdRecord,
   type PipelineRecord,
   type Predicate,
   type Scene,
@@ -24,11 +27,16 @@ export function wellArchitectedShortfalls(level: Level, scene: Scene, run: Level
   return level.stars.wellArchitected.predicates.flatMap((predicate) =>
     evaluatePredicate(scene, run.kiteRuns, predicate, run.crowd, run.pipeline)
       ? []
-      : explain(scene, predicate, run.pipeline),
+      : explain(scene, predicate, run.pipeline, run.crowd),
   )
 }
 
-function explain(scene: Scene, predicate: Predicate, pipeline: PipelineRecord | null): string[] {
+function explain(
+  scene: Scene,
+  predicate: Predicate,
+  pipeline: PipelineRecord | null,
+  crowd: CrowdRecord | null = null,
+): string[] {
   const nameOf = (id: string) => scene.resources.find((each) => each.id === id)?.name ?? id
   switch (predicate.kind) {
     case 'pipeline-dead-lettered': {
@@ -93,6 +101,27 @@ function explain(scene: Scene, predicate: Predicate, pipeline: PipelineRecord | 
           ]
         return []
       })
+    }
+    // Level 12's night: the fleet's bill, and selling through the Spot reclaim.
+    case 'crowd-fleet-cost-at-most': {
+      if (!crowd) return []
+      const cost = fleetCostOfRun(scene, crowd)
+      const spot = resourcesOfKind(scene, 'auto-scaling-group').some(
+        (group) => group.purchase?.spotAboveBase === true,
+      )
+      return [
+        `The night's instances cost ${cost.coins} coins (${cost.onDemandHours} On-Demand instance-hours, ${cost.spotHours} Spot), over the budget of ${predicate.coins}.${spot ? ' Buy fewer On-Demand Instances: a smaller base, Spot above it.' : ' On the fleet’s card, keep an On-Demand base for the steady load and buy Spot above it for the rush: about a third of the price.'}`,
+      ]
+    }
+    case 'crowd-sold-through-spot-reclaim': {
+      if (!crowd) return []
+      const reclaim = crowd.ticks.filter((tick) => tick.spotUnavailable)
+      const first = reclaim[0]
+      if (!first) return []
+      const idle = reclaim.filter((tick) => tick.delivered === 0).length
+      return [
+        `When AWS took back the Spot Instances at ${crowd.startsAt ? clockAt(crowd.startsAt, first.tick) : `minute ${first.tick}`}, no seats sold for ${idle} minute${idle === 1 ? '' : 's'}: every instance was Spot. Keep an On-Demand base, which AWS never takes back.`,
+      ]
     }
     default:
       return []

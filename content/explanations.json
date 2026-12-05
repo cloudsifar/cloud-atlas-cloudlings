@@ -70,5 +70,13 @@
   "cloudwatch-alarm": {
     "label": "CloudWatch alarm",
     "placement": "CloudWatch is the weather station on the ground, at the right: drop the alarm on the station. Then drag from it to the queue it watches and to the topic it notifies."
+  },
+  "route53-zone": {
+    "label": "Route 53 hosted zone",
+    "placement": "Route 53 is global, outside the VPC and every Region: it lives in the edge column beside the VPC, where every kite asks for its address first."
+  },
+  "cloudfront-distribution": {
+    "label": "CloudFront distribution",
+    "placement": "CloudFront is global, at the edge nearest the viewers: drop the distribution in the edge column beside the VPC. Then open its card and choose the bucket it serves from."
   }
 }

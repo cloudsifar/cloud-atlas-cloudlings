@@ -52,8 +52,8 @@ No code changes. If a picture fails to load, its placeholder is drawn instead.
 | `cloud.altocumulus.lambda-function` | 96 × 40 | 0.5, 0.5 | 1 | base + highlight layers | Lambda function: a small patch of altocumulus (compute, like an instance), in the Regional column because Lambda runs outside your VPC by default. Grey and drooping while it fails. | placeholder |
 | `cloud.altostratus.dynamodb-table` | 110 × 32 | 0.5, 0.5 | 1 | base + highlight layers | DynamoDB table: a flat, layered altostratus (structured data, like RDS), at the foot of the Regional column. Each record written makes it briefly bright. | placeholder |
 | `cloud.bell.cloudwatch-alarm` | 108 × 36 | 0.5, 0.5 | 1 | base + highlight layers | CloudWatch alarm: not a cloud. A small plate on the weather station's post naming the queue it watches and its threshold; the station's bell rings when it goes into ALARM. | placeholder |
-| `cloud.stratus.route53-zone` | 220 × 46 | 0.5, 0.5 | 1 | base + highlight layers | Route 53 hosted zone (Level 12): a long, flat bank of fog lying low below the VPC, at the left, where every kite asks first. Stratus: the cloud nearest the ground, where visitors first touch the system. | placeholder |
-| `cloud.stratus.cloudfront-distribution` | 200 × 50 | 0.5, 0.5 | 1 | base + highlight layers | CloudFront distribution (Level 12): a second low fog bank below the VPC, at the right, under the bucket's corner of the sky. A variant of Route 53's stratus: related, but distinguishable (the edge keeps copies; perhaps small bright pockets in the fog). | placeholder |
+| `cloud.stratus.route53-zone` | 196 × 46 | 0.5, 0.5 | 1 | base + highlight layers | Route 53 hosted zone (Level 12): a long, flat bank of fog, low in the edge column beside the VPC, where every kite asks first. Stratus: the cloud nearest the ground, where visitors first touch the system. | placeholder |
+| `cloud.stratus.cloudfront-distribution` | 186 × 50 | 0.5, 0.5 | 1 | base + highlight layers | CloudFront distribution (Level 12): a second fog bank in the edge column, above Route 53, towards the bucket it serves from. A variant of Route 53's stratus: related, but distinguishable (the edge keeps copies; perhaps small bright pockets in the fog). | placeholder |
 
 ### Cloudlings
 
@@ -133,6 +133,8 @@ No code changes. If a picture fails to load, its placeholder is drawn instead.
 | `scene.sa-east-1.skyline` | 1280 × 120 | 0, 1 | 1 |  | São Paulo: a faint, low-contrast skyline on the horizon: a dense, wide high-rise skyline. Its bottom sits on the horizon. | placeholder |
 | `scene.sa-east-1.ground` | 1280 × 164 | 0, 0 | 1 |  | São Paulo: the grassy ground strip, olive and ochre, from the horizon to the bottom of the stage. | placeholder |
 | `scene.ap-northeast-1.skyline` | 1280 × 120 | 0, 1 | 1 |  | Tokyo: a faint, low-contrast skyline on the horizon: Tokyo Skytree and the high-rise skyline. Its bottom sits on the horizon. | placeholder |
+| `scene.ap-northeast-1.dusk` | 1280 × 720 | 0, 0 | 1 |  | Level 12's backdrop at dusk (16:00 to about 19:00): a different part of Tokyo from Levels 10 and 11, sky, skyline and ground across the whole 1280 × 720 stage, in dim, warm evening light. Low contrast: the clouds and kites must stay the brightest things. Until it is in, the light is drawn in code (src/game/render.ts, drawLight). | placeholder |
+| `scene.ap-northeast-1.night` | 1280 × 720 | 0, 0 | 1 |  | Level 12's backdrop at night, faded in over the dusk painting as the clock runs (full night from about 19:45): the same view, dark blue, with stars, a moon and the city's windows lit. The clouds stay pale, lit from below by the city. | placeholder |
 | `scene.ap-northeast-1.ground` | 1280 × 164 | 0, 0 | 1 |  | Tokyo: the grassy ground strip, muted sage, from the horizon to the bottom of the stage. | placeholder |
 
 ### Narrator and interface

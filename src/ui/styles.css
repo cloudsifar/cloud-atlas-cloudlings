@@ -949,8 +949,10 @@ label.field input[type='number'] {
 }
 .cloudwatch-log .log-minute {
   flex: none;
-  width: 2.4ch;
+  /* At least a minute's two digits; a night with a clock (Level 12) shows "18:42". */
+  min-width: 2.4ch;
   text-align: right;
+  font-variant-numeric: tabular-nums;
   color: var(--ink-soft);
 }
 /* Alarms and timeouts are marked by a word as well as a colour. */

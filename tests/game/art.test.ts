@@ -52,6 +52,10 @@ const built = new Set<string>([
   ...REGION_CODES.flatMap((region) =>
     (['skyline', 'ground', 'costume'] as const).map((part) => regionArtId(region, part) ?? ''),
   ),
+  // A level's painted backdrops at dusk and at night (Level 12), where a region has them.
+  ...REGION_CODES.flatMap((region) =>
+    (['dusk', 'night'] as const).map((part) => regionArtId(region, part) ?? ''),
+  ),
   ...Object.entries(MOODS).flatMap(([side, moods]) =>
     moods.map((mood) => cloudlingArtId(side as (typeof SIDES)[number], mood)),
   ),

@@ -6,6 +6,22 @@ import { FACT_CARDS, LEVELS, runLevel, validateLevel } from '../../src/levels'
 /** Levels 1–3 are the beginner levels: every setting the narrator asks for pulses. */
 const BEGINNER_LEVELS = 3
 
+/**
+ * The narrator's box shows about 330 characters with "Step x of y" still in view
+ * (PROGRESS, Level 9). These older steps run longer and scroll; they are to be shortened
+ * when their levels are next touched (LEVEL_PLANS, open decision 3). No other may.
+ */
+const LONG_STEPS_TO_SHORTEN = [
+  'into-the-middle:explain',
+  'into-the-middle:chain',
+  'into-the-middle:wrap',
+  'crowd-day:brief',
+]
+
+/** The words as shown: a fact card link as its words, a figure as up to seven characters. */
+const shownLength = (text: string) =>
+  text.replace(/\[([^\]]*)\]\(card:[^)]*\)/g, '$1').replace(/\{[a-z-]+\}/g, '1234567').length
+
 describe('shipped levels', () => {
   it('has levels numbered from 1 with no gaps', () => {
     expect(LEVELS.map((level) => level.id)).toEqual(LEVELS.map((_, index) => index + 1))
@@ -47,10 +63,12 @@ describe('shipped levels', () => {
             step.advanceWhen.kind === 'run-finished'
               ? level.narrationCheckpoints?.[step.id]
               : undefined
+          // A flight is flown with the Cloudlings as they stand at its step (a moved one, one
+          // on its next turn, one not there yet), as the player flies it.
           const result = runLevel(
             { ...level, objectives: [{ id: step.id, text: step.id, predicate }] },
             checkpoint ?? level.referenceSolution,
-            checkpoint ? index : undefined,
+            checkpoint || step.advanceWhen.kind === 'run-finished' ? index : undefined,
           ).objectives[0]
           expect(result?.met, `narration step "${step.id}"`).toBe(true)
         })
@@ -59,21 +77,34 @@ describe('shipped levels', () => {
 
       it('aims every red kite at something the internet can actually reach', () => {
         // An attacker on the internet can only address a public endpoint: an
-        // internet-facing load balancer, S3, or an instance with a public address (Level
-        // 9's bastion host, which the player builds from the tray). An EC2 instance in a
-        // private subnet has no route from an internet gateway and only a private
-        // address, so a red kite never aims at one (docs/THREATS.md).
+        // internet-facing load balancer, S3, an instance with a public address (Level
+        // 9's bastion host, which the player builds from the tray), or, in Level 12, an
+        // address in a public hosted zone (Route 53 answers anyone) or a CloudFront
+        // distribution (its edge locations answer anyone). An EC2 instance in a private
+        // subnet has no route from an internet gateway and only a private address, so a
+        // red kite never aims at one (docs/THREATS.md). A Cloudling's later turns count too.
         // https://docs.aws.amazon.com/vpc/latest/userguide/configure-subnets.html
-        for (const kite of level.population.filter((candidate) => candidate.kind === 'hostile')) {
-          const target = [
-            ...level.referenceSolution.resources,
-            ...level.palette.map((entry) => entry.resource),
-          ].find((resource) => resource.id === kite.destinationId)
-          const reachable =
-            target?.kind === 'load-balancer' ||
-            target?.kind === 's3-bucket' ||
-            (target?.kind === 'ec2-instance' && target.publicAddress === true)
-          expect(reachable, `red kite "${kite.id}" aims at ${target?.kind}`).toBe(true)
+        // https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/CreatingHostedZone.html
+        for (const kite of level.population) {
+          const journeys = [kite, ...(kite.then ?? [])]
+          let kind = kite.kind
+          let destinationId = kite.destinationId
+          for (const journey of journeys) {
+            kind = journey.kind ?? kind
+            destinationId = journey.destinationId ?? destinationId
+            if (kind !== 'hostile') continue
+            const target = [
+              ...level.referenceSolution.resources,
+              ...level.palette.map((entry) => entry.resource),
+            ].find((resource) => resource.id === destinationId)
+            const reachable =
+              target?.kind === 'load-balancer' ||
+              target?.kind === 's3-bucket' ||
+              target?.kind === 'route53-zone' ||
+              target?.kind === 'cloudfront-distribution' ||
+              (target?.kind === 'ec2-instance' && target.publicAddress === true)
+            expect(reachable, `red kite "${kite.id}" aims at ${target?.kind}`).toBe(true)
+          }
         }
       })
 
@@ -86,6 +117,16 @@ describe('shipped levels', () => {
           // Its "not yet" words replace the text after a flight that fell short (ADR 0031).
           if (step.notYet !== undefined)
             expect(step.notYet, `narration step "${step.id}", not yet`).toMatch(/\bfly\b/i)
+        }
+      })
+
+      it('keeps every narrator step to about 330 characters, so the step counter stays in view', () => {
+        for (const step of level.narration) {
+          if (LONG_STEPS_TO_SHORTEN.includes(`${level.slug}:${step.id}`)) continue
+          for (const words of [step.text, step.notYet]) {
+            if (words === undefined) continue
+            expect(shownLength(words), `narration step "${step.id}"`).toBeLessThanOrEqual(330)
+          }
         }
       })
 
@@ -360,6 +401,110 @@ describe('validateLevel', () => {
         }),
       ).toContain(
         'pipeline.nights[1].ticks: expected a whole number from 1 to 1440 (a day of minutes)',
+      )
+    })
+  })
+
+  describe('the festival: addresses, turns, the night and its figures (ADR 0036)', () => {
+    const festival = LEVELS.find((level) => level.slug === 'opening-night')
+    const brokenFestival = (change: (level: Record<string, unknown>) => void) => {
+      const copy = structuredClone(festival) as unknown as Record<string, unknown>
+      change(copy)
+      return validateLevel(copy, Object.keys(FACT_CARDS))
+    }
+    type KiteJson = Record<string, unknown> & { id: string; then?: Record<string, unknown>[] }
+    const kite = (level: Record<string, unknown>, id: string) =>
+      (level.population as KiteJson[]).find((each) => each.id === id)!
+
+    it('accepts Level 12 as it ships', () => {
+      expect(brokenFestival(() => undefined)).toEqual([])
+    })
+
+    it('rejects a kite at a hosted zone asking for an address it has no record for', () => {
+      const errors = brokenFestival((level) => (kite(level, 'mei').address = 'tickets'))
+      expect(errors.some((error) => error.includes('population[1].address'))).toBe(true)
+    })
+
+    it('rejects an address on a kite that isn’t aimed at a hosted zone', () => {
+      const errors = brokenFestival((level) => {
+        kite(level, 'mei').destinationId = 'preview-bucket'
+      })
+      expect(errors.some((error) => error.includes('only a kite aimed at a Route 53'))).toBe(true)
+    })
+
+    it('rejects turns out of the narrator’s order, or at a step that doesn’t exist', () => {
+      const backwards = brokenFestival((level) => kite(level, 'hooded').then!.reverse())
+      expect(backwards.some((error) => error.includes('turns must follow'))).toBe(true)
+      const nowhere = brokenFestival((level) => (kite(level, 'hooded').then![0]!.atStep = 'nope'))
+      expect(nowhere.some((error) => error.includes('there is no narrator step "nope"'))).toBe(true)
+    })
+
+    it('checks the address after each turn: a turn to a hosted zone must ask for a record', () => {
+      const errors = brokenFestival(
+        (level) => (kite(level, 'hooded').then![1]!.address = 'tickets'),
+      )
+      expect(errors.some((error) => error.includes('population[3].then[1].address'))).toBe(true)
+    })
+
+    it('rejects a crowd starting step, a time of day or a figure that doesn’t exist', () => {
+      expect(brokenFestival((level) => (level.crowdFrom = 'later'))).toContain(
+        'crowdFrom: there is no narrator step "later"',
+      )
+      const late = brokenFestival(
+        (level) => ((level.timeOfDay as { time: string }[])[0]!.time = '25:00'),
+      )
+      expect(late).toContain('timeOfDay[0].time: expected a time of day like "16:00"')
+      const figure = brokenFestival(
+        (level) => ((level.narration as { text: string }[])[0]!.text = 'Sold: {tickets-sold}.'),
+      )
+      expect(figure).toContain('narration[0].text: there is no figure "{tickets-sold}"')
+    })
+
+    it('rejects a figure quoted before the night has flown', () => {
+      const errors = brokenFestival(
+        (level) => ((level.narration as { text: string }[])[0]!.text = '{seats-sold} so far.'),
+      )
+      expect(errors.some((error) => error.includes('quotes the night'))).toBe(true)
+    })
+
+    it('rejects an application failure or a Spot reclaim outside the night', () => {
+      const failure = brokenFestival((level) => {
+        const events = level.events as { kind: string; atTick: number; loadBalancerId?: string }[]
+        events.find((each) => each.kind === 'app-failure')!.loadBalancerId = 'nowhere'
+      })
+      expect(
+        failure.some((error) => error.includes('loadBalancerId: expected a load balancer')),
+      ).toBe(true)
+      const reclaim = brokenFestival((level) => {
+        const events = level.events as { kind: string; atTick: number }[]
+        events.find((each) => each.kind === 'spot-reclaim')!.atTick = 415
+      })
+      expect(reclaim.some((error) => error.includes('the reclaim must be over'))).toBe(true)
+    })
+
+    it('allows a night with a clock up to 480 minutes, and a crowd without one only 120', () => {
+      const long = brokenFestival((level) => ((level.crowd as { ticks: number }).ticks = 481))
+      expect(
+        long.some((error) =>
+          error.startsWith('crowd.ticks: expected a whole number from 1 to 480'),
+        ),
+      ).toBe(true)
+      const unclocked = brokenFestival(
+        (level) => delete (level.crowd as { startsAt?: string }).startsAt,
+      )
+      expect(
+        unclocked.some((error) =>
+          error.startsWith('crowd.ticks: expected a whole number from 1 to 120'),
+        ),
+      ).toBe(true)
+    })
+
+    it('rejects an audience at an address the reference solution has no record for', () => {
+      const errors = brokenFestival(
+        (level) => ((level.audience as { address: string }).address = 'films'),
+      )
+      expect(errors).toContain(
+        'audience.address: expected a record in a hosted zone of the reference solution',
       )
     })
   })

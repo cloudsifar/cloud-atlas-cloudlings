@@ -24,7 +24,7 @@ import {
   type ObjectiveResult,
   type Scene,
 } from '../engine'
-import type { Kite, Level } from './schema'
+import type { Kite, KiteTurn, Level, NarrationFigure } from './schema'
 
 export type KiteRun = { kite: Kite; flow: Flow; result: FlowResult }
 
@@ -97,6 +97,9 @@ export function populationAt(level: Level, narrationIndex: number): Kite[] {
           ...(label === undefined ? {} : { label }),
         }
       }
+      for (const turn of kite.then ?? []) {
+        if (reached(turn.atStep)) now = takeTurn(now, turn)
+      }
       if (kite.changes && reached(kite.changes.atStep)) {
         const { file, label, says, saysAfter, labelAfter } = kite.changes
         now = {
@@ -110,6 +113,27 @@ export function populationAt(level: Level, narrationIndex: number): Kite[] {
       }
       return now
     })
+}
+
+/** The kite after one of its turns: each field given replaces its own, null takes it away. */
+function takeTurn(kite: Kite, turn: KiteTurn): Kite {
+  const next: Record<string, unknown> = { ...kite }
+  for (const [field, value] of Object.entries(turn)) {
+    if (field === 'atStep' || value === undefined) continue
+    if (value === null) delete next[field]
+    else next[field] = value
+  }
+  return next as Kite
+}
+
+/**
+ * Whether flights play the crowd, its events and the audience when the narrator is at
+ * `narrationIndex`: from the level's `crowdFrom` step on, or always when it has none.
+ */
+export function crowdInForce(level: Level, narrationIndex: number): boolean {
+  if (level.crowdFrom === undefined) return true
+  const step = level.narration.findIndex((candidate) => candidate.id === level.crowdFrom)
+  return step >= 0 && narrationIndex >= step
 }
 
 /**
@@ -199,16 +223,19 @@ export function runLevel(
     return { kite, flow, result: evaluateFlow(scene, flow, files, routeOffers(level)) }
   })
   // The crowd steps through the level's timeline: its usual size, changed by its events.
-  const crowd = level.crowd
-    ? simulateCrowd(scene, level.crowd, crowdTimeline(level.crowd, level.events))
-    : null
+  const playsCrowd = crowdInForce(level, narrationIndex)
+  const crowd =
+    level.crowd && playsCrowd
+      ? simulateCrowd(scene, level.crowd, crowdTimeline(level.crowd, level.events))
+      : null
   const pipeline = runPipeline(level, scene, narrationIndex, files)
   // The viewers watch over the same minutes as the crowd (or one minute, with no crowd).
-  const audience = level.audience
-    ? simulateAudience(level.audience, level.crowd?.ticks ?? 1, (flow) =>
-        evaluateFlow(scene, flow, files, routeOffers(level)),
-      )
-    : null
+  const audience =
+    level.audience && playsCrowd
+      ? simulateAudience(level.audience, level.crowd?.ticks ?? 1, (flow) =>
+          evaluateFlow(scene, flow, files, routeOffers(level)),
+        )
+      : null
   const objectives = evaluateObjectives(scene, kiteRuns, level.objectives, crowd, pipeline)
   // Least privilege is judged on the instances that exist, including a group's.
   const findings = scoreScene(expandAutoScalingGroups(scene), kiteRuns, level.lockedIds, {
@@ -237,6 +264,37 @@ export function runLevel(
     stars,
     starCount: Number(stars.works) + Number(stars.leastPrivilege) + Number(stars.wellArchitected),
   }
+}
+
+/**
+ * The figures a narrator step may quote from a flight (`NARRATION_FIGURES`), as the
+ * words read: thousands with commas, terabytes to one decimal place.
+ */
+export function narrationFigures(run: LevelRun): Record<NarrationFigure, string> {
+  const ticks = run.crowd?.ticks ?? []
+  const failedAt = ticks.findIndex((tick) => tick.appDown)
+  const beforeFailure = failedAt < 0 ? ticks : ticks.slice(0, failedAt)
+  const sold = beforeFailure.reduce((sum, tick) => sum + tick.delivered, 0)
+  const backSoon = ticks.reduce((sum, tick) => sum + tick.backSoon, 0)
+  const audience = run.audience
+  const served = audience?.results.filter((each) => each.result.outcome === 'delivered').length ?? 0
+  const count = (value: number) => value.toLocaleString('en-GB')
+  return {
+    'seats-sold': count(sold),
+    'back-soon-visitors': count(backSoon),
+    'preview-views': count(audience?.delivered ?? 0),
+    'edge-terabytes': (audience?.terabytes ?? 0).toFixed(1),
+    'requests-per-file': count(
+      served > 0 ? Math.round((audience?.originRequests ?? 0) / served) : 0,
+    ),
+  }
+}
+
+/** Narration text with its figures (`{seats-sold}`) filled in from a flight. */
+export function withFigures(text: string, figures: Record<NarrationFigure, string>): string {
+  return text.replace(/\{([a-z-]+)\}/g, (whole, name: string) =>
+    name in figures ? figures[name as NarrationFigure] : whole,
+  )
 }
 
 /** The night in force when the narrator is at `narrationIndex` (Level 11). */

@@ -374,6 +374,9 @@ export function setGroupSettings(
     if (change.max !== undefined) group.min = Math.min(group.min, group.max)
     else group.max = Math.max(group.min, group.max)
     group.desired = Math.min(Math.max(group.desired, group.min), group.max)
+    // An On-Demand base can't be bigger than the group (Level 12).
+    if (group.purchase)
+      group.purchase.onDemandBase = Math.min(group.purchase.onDemandBase, group.max)
   })
 }
 
@@ -836,5 +839,132 @@ export function setAlarm(
     if (settings.topicId !== undefined) alarm.topicId = settings.topicId
     if (settings.threshold !== undefined)
       alarm.threshold = Math.max(1, Math.min(999, Math.round(settings.threshold)))
+  })
+}
+
+// ---------------------------------------------------------------------------
+// Level 12: Route 53 records, the CloudFront distribution, its bucket statement, Spot
+// ---------------------------------------------------------------------------
+
+/**
+ * Where a record in a hosted zone leads: a load balancer or a distribution, or nothing
+ * (null). Records belong to the level; the player only chooses their targets.
+ */
+export function setRecordTarget(
+  scene: Scene,
+  zoneId: string,
+  name: string,
+  targetId: string | null,
+): Scene {
+  return changeResource(scene, 'route53-zone', zoneId, (zone) => {
+    const record = zone.records.find((each) => each.name === name)
+    if (record) record.targetId = targetId
+  })
+}
+
+/**
+ * A record's failover: the secondary, a distribution serving `page`, that Route 53
+ * answers while the primary is unhealthy. null makes it a simple record again.
+ */
+export function setRecordFailover(
+  scene: Scene,
+  zoneId: string,
+  name: string,
+  failover: { distributionId: string; page: string } | null,
+): Scene {
+  return changeResource(scene, 'route53-zone', zoneId, (zone) => {
+    const record = zone.records.find((each) => each.name === name)
+    if (!record) return
+    if (failover === null) {
+      delete record.failoverTargetId
+      delete record.failoverPage
+    } else {
+      record.failoverTargetId = failover.distributionId
+      record.failoverPage = failover.page
+    }
+  })
+}
+
+/** A distribution's origin bucket, origin access control and default root object. */
+export function setDistribution(
+  scene: Scene,
+  distributionId: string,
+  change: Partial<
+    Pick<
+      Extract<Resource, { kind: 'cloudfront-distribution' }>,
+      'originBucketId' | 'originAccessControl' | 'defaultRootObject'
+    >
+  >,
+): Scene {
+  return changeResource(scene, 'cloudfront-distribution', distributionId, (distribution) => {
+    Object.assign(distribution, change)
+  })
+}
+
+/** What a bucket policy lets a distribution do: read single files, list the bucket. */
+export function distributionActions(
+  scene: Scene,
+  bucketId: string,
+  distributionId: string,
+): ('s3:Read' | 's3:List')[] {
+  const bucket = scene.resources.find((resource) => resource.id === bucketId)
+  if (bucket?.kind !== 's3-bucket') return []
+  const actions = bucket.policy.flatMap((statement) =>
+    statement.effect === 'allow' &&
+    statement.principal.kind === 'distribution' &&
+    statement.principal.distributionId === distributionId
+      ? statement.actions
+      : [],
+  )
+  return (['s3:Read', 's3:List'] as const).filter((action) => actions.includes(action))
+}
+
+/**
+ * The bucket policy's statement for one distribution: allow these actions to it, through
+ * origin access control. An empty list takes the statement away. It never makes the
+ * bucket public, so Block Public Access doesn't refuse it.
+ */
+export function setDistributionAccess(
+  scene: Scene,
+  bucketId: string,
+  distributionId: string,
+  actions: ('s3:Read' | 's3:List')[],
+): Scene {
+  return changeResource(scene, 's3-bucket', bucketId, (bucket) => {
+    const at = bucket.policy.findIndex(
+      (statement) =>
+        statement.effect === 'allow' &&
+        statement.principal.kind === 'distribution' &&
+        statement.principal.distributionId === distributionId,
+    )
+    const ordered = (['s3:Read', 's3:List'] as const).filter((action) => actions.includes(action))
+    if (ordered.length === 0) {
+      if (at >= 0) bucket.policy.splice(at, 1)
+      return
+    }
+    const statement = {
+      effect: 'allow' as const,
+      principal: { kind: 'distribution' as const, distributionId },
+      actions: [...ordered],
+    }
+    if (at >= 0) bucket.policy[at] = statement
+    else bucket.policy.push(statement)
+  })
+}
+
+/**
+ * How a group buys its instances: the first `onDemandBase` On-Demand, and above them Spot
+ * or On-Demand. The base stays between 0 and the group's maximum. All On-Demand with no
+ * base is the same as no purchase option, which is how it is kept.
+ */
+export function setGroupPurchase(
+  scene: Scene,
+  groupId: string,
+  purchase: { onDemandBase: number; spotAboveBase: boolean },
+): Scene {
+  return changeResource(scene, 'auto-scaling-group', groupId, (group) => {
+    const base = Math.min(group.max, Math.max(0, Math.round(purchase.onDemandBase)))
+    if (!purchase.spotAboveBase) delete group.purchase
+    else group.purchase = { onDemandBase: base, spotAboveBase: true }
   })
 }

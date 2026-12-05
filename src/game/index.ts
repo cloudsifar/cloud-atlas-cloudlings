@@ -30,6 +30,7 @@ export * from './storage'
 export {
   crowdLog,
   fleetSizes,
+  minuteLabel,
   membersFailed,
   membersTimedOut,
   playedTicks,

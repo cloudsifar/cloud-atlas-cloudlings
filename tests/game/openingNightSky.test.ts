@@ -1,0 +1,246 @@
+// Level 12 in the sky and on the cards (ADR 0036): the edits for records, the distribution,
+// its bucket statement and Spot; where the edge is drawn; the night played fast through
+// its quiet minutes; and the figures the morning quotes.
+
+import { describe, expect, it } from 'vitest'
+import { validateScene, type Scene } from '../../src/engine'
+import {
+  crowdClock,
+  crowdRealDuration,
+  crowdRunDuration,
+  heldMinutes,
+  HELD_MINUTE_DURATION,
+  isLongNight,
+  playedTicks,
+  TICK_DURATION,
+} from '../../src/game/crowdPlayback'
+import {
+  distributionActions,
+  placeFromPalette,
+  setDistribution,
+  setDistributionAccess,
+  setGroupPurchase,
+  setGroupSettings,
+  setRecordFailover,
+  setRecordTarget,
+} from '../../src/game/edits'
+import {
+  dropZones,
+  EDGE_COLUMN,
+  hasEdge,
+  layoutScene,
+  SKY,
+  spriteIdFor,
+  zoneAt,
+} from '../../src/game/layout'
+import { LEVELS, runLevel, withFigures } from '../../src/levels'
+
+const level = LEVELS.find((candidate) => candidate.slug === 'opening-night')
+if (!level) throw new Error('Level 12 is missing')
+const reference = level.referenceSolution
+const find = (scene: Scene, id: string) => scene.resources.find((resource) => resource.id === id)
+
+describe('the edits for the edge and the fleet', () => {
+  const withEverything = () => {
+    let scene = structuredClone(level.initialScene)
+    for (const entry of level.palette) scene = placeFromPalette(scene, entry)
+    return scene
+  }
+
+  it('points a record at a target, and gives and takes away its failover', () => {
+    let scene = setRecordTarget(withEverything(), 'studio-zone', 'seats', 'bookings-alb')
+    scene = setRecordFailover(scene, 'studio-zone', 'seats', {
+      distributionId: 'preview-distribution',
+      page: 'back-soon.html',
+    })
+    const zone = find(scene, 'studio-zone')
+    expect(zone?.kind === 'route53-zone' && zone.records[1]).toEqual({
+      name: 'seats',
+      targetId: 'bookings-alb',
+      failoverTargetId: 'preview-distribution',
+      failoverPage: 'back-soon.html',
+    })
+    scene = setRecordFailover(scene, 'studio-zone', 'seats', null)
+    const simple = find(scene, 'studio-zone')
+    expect(simple?.kind === 'route53-zone' && simple.records[1]).toEqual({
+      name: 'seats',
+      targetId: 'bookings-alb',
+    })
+  })
+
+  it('sets a distribution’s origin, origin access control and root object', () => {
+    const scene = setDistribution(withEverything(), 'preview-distribution', {
+      originBucketId: 'preview-bucket',
+      originAccessControl: true,
+      defaultRootObject: 'index.html',
+    })
+    expect(find(scene, 'preview-distribution')).toMatchObject({
+      originBucketId: 'preview-bucket',
+      originAccessControl: true,
+      defaultRootObject: 'index.html',
+    })
+  })
+
+  it('keeps one statement per distribution in the bucket policy, in a fixed order', () => {
+    let scene = setDistributionAccess(withEverything(), 'preview-bucket', 'preview-distribution', [
+      's3:List',
+      's3:Read',
+    ])
+    expect(distributionActions(scene, 'preview-bucket', 'preview-distribution')).toEqual([
+      's3:Read',
+      's3:List',
+    ])
+    scene = setDistributionAccess(scene, 'preview-bucket', 'preview-distribution', ['s3:Read'])
+    const bucket = find(scene, 'preview-bucket')
+    expect(bucket?.kind === 's3-bucket' && bucket.policy).toEqual([
+      {
+        effect: 'allow',
+        principal: { kind: 'distribution', distributionId: 'preview-distribution' },
+        actions: ['s3:Read'],
+      },
+    ])
+    scene = setDistributionAccess(scene, 'preview-bucket', 'preview-distribution', [])
+    const empty = find(scene, 'preview-bucket')
+    expect(empty?.kind === 's3-bucket' && empty.policy).toEqual([])
+  })
+
+  it('buys Spot above an On-Demand base, never bigger than the group, and all On-Demand again', () => {
+    let scene = setGroupPurchase(withEverything(), 'bookings-fleet', {
+      onDemandBase: 9,
+      spotAboveBase: true,
+    })
+    const fleet = () => {
+      const found = find(scene, 'bookings-fleet')
+      if (found?.kind !== 'auto-scaling-group') throw new Error('no fleet')
+      return found
+    }
+    expect(fleet().purchase).toEqual({ onDemandBase: fleet().max, spotAboveBase: true })
+    scene = setGroupSettings(scene, 'bookings-fleet', { max: 10 })
+    scene = setGroupPurchase(scene, 'bookings-fleet', { onDemandBase: 6, spotAboveBase: true })
+    // Lowering the maximum below the base lowers the base with it.
+    scene = setGroupSettings(scene, 'bookings-fleet', { max: 3 })
+    expect(fleet().purchase).toEqual({ onDemandBase: 3, spotAboveBase: true })
+    expect(
+      validateScene(scene).filter((problem) => problem.subjectId === 'bookings-fleet'),
+    ).toEqual([])
+    scene = setGroupPurchase(scene, 'bookings-fleet', { onDemandBase: 2, spotAboveBase: false })
+    expect(fleet().purchase).toBeUndefined()
+  })
+})
+
+describe('where the edge is drawn', () => {
+  it('puts Route 53 and CloudFront in the edge column beside the VPC, clear of the kites', () => {
+    const layout = layoutScene(reference)
+    for (const id of ['studio-zone', 'preview-distribution']) {
+      const rect = layout.clouds[id]!
+      expect(rect.x).toBeGreaterThanOrEqual(EDGE_COLUMN.x)
+      expect(rect.x + rect.width).toBeLessThanOrEqual(EDGE_COLUMN.x + EDGE_COLUMN.width)
+      expect(rect.y).toBeGreaterThanOrEqual(EDGE_COLUMN.y)
+      expect(rect.y + rect.height).toBeLessThanOrEqual(EDGE_COLUMN.y + EDGE_COLUMN.height)
+      // Above the Cloudlings' resting kites, which hang 92 px above their feet.
+      expect(rect.y + rect.height).toBeLessThan(SKY.groundY - 92 - 15)
+    }
+    // The VPC is narrowed to make room, as for Level 11's Regional column.
+    expect(layout.vpc.x + layout.vpc.width).toBeLessThan(EDGE_COLUMN.x)
+    // Route 53 low, nearest the ground, where every kite asks first; CloudFront above.
+    expect(layout.clouds['studio-zone']!.y).toBeGreaterThan(
+      layout.clouds['preview-distribution']!.y,
+    )
+  })
+
+  it('takes a distribution dropped in the edge column, and not in the VPC', () => {
+    const layout = layoutScene(reference)
+    const zones = dropZones(layout, 'cloudfront-distribution', [])
+    const middle = { x: EDGE_COLUMN.x + EDGE_COLUMN.width / 2, y: EDGE_COLUMN.y + 60 }
+    expect(zoneAt(zones, middle)).toBeDefined()
+    expect(zoneAt(zones, { x: 400, y: (SKY.low.top + SKY.low.bottom) / 2 })).toBeUndefined()
+  })
+
+  it('draws the bucket short, at the top of its column, leaving room for the weather station', () => {
+    expect(hasEdge(level.initialScene)).toBe(true)
+    const bucket = find(reference, 'preview-bucket')!
+    expect(spriteIdFor(bucket, reference)).toBe('cloud.cumulonimbus.s3-bucket-pair')
+    const rect = layoutScene(reference).clouds['preview-bucket']!
+    // The readout's top line, with the seats sold, is 234 px above the ground, 14 px tall.
+    expect(rect.y + rect.height).toBeLessThan(SKY.groundY - 234 - 14)
+  })
+})
+
+describe('the night, fast through its quiet minutes', () => {
+  const night = runLevel(level, reference).crowd!
+
+  it('is a long night by the clock, and is played to the end: the back-soon page answers', () => {
+    expect(isLongNight(night)).toBe(true)
+    expect(playedTicks(night)).toBe(night.ticks.length)
+  })
+
+  it('lasts about half a minute on screen, not seven hours of minutes at 1.25 s', () => {
+    const seconds = crowdRealDuration(night) / 1000
+    expect(seconds).toBeGreaterThan(20)
+    expect(seconds).toBeLessThan(60)
+    expect(crowdRunDuration(night)).toBe(night.ticks.length * TICK_DURATION + 1500)
+  })
+
+  it('plays the key moments at full pace: the reclaim, the zone, the app failing, the failover', () => {
+    const minuteLength = (minute: number) => {
+      // The clock's slope through the minute: how long it lasts on screen.
+      let low = 0
+      let high = crowdRealDuration(night)
+      const target = minute * TICK_DURATION
+      for (let step = 0; step < 60; step++) {
+        const middle = (low + high) / 2
+        if (crowdClock(night, middle) < target) low = middle
+        else high = middle
+      }
+      const start = high
+      low = start
+      high = crowdRealDuration(night)
+      for (let step = 0; step < 60; step++) {
+        const middle = (low + high) / 2
+        if (crowdClock(night, middle) < target + TICK_DURATION) low = middle
+        else high = middle
+      }
+      return high - start
+    }
+    const at = (kind: string) => level.events.find((event) => event.kind === kind)!.atTick
+    for (const minute of [at('spot-reclaim'), at('az-failure'), at('app-failure')])
+      expect(minuteLength(minute)).toBeCloseTo(TICK_DURATION, 0)
+    // A quiet minute late in the night, long after the outage, passes in a flash.
+    expect(minuteLength(400)).toBeLessThan(100)
+  })
+
+  it('moves the clock forward, never back', () => {
+    let last = -1
+    for (let elapsed = 0; elapsed <= crowdRealDuration(night); elapsed += 53) {
+      const time = crowdClock(night, elapsed)
+      expect(time).toBeGreaterThanOrEqual(last)
+      last = time
+    }
+    expect(crowdClock(night, crowdRealDuration(night))).toBeCloseTo(crowdRunDuration(night), 6)
+  })
+
+  it('leaves a short day as it was: every minute at 1.25 s, a held minute at three times that', () => {
+    const storm = LEVELS.find((candidate) => candidate.slug === 'storm-front')!
+    const day = runLevel(storm, storm.referenceSolution).crowd!
+    expect(isLongNight(day)).toBe(false)
+    expect(crowdRealDuration(day)).toBe(
+      crowdRunDuration(day) + heldMinutes(day).length * (HELD_MINUTE_DURATION - TICK_DURATION),
+    )
+  })
+})
+
+describe('figures in the narrator’s words', () => {
+  const figures = {
+    'seats-sold': '1,998',
+    'back-soon-visitors': '880',
+    'preview-views': '68,700',
+    'edge-terabytes': '19.9',
+    'requests-per-file': '6',
+  }
+
+  it('fills each figure in, and leaves anything else in braces alone', () => {
+    expect(withFigures('{seats-sold} seats; {requests-per-file} each; {other}', figures)).toBe(
+      '1,998 seats; 6 each; {other}',
+    )
+  })
+})

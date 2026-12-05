@@ -24,9 +24,12 @@ import {
   type Resource,
   type ResourceKind,
   type Scene,
+  type TickRecord,
+  type AudienceRecord,
 } from '../engine'
 import { gotThrough, letterSegments, type Kite, type Level, type RegionCode } from '../levels'
 import { drawArt, drawArtAt, drawArtBetween, regionArtId } from './art'
+import { lightAt } from './light'
 import { canStartConnection } from './edits'
 import { CHECK_LABELS, splitName } from './labels'
 import {
@@ -42,6 +45,8 @@ import {
   handlePosition,
   SKY,
   REGION_COLUMN,
+  EDGE_COLUMN,
+  hasEdge,
   hasRegionColumn,
   spriteIdFor,
   shapeFor,
@@ -76,6 +81,7 @@ import {
   fleetViewAt,
   memberViewAt,
   outageAt,
+  SETTLE,
   WEATHER_STATION,
   type CrowdFrame,
   type FleetView,
@@ -242,6 +248,10 @@ export type SkyViewModel = {
   crowd: CrowdRecord | null
   /** For Level 11: the night's pipeline on show, played after the kites. Null otherwise. */
   pipeline: PipelineRecord | null
+  /** For Level 12: the preview's viewers over the crowd's run. Null otherwise. */
+  audience: AudienceRecord | null
+  /** For Level 12: the time of day, in minutes since its start, for the light. Null: daylight. */
+  minutesOfDay: number | null
   /** Milliseconds into the night: negative before it starts, Infinity once it is over. */
   nightTime: number
   /** Resources a hostile kite has got into; they stay red until the cause is fixed. */
@@ -415,6 +425,73 @@ function drawBackdrop(
   }
 }
 
+/**
+ * Dusk turning to night (Level 12, ADR 0036). Simon's two paintings when they are in, the
+ * night's faded in over the dusk's as the clock runs; until then the light is drawn here:
+ * a violet and orange glow at dusk, a deep blue night with stars, a moon and the city's
+ * windows lit along the skyline. The clouds stay pale, lit from below by the city.
+ */
+function drawLight(context: CanvasRenderingContext2D, model: SkyViewModel): void {
+  if (model.minutesOfDay === null) return
+  const { dusk, night } = lightAt(model.minutesOfDay)
+  const region = model.level.region
+  const painted = regionArtId(region, 'dusk')
+  if (painted && drawArt(context, painted, { x: 0, y: 0, ...STAGE })) {
+    const dark = regionArtId(region, 'night')
+    if (night > 0 && dark) drawArt(context, dark, { x: 0, y: 0, ...STAGE }, { alpha: night })
+    return
+  }
+  context.save()
+  if (dusk > 0) {
+    const glow = context.createLinearGradient(0, 0, 0, SKY.horizonY)
+    glow.addColorStop(0, `rgba(120, 92, 160, ${0.35 * dusk})`)
+    glow.addColorStop(0.65, `rgba(214, 132, 128, ${0.3 * dusk})`)
+    glow.addColorStop(1, `rgba(250, 168, 100, ${0.5 * dusk})`)
+    context.fillStyle = glow
+    context.fillRect(0, 0, STAGE.width, SKY.horizonY)
+  }
+  if (night > 0) {
+    const dark = context.createLinearGradient(0, 0, 0, SKY.horizonY)
+    dark.addColorStop(0, `rgba(14, 20, 54, ${0.78 * night})`)
+    dark.addColorStop(1, `rgba(44, 48, 92, ${0.6 * night})`)
+    context.fillStyle = dark
+    context.fillRect(0, 0, STAGE.width, SKY.horizonY)
+    context.fillStyle = `rgba(16, 26, 36, ${0.5 * night})`
+    context.fillRect(0, SKY.horizonY, STAGE.width, STAGE.height - SKY.horizonY)
+  }
+  // Stars, in fixed places, as it gets dark; a crescent moon above the middle of the sky.
+  const stars = Math.max(0, (night - 0.3) / 0.7)
+  if (stars > 0) {
+    context.fillStyle = `rgba(255, 250, 228, ${0.85 * stars})`
+    for (let index = 0; index < 70; index++) {
+      const x = SKY.left + ((index * 137) % (SKY.right - SKY.left))
+      const y = 8 + ((index * 61) % 150)
+      context.beginPath()
+      context.arc(x, y, index % 7 === 0 ? 1.6 : 0.9, 0, Math.PI * 2)
+      context.fill()
+    }
+    context.fillStyle = `rgba(250, 244, 214, ${0.95 * stars})`
+    // Above the VPC's border, below the top bar, behind any cloud in the high band.
+    context.beginPath()
+    context.arc(600, 98, 15, 0, Math.PI * 2)
+    context.fill()
+    context.fillStyle = `rgba(22, 28, 64, ${0.95 * stars})`
+    context.beginPath()
+    context.arc(607, 93, 13, 0, Math.PI * 2)
+    context.fill()
+  }
+  // The city's windows along the skyline.
+  if (night > 0.2) {
+    context.fillStyle = `rgba(255, 214, 140, ${0.75 * Math.min(1, (night - 0.2) / 0.5)})`
+    for (let index = 0; index < 90; index++) {
+      const x = SKY.left + 6 + ((index * 89) % (SKY.right - SKY.left - 12))
+      const y = SKY.horizonY - 6 - ((index * 37) % 64)
+      context.fillRect(x, y, 2, 3)
+    }
+  }
+  context.restore()
+}
+
 // ---------------------------------------------------------------------------
 // Containers: regions of sky, not clouds
 // ---------------------------------------------------------------------------
@@ -423,6 +500,25 @@ function drawContainers(context: CanvasRenderingContext2D, model: SkyViewModel):
   const { scene, layout } = model
   const vpc = layout.vpc
 
+  // The edge column (Level 12): global services, outside the VPC and every Region.
+  if (hasEdge(scene)) {
+    context.save()
+    context.strokeStyle = 'rgba(87, 83, 106, 0.55)'
+    context.lineWidth = 1.2
+    context.setLineDash([2, 5])
+    roundedRectPath(context, EDGE_COLUMN, 12)
+    context.stroke()
+    context.restore()
+    caption(
+      context,
+      'Outside the VPC · global: the edge',
+      EDGE_COLUMN.x + EDGE_COLUMN.width / 2,
+      EDGE_COLUMN.y + EDGE_COLUMN.height + 12,
+      11,
+      'center',
+      '#57536a',
+    )
+  }
   // The Regional column (Level 11, ADR 0027): services outside the VPC, in the Region.
   if (hasRegionColumn(scene)) {
     context.save()
@@ -674,6 +770,36 @@ function drawConnections(context: CanvasRenderingContext2D, model: SkyViewModel)
       }
     }
   }
+  // The edge's origin (Level 12): a fine line from a distribution up to the bucket it
+  // serves from, solid with origin access control, dashed and faint without it.
+  for (const distribution of resourcesOfKind(scene, 'cloudfront-distribution')) {
+    const from = layout.clouds[distribution.id]
+    const to = distribution.originBucketId ? layout.clouds[distribution.originBucketId] : undefined
+    if (!from || !to) continue
+    // From the top of the distribution up to the bucket's lower left: the edge asks the
+    // origin from below. The caption sits above the distribution, clear of the bucket's.
+    const start = { x: from.x + from.width * 0.7, y: from.y + 6 }
+    const end = { x: to.x + 16, y: to.y + to.height - 14 }
+    context.lineWidth = distribution.originAccessControl ? 1.6 : 1.2
+    context.strokeStyle = distribution.originAccessControl
+      ? 'rgba(63, 111, 181, 0.7)'
+      : 'rgba(85, 82, 95, 0.4)'
+    context.setLineDash(distribution.originAccessControl ? [] : [3, 5])
+    context.beginPath()
+    context.moveTo(start.x, start.y)
+    context.bezierCurveTo(start.x, start.y - 40, end.x - 40, end.y, end.x, end.y)
+    context.stroke()
+    context.setLineDash([])
+    caption(
+      context,
+      distribution.originAccessControl ? 'origin access control' : 'no origin access control',
+      from.x + from.width / 2 - 16,
+      from.y - 10,
+      10,
+      'center',
+      distribution.originAccessControl ? '#2f5d93' : '#7a6f62',
+    )
+  }
   // A skyway: where a private subnet's route table sends S3 traffic to a gateway
   // endpoint, a road runs from the mid band straight to the bucket, never touching
   // the ground. It is drawn from the routing rules, so it appears exactly when the
@@ -899,11 +1025,28 @@ function databaseCaption(
   secondColour: string = colour,
 ): void {
   const side = databaseCaptionSide(zone)
-  const x = side === 'left' ? rect.x - 14 : rect.x + rect.width + 14
+  let x = side === 'left' ? rect.x - 14 : rect.x + rect.width + 14
   const align = side === 'left' ? 'right' : 'left'
   const middle = rect.y + rect.height / 2
-  caption(context, lines[0], x, middle - 7, 12, align, colour)
-  caption(context, lines[1], x, middle + 8, 11, align, secondColour)
+  let sizes = [12, 11]
+  // Zone a's caption reads leftwards. In a narrowed VPC (Level 12's edge column) the sky's
+  // edge comes close: there it is a size smaller, and moves in, up to the cloud's side.
+  if (side === 'left') {
+    const widest = (size: number) => {
+      context.save()
+      context.font = `${size}px ${CAPTION_FONT}`
+      const width = Math.max(...lines.map((line) => context.measureText(line).width))
+      context.restore()
+      return width
+    }
+    const edge = SKY.left + 4
+    if (x - widest(12) < edge) {
+      sizes = [10, 10]
+      x = Math.min(rect.x - 2, Math.max(x, edge + widest(10)))
+    }
+  }
+  caption(context, lines[0], x, middle - 7, sizes[0], align, colour)
+  caption(context, lines[1], x, middle + 8, sizes[1], align, secondColour)
 }
 
 /**
@@ -1862,7 +2005,8 @@ function drawKiteAndCloudling(
     context,
     feet.x,
     feet.y,
-    side,
+    // Level 12's hooded Cloudling keeps his hood when his kite turns green.
+    kite.hooded ? 'hostile' : side,
     model.reducedMotion && mood === 'cheer' ? 'idle' : mood,
     costume,
     model.time,
@@ -2084,15 +2228,37 @@ function drawCrowd(context: CanvasRenderingContext2D, model: SkyViewModel, costu
   const crowd = model.level.crowd
   if (!record || !crowd) return
   const biggest = Math.max(0, ...record.ticks.map((tick) => tick.demand))
-  const spots = crowdSpots(model.level.population, biggest)
+  // The regulars whose journey is the crowd's stand in it; any other named Cloudling
+  // (Level 12's red kites, or an artist watching the preview) stands at its own place
+  // with its kite in hand, and the crowd fills the places around it.
+  const allSpots = crowdSpots(model.level.population, biggest)
+  const outside = model.population.filter((kite) => !inCrowd(kite, crowd))
+  const outsideIds = new Set(outside.map((kite) => kite.id))
+  const spots = allSpots.filter(
+    (_, index) =>
+      index >= model.level.population.length || !outsideIds.has(model.level.population[index]!.id),
+  )
+  const looks = model.level.population
+    .filter((kite) => !outsideIds.has(kite.id))
+    .map((kite) => model.population.find((each) => each.id === kite.id) ?? kite)
   const lerp = (from: Point, to: Point, amount: number): Point => ({
     x: from.x + (to.x - from.x) * amount,
     y: from.y + (to.y - from.y) * amount,
   })
-  // Where the kites go up to: the underside of the load balancer, or, if the crowd is
-  // stopped before it, the place it is stopped.
+  // Where the kites go up to: the underside of the load balancer; while Route 53 fails
+  // over (Level 12), the distribution serving the back-soon page; or, if the crowd is
+  // stopped before either, the place it is stopped. They swing across as the minute starts.
   const frame = crowdFrameAt(record, model.runTime)
-  const balancer = model.layout.clouds[crowd.loadBalancerId]
+  const targetRect = (tick: TickRecord | null | undefined): Rect | undefined => {
+    if (tick?.answeredBy === 'secondary') {
+      const failoverId = failoverTargetOf(model.scene, crowd)
+      if (failoverId) return model.layout.clouds[failoverId]
+    }
+    return model.layout.clouds[crowd.loadBalancerId]
+  }
+  const balancer = targetRect(frame?.tick)
+  const before = frame?.previous ? targetRect(frame.previous) : balancer
+  const swing = frame && !model.reducedMotion ? Math.min(1, frame.progress / SETTLE) : 1
   const stream = frame
     ? crowdStream(frame.tick, model.scene, model.layout, { x: 558, y: SKY.groundY - 102 })
     : null
@@ -2105,10 +2271,13 @@ function drawCrowd(context: CanvasRenderingContext2D, model: SkyViewModel, costu
       return { x: at.x - 60 + across * 120, y: at.y + 14 + row * 12 }
     }
     // Tucked into the cloud's underside, clear of its name below.
-    return {
-      x: balancer.x + 14 + across * (balancer.width - 28),
-      y: balancer.y + balancer.height - 22 + row * 10,
-    }
+    const under = (rect: Rect) => ({
+      x: rect.x + 14 + across * (rect.width - 28),
+      y: rect.y + rect.height - 22 + row * 10,
+    })
+    return before && before !== balancer
+      ? lerp(under(before), under(balancer), swing)
+      : under(balancer)
   }
   const members = Array.from({ length: Math.min(biggest, spots.length) }, (_, member) => member)
     .map((member) => ({
@@ -2139,7 +2308,8 @@ function drawCrowd(context: CanvasRenderingContext2D, model: SkyViewModel, costu
       context,
       view.feet.x,
       view.feet.y,
-      'friendly',
+      // A regular keeps its own look: Level 12's hooded Cloudling, booking like anyone.
+      looks[member]?.hooded ? 'hostile' : 'friendly',
       mood,
       costume,
       model.time,
@@ -2160,12 +2330,61 @@ function drawCrowd(context: CanvasRenderingContext2D, model: SkyViewModel, costu
     }
     context.restore()
   }
+  // The named Cloudlings outside the crowd: at their places, kites in hand.
+  for (const kite of outside) {
+    const feet = cloudlingPosition(kite.groundPosition)
+    const hand = drawCloudling(
+      context,
+      feet.x,
+      feet.y,
+      kite.hooded ? 'hostile' : kite.kind,
+      'idle',
+      costume,
+      model.time,
+      model.level.region,
+    )
+    const rest = { x: feet.x + 22, y: feet.y - 92 }
+    drawString(context, hand, rest, 0, model.time)
+    drawKite(context, rest.x, rest.y, kite.kind, 'flying', model.reducedMotion ? 0 : model.time)
+    if (kite.name)
+      caption(
+        context,
+        splitName(kite.name).first,
+        feet.x,
+        feet.y + 13,
+        11,
+        'center',
+        kite.kind === 'hostile' ? '#7c1d1d' : '#2f3b2b',
+      )
+  }
   for (const { view, at } of placed) {
     context.save()
     context.globalAlpha = view.opacity
     drawKite(context, at.x, at.y, 'friendly', 'flying', model.reducedMotion ? 0 : model.time, 0.6)
     context.restore()
   }
+}
+
+/**
+ * Whether a named Cloudling stands in the crowd: a friendly one whose journey is the
+ * crowd's, to its address or straight to its load balancer.
+ */
+function inCrowd(kite: Kite, crowd: NonNullable<Level['crowd']>): boolean {
+  if (kite.kind === 'hostile') return false
+  return crowd.address
+    ? kite.destinationId === crowd.address.zoneId && kite.address === crowd.address.name
+    : kite.destinationId === crowd.loadBalancerId
+}
+
+/** The distribution the crowd's address fails over to, if its record has one (Level 12). */
+function failoverTargetOf(scene: Scene, crowd: NonNullable<Level['crowd']>): string | undefined {
+  if (!crowd.address) return undefined
+  const zone = scene.resources.find((resource) => resource.id === crowd.address?.zoneId)
+  if (zone?.kind !== 'route53-zone') return undefined
+  return (
+    zone.records.find((record) => record.name === crowd.address?.name)?.failoverTargetId ??
+    undefined
+  )
 }
 
 /**
@@ -2224,15 +2443,22 @@ function drawCrowdStream(
     }
     const noRoom = tick.capacity > 0 ? Math.max(0, tick.demand - tick.capacity) : 0
     if (noRoom > 0) {
-      caption(
-        context,
-        `no room for ${noRoom} kite${noRoom === 1 ? '' : 's'}`,
-        hub.x + 96,
-        hub.y - 6,
-        12,
-        'left',
-        '#9b2c22',
+      const kites = `${noRoom} kite${noRoom === 1 ? '' : 's'}`
+      // A web ACL's caption sits at the right of the net (Level 12), so there the note
+      // goes beside the load balancer instead, on two lines.
+      const balancerId = model.level.crowd?.loadBalancerId
+      const balancer = balancerId ? model.layout.clouds[balancerId] : undefined
+      const netCaption = resourcesOfKind(model.scene, 'waf-web-acl').some(
+        (acl) => acl.loadBalancerId === balancerId,
       )
+      if (netCaption && balancer) {
+        const x = balancer.x + balancer.width + 4
+        const middle = balancer.y + balancer.height / 2
+        caption(context, 'no room for', x, middle - 7, 12, 'left', '#9b2c22')
+        caption(context, kites, x, middle + 7, 12, 'left', '#9b2c22')
+      } else {
+        caption(context, `no room for ${kites}`, hub.x + 96, hub.y - 6, 12, 'left', '#9b2c22')
+      }
     }
     const at = turnedAway[0]
     if (at) {
@@ -2254,6 +2480,48 @@ function drawCrowdStream(
       '#9b2c22',
     )
   }
+  // Level 12: while Route 53 fails over, everyone at the address gets the back-soon page
+  // from the edge.
+  const crowd = model.level.crowd
+  const failoverId = crowd ? failoverTargetOf(model.scene, crowd) : undefined
+  const edge = failoverId ? model.layout.clouds[failoverId] : undefined
+  if (tick.backSoon > 0 && edge)
+    caption(
+      context,
+      `“Seats are back soon”: ${tick.backSoon} visitor${tick.backSoon === 1 ? '' : 's'}`,
+      edge.x + edge.width / 2,
+      edge.y - 26,
+      12,
+      'center',
+      '#2f5d93',
+    )
+  // ...and the preview's viewers, counted at the edge as the night goes on.
+  const audience = model.audience
+  const watched = audience ? viewersOf(audience) : undefined
+  const screen = watched ? model.layout.clouds[watched] : undefined
+  if (audience && screen && audience.views > 0) {
+    const sofar = audience.perTick.slice(0, frame.index + 1).reduce((sum, each) => sum + each, 0)
+    const served = Math.round((sofar * audience.delivered) / audience.views)
+    const terabytes = (audience.terabytes * served) / Math.max(1, audience.delivered)
+    caption(
+      context,
+      served > 0
+        ? `Preview: ${served.toLocaleString('en-GB')} views · ${terabytes.toFixed(1)} TB`
+        : 'Preview: no views served',
+      screen.x + screen.width / 2,
+      screen.y + screen.height + 26,
+      11,
+      'center',
+      served > 0 ? '#2f5d93' : '#9b2c22',
+    )
+  }
+}
+
+/** The distribution the audience's address leads to, if it leads to one (Level 12). */
+function viewersOf(audience: AudienceRecord): string | undefined {
+  const result = audience.results[0]?.result
+  const edge = result?.trace.find((step) => step.check === 'edge')
+  return edge?.at.kind === 'resource' ? edge.at.id : undefined
 }
 
 /**
@@ -2398,14 +2666,44 @@ function drawWeatherStation(
   context.restore()
   if (ringing) caption(context, 'ding!', x + 30, y - 112, 12, 'left', '#7a5a12')
 
-  // The readout, in the open sky above: minute, CPU against the target, alarm, room.
+  // The readout, in the open sky above: minute, CPU against the target, alarm, room. A
+  // crowd at an address (Level 12) adds the seats sold so far and the back-soon page,
+  // above the rest.
   const left = x - 28
-  caption(context, 'CloudWatch', left, y - 216, 14, 'left')
+  const bookings = model.level.crowd?.address !== undefined
+  const top = y - 216 - (bookings ? 18 : 0)
+  // A night with a clock gives the time beside the name; a day gives the minute below it.
+  const clock = tick && record?.startsAt ? ` · ${clockAt(record.startsAt, frame.index)}` : ''
+  caption(context, `CloudWatch${clock}`, left, top, 14, 'left')
   if (!tick) {
-    caption(context, 'CPU of the targets', left, y - 198, 11, 'left', '#57536a')
+    caption(context, 'CPU of the targets', left, top + 18, 11, 'left', '#57536a')
     return
   }
-  caption(context, `Minute ${frame.index}`, left, y - 198, 12, 'left', '#57536a')
+  if (bookings && record) {
+    const sofar = record.ticks.slice(0, frame.index + 1)
+    const sold = sofar.reduce((sum, each) => sum + each.delivered, 0)
+    const backSoon = sofar.reduce((sum, each) => sum + each.backSoon, 0)
+    caption(context, `Seats sold: ${sold.toLocaleString('en-GB')}`, left, top + 18, 13, 'left')
+    caption(
+      context,
+      backSoon > 0 ? `Back-soon page: ${backSoon.toLocaleString('en-GB')} visitors` : ' ',
+      left,
+      y - 198,
+      11,
+      'left',
+      '#57536a',
+    )
+  } else {
+    caption(
+      context,
+      record?.startsAt ? clockAt(record.startsAt, frame.index) : `Minute ${frame.index}`,
+      left,
+      y - 198,
+      12,
+      'left',
+      '#57536a',
+    )
+  }
   caption(
     context,
     `CPU ${Math.round(cpu)}%${target !== undefined ? ` · target ${target}%` : ''}`,
@@ -2414,7 +2712,25 @@ function drawWeatherStation(
     14,
     'left',
   )
-  if (alarm !== 'ok') {
+  // Level 12's night: the app failing, or Spot reclaimed, matters more than an alarm.
+  const event = tick.appDown
+    ? 'App failing: Route 53 fails over'
+    : tick.spotUnavailable
+      ? 'Spot reclaimed: none to be had'
+      : null
+  if (event !== null) {
+    context.save()
+    context.font = `11px ${CAPTION_FONT}`
+    const width = context.measureText(event).width + 12
+    // Kept inside the sky: the readout's column is close to its right edge.
+    const badgeX = Math.min(left, SKY.right - 2 - width)
+    context.fillStyle = '#7a3b12'
+    context.fillRect(badgeX, y - 170, width, 17)
+    context.fillStyle = '#ffffff'
+    context.textBaseline = 'middle'
+    context.fillText(event, badgeX + 6, y - 161.5)
+    context.restore()
+  } else if (alarm !== 'ok') {
     // A square red badge with words, so the alarm never depends on colour alone.
     const text =
       alarm === 'high-cpu' ? 'ALARM: CPU high, scaling out' : 'ALARM: CPU low, scaling in'
@@ -2914,6 +3230,7 @@ export function drawSky(context: CanvasRenderingContext2D, model: SkyViewModel):
   const hits: SkyHits = { kites: {} }
   const theme = REGION_THEMES[model.level.region]
   drawBackdrop(context, theme, model.level.region)
+  drawLight(context, model)
   drawContainers(context, model)
   drawConnections(context, model)
   const night = model.pipeline ? nightFrameAt(model.pipeline, model.nightTime, model.scene) : null

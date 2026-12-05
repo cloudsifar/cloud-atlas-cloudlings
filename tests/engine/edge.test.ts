@@ -19,6 +19,9 @@
 //   while it isn't; an alias to a load balancer can evaluate target health:
 //   https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/dns-failover-types.html
 //   https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/resource-record-sets-values-alias.html
+// - An alias to a CloudFront distribution can't evaluate target health, and a failover
+//   pair can't have a distribution as both primary and secondary:
+//   https://docs.aws.amazon.com/Route53/latest/APIReference/API_AliasTarget.html
 
 import { describe, expect, it } from 'vitest'
 import {
@@ -459,6 +462,26 @@ describe('scene validation for the edge', () => {
         festivalScene({ records: [{ name: 'seats', targetId: 'cdn', failoverTargetId: 'alb' }] }),
       ),
     ).toEqual(['The record "seats" must fail over to a CloudFront distribution.'])
+  })
+
+  it('a failover pair can’t have a distribution as both primary and secondary', () => {
+    // https://docs.aws.amazon.com/Route53/latest/APIReference/API_AliasTarget.html
+    expect(
+      problems(
+        festivalScene({
+          records: [
+            {
+              name: 'seats',
+              targetId: 'cdn',
+              failoverTargetId: 'cdn',
+              failoverPage: 'back-soon.html',
+            },
+          ],
+        }),
+      ),
+    ).toEqual([
+      'The record "seats" can\'t have a CloudFront distribution as both its primary and its secondary.',
+    ])
   })
 
   it('a record name is one label, used once', () => {

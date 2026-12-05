@@ -9,17 +9,41 @@ Running log. Newest state first; updated at the end of every milestone.
       balancer target selection) with tests citing AWS docs; `docs/ENGINE.md`,
       `docs/SIMPLIFICATIONS.md`
 - [x] **Milestone 2** — Levels 1–3 playable with placeholder art
-- [ ] **Milestone 3** — in progress: Levels 4 (Skyway), 5 (Crowd Day), 6 (Storm Front),
-      7 (The Wrong Kite), 8 (Under Lock), 9 (No Keys at the Door), 10 (Shared Ground)
-      and 11 (Rain on Demand) finished; Level 12's engine built (Route 53, CloudFront,
-      Spot, an application failure; ADR 0036, `docs/ENGINE.md` section 22); its sky,
-      cards and level data to do. See "Handover: what to build next" below
+- [ ] **Milestone 3** — all twelve levels built: Levels 4 (Skyway), 5 (Crowd Day), 6
+      (Storm Front), 7 (The Wrong Kite), 8 (Under Lock), 9 (No Keys at the Door), 10
+      (Shared Ground), 11 (Rain on Demand) and 12 (Opening Night, ADR 0036, 5 December
+      2026). Level 12 awaits a person's play and Simon's dusk and night paintings. See
+      "Handover: what to build next" below
 - [ ] Milestone 4 — shell (partly started: start screen, level select with ticks and stars,
       Guided Run from Level 1 with "Next level", settings)
 - [ ] Milestone 5 — finish
 
 ## What was verified, and how
 
+- **Level 12, Opening Night** (ADR 0036, 5 December 2026), in the cloud sandbox:
+  - **Tests:** 769 pass offline in 45 files, both on the stand-in and with Vitest's own
+    matchers (`VITEST_MATCHERS`). New: `tests/engine/edge.test.ts` and
+    `tests/engine/festival-night.test.ts` (the engine, citing AWS documentation);
+    `tests/game/openingNight.test.ts`, a playthrough with the game's own edits to three
+    stars, with the third star's failures (all On-Demand over budget, all Spot selling
+    nothing in the reclaim) and the narrator's figures against the night;
+    `tests/game/openingNightSky.test.ts` (the cards' edits, the edge column, the night's
+    pacing); 11 festival tests in `tests/levels/levels.test.ts`, and a check there that
+    every level's narrator steps fit the box. The type-check is clean and the offline
+    build succeeds.
+  - **A mutation check:** with the "no CPU data, no scaling" rule removed from
+    `crowd.ts`, the new all-Spot test fails, so the test pins the rule.
+  - **In headless Chromium,** played through with the cards to three stars, no console
+    errors: the preview through CloudFront with origin access control, the hooded
+    Cloudling's 403 and the lessons after each flight, the bookings, the failover record,
+    Spot, the night from dusk to dark (Route 53 swinging the crowd to CloudFront when the
+    app fails), and the morning's figures (1,998 seats, 660 back-soon visits). Screenshots
+    checked at the Spot reclaim and the app failure: the station's badge, the no-room
+    note beside the load balancer, the database caption and CloudWatch's log with clock
+    times, after fixes to each.
+  - **Lint:** ESLint, Prettier (after formatting 14 files) and the project `tsc` pass
+    against Simon's installed packages, run on a copy of the tree from the sandbox.
+  - **Not yet run:** `npm test`, `npm run build` and `npm run lint` on Windows.
 - **Level 11, Rain on Demand** (ADR 0027, 30 November 2026), in the cloud sandbox:
   - **Tests:** 581 pass offline, including `tests/engine/pipeline.test.ts` (18) and
     `tests/game/rainOnDemand.test.ts`, a playthrough with the game's own edits: the
@@ -158,7 +182,7 @@ Running log. Newest state first; updated at the end of every milestone.
    and the project `tsc` were run against the installed packages from the cloud
    sandbox. `npm run build` and `npm run lint` have not run on Windows since 18
    November (ADRs 0007–0025). On Windows, after `git pull`: `npm ci --ignore-scripts`,
-   then `npm test` (expect 36 test files and **581 passed**, including the 40 cases in
+   then `npm test` (expect 45 test files and **769 passed**, including the 40 cases in
    `tests/tooling/vitest-shim.test.ts`), `npm run build` (writes `dist/`, including
    `dist/sounds/README.md`) and `npm run lint`. Read each output, not only the exit
    code.
@@ -202,6 +226,18 @@ Running log. Newest state first; updated at the end of every milestone.
      read clearly, whether the security group trap is fair, and how the new `thunder`
      and `failover` placeholder sounds land. Level 5 (ADR 0012) was played by Simon on
      25 November and works.
+     **Level 12 played by a person** (ADR 0036 and its addendum):
+   - whether 30 steps feel long, and whether the familiar services' requirements-only
+     steps give enough to go on;
+   - the edge column beside the VPC: Route 53's fog at its foot, CloudFront above, the
+     origin link, and the bucket drawn short;
+   - the hooded Cloudling: whether each try and its lesson read clearly (403 not 404,
+     the list, SSH), and his ticket at the end;
+   - the night on screen, about 38 seconds: too fast, too slow, and whether the slow
+     moments (the reclaim, zone a, the failover) can be followed;
+   - the light from dusk to night in code, until the paintings arrive;
+   - the third star's explanation for all On-Demand and for all Spot;
+   - whether the morning's figures match what the weather station showed.
 4. **A person playing it again.** Simon played Levels 1–5 in a real browser on
    18–19 November; his changes are in ADR 0007. They need his eye: how dragging feels
    now, the sound levels, the subnet tints, the speech bubbles, Resume.
@@ -261,7 +297,8 @@ Running log. Newest state first; updated at the end of every milestone.
   ADR 0029). The results open on any flight where every objective is met. A player who
   builds the answer straight away can finish Levels 1–9 and 11 on the first flight;
   Level 10 can't, because its objectives depend on later steps. Level 11's evening no
-  longer counts (the night must be flown). Awaiting Simon's choice: the results wait
+  longer counts (the night must be flown), and Level 12's bookings are judged on the
+  night. Awaiting Simon's choice: the results wait
   until the narrator reaches the last step, and/or the player can page back and forward
   through the steps already seen.
 
@@ -272,11 +309,9 @@ Running log. Newest state first; updated at the end of every milestone.
 
 ## Not started (from the brief)
 
-- Engine: instance failure outside an AZ failure, RDS read replicas,
-  Route 53, CloudFront (ADR 0026), a whole-application failure event, CloudWatch alarms
-  on metrics other than CPU and queue depth,
-  DynamoDB gateway endpoint flows, and the cost penalty for idle oversized instances.
-- Level 12 (planned: ADR 0026, LEVEL_PLANS).
+- Engine: instance failure outside an AZ failure, RDS read replicas, CloudWatch alarms
+  on metrics other than CPU and queue depth, DynamoDB gateway endpoint flows, and the
+  cost penalty for idle oversized instances.
 - Demo Mode, Field Guide, About screen, phone path, link
   preview tags, regional scenes beyond N. Virginia, costumes.
 - `docs/ASSET_LIST.md`, `CREDITS.md`, font choice ADR (the game currently uses system
@@ -292,12 +327,26 @@ folder holding `chai` and `@vitest/expect` (Vitest's own matchers; ADR 0002 adde
 and the level has been played through in a browser. The stand-in alone has let a
 failure through before.
 
-**Next: Level 12, the festival preview and the night.** Designed in ADR 0036 (which
-supersedes parts of ADR 0026) and LEVEL_PLANS. The engine is built and tested (ENGINE
-section 22). Still to do: config cards for the hosted zone, the distribution, the bucket
-policy's distribution statement and the group's Spot option; dusk-to-night lighting with
-Simon's two backdrops; paced playback of a seven-hour night; the level's data, narration,
-fact cards and tests; a playthrough in a browser.
+**Next: Simon's play of Level 12, then Milestone 4.** All twelve levels are built.
+Waiting on Simon:
+
+- his play of Level 12 ("Not verified" above), and his dusk and night paintings for it
+  (`scene.ap-northeast-1.dusk` and `.night` in `assets/manifest.json`, 1280 × 720);
+- which earlier level should teach the ⊕ drag handle (not Level 11);
+- the prologue page between Start and Level 1, with his painting of the cloud professor;
+- open questions from earlier: "not yet" words for Levels 7–10, the art variant lookup,
+  and whether a level may finish before its last step (Known issues).
+
+Then Milestone 4: the Field Guide to the Sky (LEVEL_PLANS, "After Level 12"), Demo Mode,
+the About screen.
+
+**Level 12, Opening Night: built** (ADR 0036 and its addendum). Edit
+`levels/12-opening-night.json` by hand; the level tests now check that every narrator
+step fits the box (330 characters, a figure counted as seven), with the four older long
+steps of Levels 2 and 5 listed until they are shortened. Still open for it: the fact
+cards' `atlasPage` links (`TODO(Simon)`), the two paintings, final art for the edge's fog banks
+(`cloud.stratus.route53-zone`, `cloud.stratus.cloudfront-distribution`), and a person's
+play.
 
 **Rules that still apply (brief, Section 2).** AWS correctness first: check each rule
 against the current AWS docs before coding it, and cite the page at the top of the
@@ -420,14 +469,15 @@ must sign visitors in with an Amazon Cognito user pool (ADR 0025).
 Still open for it: the fact cards' `atlasPage` links (`TODO(Simon)`), and final art for
 the wisp, the mist and the user pool's cirrus.
 
-**Level 11, Rain on Demand (next).** See **`docs/LEVEL_PLANS.md`**: it starts from Level
-10's solved studio, and adds:
+**Level 11, Rain on Demand: done** (ADRs 0027–0035). See **`docs/LEVEL_PLANS.md`**: it
+starts from Level 10's solved studio, and adds:
 
 - the frames bucket and the SNS, SQS, Lambda and DynamoDB pipeline;
 - Cognito groups for roles, with only supervisors able to approve;
 - a CloudWatch alarm on the queue's backlog.
 
-Those services are new to the engine; build them first, with tests citing the AWS docs.
+Those services were new to the engine and were built first, with tests citing the AWS
+docs. (Cognito groups became a fact card, ADR 0027.)
 
 **Smaller jobs, any time.**
 
@@ -445,7 +495,7 @@ Those services are new to the engine; build them first, with tests citing the AW
 
 Two, found with Levels 7 and 12:
 
-- **Level 12's HTTPS and its S3 "back soon" page** (ADR 0026, planned). The brief asks
+- **Level 12's HTTPS and its S3 "back soon" page** (ADR 0026; built, ADR 0036). The brief asks
   for HTTPS and for Route 53 failover to an S3 static website page, and Section 16 puts
   CloudFront out of scope. S3 website endpoints do not support HTTPS:
   https://docs.aws.amazon.com/AmazonS3/latest/userguide/WebsiteEndpoints.html. Simon
@@ -1030,3 +1080,16 @@ Two places where the brief's wording was made more exact:
   distribution's statement. 60 new tests citing AWS documentation
   (`tests/engine/edge.test.ts`, `tests/engine/festival-night.test.ts`). The sky draws the
   edge as a strip of fog below the VPC (stratus, brief Section 6).
+- **Session 3, continued: Level 12 built (ADR 0036 addendum, 5 December 2026).** "Opening
+  Night": 30 narrator steps; the hosted zone's, distribution's and bucket policy's cards,
+  and the fleet's purchase options; the edge in a column of its own beside the VPC; dusk
+  to night in code, waiting for Simon's two paintings; a seven-hour night in about 38
+  seconds; the hooded Cloudling's turns and his ticket; the morning's figures from the
+  player's own night. Engine changes on the way: Spot replacements owed through a reclaim,
+  no scaling without CPU data (AWS: target tracking can't scale on missing data), excused
+  minutes for the reclaim, and a failover record can't name one distribution twice.
+  Cross-site scripting replaced SQL injection (AWS's Core rule set covers the first, not
+  the second), and the port scanner's lesson went to the hooded Cloudling. Fact cards
+  for Route 53, CloudFront, Spot, S3 websites and the preview's files; SIMPLIFICATIONS
+  82–95 disclosed. A new level test holds narrator steps to 330 characters. 769 tests
+  pass offline in both modes; played to three stars in headless Chromium.

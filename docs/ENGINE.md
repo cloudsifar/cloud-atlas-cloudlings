@@ -733,15 +733,23 @@ fix that takes the booking app down.
   - **Spot.** An Auto Scaling group's `purchase` keeps its first `onDemandBase` instances
     On-Demand and buys Spot above them (`spotAboveBase`). A `spot-reclaim` event
     interrupts every Spot Instance at `atTick` (after the two-minute notice) and leaves
-    no Spot to be had for `ticks` minutes. The group keeps its desired capacity: it
-    replaces the lost instances as soon as Spot is back, without falling back to
-    On-Demand (Capacity Rebalancing is off). Scaling in removes Spot Instances first.
+    no Spot to be had for `ticks` minutes. The group keeps its desired capacity: the lost
+    instances are owed (`toReplace`), and it replaces them as soon as Spot is back,
+    without falling back to On-Demand (Capacity Rebalancing is off). Scaling in gives up
+    owed replacements first, then removes Spot Instances before On-Demand ones. With no
+    instance in service there is no CPU to measure, and target tracking takes no action
+    on missing data: an all-Spot group keeps its desired capacity through a reclaim.
   - **An application failure.** An `app-failure` event makes every target of a load
     balancer fail its health check from `atTick` until `untilTick` (or the end). The
     instances keep running and pass EC2 health checks, so the group replaces nothing
     and they are still paid for. Route 53 sees the load balancer as unhealthy and fails
     over. Each tick's record says who answered (`answeredBy`), how many got the failover
     page (`backSoon`), and whether the app was down or Spot reclaimed.
+  - **Excused minutes.** `crowd-answered-throughout` takes the moments a level has
+    planned for (`excuse`): a database failing over, the minutes a lost zone takes to
+    be replaced (the health check, the launch, and the minute the new instances start
+    serving), and a Spot reclaim's window plus the launch after it. `excusedTick` decides
+    each minute; the results panel lists which excuse applied.
   - **The night's cost.** `fleetCostOfRun` pays for each group's instances minute by
     minute from launch, a Spot Instance at a third of On-Demand (`instanceCoins`). Route 53
     and CloudFront have no running cost here.
@@ -758,15 +766,16 @@ fix that takes the booking app down.
   [Spot interruption notices](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/spot-instance-termination-notices.html),
   [mixed instances groups](https://docs.aws.amazon.com/autoscaling/ec2/userguide/mixed-instances-groups-set-up-overview.html),
   [Auto Scaling groups keep desired capacity](https://docs.aws.amazon.com/autoscaling/ec2/userguide/auto-scaling-groups.html),
-  [Capacity Rebalancing](https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-capacity-rebalancing.html).
+  [Capacity Rebalancing](https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-capacity-rebalancing.html),
+  [target tracking can't scale on missing data](https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-scaling-target-tracking.html).
 - **Code.** `answerAddress`, `hostOf` in `dns.ts`; `evaluateDistributionRequest`,
   `simulateAudience` in `edge.ts`; `aliasTargetHealthy` and the address journey in
   `flow.ts`; `distributionAccess` in `s3.ts`; the reclaim, replacements and failover in
   `crowd.ts`; `AppFailure` and `SpotReclaim` in `timeline.ts`; `fleetCostOfRun` in
-  `cost.ts`; predicates `bucket-admits-only-distribution`, `distribution-serves`,
-  `record-answers`, `group-buys-spot`, `crowd-answered-throughout`,
-  `crowd-failed-over-while-app-down`, `crowd-sold-through-spot-reclaim`,
-  `crowd-fleet-cost-at-most`.
+  `cost.ts`; `excusedTick` in `predicates.ts`; predicates
+  `bucket-admits-only-distribution`, `distribution-serves`, `record-answers`,
+  `group-buys-spot`, `crowd-answered-throughout`, `crowd-failed-over-while-app-down`,
+  `crowd-sold-through-spot-reclaim`, `crowd-fleet-cost-at-most`.
 - **Tests.** `tests/engine/edge.test.ts`; `tests/engine/festival-night.test.ts`.
 
 ## Not built yet

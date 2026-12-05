@@ -370,6 +370,12 @@ export function validateScene(scene: Scene): SceneProblem[] {
                 resource.id,
                 `The record "${record.name}" must fail over to a CloudFront distribution.`,
               )
+            // AWS: a failover pair can't have a distribution as both primary and secondary.
+            else if (target?.kind === 'cloudfront-distribution')
+              broken(
+                resource.id,
+                `The record "${record.name}" can't have a CloudFront distribution as both its primary and its secondary.`,
+              )
           }
         }
         break

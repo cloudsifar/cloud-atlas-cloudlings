@@ -652,6 +652,24 @@
       "priority": 2,
       "description": "Tokyo: a faint, low-contrast skyline on the horizon: Tokyo Skytree and the high-rise skyline. Its bottom sits on the horizon."
     },
+    "scene.ap-northeast-1.dusk": {
+      "file": null,
+      "width": 1280,
+      "height": 720,
+      "anchor": [0, 0],
+      "group": "Regional scenes",
+      "priority": 2,
+      "description": "Level 12's backdrop at dusk (16:00 to about 19:00): a different part of Tokyo from Levels 10 and 11, sky, skyline and ground across the whole 1280 × 720 stage, in dim, warm evening light. Low contrast: the clouds and kites must stay the brightest things. Until it is in, the light is drawn in code (src/game/render.ts, drawLight)."
+    },
+    "scene.ap-northeast-1.night": {
+      "file": null,
+      "width": 1280,
+      "height": 720,
+      "anchor": [0, 0],
+      "group": "Regional scenes",
+      "priority": 2,
+      "description": "Level 12's backdrop at night, faded in over the dusk painting as the clock runs (full night from about 19:45): the same view, dark blue, with stars, a moon and the city's windows lit. The clouds stay pale, lit from below by the city."
+    },
     "scene.ap-northeast-1.ground": {
       "file": null,
       "width": 1280,
@@ -839,23 +857,23 @@
     },
     "cloud.stratus.route53-zone": {
       "file": null,
-      "width": 220,
+      "width": 196,
       "height": 46,
       "anchor": [0.5, 0.5],
       "highlight": null,
       "group": "Clouds",
       "priority": 1,
-      "description": "Route 53 hosted zone (Level 12): a long, flat bank of fog lying low below the VPC, at the left, where every kite asks first. Stratus: the cloud nearest the ground, where visitors first touch the system."
+      "description": "Route 53 hosted zone (Level 12): a long, flat bank of fog, low in the edge column beside the VPC, where every kite asks first. Stratus: the cloud nearest the ground, where visitors first touch the system."
     },
     "cloud.stratus.cloudfront-distribution": {
       "file": null,
-      "width": 200,
+      "width": 186,
       "height": 50,
       "anchor": [0.5, 0.5],
       "highlight": null,
       "group": "Clouds",
       "priority": 1,
-      "description": "CloudFront distribution (Level 12): a second low fog bank below the VPC, at the right, under the bucket's corner of the sky. A variant of Route 53's stratus: related, but distinguishable (the edge keeps copies; perhaps small bright pockets in the fog)."
+      "description": "CloudFront distribution (Level 12): a second fog bank in the edge column, above Route 53, towards the bucket it serves from. A variant of Route 53's stratus: related, but distinguishable (the edge keeps copies; perhaps small bright pockets in the fog)."
     }
   }
 }

@@ -81,7 +81,7 @@ export const GENUS_OF: Record<ResourceKind, CloudGenus> = {
 
 /**
  * Which band of sky each kind of cloud belongs to. 'vertical' spans every band; 'edge' is
- * the strip of fog below the VPC, nearest the ground (Level 12).
+ * the column of global services beside the VPC (Level 12).
  */
 export type SkyBand = 'low' | 'mid' | 'high' | 'vertical' | 'regional' | 'station' | 'edge'
 
@@ -134,11 +134,7 @@ export const SKY = {
   mid: { top: 174, bottom: 310 },
   low: { top: 322, bottom: 462 },
   s3Column: { x: 908, y: 64, width: 160, height: 410 } satisfies Rect,
-  /**
-   * The edge (Level 12): a strip of fog between the VPC's bottom border and the horizon,
-   * where Route 53 and CloudFront sit. Kites pass through it on the way up.
-   */
-  edge: { top: 478, bottom: 552 },
+
   /** The y of the Cloudlings' feet. */
   groundY: 612,
   horizonY: 556,
@@ -165,9 +161,18 @@ export function hasRegionColumn(scene: Scene): boolean {
   return scene.resources.some((resource) => REGIONAL_KINDS.includes(resource.kind))
 }
 
-/** The VPC's border: narrowed to make room for the Regional column when there is one. */
+/**
+ * The edge (Level 12): Route 53 and CloudFront, global services outside the VPC and every
+ * Region, in a column of their own beside the VPC, where the Regional column goes in
+ * Level 11. The strip below the VPC was tried first: the Cloudlings' kites hang there.
+ */
+export const EDGE_COLUMN: Rect = REGION_COLUMN
+
+/** The VPC's border: narrowed to make room for the Regional or the edge column. */
 export function vpcRectFor(scene: Scene): Rect {
-  return hasRegionColumn(scene) ? { ...SKY.vpc, width: REGION_COLUMN.x - 14 - SKY.vpc.x } : SKY.vpc
+  return hasRegionColumn(scene) || hasEdge(scene)
+    ? { ...SKY.vpc, width: REGION_COLUMN.x - 14 - SKY.vpc.x }
+    : SKY.vpc
 }
 
 function subnetRect(subnet: Subnet, vpc: Rect): Rect {
@@ -186,11 +191,26 @@ export function spriteIdOf(kind: ResourceKind): keyof typeof manifest.sprites {
 }
 
 /**
+ * A scene with the edge in it (Level 12): a hosted zone or a distribution. Its bucket is
+ * drawn short, at the top of the S3 column, leaving the lower part of the column for the
+ * weather station's readout.
+ */
+export function hasEdge(scene: Scene): boolean {
+  return scene.resources.some(
+    (resource) => resource.kind === 'route53-zone' || resource.kind === 'cloudfront-distribution',
+  )
+}
+
+/**
  * The art a resource in the sky is drawn with: its kind's, except an S3 bucket in a scene
- * with two, which is drawn shorter so the pair stack in the S3 column (Level 11).
+ * with two, which is drawn shorter so the pair stack in the S3 column (Level 11), or in a
+ * scene with the edge (Level 12).
  */
 export function spriteIdFor(resource: Resource, scene: Scene): keyof typeof manifest.sprites {
-  if (resource.kind === 's3-bucket' && resourcesOfKind(scene, 's3-bucket').length >= 2)
+  if (
+    resource.kind === 's3-bucket' &&
+    (resourcesOfKind(scene, 's3-bucket').length >= 2 || hasEdge(scene))
+  )
     return 'cloud.cumulonimbus.s3-bucket-pair'
   return spriteIdOf(resource.kind)
 }
@@ -380,7 +400,7 @@ function computeLayout(scene: Scene): SceneLayout {
         const buckets = resourcesOfKind(scene, 's3-bucket')
         const index = buckets.findIndex((each) => each.id === resource.id)
         const centreX = SKY.s3Column.x + SKY.s3Column.width / 2
-        if (buckets.length >= 2) {
+        if (buckets.length >= 2 || hasEdge(scene)) {
           // Each in its half of the column, at the top of it, leaving room beneath for its
           // name and encryption caption before the next bucket starts.
           const sprite = manifest.sprites[spriteIdFor(resource, scene)]
@@ -541,11 +561,14 @@ function computeLayout(scene: Scene): SceneLayout {
       }
       case 'route53-zone':
       case 'cloudfront-distribution': {
-        // The edge strip below the VPC (Level 12): Route 53's fog on the left, where every
-        // kite asks first; CloudFront on the right, under the bucket's corner of the sky.
-        const edgeY = (SKY.edge.top + SKY.edge.bottom) / 2
-        const x = resource.kind === 'route53-zone' ? vpc.x + 150 : vpc.x + vpc.width - 150
-        clouds[resource.id] = centred({ x, y: edgeY }, resource.kind)
+        // The edge column (Level 12): Route 53's fog low, nearest the ground, where every
+        // kite asks first; CloudFront above it, towards the bucket it serves from.
+        const x = EDGE_COLUMN.x + EDGE_COLUMN.width / 2
+        const y =
+          resource.kind === 'route53-zone'
+            ? EDGE_COLUMN.y + EDGE_COLUMN.height - 52
+            : EDGE_COLUMN.y + 74
+        clouds[resource.id] = centred({ x, y }, resource.kind)
         break
       }
     }
@@ -813,17 +836,7 @@ export function dropZones(
       // The weather station on the ground, and the air just above it.
       return [{ rect: { x: 880, y: SKY.groundY - 190, width: 120, height: 200 } }]
     case 'edge':
-      // The strip below the VPC, above the horizon.
-      return [
-        {
-          rect: {
-            x: layout.vpc.x,
-            y: SKY.edge.top,
-            width: layout.vpc.width,
-            height: SKY.edge.bottom - SKY.edge.top,
-          },
-        },
-      ]
+      return [{ rect: EDGE_COLUMN }]
   }
 }
 

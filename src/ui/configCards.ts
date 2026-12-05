@@ -75,6 +75,12 @@ import {
   setPublicRead,
   setRoute,
   setTargetRegistered,
+  setRecordTarget,
+  setRecordFailover,
+  setDistribution,
+  distributionActions,
+  setDistributionAccess,
+  setGroupPurchase,
   type GameState,
 } from '../game'
 import { populationAt, REGION_NAMES } from '../levels'
@@ -764,6 +770,339 @@ const KIND_SHORT: Partial<Record<Resource['kind'], string>> = {
   'sqs-queue': 'SQS queue',
   'lambda-function': 'Lambda function',
   'dynamodb-table': 'DynamoDB table',
+}
+
+// ---------------------------------------------------------------------------
+// Level 12: the hosted zone, the distribution, the bucket's statement, Spot
+// ---------------------------------------------------------------------------
+
+const describeRecordTarget = (scene: Scene, id: string | null | undefined): string => {
+  const target = id ? scene.resources.find((each) => each.id === id) : undefined
+  if (!target) return 'nothing'
+  if (target.kind === 'load-balancer') return `the load balancer ${target.name}`
+  if (target.kind === 'cloudfront-distribution') return `the distribution ${target.name}`
+  return target.name
+}
+
+/** A hosted zone's records: where each address leads, and its failover (ADR 0036). */
+function zoneCardBody(
+  scene: Scene,
+  zone: Extract<Resource, { kind: 'route53-zone' }>,
+  actions: CardActions,
+  locked: boolean,
+): HTMLElement[] {
+  const loadBalancers = resourcesOfKind(scene, 'load-balancer')
+  const distributions = resourcesOfKind(scene, 'cloudfront-distribution')
+  const parts: HTMLElement[] = [
+    h('p', {
+      class: 'note',
+      textContent: 'Global · outside the VPC and every Region, like IAM',
+    }),
+    h('p', {
+      textContent: `The studio's DNS: the domain ${zone.name}, and a record for each address in it. Every kite asks Route 53 first, and goes where the record says. An alias record answers with an AWS resource.`,
+    }),
+  ]
+  for (const record of zone.records) {
+    const host = `${record.name}.${zone.name}`
+    const target = dropdown(
+      `${host}: alias target`,
+      [
+        { value: '', label: 'Nothing yet: the address answers nothing' },
+        ...loadBalancers.map((each) => ({ value: each.id, label: `Load balancer ${each.name}` })),
+        ...distributions.map((each) => ({
+          value: each.id,
+          label: `CloudFront distribution ${each.name}`,
+        })),
+      ],
+      record.targetId ?? '',
+      (value) =>
+        actions.edit((current) =>
+          setRecordTarget(current, zone.id, record.name, value === '' ? null : value),
+        ),
+      `record-${record.name}`,
+      locked,
+    )
+    attention(target.firstElementChild, actions, `zone-records:${zone.id}`)
+    parts.push(
+      attention(h('h5', { textContent: host }), actions, `zone-records:${zone.id}`),
+      target,
+    )
+    // Failover: offered once the record leads to a load balancer, whose health Route 53
+    // can judge from its targets.
+    const primary = loadBalancers.find((each) => each.id === record.targetId)
+    if (primary || record.failoverTargetId) {
+      const secondary = distributions.find((each) => each.id === record.failoverTargetId)
+      const pagesOf = (distributionId: string): string[] => {
+        const distribution = distributions.find((each) => each.id === distributionId)
+        const bucket = scene.resources.find((each) => each.id === distribution?.originBucketId)
+        return bucket?.kind === 's3-bucket'
+          ? (bucket.files ?? []).filter((file) => file.endsWith('.html'))
+          : []
+      }
+      const failover = dropdown(
+        'Failover (secondary)',
+        [
+          { value: '', label: 'None: a simple record' },
+          ...distributions.flatMap((each) =>
+            pagesOf(each.id).map((page) => ({
+              value: `${each.id}|${page}`,
+              label: `${each.name}, serving ${page}`,
+            })),
+          ),
+        ],
+        secondary && record.failoverPage ? `${secondary.id}|${record.failoverPage}` : '',
+        (value) => {
+          const [distributionId, page] = value.split('|')
+          actions.edit((current) =>
+            setRecordFailover(
+              current,
+              zone.id,
+              record.name,
+              distributionId && page ? { distributionId, page } : null,
+            ),
+          )
+        },
+        `record-${record.name}-failover`,
+        locked,
+      )
+      attention(failover.firstElementChild, actions, `zone-failover:${zone.id}`)
+      parts.push(
+        failover,
+        h('p', {
+          class: 'note',
+          textContent:
+            secondary && record.failoverPage
+              ? `Route 53 answers with ${describeRecordTarget(scene, record.targetId)} while it has at least one healthy target (the alias evaluates target health), and with ${secondary.name}, serving ${record.failoverPage}, while it hasn't.`
+              : `A simple alias: if ${describeRecordTarget(scene, record.targetId)} has no healthy targets, Route 53 still answers with it, and visitors get an error.`,
+        }),
+      )
+    }
+  }
+  return parts
+}
+
+/** A CloudFront distribution: its origin, origin access control and root object. */
+function distributionCardBody(
+  state: GameState,
+  distribution: Extract<Resource, { kind: 'cloudfront-distribution' }>,
+  actions: CardActions,
+  locked: boolean,
+): HTMLElement[] {
+  const { scene } = state
+  const buckets = resourcesOfKind(scene, 's3-bucket')
+  const origin = buckets.find((each) => each.id === distribution.originBucketId)
+  const originField = dropdown(
+    'Origin',
+    [
+      { value: '', label: 'None yet' },
+      ...buckets.map((each) => ({ value: each.id, label: `S3 bucket ${each.name}` })),
+    ],
+    distribution.originBucketId ?? '',
+    (value) =>
+      actions.edit((current) =>
+        setDistribution(current, distribution.id, { originBucketId: value === '' ? null : value }),
+      ),
+    'distribution-origin',
+    locked,
+  )
+  attention(originField.firstElementChild, actions, `distribution-origin:${distribution.id}`)
+  const accessBox = h('input', {
+    type: 'checkbox',
+    checked: distribution.originAccessControl,
+    disabled: locked,
+    attrs: { 'data-focus-key': 'distribution-oac' },
+  })
+  accessBox.onchange = () =>
+    actions.edit((current) =>
+      setDistribution(current, distribution.id, { originAccessControl: accessBox.checked }),
+    )
+  const rootField = dropdown(
+    'Default root object',
+    [
+      { value: '', label: 'None: a request for the address itself asks S3 for a list' },
+      ...(origin?.files ?? []).map((file) => ({ value: file, label: file })),
+    ],
+    distribution.defaultRootObject ?? '',
+    (value) =>
+      actions.edit((current) =>
+        setDistribution(current, distribution.id, {
+          defaultRootObject: value === '' ? null : value,
+        }),
+      ),
+    'distribution-root',
+    locked,
+  )
+  attention(rootField.firstElementChild, actions, `distribution-root:${distribution.id}`)
+  const parts: HTMLElement[] = [
+    h('p', {
+      class: 'note',
+      textContent: 'Global · edge locations around the world · viewers always use HTTPS',
+    }),
+    h('p', {
+      textContent:
+        'The nearest edge location answers each viewer and keeps a copy of what it serves, so the origin is asked for each file once per edge location, not once per viewer.',
+    }),
+    originField,
+    attention(
+      h(
+        'label',
+        { class: 'check' },
+        accessBox,
+        'Origin access control: sign requests to the bucket as this distribution',
+      ),
+      actions,
+      `distribution-access:${distribution.id}`,
+    ),
+    h('p', {
+      class: 'note',
+      textContent: distribution.originAccessControl
+        ? `The bucket can stay private: its policy must allow ${distribution.name}. Open ${origin ? origin.name : 'the bucket'}’s card to add that.`
+        : 'Without it, CloudFront asks the bucket as anyone, and a private bucket refuses.',
+    }),
+    rootField,
+    h('p', {
+      class: 'note',
+      textContent:
+        distribution.defaultRootObject === null
+          ? 'With no default root object, a request for the address itself goes to the bucket as a request to list it.'
+          : `A request for the address itself gets ${distribution.defaultRootObject}.`,
+    }),
+  ]
+  const audience = state.lastRunIsCurrent ? (state.lastRun?.audience ?? null) : null
+  if (audience && audience.views > 0)
+    parts.push(
+      h('p', {
+        class: 'note',
+        textContent: `Last night: ${audience.delivered.toLocaleString('en-GB')} views of ${audience.views.toLocaleString('en-GB')} served from the edge, ${audience.terabytes} TB in all; the bucket was asked ${audience.originRequests} times.`,
+      }),
+    )
+  return parts
+}
+
+/**
+ * A bucket's statements for CloudFront distributions (origin access control), and the
+ * files it holds. Shown only where a distribution is in the sky or named in the policy.
+ */
+function distributionStatementSection(
+  scene: Scene,
+  bucket: Extract<Resource, { kind: 's3-bucket' }>,
+  actions: CardActions,
+  locked: boolean,
+): HTMLElement[] {
+  const named = new Set(
+    bucket.policy.flatMap((statement) =>
+      statement.principal.kind === 'distribution' ? [statement.principal.distributionId] : [],
+    ),
+  )
+  const distributions = resourcesOfKind(scene, 'cloudfront-distribution').filter(
+    (each) => each.originBucketId === bucket.id || named.has(each.id),
+  )
+  const parts: HTMLElement[] = []
+  if (distributions.length > 0) {
+    parts.push(
+      attention(
+        h('h5', { textContent: 'Bucket policy: CloudFront' }),
+        actions,
+        `bucket-policy:${bucket.id}`,
+      ),
+    )
+    for (const distribution of distributions) {
+      const allowed = distributionActions(scene, bucket.id, distribution.id)
+      const box = (action: 's3:Read' | 's3:List', label: string) => {
+        const input = h('input', {
+          type: 'checkbox',
+          checked: allowed.includes(action),
+          disabled: locked,
+          attrs: { 'data-focus-key': `cdn-${action}-${distribution.id}` },
+        })
+        input.onchange = () =>
+          actions.edit((current) =>
+            setDistributionAccess(
+              current,
+              bucket.id,
+              distribution.id,
+              input.checked ? [...allowed, action] : allowed.filter((each) => each !== action),
+            ),
+          )
+        return h('label', { class: 'check' }, input, label)
+      }
+      parts.push(
+        box('s3:Read', `Allow ${distribution.name} to read files (s3:Read)`),
+        box('s3:List', `Allow ${distribution.name} to list the bucket (s3:List)`),
+      )
+    }
+    parts.push(
+      h('p', {
+        class: 'note',
+        textContent:
+          'Only requests signed through origin access control count as the distribution, so this keeps the bucket private: Block Public Access doesn’t refuse it. Listing (AWS calls it s3:ListBucket) shows every file’s name.',
+      }),
+    )
+  }
+  if (bucket.files !== undefined)
+    parts.push(
+      h('h5', { textContent: 'Files' }),
+      h('p', { class: 'note', textContent: bucket.files.join(' · ') }),
+    )
+  return parts
+}
+
+/** How an Auto Scaling group buys its instances: an On-Demand base, Spot above (Level 12). */
+function purchaseSection(
+  group: Extract<Resource, { kind: 'auto-scaling-group' }>,
+  actions: CardActions,
+  locked: boolean,
+): HTMLElement[] {
+  const spot = group.purchase?.spotAboveBase === true
+  const base = group.purchase?.onDemandBase ?? group.max
+  const setBase = (value: number) =>
+    actions.edit((current) =>
+      setGroupPurchase(current, group.id, { onDemandBase: value, spotAboveBase: true }),
+    )
+  const above = dropdown(
+    'Above the On-Demand base',
+    [
+      { value: 'on-demand', label: 'On-Demand: the full price, never interrupted' },
+      { value: 'spot', label: 'Spot: about a third of the price; AWS can take them back' },
+    ],
+    spot ? 'spot' : 'on-demand',
+    (value) =>
+      actions.edit((current) =>
+        setGroupPurchase(current, group.id, {
+          onDemandBase: value === 'spot' ? Math.min(2, group.max) : 0,
+          spotAboveBase: value === 'spot',
+        }),
+      ),
+    'group-spot',
+    locked,
+  )
+  const parts: HTMLElement[] = [
+    attention(h('h5', { textContent: 'Purchase options' }), actions, `group-purchase:${group.id}`),
+    above,
+  ]
+  if (spot)
+    parts.push(
+      h(
+        'div',
+        { class: 'stepper' },
+        h('span', { textContent: 'On-Demand base' }),
+        button('−', () => setBase(base - 1), 'base-down', '', locked || base <= 0),
+        h('output', {
+          textContent: String(base),
+          attrs: { 'aria-label': `On-Demand base: ${base}` },
+        }),
+        button('+', () => setBase(base + 1), 'base-up', '', locked || base >= group.max),
+      ),
+    )
+  parts.push(
+    h('p', {
+      class: 'note',
+      textContent: spot
+        ? `The first ${base} instance${base === 1 ? ' is' : 's are'} On-Demand and stay${base === 1 ? 's' : ''} whatever happens. Above that, Spot Instances: spare EC2 capacity at about a third of the price, which AWS can take back with two minutes’ notice.`
+        : 'Every instance On-Demand: paid by the second, with no commitment, never interrupted.',
+    }),
+  )
+  return parts
 }
 
 /**
@@ -1708,6 +2047,9 @@ function resourceCard(state: GameState, resource: Resource, actions: CardActions
           textContent: `With a policy, CloudWatch alarms watch the fleet’s CPU. When it rises above the target, the group launches enough instances to bring it back down; they take ${LAUNCH_TICKS} minutes to start serving. When it stays below the target, the group removes instances, at most half the fleet at a time.`,
         }),
       )
+      // Level 12: how the group buys its instances (EC2 pricing options).
+      if (level.offersSpot === true || resource.purchase !== undefined)
+        body.append(...purchaseSection(resource, actions, locked))
       break
     }
     case 'session-manager': {
@@ -2016,6 +2358,9 @@ function resourceCard(state: GameState, resource: Resource, actions: CardActions
               : 'The bucket is public only if Block Public Access is off and the policy grants everyone.',
         }),
       )
+      // Level 12: what the bucket policy lets each CloudFront distribution do, and the
+      // files the bucket holds.
+      body.append(...distributionStatementSection(scene, resource, actions, locked))
       // Default encryption (docs/ENGINE.md, section 17): always on, and which keys.
       const keys = resourcesOfKind(scene, 'kms-key')
       const encryptionValue =
@@ -2269,6 +2614,12 @@ function resourceCard(state: GameState, resource: Resource, actions: CardActions
     case 'dynamodb-table':
     case 'cloudwatch-alarm':
       body.append(...pipelineCardBody(state, resource, actions, locked))
+      break
+    case 'route53-zone':
+      body.append(...zoneCardBody(scene, resource, actions, locked))
+      break
+    case 'cloudfront-distribution':
+      body.append(...distributionCardBody(state, resource, actions, locked))
       break
   }
 

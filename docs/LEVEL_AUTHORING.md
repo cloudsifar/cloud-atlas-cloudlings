@@ -65,6 +65,10 @@ In practice:
 | `gatewayEndpoints`               | Optional. `["s3"]` and/or `["dynamodb"]`: offers that gateway endpoint as a route on route cards. It is a route, not a palette cloud                                                                      |
 | `population`                     | The Cloudlings and their kites                                                                                                                                                                            |
 | `crowd`                          | Optional. The usual crowd: `{ loadBalancerId, ip, kitesPerTick, ticks }`. Simulated tick by tick, flown in the sky and shown on the weather station. The named kites in `population` are its regulars     |
+| `crowdFrom`                      | Optional (Level 12). The narrator step from which flights play the crowd, its events and the audience; before it, flights are the named Cloudlings alone. Reaching it marks the last flight out of date   |
+| `audience`                       | Optional (Level 12). Viewers of a CloudFront distribution, counted over the crowd's minutes rather than flown (see "The edge" below)                                                                      |
+| `timeOfDay`                      | Optional (Level 12). `[{ fromStep, time }]`: the time of day from each narrator step on ("16:00"), for the light over the sky. During a flight with a clock, the clock decides                            |
+| `offersSpot`                     | Optional (Level 12). `true`: the Auto Scaling group card offers purchase options, an On-Demand base and Spot above it                                                                                     |
 | `events`                         | Scripted events on the crowd's timeline: crowd waves and crowd surges (see below); both need a `crowd`. `[]` for levels without                                                                           |
 | `objectives`                     | Goals, each a machine-checkable predicate with player-facing text                                                                                                                                         |
 | `stars.wellArchitected`          | The third star: its text and the predicates that must all hold                                                                                                                                            |
@@ -255,6 +259,18 @@ frame 12." }`. What the Cloudling says when clicked once its kite has landed, if
   balancer signs visitors in with.
 - `appearsAt` (optional, Level 10): the Cloudling is not in the sky until that narrator
   step (the evening's stranger). Reaching it marks the last flight out of date.
+- `address` and `object` (optional, Level 12): a kite aimed at a Route 53 hosted zone
+  (`destinationId`) asks for one of its records by name (`"seats"`), and Route 53 answers
+  first, as the first step of its journey. `object` is the file it asks a CloudFront
+  distribution for (`"opening-scene-1080p.mp4"`); left out, it asks for the address itself,
+  and gets the default root object.
+- `then` (optional, Level 12): what the Cloudling does from later narrator steps on, in
+  step order. Each turn gives `atStep` and the fields that change (`kind`, `destinationId`,
+  `address`, `object`, `port`, `action`, `backendCall`, `label`, `says`, `saysAfter`,
+  `labelAfter`); `null` takes a field away. The hooded Cloudling tries a new trick at each
+  phase and, at the night, turns friendly and books a ticket. Reaching a turn's step marks
+  the last flight out of date.
+- `hooded` (optional, Level 12): drawn in the black hood whatever kite it flies.
 - `rate` (optional) is how many requests the Cloudling sends in five minutes. Leave it
   out for an ordinary visitor (counted as 20). A flood sets it high (Level 7: 3000);
   above ten times the ordinary rate it is drawn as a flock of kites. Only a WAF
@@ -311,12 +327,75 @@ breaks.
 kite: here, query the orders database. Each healthy target's journey decides what
 happens to its share of the crowd.
 
+**A night with a clock (Level 12, ADR 0036).** `crowd.startsAt` (`"18:00"`) gives the run
+a clock: the weather station and CloudWatch's log say times, not minutes, and the run may
+last up to 480 ticks (Level 12's 18:00 to 01:00 is 420). Such a night plays fast through
+its quiet minutes (about 30 ms each), faster through busy ones (300 ms: the crowd
+changing, kites lost, the fleet moving), and at full pace for a minute or two around
+each key moment, so seven hours take about 40 seconds on screen. `crowd.address`
+(`{ zoneId, name }`) sends the crowd to an address, not straight to the load balancer:
+Route 53 answers each tick, and a failover record sends everyone to the back-soon page
+while the load balancer has no healthy target. Two more events:
+
+- `app-failure` (`atTick`, optional `untilTick`, `loadBalancerId`, optional `reason`):
+  every target of that load balancer fails its health check. The instances keep running
+  and pass EC2 health checks, so nothing is replaced.
+- `spot-reclaim` (`atTick`, `ticks`): AWS takes back every Spot Instance, and no Spot can
+  be had for `ticks` minutes. The group replaces them once it can.
+
+Tune such a night with the engine, as for any crowd: Level 12's generator and its tuning
+runs are described in PROGRESS.md.
+
 A crowd of at most twice the named Cloudlings stands in one spaced-out row, the
 newcomers between the regulars; a bigger one fills two rows from the middle out.
 
 To tune a crowd level, simulate a few builds before choosing numbers: the reference
 solution should pass comfortably, the initial scene should fail clearly, and an
 under-built answer (too small a maximum, too high a CPU target) should fall short.
+
+## The edge: Route 53 and CloudFront
+
+Level 12 (ADR 0036, `src/engine/dns.ts` and `edge.ts`). A `route53-zone` holds records,
+each with a name and an alias target, and optionally a failover:
+
+```json
+{
+  "kind": "route53-zone",
+  "id": "studio-zone",
+  "name": "hatsuyuki.example",
+  "records": [
+    { "name": "watch", "targetId": "preview-distribution" },
+    {
+      "name": "seats",
+      "targetId": "bookings-alb",
+      "failoverTargetId": "preview-distribution",
+      "failoverPage": "back-soon.html"
+    }
+  ]
+}
+```
+
+Records belong to the level: the player chooses where they lead, not their names. A
+`cloudfront-distribution` has `originBucketId`, `originAccessControl` and
+`defaultRootObject`; its bucket policy statement names it as the principal
+(`{ "kind": "distribution", "distributionId": "…" }`). A bucket may list its `files` by
+name, for S3's 403-not-404 answer to a file it hasn't got.
+
+The audience counts a distribution's viewers instead of flying them: one journey per file
+decides for all, views a minute step from rate to rate, and each edge location asks the
+bucket once per file:
+
+```json
+"audience": { "zoneId": "studio-zone", "address": "watch", "ip": "203.0.113.60",
+  "files": [{ "name": "extended-trailer-1080p.mp4", "megabytes": 110, "share": 4 }],
+  "views": [{ "fromTick": 0, "perTick": 60 }, { "fromTick": 30, "perTick": 120 }] }
+```
+
+**Figures in the narrator's words.** A step after the night may quote the player's own
+night: `{seats-sold}`, `{back-soon-visitors}`, `{preview-views}`, `{edge-terabytes}`,
+`{requests-per-file}` (`NARRATION_FIGURES`). The validator refuses an unknown figure, or
+one quoted before the crowd's first step. Count a figure as seven characters against
+the 330-character limit.
 
 ## A night's pipeline
 
@@ -434,6 +513,14 @@ The predicates available today (`src/engine/predicates.ts`):
 | `no-rule-names`                           | No security group or network ACL rule, in or out, names `ports`                                                                             |
 | `mount-targets-in-every-az`               | The EFS file system `fileSystemId` has a mount target in every Availability Zone that has a subnet                                          |
 | `instances-mount`                         | Every one of `instanceIds` keeps its shared folder on the file system `fileSystemId`                                                        |
+| `bucket-admits-only-distribution`         | Block Public Access is on, and the bucket policy allows only that CloudFront distribution, to read single files (Level 12)                  |
+| `distribution-serves`                     | The distribution serves from the bucket, with `originAccessControl` and `defaultRootObject` as given (Level 12)                             |
+| `record-answers`                          | The record `name` in the hosted zone points at `targetId`, failing over to `failoverTargetId` if given (Level 12)                           |
+| `group-buys-spot`                         | The group buys Spot above an On-Demand base of at least `onDemandBase` (Level 12)                                                           |
+| `crowd-answered-throughout`               | Every crowd kite got an answer, a booking or the failover page, on every tick but those `excuse` covers (Level 12)                          |
+| `crowd-failed-over-while-app-down`        | While the application failed, Route 53 sent every kite to the failover page (Level 12)                                                      |
+| `crowd-sold-through-spot-reclaim`         | Kites were delivered on every tick of a Spot reclaim (Level 12)                                                                             |
+| `crowd-fleet-cost-at-most`                | The night's instances, paid by the minute, cost no more than `coins`; a Spot Instance costs a third (Level 12)                              |
 
 Select kites with `{ "intent": "legitimate" }`, `{ "intent": "hostile" }` or
 `{ "flowIds": ["green-1"] }`. Values for `by`: `route`, `nacl`, `security-group`,

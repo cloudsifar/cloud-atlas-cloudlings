@@ -119,7 +119,8 @@
       "Block Public Access is one switch here; in AWS it is four related settings.",
       "Bucket policies can grant to everyone or to a named role, nothing finer.",
       "The objects a red Cloudling reads are the ones stored before the level began, encrypted with SSE-S3. The application's own reads and writes are of objects under the bucket's current default encryption.",
-      "No S3 Bucket Keys, object-level encryption headers or DSSE-KMS."
+      "No S3 Bucket Keys, object-level encryption headers or DSSE-KMS.",
+      "A bucket keeps a list of its files by name only where a level needs one (Level 12's preview), and s3:List stands for s3:ListBucket. Real objects have keys, prefixes and versions."
     ],
     "atlasPage": "TODO(Simon)"
   },
@@ -195,9 +196,10 @@
       "A kite that finds every target busy times out in the same tick. Real requests wait in a queue first, and some are served late.",
       "Every kite in a crowd is treated alike, so one journey through each instance stands for all the kites that instance is sent.",
       "A group keeps at least one instance; AWS allows a minimum of zero.",
-      "Launch templates and instance warm-up settings are left out. Instances are replaced only when their Availability Zone fails; real groups also replace instances that fail their health checks for other reasons.",
+      "Launch templates and instance warm-up settings are left out. Instances are replaced only when their Availability Zone fails, or when Spot Instances are taken back (Level 12); real groups also replace instances that fail their health checks for other reasons.",
       "A group can have at most 16 instances here, so the sky can draw every one. Real groups can be far larger.",
-      "When an Availability Zone fails, the group notices its instances there are unhealthy 2 minutes later, terminates them and launches replacements in its other zones, which serve 2 minutes after that. Real health checks and launches vary."
+      "When an Availability Zone fails, the group notices its instances there are unhealthy 2 minutes later, terminates them and launches replacements in its other zones, which serve 2 minutes after that. Real health checks and launches vary.",
+      "The group uses EC2 health checks only, AWS's default. So when the booking app fails (Level 12), its instances keep running and none is replaced. A group can also use the load balancer's health checks: it would then replace them, with instances running the same broken app."
     ],
     "atlasPage": "TODO(Simon)"
   },
@@ -459,6 +461,74 @@
     "simplifications": [
       "In the game, approvals are part of the story: deciding who may approve happens in the studio's own code, not in a cloud setting."
     ],
+    "atlasPage": "TODO(Simon)"
+  },
+  "route53-zone": {
+    "title": "Amazon Route 53",
+    "body": "AWS's DNS service. A public hosted zone holds the records for one domain: each record turns an address people type, such as seats.hatsuyuki.example, into where to go. An alias record points straight at an AWS resource, such as a load balancer or a CloudFront distribution, and AWS keeps it up to date. Route 53 is global: it sits outside every VPC and Region.",
+    "points": [
+      "Failover routing: a primary record and a secondary. Route 53 answers with the primary while it is healthy, and with the secondary while it isn't.",
+      "An alias to a load balancer can evaluate target health: it counts as healthy while the load balancer has at least one healthy target, so no separate health check is needed.",
+      "An alias to a CloudFront distribution can't evaluate target health."
+    ],
+    "simplifications": [
+      "One hosted zone, with records the level gives you: you choose where each leads. Real zones hold many record types, such as A, AAAA, CNAME, MX and TXT.",
+      "Failover only; weighted, latency, geolocation and other routing policies are left out.",
+      "Route 53 has no health checks of its own here, and the game counts a distribution as always healthy.",
+      "Answers are never cached: every kite asks again. Real resolvers keep an answer for the record's TTL, so a failover takes a little while to reach everyone."
+    ],
+    "atlasPage": "TODO(Simon)"
+  },
+  "cloudfront-distribution": {
+    "title": "Amazon CloudFront distribution",
+    "body": "CloudFront is AWS's content delivery network. Its edge locations around the world answer viewers over HTTPS and keep copies of what they serve, so the origin, here an S3 bucket, is asked for each file once per edge location rather than once per viewer. With origin access control, CloudFront signs its requests to the bucket on behalf of one distribution: the bucket policy admits that distribution, Block Public Access stays on, and the files only go out through the edge.",
+    "points": [
+      "The certificate for a distribution's own domain comes from AWS Certificate Manager, and it must be in US East (N. Virginia), whichever Region everything else is in.",
+      "Origin access control works with a regular bucket's endpoint, not an S3 website endpoint. It replaces the older origin access identity.",
+      "A default root object, such as index.html, answers a request for the address itself. Without one, the request goes to the bucket as a request to list it.",
+      "Asked for a file that isn't there, S3 answers 404 Not Found only to a caller allowed to list the bucket (s3:ListBucket); anyone else gets 403 Access Denied, so they can't tell whether the file exists."
+    ],
+    "simplifications": [
+      "One distribution answers both of the festival's addresses, and serves the back-soon page at the bookings address. In AWS a second domain with its own page takes a second distribution, or a CloudFront Function.",
+      "Each edge location keeps a file for the whole night, and viewers reach six of them. Real caches expire, and requests spread over hundreds of edge locations and regional caches.",
+      "The preview's viewers are counted, not flown one by one: one journey per file decides for all of them.",
+      "The bucket policy statement reads \"allow s3:Read to the distribution\". In AWS it allows s3:GetObject to the CloudFront service principal, with a condition naming the distribution.",
+      "Certificates are assumed, and viewers always use HTTPS. Real distributions set a viewer protocol policy, which can also allow HTTP or redirect it to HTTPS."
+    ],
+    "atlasPage": "TODO(Simon)"
+  },
+  "concept-spot": {
+    "title": "Paying for EC2: On-Demand, Spot, Savings Plans and Reserved Instances",
+    "body": "On-Demand Instances are paid by the second, with no commitment: start and stop them when you like. Spot Instances run on spare EC2 capacity at a steep discount, up to 90% off, but EC2 can take them back when it needs the capacity, with a two-minute warning. Savings Plans and Reserved Instances trade a one- or three-year commitment for a lower price on steady use.",
+    "points": [
+      "An Auto Scaling group can mix them: a base of On-Demand Instances for the load that is always there, and Spot above it for the rush. If the Spot Instances are taken back, the base keeps serving.",
+      "Spot suits work that can be interrupted or has spare capacity around it: batch jobs, stateless web servers behind a load balancer. Not a database that must stay up.",
+      "A group replaces interrupted Spot Instances when Spot capacity is back. Capacity Rebalancing can replace them earlier, when EC2 warns that they are at risk."
+    ],
+    "simplifications": [
+      "A Spot Instance costs a fixed third of the same On-Demand Instance here. Real Spot prices vary by capacity pool and over time.",
+      "A reclaim takes every Spot Instance at once, and no Spot can be had for a while. Real interruptions come pool by pool; using several instance types softens them.",
+      "Above the base it is all Spot or all On-Demand, with one instance type. AWS allows any mix above the base, and several instance types.",
+      "The night's fleet is paid minute by minute from launch. EC2 bills Linux instances by the second, with a minimum of a minute."
+    ],
+    "atlasPage": "TODO(Simon)"
+  },
+  "concept-s3-websites": {
+    "title": "Why not an S3 website?",
+    "body": "S3 can host a static website from a bucket, at a website endpoint. But a website endpoint serves HTTP only, not HTTPS, and needs the bucket to be readable by everyone: Block Public Access off and a public bucket policy. For files that should only go out over HTTPS, from a bucket that stays private, put CloudFront in front of a regular bucket and use origin access control.",
+    "simplifications": [
+      "The game never offers S3 website hosting: a public bucket holding unreleased work would be a breach."
+    ],
+    "atlasPage": "TODO(Simon)"
+  },
+  "concept-video-preview": {
+    "title": "The preview's files: MP4, H.265 and AAC",
+    "body": "The preview is four MP4 files: the extended trailer and the opening scene, each in 1080p and in 4K (2160p). Inside each, the picture is H.265 video (also called HEVC), which needs about half the data of the older H.264 for the same picture, and the sound is AAC audio. A 4K file is about four times the pixels of 1080p, so it is several times larger: viewers on slow connections choose 1080p.",
+    "points": [
+      "Smaller files mean less for the edge to send, and less to pay for: CloudFront charges for what it serves.",
+      "A video service would usually cut the film into short segments at several qualities (adaptive streaming), so the player can switch as the connection changes."
+    ],
+    "simplifications": ["The game counts whole files. File sizes are illustrative."],
     "atlasPage": "TODO(Simon)"
   }
 }

@@ -80,3 +80,65 @@ CloudFront Function); certificates are assumed (CloudFront's come from US East, 
 card); Spot prices are a fixed discount; the reclaim takes every Spot Instance at once.
 
 **Supersedes** the parts of ADR 0026 that these change; its AWS facts stand.
+
+## Addendum: built, 5 December 2026
+
+Level 12 is `levels/12-opening-night.json`, "Opening Night": 30 narrator steps, guided
+for CloudFront, origin access control, Route 53, failover and Spot, requirements only for
+the rest. The engine is `docs/ENGINE.md` section 22; the authoring fields are in
+`docs/LEVEL_AUTHORING.md`. Changes from the design above, each made during the build:
+
+1. **The edge has a column of its own.** Route 53 and CloudFront were to sit in a strip
+   below the VPC; there they ran into the Cloudlings' resting kites. They sit in a column
+   beside the VPC instead (where Level 11's Regional services stand; the VPC narrows),
+   Route 53 as fog at its foot and CloudFront above it. In these scenes the bucket is
+   drawn short at the top of the S3 column, leaving room for the weather station.
+2. **Cross-site scripting, not SQL injection.** The web ACL offers AWS's Core rule set
+   and a rate-based rule. The Core rule set covers cross-site scripting; SQL injection is
+   a separate AWS managed rule group (the SQL database rule group). So the red kite tries
+   a hidden script.
+3. **No port scanner.** The ground has room for six named Cloudlings beside the weather
+   station. The port scanner's lesson, the security groups, is the hooded Cloudling's SSH
+   try instead.
+4. **The narrator quotes the player's own night.** The morning's figures (seats sold,
+   back-soon visits, views, terabytes, requests per file) come from the player's last
+   flight (`{seats-sold}` and the like), so they always match the weather station. With
+   the reference solution: 1,998 seats before 21:20, 660 back-soon visits, 68,700 views,
+   19.9 TB, and 6 requests per file.
+5. **Before the night, flights are the named Cloudlings only** (`crowdFrom`), so the
+   build's flights stay short and readable.
+6. **An all-Spot fleet keeps its desired capacity through the reclaim.** With no
+   instance running there is no CPU to measure, and target tracking can't scale on
+   missing data (the alarm is `INSUFFICIENT_DATA`); the group replaces every reclaimed
+   instance once Spot is back. Without this an all-Spot fleet would have shrunk to its
+   minimum, and its slow recovery would have cost ★1 rather than only ★3.
+7. **What "every kite answered" excuses.** The moments the level plans for: the
+   database failing over, zone a's replacements, and the Spot reclaim with the launch
+   after it. The third star asks separately that seats kept selling through the reclaim.
+8. **The night on screen.** 420 minutes play in about 38 seconds: quiet minutes fast,
+   busy ones slower, and full pace around each key moment.
+9. **The numbers.** A budget of 38 coins. The crowd: 3 kites a minute from 18:00, a surge
+   from 18:30 to 36 a minute, the Spot reclaim at 19:05 for 10 minutes, zone a down at
+   21:00, and the app down from 21:20 to the end. An On-Demand base of 2 with Spot above:
+   31.9 coins, three stars. All On-Demand: 42.4 coins, over budget. All Spot: 13 coins,
+   and no seats sold during the reclaim. A base of 1 or 4 also earns ★3 (22.4 and 35.1
+   coins). ★1 fails with a maximum of 4 or 6, a target of 80%, no scaling policy, no
+   Multi-AZ, or no failover record.
+10. **The backdrops wait for Simon's paintings.** `scene.ap-northeast-1.dusk` and
+    `scene.ap-northeast-1.night` (1280 × 720) are in the manifest with no file. Until
+    they arrive the sky is lit in code: dusk light from 16:30, night from 18:00, full
+    night by 19:45, with stars, a moon and the city's lights. The edge clouds are
+    placeholders too.
+11. **Disclosures.** SIMPLIFICATIONS rows 82–95 are on fact cards (`route53-zone`,
+    `cloudfront-distribution`, `concept-spot`, `s3-bucket`, `auto-scaling-group`) and,
+    for one seat per booking kite, the night flight's narration. The Auto Scaling card
+    now says the group uses EC2 health checks only, AWS's default, which is why the
+    broken app's instances aren't replaced.
+12. **One more rule from AWS.** A failover record can't have a CloudFront distribution
+    as both its primary and its secondary; the scene validator refuses it.
+13. **The level tests** now check each "fly" step's words against the Cloudlings as they
+    are at that step, because Level 12's Cloudlings change what they do between steps.
+
+Sources added for these: [target tracking can't scale on missing data](https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-scaling-target-tracking.html);
+[Auto Scaling health checks](https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-health-checks.html);
+[Route 53 alias targets](https://docs.aws.amazon.com/Route53/latest/APIReference/API_AliasTarget.html).

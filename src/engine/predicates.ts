@@ -123,12 +123,16 @@ export type Predicate =
    * access control. No listing, no other principal.
    */
   | { kind: 'bucket-admits-only-distribution'; bucketId: string; distributionId: string }
-  /** The distribution serves from the bucket, with origin access control as given. */
+  /**
+   * The distribution serves from the bucket, with origin access control and the default
+   * root object as given.
+   */
   | {
       kind: 'distribution-serves'
       distributionId: string
       bucketId: string
       originAccessControl?: boolean
+      defaultRootObject?: string
     }
   /** A record in the hosted zone answers with the target, and fails over as given. */
   | {
@@ -148,7 +152,7 @@ export type Predicate =
    */
   | {
       kind: 'crowd-answered-throughout'
-      excuse: ('database-failover' | 'zone-recovery' | 'spot-reclaim')[]
+      excuse: CrowdExcuse[]
     }
   /** While the application was failing, Route 53 sent every kite to the failover page. */
   | { kind: 'crowd-failed-over-while-app-down' }
@@ -546,7 +550,9 @@ export function evaluatePredicate(
         distribution !== undefined &&
         distribution.originBucketId === predicate.bucketId &&
         (predicate.originAccessControl === undefined ||
-          distribution.originAccessControl === predicate.originAccessControl)
+          distribution.originAccessControl === predicate.originAccessControl) &&
+        (predicate.defaultRootObject === undefined ||
+          distribution.defaultRootObject === predicate.defaultRootObject)
       )
     }
     case 'record-answers': {
@@ -569,24 +575,10 @@ export function evaluatePredicate(
     }
     case 'crowd-answered-throughout': {
       if (crowd === null || crowd.ticks.length === 0) return false
-      const zoneFailedAt = crowd.ticks.find((tick) => tick.failedZones.length > 0)?.tick
-      const excused = (tick: TickRecord) =>
-        (predicate.excuse.includes('database-failover') &&
-          tick.databases.some((database) => database.status === 'failing-over')) ||
-        (predicate.excuse.includes('zone-recovery') &&
-          zoneFailedAt !== undefined &&
-          tick.tick >= zoneFailedAt &&
-          tick.tick < zoneFailedAt + HEALTH_CHECK_TICKS + LAUNCH_TICKS + 1) ||
-        (predicate.excuse.includes('spot-reclaim') &&
-          // While the reclaim lasts, and the launch of the replacements once it is over.
-          crowd.ticks.some(
-            (other) =>
-              other.spotUnavailable &&
-              other.tick <= tick.tick &&
-              tick.tick - other.tick <= LAUNCH_TICKS,
-          ))
       return crowd.ticks.every(
-        (tick) => tick.delivered + tick.backSoon === tick.demand || excused(tick),
+        (tick) =>
+          tick.delivered + tick.backSoon === tick.demand ||
+          predicate.excuse.some((excuse) => excusedTick(crowd, tick, excuse)),
       )
     }
     case 'crowd-failed-over-while-app-down': {
@@ -788,4 +780,34 @@ function customerKeyOf(scene: Scene, resourceId: string): string | undefined {
         ? resource.encryption.keyId
         : null
   return keyId !== null && findResourceOfKind(scene, 'kms-key', keyId) ? keyId : undefined
+}
+
+/**
+ * What can excuse kites lost on a tick of a crowd's run (Level 12): a database failing
+ * over; the few ticks after a zone fails, while its health checks notice and the group
+ * launches replacements; a Spot reclaim while it lasts, and the replacements' launch.
+ */
+export type CrowdExcuse = 'database-failover' | 'zone-recovery' | 'spot-reclaim'
+
+/** Whether kites lost on this tick are excused by `excuse` (`crowd-answered-throughout`). */
+export function excusedTick(crowd: CrowdRecord, tick: TickRecord, excuse: CrowdExcuse): boolean {
+  switch (excuse) {
+    case 'database-failover':
+      return tick.databases.some((database) => database.status === 'failing-over')
+    case 'zone-recovery': {
+      const zoneFailedAt = crowd.ticks.find((each) => each.failedZones.length > 0)?.tick
+      return (
+        zoneFailedAt !== undefined &&
+        tick.tick >= zoneFailedAt &&
+        tick.tick < zoneFailedAt + HEALTH_CHECK_TICKS + LAUNCH_TICKS + 1
+      )
+    }
+    case 'spot-reclaim':
+      return crowd.ticks.some(
+        (other) =>
+          other.spotUnavailable &&
+          other.tick <= tick.tick &&
+          tick.tick - other.tick <= LAUNCH_TICKS,
+      )
+  }
 }

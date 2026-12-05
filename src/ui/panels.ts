@@ -3,8 +3,12 @@
 // current state; none of them holds state of its own.
 
 import {
+  clockAt,
   costOfScene,
   crowdTimeline,
+  excusedTick,
+  type CrowdExcuse,
+  type CrowdRecord,
   resourcesOfKind,
   type TickRecord,
   expandAutoScalingGroups,
@@ -26,6 +30,7 @@ import {
   GENUS_OF,
   membersFailed,
   membersTimedOut,
+  minuteLabel,
   narrationTextFor,
   OUTCOME_LABELS,
   playedTicks,
@@ -36,6 +41,7 @@ import {
   type LogEntry,
 } from '../game'
 import {
+  crowdInForce,
   FACT_CARDS,
   landedLabel,
   REGION_NAMES,
@@ -59,7 +65,7 @@ const BAND_HEADINGS = {
   vertical: 'Every altitude',
   regional: 'Outside the VPC – Regional',
   station: 'Weather station – CloudWatch',
-  edge: 'The edge – nearest the visitors',
+  edge: 'Outside the VPC – global',
 }
 
 /** The service-family icon: a small silhouette of the family's cloud genus. */
@@ -312,7 +318,7 @@ function targetPercent(state: GameState): number | null {
 }
 
 /** CloudWatch's log as a list: what changed, minute by minute (crowdPlayback.ts, crowdLog). */
-function logList(entries: LogEntry[]): HTMLElement {
+function logList(entries: LogEntry[], record: CrowdRecord): HTMLElement {
   return h(
     'ol',
     { class: 'cloudwatch-log' },
@@ -320,7 +326,7 @@ function logList(entries: LogEntry[]): HTMLElement {
       h(
         'li',
         { class: `log-${entry.kind}` },
-        h('span', { class: 'log-minute', textContent: `${entry.minute}′` }),
+        h('span', { class: 'log-minute', textContent: minuteLabel(record, entry.minute) }),
         h('span', { textContent: entry.text }),
       ),
     ),
@@ -345,7 +351,7 @@ function renderWeatherStation(
     )
     parts.push(
       h('p', { class: 'note', textContent: 'CloudWatch, minute by minute:' }),
-      logList(entries.slice(-8)),
+      logList(entries.slice(-8), lastRun.crowd),
     )
     return parts
   }
@@ -354,6 +360,17 @@ function renderWeatherStation(
   if (!crowd) {
     const sizes = crowdTimeline(level.crowd, level.events).map((moment) => moment.kites)
     const steady = sizes.every((size) => size === sizes[0])
+    // A night with a clock (Level 12): when it runs, and that it comes later.
+    const startsAt = level.crowd.startsAt
+    if (startsAt !== undefined) {
+      parts.push(
+        h('p', {
+          class: 'note',
+          textContent: `Tonight, ${startsAt} to ${clockAt(startsAt, level.crowd.ticks)}: from ${sizes[0] ?? 0} Cloudlings booking at a time to ${Math.max(...sizes)} in the rush. Each keeps one kite up. ${level.crowdFrom !== undefined && !crowdInForce(level, state.narrationIndex) ? 'The night comes later: these flights are the named Cloudlings alone.' : "Fly the kites and watch CloudWatch's readout, bottom right."}`,
+        }),
+      )
+      return parts
+    }
     parts.push(
       h('p', {
         class: 'note',
@@ -380,18 +397,40 @@ function renderWeatherStation(
         tick.databases.some((database) => database.status === 'failing-over'),
     )
   const worst = crowd.ticks.reduce((best, tick) => (failedIn(tick) > failedIn(best) ? tick : best))
+  // A night with a clock (Level 12): kites lost only while something was recovering are
+  // said so, in the order the night had them, as the objective judges them (excusedTick).
+  const failedZone = crowd.ticks.find((tick) => tick.failedZones.length > 0)
+  const excuses: [CrowdExcuse, string][] = [
+    ['spot-reclaim', 'the Spot reclaim'],
+    ['zone-recovery', `zone ${failedZone?.failedZones.join(' and ') ?? ''}'s failure`],
+    ['database-failover', 'the database failover'],
+  ]
+  const listed = (words: string[]) =>
+    words.length > 1 ? `${words.slice(0, -1).join(', ')} and ${words.at(-1)}` : (words[0] ?? '')
+  const lostTicks = crowd.ticks.filter((tick) => failedIn(tick) > 0)
+  const recovering = excuses.filter(([excuse]) =>
+    lostTicks.some((tick) => excusedTick(crowd, tick, excuse)),
+  )
+  const onlyWhileRecovering =
+    crowd.startsAt !== undefined &&
+    lostTicks.length > 0 &&
+    lostTicks.every((tick) => excuses.some(([excuse]) => excusedTick(crowd, tick, excuse)))
   parts.push(
     h('p', {
       class: 'cost-total',
       textContent: blocked
         ? 'No kite could get through'
         : failedMembers === 0
-          ? 'Every kite answered, all day'
-          : onlyInFailover
-            ? 'Every kite answered, except while the database failed over'
-            : failedMembers === timedOutMembers
-              ? `${timedOutMembers} of ${peak} Cloudlings timed out`
-              : `${failedMembers} of ${peak} Cloudlings had a kite fail`,
+          ? crowd.startsAt
+            ? 'Every kite answered, all night: a seat, or the back-soon page'
+            : 'Every kite answered, all day'
+          : onlyWhileRecovering
+            ? `Every kite answered, but for ${listed(recovering.map(([, words]) => words))}`
+            : onlyInFailover
+              ? 'Every kite answered, except while the database failed over'
+              : failedMembers === timedOutMembers
+                ? `${timedOutMembers} of ${peak} Cloudlings timed out`
+                : `${failedMembers} of ${peak} Cloudlings had a kite fail`,
     }),
   )
   const played = playedTicks(crowd)
@@ -411,19 +450,21 @@ function renderWeatherStation(
     const reason =
       worst.targetsInService === 0
         ? 'no healthy targets'
-        : database?.status === 'failing-over'
-          ? 'the database was failing over'
-          : database?.status === 'unavailable'
-            ? 'the database was down'
-            : worst.blocked > 0
-              ? 'some were turned away: see the trace'
-              : noRoom > 0
-                ? `room for ${worst.capacity}`
-                : 'see the trace'
+        : worst.spotUnavailable && noRoom > 0
+          ? `the Spot Instances taken back: room for ${worst.capacity}`
+          : database?.status === 'failing-over'
+            ? 'the database was failing over'
+            : database?.status === 'unavailable'
+              ? 'the database was down'
+              : worst.blocked > 0
+                ? 'some were turned away: see the trace'
+                : noRoom > 0
+                  ? `room for ${worst.capacity}`
+                  : 'see the trace'
     parts.push(
       h('p', {
         class: 'note',
-        textContent: `Worst minute: ${worst.tick}, when ${failedIn(worst)} of ${worst.demand} kites failed (${reason}).`,
+        textContent: `Worst minute: ${minuteLabel(crowd, worst.tick)}, when ${failedIn(worst)} of ${worst.demand} kites failed (${reason}).`,
       }),
     )
   }
@@ -432,7 +473,7 @@ function renderWeatherStation(
     h('p', {
       class: 'note',
       textContent: storm
-        ? `AZ ${storm.failedZones.join(' and ')} failed at minute ${storm.tick}. Healthy instances: ${fleetSizes(crowd).join(' → ')}.`
+        ? `AZ ${storm.failedZones.join(' and ')} failed at ${crowd.startsAt ? clockAt(crowd.startsAt, storm.tick) : `minute ${storm.tick}`}. Healthy instances: ${fleetSizes(crowd).join(' → ')}.`
         : `Instances serving: ${fleetSizes(crowd).join(' → ')}. Before the crowd, CPU was ${crowd.ticks[0]?.cpuPercent ?? 0}%.`,
     }),
   )
@@ -594,7 +635,7 @@ function renderWeatherStation(
       'details',
       { class: 'crowd-log' },
       h('summary', { textContent: 'CloudWatch log' }),
-      logList(crowdLog(crowd, target, resourceNames(state))),
+      logList(crowdLog(crowd, target, resourceNames(state)), crowd),
     ),
   )
   return parts

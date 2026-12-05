@@ -273,8 +273,14 @@ export function kiteArtId(side: CloudlingSide, state: string): ArtId {
   return isArtId(wanted) ? wanted : (`kite.${side}.flying` as ArtId)
 }
 
-/** A region's skyline, ground strip or costume overlay. */
-export function regionArtId(region: string, part: 'skyline' | 'ground' | 'costume'): ArtId | null {
+/**
+ * A region's skyline, ground strip or costume overlay, or a level's painted backdrop at
+ * dusk or at night (Level 12, Tokyo: `scene.ap-northeast-1.dusk`).
+ */
+export function regionArtId(
+  region: string,
+  part: 'skyline' | 'ground' | 'costume' | 'dusk' | 'night',
+): ArtId | null {
   const wanted = part === 'costume' ? `cloudling.costume.${region}` : `scene.${region}.${part}`
   return isArtId(wanted) ? wanted : null
 }

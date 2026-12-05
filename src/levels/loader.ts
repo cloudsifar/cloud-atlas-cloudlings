@@ -15,6 +15,7 @@ import level08 from '../../levels/08-under-lock.json'
 import level09 from '../../levels/09-no-keys-at-the-door.json'
 import level10 from '../../levels/10-shared-ground.json'
 import level11 from '../../levels/11-rain-on-demand.json'
+import level12 from '../../levels/12-opening-night.json'
 import factCards from '../../content/fact-cards.json'
 import type { Level } from './schema'
 import { validateLevel } from './validate'
@@ -51,4 +52,5 @@ export const LEVELS: Level[] = [
   level09,
   level10,
   level11,
+  level12,
 ].map(parseLevel)
