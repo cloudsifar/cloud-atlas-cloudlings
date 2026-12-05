@@ -1093,3 +1093,8 @@ Two places where the brief's wording was made more exact:
   for Route 53, CloudFront, Spot, S3 websites and the preview's files; SIMPLIFICATIONS
   82–95 disclosed. A new level test holds narrator steps to 330 characters. 769 tests
   pass offline in both modes; played to three stars in headless Chromium.
+- **Session 3, continued: two dependency fixes (ADR 0006, 5 December 2026).** `npm ci` on
+  Windows reported cross-spawn 7.0.6 (critical, Windows-only command injection through
+  batch files) and minimatch 11.0.9 (low), both under ESLint's tooling; `npm audit fix`
+  moved them to 7.1.2 and 11.0.10, and that lockfile is committed. Neither ships in the
+  game.

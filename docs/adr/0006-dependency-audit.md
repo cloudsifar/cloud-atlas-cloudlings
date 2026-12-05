@@ -61,6 +61,26 @@ The rest of this decision was verified on Windows from the committed lockfile: a
 `npm ci --ignore-scripts`, then esbuild 0.28.2 answering `--version`, `npm test`
 (Vitest 4.1.12, 187 tests), `npm run build` and `npm run lint` all passed.
 
+**Update, 5 December 2026.** `npm ci` on Windows reported 2 vulnerabilities (1 low, 1
+critical) in the committed lockfile, both in ESLint's tooling. `npm audit fix` moved each
+to a later release inside the existing ranges; nothing else changed, no package was
+added, and neither new version has an install script. The lockfile from that run is
+committed.
+
+- **`cross-spawn` 7.0.6 → 7.1.2**, through `eslint` 9: the critical one. Windows only.
+  Arguments passed to a batch file run through cmd.exe could break out of their quotes
+  and run commands (GHSA-ghv9-86vm-4v8m), or split into extra arguments
+  (GHSA-m6qr-m48x-3xhh), both fixed in 7.1.0; some command forms could hide that cmd.exe
+  would run a batch file (CVE-2026-137197), fixed in 7.1.1.
+- **`minimatch` 11.0.9 → 11.0.10**, the copy under `@typescript-eslint/typescript-estree`:
+  the low one, GHSA-3924-r96c-gp9w. ESLint's own copy (3.1.5) was not flagged.
+
+Neither could be reached here in practice: both need input an attacker controls (the
+arguments to a spawned batch file; what minimatch is asked to match), and ESLint is given
+only this repo's own files and config. Neither package is in `dist/`. But the project is
+developed on Windows, and `npm ci` would have kept installing the old versions from the
+lockfile, so the fix is committed rather than accepted.
+
 **Consequences.**
 
 - `npm audit` should report nothing. Treat any new finding as new.
