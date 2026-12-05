@@ -242,7 +242,8 @@ Running log. Newest state first; updated at the end of every milestone.
    18–19 November; his changes are in ADR 0007. They need his eye: how dragging feels
    now, the sound levels, the subnet tints, the speech bubbles, Resume.
 5. Firefox, Safari and Edge. Only Chromium was tried.
-6. Window sizes other than 1280×720, tablets, and the phone path.
+6. Window sizes other than 1280×720. The game is a desktop application for now (Simon,
+   5 December 2026): tablets and the phone path are not goals yet.
 7. Sound. The synthesised placeholders exist but headless testing cannot hear them.
    The new `level-dissolve` placeholder (ADR 0011) and the per-objective tick sounds
    have not been heard by anyone. Playing a recording from `public/sounds/` is written
@@ -312,12 +313,18 @@ Running log. Newest state first; updated at the end of every milestone.
 - Engine: instance failure outside an AZ failure, RDS read replicas, CloudWatch alarms
   on metrics other than CPU and queue depth, DynamoDB gateway endpoint flows, and the
   cost penalty for idle oversized instances.
-- Demo Mode, Field Guide, About screen, phone path, link
-  preview tags, regional scenes beyond N. Virginia, costumes.
+- Demo Mode, Field Guide, About screen, link preview tags, regional scenes beyond N.
+  Virginia, costumes. The phone path waits: the game is a desktop application for now
+  (Simon, 5 December 2026).
 - `docs/ASSET_LIST.md`, `CREDITS.md`, font choice ADR (the game currently uses system
   font stacks; no font files are bundled).
 - A smoke test that the production build renders the start screen.
-- Weight budget check (the esbuild bundle is 125 KB before gzip; there are no art files).
+- Weight budget check. On 5 December 2026 the bundle was one chunk of the game's own code
+  and data, no libraries: 597 kB minified, 162 kB gzipped, a third of it the level files.
+  Vite's chunk size warning is set at 700 kB (`vite.config.ts`) so it still flags a jump.
+  The first fix, if size ever matters: load each level file with `import()` when it
+  opens, keeping a small index for the level select. Measure the whole page once the
+  paintings are in (the start screen's alone is 592 kB).
 
 ## Handover: what to build next
 
