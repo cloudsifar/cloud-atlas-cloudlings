@@ -20,6 +20,15 @@ Running log. Newest state first; updated at the end of every milestone.
 
 ## What was verified, and how
 
+- **The real toolchain on Windows, on Level 12** (Simon, 5 December 2026, the code of
+  43ec6e2: Level 12 and the audited lockfile):
+  - `npm ci --ignore-scripts` installed cleanly but for 2 audit findings in ESLint's
+    tooling; `npm audit fix` cleared them, and that lockfile is committed (ADR 0006).
+  - `npm test`: Vitest 4.1.12, **45 test files, 769 passed**, the same count as the
+    offline runs.
+  - `npm run build` completed. It warned that the chunk was over Vite's 500 kB default;
+    the limit is now 700 kB (7697305, see "Not started", weight budget).
+  - `npm run lint`: ESLint reported nothing, and Prettier found every file formatted.
 - **Level 12, Opening Night** (ADR 0036, 5 December 2026), in the cloud sandbox:
   - **Tests:** 769 pass offline in 45 files, both on the stand-in and with Vitest's own
     matchers (`VITEST_MATCHERS`). New: `tests/engine/edge.test.ts` and
@@ -43,7 +52,7 @@ Running log. Newest state first; updated at the end of every milestone.
     times, after fixes to each.
   - **Lint:** ESLint, Prettier (after formatting 14 files) and the project `tsc` pass
     against Simon's installed packages, run on a copy of the tree from the sandbox.
-  - **Not yet run:** `npm test`, `npm run build` and `npm run lint` on Windows.
+  - **On Windows** since: see the entry above.
 - **Level 11, Rain on Demand** (ADR 0027, 30 November 2026), in the cloud sandbox:
   - **Tests:** 581 pass offline, including `tests/engine/pipeline.test.ts` (18) and
     `tests/game/rainOnDemand.test.ts`, a playthrough with the game's own edits: the
@@ -54,7 +63,7 @@ Running log. Newest state first; updated at the end of every milestone.
     errors. Screenshots checked: the Regional column, the narrowed VPC, the night with
     rain on the links, queue badges, the grey failing function, the station's gauge and
     bell, and the frames in Kaito's trace.
-  - **Not yet run:** `npm test`, `npm run build` and `npm run lint` on Windows.
+  - **On Windows:** covered by the Level 12 run above.
 - **Vitest on Windows, on 3f15e48** (Simon, 29 November 2026): `npm test`, Vitest
   4.1.12, 32 test files, **501 of 502 passed**. The failure was real: a Level 10 test
   looped over every Cloudling, and the stranger has no second job. The offline stand-in
@@ -62,7 +71,7 @@ Running log. Newest state first; updated at the end of every milestone.
   Vitest. On the fix, the suite was run offline with **Vitest's own matchers**
   (`VITEST_MATCHERS`, packages copied from Simon's install): 34 files, 549 passed. The
   same run on d631837 fails exactly the test `npm test` failed, so it tracks Vitest.
-  **Not yet run:** `npm test`, `npm run build` and `npm run lint` on Windows since.
+  Superseded by the Windows run on Level 12 above.
 - **The first playtest changes** (ADR 0007, 19 November 2026), in the cloud sandbox:
   202 tests pass with `npm run offline:test` (15 new: drop zones, narration rewind,
   `says` and `removalWarnings` validation), and the type-check is clean. ESLint,
@@ -176,16 +185,13 @@ Running log. Newest state first; updated at the end of every milestone.
 
 ## Not verified — do these first
 
-1. **Vitest, the Vite build and lint on Windows, on the latest commit.** `npm test` ran
-   on 3f15e48 (501 of 502; the one failure is fixed, see above). Since then the suite
-   has run offline, on the stand-in and on Vitest's own matchers, and ESLint, Prettier
-   and the project `tsc` were run against the installed packages from the cloud
-   sandbox. `npm run build` and `npm run lint` have not run on Windows since 18
-   November (ADRs 0007–0025). On Windows, after `git pull`: `npm ci --ignore-scripts`,
-   then `npm test` (expect 45 test files and **769 passed**, including the 40 cases in
-   `tests/tooling/vitest-shim.test.ts`), `npm run build` (writes `dist/`, including
-   `dist/sounds/README.md`) and `npm run lint`. Read each output, not only the exit
-   code.
+1. **The toolchain on Windows after each milestone.** It last ran on Level 12 (5
+   December 2026, above): all 769 tests, the build and lint passed. After the next
+   change, on Windows, after `git pull`: `npm ci --ignore-scripts` (expect no audit
+   findings), then `npm test` (45 test files and **769 passed** today, including the 40
+   cases in `tests/tooling/vitest-shim.test.ts`), `npm run build` (writes `dist/`,
+   including `dist/sounds/README.md`, and should no longer warn about chunk size) and
+   `npm run lint`. Read each output, not only the exit code.
 2. **Level 10 replayed by a person** after the revision (ADR 0022):
    - whether the two security group stops (out from `ec2-app-sg`, then in to `efs-sg`)
      read as one connection with two ends;
