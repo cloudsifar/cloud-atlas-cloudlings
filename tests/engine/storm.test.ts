@@ -21,7 +21,7 @@
 // - With no healthy target, an Application Load Balancer fails open: it routes requests
 //   to all registered targets regardless of their health:
 //   https://docs.aws.amazon.com/elasticloadbalancing/latest/application/target-group-health-checks.html
-// - A NAT Gateway lives in one Availability Zone (brief, Section 7):
+// - A NAT Gateway in its default, zonal mode lives in one Availability Zone (brief, Section 7):
 //   https://docs.aws.amazon.com/vpc/latest/userguide/vpc-nat-gateway.html
 
 import { describe, expect, it } from 'vitest'

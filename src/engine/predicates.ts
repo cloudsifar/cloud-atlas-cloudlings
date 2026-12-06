@@ -168,7 +168,7 @@ export type Predicate =
   | { kind: 'one-customer-key'; resourceIds: string[] }
   /**
    * Every subnet that holds an instance sends that service's traffic to a gateway
-   * endpoint, so none of it leaves the AWS network (none of it "crosses the ground").
+   * endpoint: none of it needs a public address, the NAT Gateway or the Internet Gateway.
    */
   | { kind: 'service-routed-through-gateway-endpoint'; service: 's3' | 'dynamodb' }
   /** The scene's running cost is no more than this many coins (see cost.ts). */

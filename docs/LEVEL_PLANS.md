@@ -1,4 +1,4 @@
-# Level plans: the regional stories, and Levels 9–12
+# Level plans: the regional stories, Levels 9–12, and Frankfurt rebuilt
 
 Agreed with Simon on 26 November 2026, before Level 9 was built. This file is the
 starting point for the remaining levels. ADR 0019 records what was changed in
@@ -48,6 +48,232 @@ part of the same fair's systems.
 horizon is a dense high-rise skyline. Keep that skyline; the shop's products (flip-flops,
 bikinis, sunglasses, beach towels) carry the beach theme. The Cloudlings' summer costume
 already includes flip-flops and a sun hat.
+
+## Frankfurt rebuilt: the Mainufer Book Fair (Levels 4–6)
+
+Agreed with Simon on 6 December 2026. It's to be built once his play-through notes on all
+twelve levels are in, so they can be folded in. ADRs to follow with the build.
+
+**Why.** Levels 1–5 were built in one block; Levels 6–12 were built one at a time with
+Simon. Levels 1–3 can stay light, but the Frankfurt chapter should be as substantial as
+Tokyo's, with an identity of its own.
+
+- Level 4 is the thinnest level in the game: two reading steps, then two clicks (add a
+  route, remove the NAT Gateway).
+- Its premise was wrong. It said uploads through the NAT Gateway "cross the ground", but
+  AWS says traffic from a private subnet through a NAT gateway and the internet gateway
+  to an AWS service "does not leave the AWS network"
+  ([PrivateLink guide](https://docs.aws.amazon.com/vpc/latest/privatelink/privatelink-access-aws-services.html)).
+  The wording was corrected on 6 December; the rebuild rests the lesson on what a gateway
+  endpoint really buys:
+  - no NAT charges (per hour and per GB);
+  - private subnets that need no route to the internet at all.
+- It opened with "From here on you get a goal and hints, not steps", which Levels 5 and 6
+  contradict with explicit instructions. The line is gone.
+- Tokyo has a cast (Aoi, Mei, Kaito, Kenji). No Frankfurt Cloudling has a name.
+
+### The chapter
+
+**The lesson, across three levels:** what you pay for, and what you can lose.
+
+- Level 4: a steady load. Measure it, size for it, and pay nothing for what isn't used.
+- Level 5: a changing load. Capacity follows the crowd (elasticity).
+- Level 6: losing a zone. Pay for resilience: two zones, Multi-AZ, and capacity to spare
+  (static stability).
+
+That's the Well-Architected trade between cost optimisation and reliability. Level 5
+already leans on Level 4: "Large instances all day would make room, but before and after
+the crowd they would sit almost idle, and you would pay for every one."
+
+**The week of the fair:**
+
+- Level 4, a week before: exhibitors upload their catalogues, and the fair's systems are
+  checked before opening.
+- Level 5, opening morning: the ticket rush.
+- Level 6, day three: a storm takes out AZ a while visitors check their bookings.
+
+**The cast.** German names, recurring across the three levels as Tokyo's do. First names
+only, so no invented publisher can be mistaken for a real one.
+
+- **Lena**, a children's book publisher from Leipzig. She uploads her autumn catalogue
+  (Level 4). Her picture-book signing in Hall 3 is what the opening-morning crowd is
+  queueing for (Level 5), and she checks its bookings during the storm (Level 6).
+- **Felix**, a poet with a small press in Hamburg. He uploads his cover images (Level 4).
+- **Hannah**, a visitor from Sachsenhausen. She buys a ticket (Level 5) and checks her
+  booking for Lena's signing (Level 6).
+- **Jonas**, a student from Mainz. He buys a ticket (Level 5) and checks it (Level 6).
+- The hooded red Cloudling, unnamed. Level 4 gives him two tries (below).
+
+**The place:**
+
+- Frankfurt am Main in autumn: the river Main and the Mainufer (the fair takes its name
+  from the river bank), the Eiserner Steg footbridge, the Römer, and apple wine in
+  Sachsenhausen. The skyline and the season are Simon's paintings.
+- Landmarks are fine; brands aren't. The real book fair's name stays out (above).
+- A German word or phrase where its meaning is clear from the scene ("Guten Morgen",
+  "Halle 3", "Herbstkatalog"), with English carrying the meaning.
+- Identity comes from the place and the people, never from a joke about national
+  character.
+
+### Level 4, Skyway: the plan
+
+**Concept.** A new Region, measured:
+
+- CloudWatch shows what the servers are doing;
+- a gateway endpoint gives S3 a private road;
+- Trusted Advisor finds what costs money for nothing, and what one zone's failure would
+  take down.
+
+**The starting scene:**
+
+- the VPC across AZ a and AZ b, and the Internet Gateway;
+- the load balancer, across both public subnets;
+- the NAT Gateway in Public subnet A (zonal);
+- both upload servers in Private subnet A, as large instances;
+- catalogue-bucket, with Block Public Access on;
+- app-role, allowing `s3:Write`;
+- the weather station: CloudWatch, CPU of the upload servers.
+
+**The kites:**
+
+- a steady trickle of exhibitors uploading, a crowd with an `s3:Write` back-end call: about
+  four kites a minute, so two large servers (room for 40) sit at 10% CPU;
+- Lena and Felix, named, among them;
+- the red Cloudling.
+
+**The steps.** These are intents; the words come with the build. Narration teaches;
+the tasks are goals, and the hints carry the answer (Simon, 6 December).
+
+1. **Arrival** (read). The Region: what a Region is, its zones (Frankfurt has three; the
+   sky shows two), and why the fair builds here: it keeps exhibitors' and visitors'
+   details in the EU, its visitors are close by, and prices differ between Regions.
+   Optionally a real choice between the four Regions, with the reasons (open decision 4).
+2. **The fair** (read). What's happening this week, and why it matters. Unreleased
+   catalogues and covers go to the bucket through the upload servers, so cost and privacy
+   are both at stake.
+3. **First flight** (fly). The weather station's first appearance: what CloudWatch
+   measures. Watch the CPU dial, and the coins the NAT Gateway takes for every catalogue
+   it carries. The red Cloudling's first try: he aims at the NAT Gateway's public address
+   ("if the servers get out through that door, I'll get in through it"). He's refused:
+   a NAT gateway carries only connections started inside the VPC.
+4. **What the flight showed** (read):
+   - CPU about 10% on two large servers;
+   - the NAT Gateway charges by the hour and by the GB;
+   - S3 is reached by the public road, NAT Gateway then Internet Gateway, which stays on
+     AWS's network but needs that road;
+   - the red Cloudling's trace: a one-way door.
+5. **The skyway** (goal). Uploads keep landing, with no public road for S3.
+6. **Fly.** The uploads take the skyway, and no coins fall at the NAT Gateway.
+7. **Trusted Advisor** (read):
+   - what it is: checks in six categories: cost optimisation, performance, resilience
+     (fault tolerance), security, operational excellence and service limits;
+   - every account gets some checks, and the full set needs a higher support plan.
+     Support plans are changing (Business Support+; Developer Support ends on 1 January
+     2027), so confirm the names and numbers when building
+     ([check reference](https://docs.aws.amazon.com/awssupport/latest/user/trusted-advisor-check-reference.html)).
+8. **The report** (goal). Clear every red check without turning an exhibitor away.
+   Real check names:
+   - Cost optimisation: _Inactive NAT Gateways_ (red now that S3 takes the skyway), and
+     _Low utilization Amazon EC2 instances_ (red at 10% CPU). Its real advice points at
+     Level 5: stop the instances, "or scale your instances using Amazon EC2 Auto Scaling".
+   - Fault tolerance: _Amazon EC2 Availability Zone Balance_ (red: both servers in AZ a).
+     This is the bridge to Level 6.
+   - Security: _Amazon S3 Bucket Permissions_ (green: Block Public Access is on).
+
+   The fixes: remove the NAT Gateway, resize the servers to small, and drag one server to
+   Private subnet B.
+
+9. **The red Cloudling's second try.** He arrives once the NAT Gateway is gone (a kite
+   turn). Its address no longer exists, so he goes for the covers in the bucket directly.
+   Block Public Access stops him, and the green security check says why.
+10. **The last flight** (level complete).
+11. **Wrap** (read):
+    - the cost before and after;
+    - the private subnets now have no way out to the internet at all;
+    - the servers stand in both zones, and a zonal NAT Gateway would have tied AZ b's
+      server to AZ a;
+    - looking ahead: on opening morning the crowd is far bigger, and Trusted Advisor has
+      already named the tool, Auto Scaling.
+
+**The objectives:**
+
+1. Every upload lands in the bucket.
+2. Uploads reach S3 by gateway endpoint, not through the NAT Gateway.
+3. Trusted Advisor shows no red check.
+4. The red Cloudling gets nothing.
+
+**The stars:**
+
+- It works.
+- Least privilege: inbound rules, as now.
+- Well architected: a running cost of 10 coins or less, counting the NAT Gateway's
+  per-GB coins over the flight. The start costs 29 coins an hour plus the per-GB coins
+  (NAT Gateway 8, load balancer 4, two large servers 16, bucket 1). After all three fixes
+  it costs 9 (load balancer 4, two small servers 4, bucket 1). Medium servers would cost 13. Removing a server instead of resizing turns the zone check red, so cost can't be
+  bought with resilience.
+
+**Fact cards:**
+
+- new: Regions and Availability Zones (and choosing a Region); Trusted Advisor;
+- updated: CloudWatch (first met here now), NAT Gateway (one-way, zonal by default,
+  charged by the hour and the GB), gateway endpoint (what it really buys), cost (per-GB
+  charges, and right-sizing).
+
+**To disclose in SIMPLIFICATIONS:**
+
+- Trusted Advisor checks after every flight. The real checks refresh on their own
+  schedule and judge days of data: low utilisation means CPU at 10% or less on 4 of 14
+  days.
+- Only four checks are shown.
+- A minute of the steady crowd stands for a working day.
+- The NAT Gateway's per-GB charge is coins per upload.
+
+**What to build (each with tests citing AWS docs):**
+
+1. An instance size control on the EC2 card: small, medium or large. Cost and capacity by
+   size already exist (`cost.ts`, `REQUESTS_PER_TICK`).
+2. A steady crowd in Level 4 with uploads to S3 (`crowd.backendCall`), and the weather
+   station showing the servers' CPU.
+3. The NAT Gateway's data processing: coins per upload it carries in a flight, drawn as
+   coins at the NAT Gateway. The running cost panel and the third star count them.
+4. Trusted Advisor:
+   - pure checks over the scene and the last flight, in a new `src/engine/advisor.ts`;
+   - a side panel section with each check's colour;
+   - a card with the check's real name, what it found and the recommended action.
+5. A journey to a NAT Gateway's public address, refused because the connection didn't
+   start inside the VPC. THREATS.md's rule (red kites aim only at what the internet can
+   reach) and its level test gain the NAT Gateway, which has a public address.
+6. A kite turn for the red Cloudling once the NAT Gateway is gone. Turns already exist
+   (Level 12).
+7. Moving a server between subnets already works by dragging; unlock the servers.
+
+### Levels 5 and 6: what changes
+
+**Level 5, Crowd Day:**
+
+- **Cast.** Hannah and Jonas are named in the crowd, as Level 12 names Aoi, Mei and Kaito.
+  The queue is for Lena's signing in Hall 3.
+- **Continuity:**
+  - "the weather station you met at the upload desk";
+  - "a small instance has room for five kites: the size you chose for the upload
+    servers";
+  - Trusted Advisor's advice, Auto Scaling, is taken.
+- **Guidance.** The Auto Scaling group is new, so its placement and the idea of target
+  tracking stay explained. The configure step becomes a requirement: CPU near 50%, an
+  instance in each zone, and room for the whole crowd. The hints give the numbers (two,
+  sixteen, 50%).
+- **Shorten** `brief`, one character over 330, and take it off `LONG_STEPS_TO_SHORTEN`.
+
+**Level 6, Storm Front:**
+
+- **Cast.** Lena checks her signing's bookings, and Hannah and Jonas check theirs.
+- **Continuity.** "You spread the upload servers across zones; the web fleet lives only
+  in AZ a."
+- **Guidance:**
+  - Spreading the fleet is the second encounter, so its step becomes a goal.
+  - Multi-AZ is new, so it stays explained.
+  - Chaining the database's security group to the app tier's was taught in Level 2, so
+    it becomes a goal with hints.
 
 ## Level 9, No Keys at the Door (São Paulo)
 
@@ -459,3 +685,7 @@ requirements, 27 November 2026:
    Shorten them when those levels are next touched, and take them off
    `LONG_STEPS_TO_SHORTEN` in `tests/levels/levels.test.ts`, which holds every other step
    to 330 characters.
+4. **Frankfurt's Region step** (Level 4, step 1): narration only, or a real choice
+   between the four Regions, each answer with its reasons (a new step type)?
+5. **Frankfurt's cast:** Lena, Felix, Hannah and Jonas as above, or Simon's own.
+6. **Level 4's title:** keep _Skyway_, now that the skyway is one of its three beats?

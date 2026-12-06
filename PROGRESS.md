@@ -373,8 +373,26 @@ region. The colours that mean something, the sky and the icons are unchanged.
   show 3:1 against every fill.
 - Contrast is tested in every theme (`tests/ui/regionTheme.test.ts`).
 
-**Then: Simon's play of Level 12, and Milestone 4.** All twelve levels are built.
-Waiting on Simon:
+**Next: Simon plays all twelve levels and takes notes** (6 December 2026), thinking of
+the game as one piece and of how much guidance each level needs. He distinguishes
+narration (steps that teach a service and what's happening) from instructions ("on the
+private EC2 security group, allow port 80 from alb-sg"). Instructions are fine early but
+should fade by about Level 10. The hints must always lead a player to the answer: he'd
+rather every player eventually earns all three stars on every level.
+
+**Then: rebuild the Frankfurt chapter** (LEVEL_PLANS, "Frankfurt rebuilt", agreed 6
+December):
+
+- Level 4 is redesigned around CloudWatch, the skyway and a Trusted Advisor report, with
+  two tries for the red Cloudling;
+- a German cast and identity for Levels 4–6;
+- Levels 5 and 6 fade the instructions Level 4 now teaches.
+
+Waiting on Simon's notes and on open decisions 4–6 there. Level 4's wrong opening ("From
+here on you get a goal and hints, not steps") and its inaccurate "crosses the ground" are
+already fixed in the current level.
+
+**Also waiting on Simon:**
 
 - his play of Level 12 ("Not verified" above), and his dusk and night paintings for it
   (`scene.ap-northeast-1.dusk` and `.night` in `assets/manifest.json`, 1280 × 720);
@@ -1181,3 +1199,14 @@ Two places where the brief's wording was made more exact:
     headless Chromium: the start screen, the menu, Levels 1, 5, 7 and 12, cards, a fact
     card, a trace, the station log, the title card between levels, and Level 12 played to
     three stars.
+- **Session 3, continued: the Frankfurt chapter planned (6 December 2026, with Simon).**
+  - LEVEL_PLANS gains "Frankfurt rebuilt": the chapter's lesson (a steady load, a
+    changing load, losing a zone), the week of the fair, a German cast (Lena, Felix,
+    Hannah, Jonas), and Level 4 step by step, with what to build.
+  - Fixed now in the current Level 4:
+    - the opening introduces the Region, the fair and why it builds in Frankfurt;
+    - uploads through the NAT Gateway no longer "cross the ground": AWS says that
+      traffic stays on its network;
+    - the endpoint's trace step and fact card say what it really buys;
+    - the NAT Gateway card says it is zonal by default, since a regional mode arrived in
+      November 2025.

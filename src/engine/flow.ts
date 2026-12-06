@@ -887,7 +887,7 @@ function instanceToBucketChecks(
             makeStep(legs.request, atSubnet(subnet), 'route', {
               result: 'pass',
               ruleRef: 'S3 prefix list → gateway endpoint',
-              explanation: `The route table of "${subnet.name}" sends S3 traffic to a gateway endpoint. The prefix-list route is more specific than 0.0.0.0/0, so it wins, and the traffic never leaves the AWS network.`,
+              explanation: `The route table of "${subnet.name}" sends S3 traffic to a gateway endpoint. The prefix-list route is more specific than 0.0.0.0/0, so it wins: the traffic reaches S3 privately, with no public address, NAT Gateway or Internet Gateway on the way.`,
             }),
           ...authorise,
         ],
