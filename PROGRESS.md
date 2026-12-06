@@ -341,7 +341,33 @@ folder holding `chai` and `@vitest/expect` (Vitest's own matchers; ADR 0002 adde
 and the level has been played through in a browser. The stand-in alone has let a
 failure through before.
 
-**Next: Simon's play of Level 12, then Milestone 4.** All twelve levels are built.
+**Next, agreed with Simon on 6 December 2026, to build in the next session:**
+
+1. **Rename Level 12's fleet group** from `bookings-app-sg` to `bookings-fleet-sg`. Its
+   name didn't match its card (bookings-fleet), unlike `bookings-alb-sg` and
+   `bookings-db-sg`, and that partly lost Simon while narrowing rules for ★2: he removed
+   the group's outbound rule to the database, and Aoi's booking failed at step 30
+   (reproduced: the engine was right). It touches the level file (palette, reference
+   solution, step predicates, hints), the tests and the docs.
+2. **Name the card in security group traces, in every level:** "Security group
+   "bookings-fleet-sg" (on bookings-fleet's card) has no outbound rule allowing MySQL 3306
+   to the database "bookings-database"." Keep interface words out of the engine (its
+   architecture test): the engine can name who wears the group, and the trace panel can
+   say "card". Worth adding: a link from the failed step that opens that card at its
+   security group section. The fleet's group starts below the card's fold (about 1,200 px
+   of content in a 570 px scroll area), under the subnets, size, scaling and purchase
+   options.
+3. **The weather station's full log, on a click.** Clicking the weather station in the
+   sky opens the whole night's record in time order, with clock times: every alarm,
+   scaling step and launch, the Spot reclaim and its end, the zone failure, the database
+   failover, the app failure, and Route 53 failing over and back. The entries appear on
+   screen during the flight, and the full list exists today only as a collapsed
+   "CloudWatch log" at the foot of the side panel (`crowdLog` in `crowdPlayback.ts`,
+   `logList` in `panels.ts`), which Simon didn't find. To ask Simon: a dialog like a card,
+   or a panel; events only, or every minute too; and whether the minute-numbered logs of
+   Levels 5, 6 and 11 get it as well.
+
+**Then: Simon's play of Level 12, and Milestone 4.** All twelve levels are built.
 Waiting on Simon:
 
 - his play of Level 12 ("Not verified" above), and his dusk and night paintings for it
