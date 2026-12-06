@@ -70,7 +70,7 @@
         "id": "bookings-fleet",
         "name": "bookings-fleet",
         "subnetIds": ["private-a", "private-b"],
-        "securityGroupIds": ["bookings-app-sg"],
+        "securityGroupIds": ["bookings-fleet-sg"],
         "roleId": null,
         "size": "small",
         "min": 2,
@@ -80,8 +80,8 @@
       },
       "securityGroups": [
         {
-          "id": "bookings-app-sg",
-          "name": "bookings-app-sg",
+          "id": "bookings-fleet-sg",
+          "name": "bookings-fleet-sg",
           "inbound": [],
           "outbound": [
             {
@@ -331,7 +331,7 @@
             },
             {
               "kind": "security-group-allows-group",
-              "securityGroupId": "bookings-app-sg",
+              "securityGroupId": "bookings-fleet-sg",
               "ports": "http",
               "fromSecurityGroupId": "bookings-alb-sg"
             }
@@ -360,7 +360,7 @@
               "kind": "security-group-allows-group",
               "securityGroupId": "bookings-db-sg",
               "ports": "mysql",
-              "fromSecurityGroupId": "bookings-app-sg"
+              "fromSecurityGroupId": "bookings-fleet-sg"
             }
           ]
         }
@@ -1202,14 +1202,14 @@
             "ports": "http",
             "peer": {
               "kind": "security-group",
-              "securityGroupId": "bookings-app-sg"
+              "securityGroupId": "bookings-fleet-sg"
             }
           }
         ]
       },
       {
-        "id": "bookings-app-sg",
-        "name": "bookings-app-sg",
+        "id": "bookings-fleet-sg",
+        "name": "bookings-fleet-sg",
         "inbound": [
           {
             "ports": "http",
@@ -1237,7 +1237,7 @@
             "ports": "mysql",
             "peer": {
               "kind": "security-group",
-              "securityGroupId": "bookings-app-sg"
+              "securityGroupId": "bookings-fleet-sg"
             }
           }
         ],
@@ -1334,7 +1334,7 @@
         "id": "bookings-fleet",
         "name": "bookings-fleet",
         "subnetIds": ["private-a", "private-b"],
-        "securityGroupIds": ["bookings-app-sg"],
+        "securityGroupIds": ["bookings-fleet-sg"],
         "roleId": null,
         "size": "small",
         "min": 2,

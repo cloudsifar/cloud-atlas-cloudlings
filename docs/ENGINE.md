@@ -45,6 +45,9 @@ A `FlowResult` is an `outcome` (`delivered`, `blocked`, `dropped`, `breach`), a 
 of the way in, and a `responseTrace` of the way back. Each `TraceStep` records where it
 happened (`at`), which kind of check it was (`check`), pass or fail, the rule that
 decided (`ruleRef` for display, `matched` for code) and a plain-English `explanation`.
+A security group check that refuses also records `refusedBy`, the groups it checked and
+the direction. The trace panel uses it to name the card those groups are on, since a
+group's name needn't match its card (ADR 0037).
 `leg` says which part of the journey the step belongs to: `request`,
 `backend-request`, `backend-response` or `response`.
 

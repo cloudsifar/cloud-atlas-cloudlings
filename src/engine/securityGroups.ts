@@ -88,6 +88,7 @@ export function evaluateSecurityGroups(
   return {
     result: 'fail',
     ruleRef: 'no matching allow rule',
+    refusedBy: { securityGroupIds: [...securityGroupIds], direction },
     explanation:
       securityGroupIds.length === 0
         ? `No security group is attached, so nothing is allowed ${direction}.`

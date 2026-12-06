@@ -188,7 +188,7 @@ Running log. Newest state first; updated at the end of every milestone.
 1. **The toolchain on Windows after each milestone.** It last ran on Level 12 (5
    December 2026, above): all 769 tests, the build and lint passed. After the next
    change, on Windows, after `git pull`: `npm ci --ignore-scripts` (expect no audit
-   findings), then `npm test` (45 test files and **772 passed** today, including the 40
+   findings), then `npm test` (47 test files and **788 passed** today, including the 40
    cases in `tests/tooling/vitest-shim.test.ts`), `npm run build` (writes `dist/`,
    including `dist/sounds/README.md`, and should no longer warn about chunk size) and
    `npm run lint`. Read each output, not only the exit code.
@@ -244,7 +244,10 @@ Running log. Newest state first; updated at the end of every milestone.
      moments (the reclaim, zone a, the failover) can be followed;
    - the light from dusk to night in code, until the paintings arrive;
    - the third star's explanation for all On-Demand and for all Spot;
-   - whether the morning's figures match what the weather station showed.
+   - whether the morning's figures match what the weather station showed;
+   - the weather station's log (click the station after a flight), and the link from a
+     stopped security group step to its card (ADR 0037), in Level 12 and one of Levels 5,
+     6 or 11.
 4. **A person playing it again.** Simon played Levels 1–5 in a real browser on
    18–19 November; his changes are in ADR 0007. They need his eye: how dragging feels
    now, the sound levels, the subnet tints, the speech bubbles, Resume.
@@ -341,31 +344,45 @@ folder holding `chai` and `@vitest/expect` (Vitest's own matchers; ADR 0002 adde
 and the level has been played through in a browser. The stand-in alone has let a
 failure through before.
 
-**Next, agreed with Simon on 6 December 2026, to build in the next session:**
+**Done 6 December 2026 (ADR 0037):** the three items agreed with Simon that morning.
 
-1. **Rename Level 12's fleet group** from `bookings-app-sg` to `bookings-fleet-sg`. Its
-   name didn't match its card (bookings-fleet), unlike `bookings-alb-sg` and
-   `bookings-db-sg`, and that partly lost Simon while narrowing rules for ★2: he removed
-   the group's outbound rule to the database, and Aoi's booking failed at step 30
-   (reproduced: the engine was right). It touches the level file (palette, reference
-   solution, step predicates, hints), the tests and the docs.
-2. **Name the card in security group traces, in every level:** "Security group
-   "bookings-fleet-sg" (on bookings-fleet's card) has no outbound rule allowing MySQL 3306
-   to the database "bookings-database"." Keep interface words out of the engine (its
-   architecture test): the engine can name who wears the group, and the trace panel can
-   say "card". Worth adding: a link from the failed step that opens that card at its
-   security group section. The fleet's group starts below the card's fold (about 1,200 px
-   of content in a 570 px scroll area), under the subnets, size, scaling and purchase
-   options.
-3. **The weather station's full log, on a click.** Clicking the weather station in the
-   sky opens the whole night's record in time order, with clock times: every alarm,
-   scaling step and launch, the Spot reclaim and its end, the zone failure, the database
-   failover, the app failure, and Route 53 failing over and back. The entries appear on
-   screen during the flight, and the full list exists today only as a collapsed
-   "CloudWatch log" at the foot of the side panel (`crowdLog` in `crowdPlayback.ts`,
-   `logList` in `panels.ts`), which Simon didn't find. To ask Simon: a dialog like a card,
-   or a panel; events only, or every minute too; and whether the minute-numbered logs of
-   Levels 5, 6 and 11 get it as well.
+1. Level 12's fleet group is `bookings-fleet-sg`, matching its card.
+2. A stopped security group step names the card its group is on, in every level ("Security
+   group "bookings-fleet-sg" is on bookings-fleet's card."), with a link that opens the
+   card at the group, its heading pulsing and the refusing direction's port focused.
+3. Clicking the weather station opens CloudWatch's log, a card-style dialog with every
+   event of the last flight. Quiet minutes are left out, and runs of identical minutes
+   are folded. It works in Levels 5, 6, 11 and 12. Three untrue lines found on the way
+   are corrected (ADR 0037, decision 5).
+
+**Next, agreed with Simon on 6 December 2026: regional colour schemes** (a manga-style
+hue system). He's given the spec and answered the questions; it's to be recorded in an
+ADR.
+
+- Shared warm paper `#FAF8F5` for bubble and menu interiors, and charcoal-brown ink
+  `#3A3532` instead of black.
+- Per region:
+
+  | Region                   | Header/menu fill | Halftone/shadow | Badge pop             |
+  | ------------------------ | ---------------- | --------------- | --------------------- |
+  | North America, us-east-1 | `#EBC3B0`        | `#8EA1B2`       | `#D98A76`             |
+  | Germany, eu-central-1    | `#E3DDD3`        | `#85998D`       | `#B58994` (see below) |
+  | South America, sa-east-1 | `#F0DCA8`        | `#8BB8AC`       | `#D69378`             |
+  | Japan, ap-northeast-1    | `#F5DCE0`        | `#B3A8C9`       | `#9BB59B`             |
+
+  Levels 1–3 are us-east-1, 4–6 eu-central-1, 7–9 sa-east-1 and 10–12 ap-northeast-1.
+
+- The header fill goes on speaker nameplates, window borders and menu tabs. The halftone
+  colour goes at 20–30% opacity as dots or a drop shadow behind pop-ups. The badge pop
+  marks active buttons, unread markers and choice highlights.
+- Simon's answers:
+  1. The main menu is neutral, and each level's tile is in its region's colours.
+  2. Meaningful colours stay the same everywhere: green got through, red stopped, gold
+     change took effect, blue attention pulse.
+  3. "Make changes so the contrast ensures everything is legible." So text on a badge
+     pop is ink, never white (white fails on every pop, 2.2–3.0:1). Germany's pop with ink
+     is 4.02:1, so its buttons use `#BD969F` (4.63:1).
+  4. The sky and the icons stay as they are, since his own art replaces them.
 
 **Then: Simon's play of Level 12, and Milestone 4.** All twelve levels are built.
 Waiting on Simon:
@@ -1148,3 +1165,15 @@ Two places where the brief's wording was made more exact:
   change `hood` and `name`, and a new look, `hood-down`, waits for art. Named Cloudlings
   in the crowd now carry their names too. 772 tests pass offline in both modes; played
   through in headless Chromium to three stars.
+- **Session 3, continued: traces name the card, and the weather station's log (ADR 0037,
+  6 December 2026, with Simon).**
+  - Level 12's fleet group is now `bookings-fleet-sg`.
+  - The engine records which groups refused a kite (`TraceStep.refusedBy`), and the trace
+    panel names their card with a link that opens it at the group.
+  - Clicking the weather station opens CloudWatch's log of every event of the last
+    flight, in Levels 5, 6, 11 and 12, and more small events are logged.
+  - Replaying Simon's slip in the browser showed three untrue log lines, now corrected
+    and covered by tests that fail on the old lines.
+  - 788 tests pass offline in both modes. ESLint, Prettier and `tsc` pass on Simon's
+    machine. The slip was replayed in headless Chromium: the log dialog, the trace's
+    card link, and the fleet card opening at its group with the outbound port focused.

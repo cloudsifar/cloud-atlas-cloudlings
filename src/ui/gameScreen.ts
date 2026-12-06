@@ -34,6 +34,7 @@ import {
   renderObjectives,
   renderPalette,
   renderResults,
+  renderStationLog,
   renderTraceInspector,
   type CrowdKiteChoice,
 } from './panels'
@@ -63,6 +64,10 @@ export function mountGameScreen(
 
   // What this screen itself remembers (the game state lives in the store).
   let openCard: CardSubject | null = null
+  /** A heading to pulse on a card opened from a trace: the refusing security group's. */
+  let tracePulse: { cardId: string; key: string } | null = null
+  /** The weather station's log is open: every event of the last flight. */
+  let stationLogOpen = false
   let selectedKiteId: string | null = null
   /** A kite from the crowd whose journey is open, chosen on the weather station. */
   let selectedCrowdKite: CrowdKiteChoice | null = null
@@ -125,10 +130,21 @@ export function mountGameScreen(
 
   const nameOf = (kind: Resource['kind']) => EXPLANATIONS[kind]?.label ?? kind
 
+  /** Opens the weather station's log, closing whatever card was open (one card at a time). */
+  function openStationLog(): void {
+    openCard = null
+    selectedKiteId = null
+    selectedCrowdKite = null
+    stationLogOpen = true
+    playSound('card-open')
+    draw()
+  }
+
   const sky = createSkyView(canvas, store, {
     onSelectResource(id) {
       selectedKiteId = null
       selectedCrowdKite = null
+      stationLogOpen = false
       openCard = { kind: 'resource', id }
       store.noteCardOpened(id)
       playSound('card-open')
@@ -137,6 +153,7 @@ export function mountGameScreen(
     onSelectSubnet(id) {
       selectedKiteId = null
       selectedCrowdKite = null
+      stationLogOpen = false
       openCard = { kind: 'subnet', id }
       store.noteCardOpened(id)
       playSound('card-open')
@@ -148,8 +165,16 @@ export function mountGameScreen(
       openCard = null
       selectedCrowdKite = null
       selectedKiteId = store.getState().lastRun ? id : null
-      if (selectedKiteId) playSound('card-open')
+      if (selectedKiteId) {
+        stationLogOpen = false
+        playSound('card-open')
+      }
       draw()
+    },
+    onSelectStation() {
+      // Not while the kites fly: the side panel follows the flight minute by minute.
+      if (store.getState().phase === 'flying') return
+      openStationLog()
     },
     onSelectVpcCidr() {
       factCardId = 'concept-cidr'
@@ -160,6 +185,7 @@ export function mountGameScreen(
       openCard = null
       selectedKiteId = null
       selectedCrowdKite = null
+      stationLogOpen = false
       draw()
     },
     onPlaced: place,
@@ -181,6 +207,7 @@ export function mountGameScreen(
     openCard = null
     selectedKiteId = null
     selectedCrowdKite = null
+    stationLogOpen = false
     explanation = null
     store.startRun()
     sky.play()
@@ -206,12 +233,14 @@ export function mountGameScreen(
         (choice) => {
           openCard = null
           selectedKiteId = null
+          stationLogOpen = false
           selectedCrowdKite = choice
           playSound('card-open')
           draw()
         },
         objectivesTicked,
         crowdMinute,
+        openStationLog,
       ),
     )
   }
@@ -332,6 +361,17 @@ export function mountGameScreen(
         kiteRun.kite.id === level.pipeline?.sourceKiteId
           ? (state.lastRun?.pipeline?.frames ?? [])
           : [],
+        (resourceId, focusKey, pulseKey) => {
+          // From the step that was refused to the card that keeps the group, at its rules.
+          selectedKiteId = null
+          selectedCrowdKite = null
+          stationLogOpen = false
+          openCard = { kind: 'resource', id: resourceId }
+          tracePulse = { cardId: resourceId, key: pulseKey }
+          focusAfterDraw = focusKey
+          playSound('card-open')
+          draw()
+        },
       )
       cardAnchorX = 0 // the trace card always sits on the right, clear of the Cloudlings
     } else if (openCard && !flying) {
@@ -339,6 +379,7 @@ export function mountGameScreen(
         edit: (change) => store.applyEdit(change),
         close: () => {
           openCard = null
+          tracePulse = null
           draw()
         },
         openFactCard: (id) => {
@@ -359,8 +400,12 @@ export function mountGameScreen(
           removeNow(resourceId)
         },
         pendingRemoval,
-        // The headings the current narrator step points at pulse until it is done.
-        pulse: level.narration[state.narrationIndex]?.pulse ?? [],
+        // The headings the current narrator step points at pulse until it is done, and
+        // the group a trace sent the player to.
+        pulse: [
+          ...(level.narration[state.narrationIndex]?.pulse ?? []),
+          ...(tracePulse && tracePulse.cardId === openCard.id ? [tracePulse.key] : []),
+        ],
         confirmRemove: removeNow,
         cancelRemove: () => {
           pendingRemoval = null
@@ -371,6 +416,12 @@ export function mountGameScreen(
       const rect =
         openCard.kind === 'resource' ? layout.clouds[openCard.id] : layout.subnets[openCard.id]
       if (rect) cardAnchorX = centreOf(rect).x
+    } else if (stationLogOpen && !flying) {
+      card = renderStationLog(state, () => {
+        stationLogOpen = false
+        draw()
+      })
+      cardAnchorX = 1280 // the station is on the right: its log opens on the left
     }
     if (card) {
       // Open the card on the opposite side from the thing it describes, so both stay visible.

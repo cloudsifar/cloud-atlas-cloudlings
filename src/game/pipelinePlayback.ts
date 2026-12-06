@@ -203,3 +203,98 @@ export function totalsUpTo(
 export function bellRinging(record: PipelineRecord, alarmId: string, minute: number): boolean {
   return [minute, minute - 1].some((each) => record.ticks[each]?.rang.includes(alarmId) ?? false)
 }
+
+// ---------------------------------------------------------------------------
+// The weather station's log of the night (Simon, Level 12: "every event, however small")
+// ---------------------------------------------------------------------------
+
+/** One line of the night's log: the same shape as the crowd's (crowdPlayback.ts, LogEntry). */
+export type PipelineLogEntry = {
+  minute: number
+  text: string
+  kind: 'crowd' | 'alarm' | 'timeout' | 'info' | 'queue' | 'work'
+}
+
+const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
+
+/**
+ * CloudWatch's log of the night, minute by minute: frames arriving, queues filling and
+ * emptying, functions failing and recovering, results saved, messages moved to a
+ * dead-letter queue, events discarded, and alarms changing state. A minute in which
+ * nothing changed has no line.
+ */
+export function pipelineLog(record: PipelineRecord, scene: Scene): PipelineLogEntry[] {
+  const nameOf = (id: string) => scene.resources.find((each) => each.id === id)?.name ?? id
+  const outputs = new Set(
+    resourcesOfKind(scene, 'lambda-function').flatMap((fn) =>
+      fn.outputBucketId ? [fn.outputBucketId] : [],
+    ),
+  )
+  const into = pipelineLinks(scene).find((link) => link.kind === 'event')?.fromId
+  const entries: PipelineLogEntry[] = []
+  record.ticks.forEach((tick, minute) => {
+    const previous = minute > 0 ? record.ticks[minute - 1]! : null
+    if (tick.arrived > 0)
+      entries.push({
+        minute,
+        kind: 'crowd',
+        text: `${count(tick.arrived, 'frame')} arrive${tick.arrived === 1 ? 's' : ''}${into ? ` in ${nameOf(into)}` : ''}`,
+      })
+    for (const id of tick.failing)
+      if (!previous?.failing.includes(id))
+        entries.push({ minute, kind: 'timeout', text: `${nameOf(id)} starts failing` })
+    for (const id of previous?.failing ?? [])
+      if (!tick.failing.includes(id))
+        entries.push({ minute, kind: 'info', text: `${nameOf(id)} works again` })
+    for (const [id, saved] of Object.entries(tick.written))
+      if (saved > 0)
+        entries.push({
+          minute,
+          kind: 'work',
+          text: `${count(saved, outputs.has(id) ? 'result' : 'record')} saved to ${nameOf(id)}`,
+        })
+    for (const [id, moved] of Object.entries(tick.moved))
+      if (moved > 0)
+        entries.push({
+          minute,
+          kind: 'timeout',
+          text: `${count(moved, 'message')} moved to ${nameOf(id)} after too many failed receives`,
+        })
+    if (tick.discarded > 0)
+      entries.push({
+        minute,
+        kind: 'timeout',
+        text: `${count(tick.discarded, 'event')} discarded after the retries ran out`,
+      })
+    for (const [id, depth] of Object.entries(tick.depths)) {
+      const before = previous?.depths[id] ?? 0
+      if (depth === before) continue
+      entries.push({
+        minute,
+        kind: 'queue',
+        text:
+          depth === 0
+            ? `${nameOf(id)} is empty`
+            : `${nameOf(id)}: ${count(depth, 'message')} waiting`,
+      })
+    }
+    for (const [id, status] of Object.entries(tick.alarms)) {
+      const before = previous?.alarms[id] ?? 'OK'
+      if (status === before) continue
+      const alarm = resourcesOfKind(scene, 'cloudwatch-alarm').find((each) => each.id === id)
+      const topic = alarm?.topicId
+        ? resourcesOfKind(scene, 'sns-topic').find((each) => each.id === alarm.topicId)
+        : undefined
+      const people = topic?.subscribedPeople ?? []
+      entries.push({
+        minute,
+        kind: 'alarm',
+        text:
+          status === 'ALARM'
+            ? `ALARM: ${nameOf(id)}${topic ? `. ${nameOf(topic.id)} notifies its subscribers${people.length > 0 ? `, by text to ${people.join(' and ')}` : ''}` : ''}`
+            : `OK: ${nameOf(id)}`,
+      })
+    }
+  })
+  return entries
+}

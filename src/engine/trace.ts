@@ -159,6 +159,11 @@ export type TraceStep = {
   ruleRef?: string
   /** The same rule, structured. */
   matched?: RuleMatch
+  /**
+   * When security groups refused the connection: which groups were asked, and in which
+   * direction, so the trace can say where they are kept (the resource wearing them).
+   */
+  refusedBy?: { securityGroupIds: string[]; direction: 'inbound' | 'outbound' }
   /** Plain English, shown to the player. */
   explanation: string
 }
@@ -172,7 +177,10 @@ export type FlowResult = {
 }
 
 /** What a single rule module reports; the flow evaluator adds `leg` and `at` to make a TraceStep. */
-export type CheckOutcome = Pick<TraceStep, 'result' | 'ruleRef' | 'matched' | 'explanation'>
+export type CheckOutcome = Pick<
+  TraceStep,
+  'result' | 'ruleRef' | 'matched' | 'refusedBy' | 'explanation'
+>
 
 /** The step that stopped the flow, if any. */
 export function failingStep(result: FlowResult): TraceStep | undefined {

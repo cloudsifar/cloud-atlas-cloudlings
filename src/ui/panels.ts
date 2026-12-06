@@ -28,6 +28,7 @@ import {
   drawCloud,
   fleetSizes,
   GENUS_OF,
+  logStretches,
   membersFailed,
   membersTimedOut,
   minuteLabel,
@@ -37,8 +38,10 @@ import {
   spriteIdOf,
   settledFrom,
   traceTitles,
+  pipelineLog,
   type GameState,
   type LogEntry,
+  type PipelineLogEntry,
 } from '../game'
 import {
   crowdInForce,
@@ -175,6 +178,8 @@ export function renderObjectives(
   ticked: number = Number.POSITIVE_INFINITY,
   /** In a crowd level, the minute the flying crowd has reached (ADR 0012). */
   crowdMinute: number | null = null,
+  /** Opens the weather station's log, every event of the last flight. */
+  onOpenStationLog: () => void = () => {},
 ): HTMLElement[] {
   const { level, lastRun, lastRunIsCurrent } = state
   const judged = lastRun !== null && lastRunIsCurrent && state.phase !== 'flying'
@@ -250,7 +255,9 @@ export function renderObjectives(
 
   // The weather station: CloudWatch's view of the crowd, for levels that have one.
   if (level.crowd)
-    parts.push(...renderWeatherStation(state, judged, onFollowCrowdKite, crowdMinute))
+    parts.push(
+      ...renderWeatherStation(state, judged, onFollowCrowdKite, crowdMinute, onOpenStationLog),
+    )
 
   parts.push(h('h2', { textContent: 'Stars' }))
   const stars = judged && allTicked ? lastRun?.stars : undefined
@@ -338,8 +345,22 @@ function renderWeatherStation(
   judged: boolean,
   onFollowCrowdKite: (choice: CrowdKiteChoice) => void,
   minute: number | null,
+  onOpenStationLog: () => void,
 ): HTMLElement[] {
   const { level, lastRun } = state
+  // Level 11's station has no panel of its own: its log opens from the sky, or from here.
+  if (level.pipeline && !level.crowd)
+    return lastRun?.pipeline && state.phase !== 'flying'
+      ? [
+          h('h2', { textContent: 'Weather station' }),
+          button(
+            'CloudWatch log: every event of the night',
+            onOpenStationLog,
+            'open-station-log',
+            'link',
+          ),
+        ]
+      : []
   if (!level.crowd) return []
   const parts: HTMLElement[] = [h('h2', { textContent: 'Weather station' })]
   const target = targetPercent(state)
@@ -630,15 +651,104 @@ function renderWeatherStation(
   }
   parts.push(follow)
 
+  // Every event, in its own card: click the weather station in the sky, or here.
   parts.push(
-    h(
-      'details',
-      { class: 'crowd-log' },
-      h('summary', { textContent: 'CloudWatch log' }),
-      logList(crowdLog(crowd, target, resourceNames(state)), crowd),
+    button(
+      'CloudWatch log: every event of the flight',
+      onOpenStationLog,
+      'open-station-log',
+      'link',
     ),
   )
   return parts
+}
+
+/**
+ * The weather station's log: every event of the last flight, however small, in time
+ * order, with the minutes in which nothing changed left out and a run of identical
+ * minutes shown once (Simon, Level 12). Opened by clicking the weather station.
+ */
+export function renderStationLog(state: GameState, onClose: () => void): HTMLElement {
+  const { level, lastRun } = state
+  const crowd = lastRun?.crowd
+  const pipeline = lastRun?.pipeline
+  const record = crowd ?? pipeline ?? null
+  const entries: (LogEntry | PipelineLogEntry)[] = crowd
+    ? crowdLog(crowd, targetPercent(state), resourceNames(state))
+    : pipeline
+      ? pipelineLog(pipeline, state.scene)
+      : []
+  const label = (minute: number) => (record ? minuteLabel(record, minute) : `${minute}′`)
+  const body = h('ol', { class: 'cloudwatch-log station-log' })
+  for (const stretch of logStretches(entries)) {
+    const when =
+      stretch.from === stretch.to
+        ? label(stretch.from)
+        : `${label(stretch.from)}–${label(stretch.to)}`
+    body.append(
+      h(
+        'li',
+        { class: 'log-stretch' },
+        h('span', { class: 'log-minute', textContent: when }),
+        h(
+          'div',
+          { class: 'log-lines' },
+          stretch.from === stretch.to
+            ? null
+            : h('p', {
+                class: 'note',
+                textContent: `Every minute, ${stretch.to - stretch.from + 1} minutes in a row:`,
+              }),
+          ...stretch.entries.map((entry) =>
+            h('p', { class: `log-${entry.kind}`, textContent: entry.text }),
+          ),
+        ),
+      ),
+    )
+  }
+  const empty = !lastRun
+    ? 'Fly the kites: CloudWatch logs every event of the flight here.'
+    : !record
+      ? level.crowdFrom
+        ? 'This flight had no crowd: the log begins with the night.'
+        : 'This flight left nothing in CloudWatch’s log.'
+      : null
+  return h(
+    'div',
+    {
+      class: 'config-card station-log-card',
+      attrs: { role: 'dialog', 'aria-label': 'CloudWatch log' },
+    },
+    h(
+      'header',
+      { class: 'card-header' },
+      h(
+        'div',
+        null,
+        h('h3', { textContent: 'CloudWatch log' }),
+        h('p', {
+          class: 'subtitle',
+          textContent:
+            'Every event of your last flight, in time order. Quiet minutes are left out.',
+        }),
+      ),
+      h('button', {
+        type: 'button',
+        class: 'close',
+        textContent: '×',
+        onclick: onClose,
+        attrs: { 'aria-label': 'Close', 'data-focus-key': 'card-close' },
+      }),
+    ),
+    lastRun && !state.lastRunIsCurrent && record
+      ? h('p', {
+          class: 'note stale-trace',
+          textContent:
+            'This is from your last flight. Things have changed since, so fly again to see what happens now.',
+        })
+      : null,
+    empty ? h('p', { class: 'note', textContent: empty }) : body,
+  )
 }
 
 // ---------------------------------------------------------------------------
@@ -744,6 +854,11 @@ export function renderTraceInspector(
   stale = false,
   /** Level 11: the frames this Cloudling's approvals uploaded, and what became of each. */
   frames: FrameRecord[] = [],
+  /**
+   * Opens the card that keeps a refusing security group, at the group's rules: the
+   * card's id, the field to focus (which scrolls it into view), and the heading to pulse.
+   */
+  openCard?: (resourceId: string, focusKey: string, pulseKey: string) => void,
 ): HTMLElement {
   const { kite, result } = kiteRun
   const steps = [...result.trace, ...(result.responseTrace ?? [])]
@@ -778,6 +893,9 @@ export function renderTraceInspector(
         }),
         step.ruleRef ? h('span', { class: 'rule-ref', textContent: step.ruleRef }) : null,
         h('p', { textContent: step.explanation }),
+        // Where the refusing groups are kept: their names need not match the card (Simon,
+        // Level 12: "bookings-app-sg" was on bookings-fleet's card). Not for a red kite.
+        !passed && !blocked ? whereGroupsAreKept(step, scene, openCard) : null,
       ),
     )
   })
@@ -834,6 +952,63 @@ export function renderTraceInspector(
     frames.length > 0 ? framesSection(frames, scene) : null,
     frames.length > 0 ? h('h4', { textContent: 'The approval, step by step' }) : null,
     body,
+  )
+}
+
+/** Where the security groups that refused a step are kept, and how to get there. */
+export type GroupsHome = {
+  /** The card: the resource the step happened at (an Auto Scaling group's, for "fleet#2"). */
+  cardId: string
+  cardName: string
+  /** The refusing groups' names, quoted. */
+  groupNames: string[]
+  /** The first group's field for a new rule in the refused direction (configCards.ts). */
+  focusKey: string
+  /** Its heading, to pulse (configCards.ts, `attention`). */
+  pulseKey: string
+}
+
+/** For a step refused by security groups: the card that keeps them. */
+export function refusedGroupsHome(step: TraceStep, scene: Scene): GroupsHome | null {
+  const refused = step.refusedBy
+  if (!refused || refused.securityGroupIds.length === 0 || step.at.kind !== 'resource') return null
+  const cardId = step.at.id.split('#')[0] ?? step.at.id
+  const wearer = scene.resources.find((resource) => resource.id === cardId)
+  if (!wearer) return null
+  const first = refused.securityGroupIds[0]!
+  return {
+    cardId,
+    cardName: wearer.name,
+    groupNames: refused.securityGroupIds.map(
+      (id) => `"${scene.securityGroups.find((group) => group.id === id)?.name ?? id}"`,
+    ),
+    focusKey: `${first}-${refused.direction}-port`,
+    pulseKey: `security-group:${first}`,
+  }
+}
+
+function whereGroupsAreKept(
+  step: TraceStep,
+  scene: Scene,
+  openCard?: (resourceId: string, focusKey: string, pulseKey: string) => void,
+): HTMLElement | null {
+  const home = refusedGroupsHome(step, scene)
+  if (!home) return null
+  const names = home.groupNames
+  return h(
+    'p',
+    { class: 'note kept-on' },
+    names.length === 1
+      ? `Security group ${names[0]} is on ${home.cardName}'s card. `
+      : `Security groups ${names.slice(0, -1).join(', ')} and ${names.at(-1)} are on ${home.cardName}'s card. `,
+    openCard
+      ? button(
+          `Open ${home.cardName}'s card`,
+          () => openCard(home.cardId, home.focusKey, home.pulseKey),
+          'open-kept-on',
+          'link',
+        )
+      : null,
   )
 }
 

@@ -26,7 +26,13 @@ import {
   zoneAt,
   type Point,
 } from './layout'
-import { crowdClock, crowdCuesBetween, crowdRunDuration, TICK_DURATION } from './crowdPlayback'
+import {
+  crowdClock,
+  crowdCuesBetween,
+  crowdRunDuration,
+  TICK_DURATION,
+  WEATHER_STATION_AREA,
+} from './crowdPlayback'
 import { buildScripts, frameAt, runDuration, soundsBetween, type KiteScript } from './playback'
 import { nightDuration } from './pipelinePlayback'
 import {
@@ -48,6 +54,8 @@ export type SkyCallbacks = {
   onSelectKite(id: string): void
   /** The VPC's CIDR caption was clicked. */
   onSelectVpcCidr(): void
+  /** The weather station was clicked: its log of the last flight (levels with one). */
+  onSelectStation?(): void
   onSelectNothing(): void
   /** A cloud from the palette was let go over a zone where it belongs. */
   onPlaced(entry: PaletteEntry, subnetId: string | undefined): void
@@ -84,6 +92,7 @@ type Press =
   | { kind: 'subnet'; id: string; at: Point }
   | { kind: 'kite'; id: string; at: Point }
   | { kind: 'cidr'; at: Point }
+  | { kind: 'station'; at: Point }
   | { kind: 'nothing'; at: Point }
 
 export function createSkyView(
@@ -373,6 +382,15 @@ export function createSkyView(
     return nearest?.id
   }
 
+  /** Over the weather station, in a level that has one (a crowd's, or Level 11's night). */
+  function stationAt(point: Point): boolean {
+    const { level } = store.getState()
+    return (
+      (level.crowd !== undefined || level.pipeline !== undefined) &&
+      contains(WEATHER_STATION_AREA, point)
+    )
+  }
+
   function onPointerDown(event: PointerEvent): void {
     lastInputAt = performance.now()
     const state = store.getState()
@@ -409,9 +427,11 @@ export function createSkyView(
     const subnet = subnetAt(state.scene, layout, point)
     press = resource
       ? { kind: 'resource', id: resource.id, at: point }
-      : subnet
-        ? { kind: 'subnet', id: subnet.id, at: point }
-        : { kind: 'nothing', at: point }
+      : stationAt(point)
+        ? { kind: 'station', at: point }
+        : subnet
+          ? { kind: 'subnet', id: subnet.id, at: point }
+          : { kind: 'nothing', at: point }
     canvas.setPointerCapture(event.pointerId)
   }
 
@@ -423,6 +443,7 @@ export function createSkyView(
       kiteAt(point) !== undefined ||
       contains(cidrLabelRect(layout.vpc), point) ||
       resourceAt(state.scene, layout, point) !== undefined ||
+      stationAt(point) ||
       subnetAt(state.scene, layout, point) !== undefined
     canvas.style.cursor = drag ? 'grabbing' : clickable ? 'pointer' : 'default'
   }
@@ -534,6 +555,10 @@ export function createSkyView(
         break
       case 'cidr':
         callbacks.onSelectVpcCidr()
+        break
+      case 'station':
+        playSound('click')
+        callbacks.onSelectStation?.()
         break
       case 'nothing':
         callbacks.onSelectNothing()

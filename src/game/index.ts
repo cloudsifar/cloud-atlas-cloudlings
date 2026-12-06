@@ -30,13 +30,17 @@ export * from './storage'
 export {
   crowdLog,
   fleetSizes,
+  logStretches,
   minuteLabel,
   membersFailed,
   membersTimedOut,
   playedTicks,
   settledFrom,
   TICK_DURATION,
+  WEATHER_STATION_AREA,
   type LogEntry,
+  type LogStretch,
 } from './crowdPlayback'
+export { pipelineLog, type PipelineLogEntry } from './pipelinePlayback'
 export { CAPTION_FONT, drawCloud, drawCloudling, drawKite, drawString } from './placeholderArt'
 export { ART, loadArt, type ArtId } from './art'

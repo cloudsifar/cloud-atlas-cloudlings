@@ -137,6 +137,27 @@ describe('statefulness', () => {
   })
 })
 
+describe('what a refusal records', () => {
+  it('names the groups that refused, and the direction, so the trace can say where they are kept', () => {
+    const outbound = sceneWith((s) => (byId(s.securityGroups, 'sg-alb').outbound = []))
+    expect(failingStep(evaluateFlow(outbound, webRequest()))?.refusedBy).toEqual({
+      securityGroupIds: ['sg-alb'],
+      direction: 'outbound',
+    })
+    const inbound = sceneWith((s) => (byId(s.securityGroups, 'sg-app').inbound = []))
+    expect(failingStep(evaluateFlow(inbound, webRequest()))?.refusedBy).toEqual({
+      securityGroupIds: ['sg-app'],
+      direction: 'inbound',
+    })
+  })
+
+  it('records nothing of the kind when a group allows the connection', () => {
+    const pass = evaluateSecurityGroups(workingScene(), ['sg-alb'], 'inbound', cloudling, 443)
+    expect(pass.result).toBe('pass')
+    expect(pass.refusedBy).toBeUndefined()
+  })
+})
+
 describe('the S3 prefix list', () => {
   const endpoint = {
     destination: 's3',

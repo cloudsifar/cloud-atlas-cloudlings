@@ -175,7 +175,7 @@ describe('Level 12 played through', () => {
       }),
     )
     edit((scene) =>
-      addSecurityGroupRule(scene, 'bookings-app-sg', 'inbound', {
+      addSecurityGroupRule(scene, 'bookings-fleet-sg', 'inbound', {
         ports: 'http',
         peer: { kind: 'security-group', securityGroupId: 'bookings-alb-sg' },
       }),
@@ -186,7 +186,7 @@ describe('Level 12 played through', () => {
     edit((scene) =>
       addSecurityGroupRule(scene, 'bookings-db-sg', 'inbound', {
         ports: 'mysql',
-        peer: { kind: 'security-group', securityGroupId: 'bookings-app-sg' },
+        peer: { kind: 'security-group', securityGroupId: 'bookings-fleet-sg' },
       }),
     )
     expect(stepId(store)).toBe('seats-record')
@@ -245,12 +245,12 @@ describe('Level 12 played through', () => {
     edit((scene) =>
       addSecurityGroupRule(scene, 'bookings-alb-sg', 'outbound', {
         ports: 'http',
-        peer: { kind: 'security-group', securityGroupId: 'bookings-app-sg' },
+        peer: { kind: 'security-group', securityGroupId: 'bookings-fleet-sg' },
       }),
     )
-    edit((scene) => removeSecurityGroupRule(scene, 'bookings-app-sg', 'outbound', 0))
+    edit((scene) => removeSecurityGroupRule(scene, 'bookings-fleet-sg', 'outbound', 0))
     edit((scene) =>
-      addSecurityGroupRule(scene, 'bookings-app-sg', 'outbound', {
+      addSecurityGroupRule(scene, 'bookings-fleet-sg', 'outbound', {
         ports: 'mysql',
         peer: { kind: 'security-group', securityGroupId: 'bookings-db-sg' },
       }),

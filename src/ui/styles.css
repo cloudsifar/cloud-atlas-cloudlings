@@ -445,6 +445,43 @@ canvas.sky {
 .trace-card {
   width: 350px;
 }
+/* The weather station's log: every event of the last flight (Simon, Level 12). */
+.station-log-card {
+  width: 380px;
+}
+.station-log li.log-stretch {
+  align-items: baseline;
+}
+.station-log .log-minute {
+  min-width: 5.2ch;
+}
+.station-log .log-lines {
+  flex: 1;
+}
+.station-log .log-lines p {
+  margin: 0 0 1px;
+}
+.station-log .log-lines .note {
+  font-style: normal;
+}
+/* A storm or failure is marked by its words ("fails", "takes back") as well as by weight. */
+.cloudwatch-log .log-storm {
+  font-weight: 600;
+}
+.cloudwatch-log .log-database {
+  color: #2b3f6b;
+}
+/* What the night's pipeline did with the frames: saved, queued (Level 11). */
+.cloudwatch-log .log-work {
+  color: #2f5f34;
+}
+.cloudwatch-log .log-queue {
+  color: var(--ink-soft);
+}
+/* Where a refusing security group is kept, under the step it refused (Simon, Level 12). */
+.trace .kept-on {
+  margin: 2px 0 0;
+}
 .card-header {
   display: grid;
   grid-template-columns: 1fr auto;

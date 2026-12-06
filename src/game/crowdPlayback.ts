@@ -32,6 +32,7 @@ import {
   positionOfRef,
   SKY,
   type Point,
+  type Rect,
   type SceneLayout,
 } from './layout'
 import type { SoundId } from './sound'
@@ -304,6 +305,17 @@ export function fateOf(member: number, tick: TickRecord): CrowdFate | null {
  * the open sky right of the VPC, where its readout has room.
  */
 export const WEATHER_STATION: Point = { x: 940, y: SKY.groundY }
+
+/**
+ * Where a click opens the weather station's log: the post, its anemometer and bell, and
+ * the readout beside them, up to CloudWatch's heading (render.ts, drawWeatherStation).
+ */
+export const WEATHER_STATION_AREA: Rect = {
+  x: WEATHER_STATION.x - 40,
+  y: WEATHER_STATION.y - 212,
+  width: SKY.right - (WEATHER_STATION.x - 40),
+  height: 218,
+}
 
 /**
  * Where each crowd member stands. The level's named Cloudlings are the regulars and
@@ -848,11 +860,11 @@ export function alongPath(path: Point[], amount: number): Point {
 export type LogEntry = {
   minute: number
   text: string
-  kind: 'crowd' | 'alarm' | 'fleet' | 'timeout' | 'info' | 'storm' | 'database'
+  kind: 'crowd' | 'alarm' | 'fleet' | 'timeout' | 'info' | 'storm' | 'database' | 'queue' | 'work'
 }
 
 /** A minute as the log and the panels say it: "19:05" on a night with a clock, else "65′". */
-export function minuteLabel(record: CrowdRecord, minute: number): string {
+export function minuteLabel(record: { startsAt?: string }, minute: number): string {
   return record.startsAt ? clockAt(record.startsAt, minute) : `${minute}′`
 }
 
@@ -860,8 +872,9 @@ const plural = (count: number, one: string, many = `${one}s`) =>
   `${count} ${count === 1 ? one : many}`
 
 /**
- * CloudWatch's log of the day: one line for each thing that changed. Shown in the side
- * panel as the run plays, so the player can read what the dial and the bell meant.
+ * CloudWatch's log of the day: one line for each thing that changed, however small, and
+ * nothing for a minute in which nothing did. Shown in the side panel as the run plays, and
+ * whole in the weather station's log (Simon, Level 12: "every event, however small").
  */
 export function crowdLog(
   record: CrowdRecord,
@@ -888,15 +901,16 @@ export function crowdLog(
         kind: 'storm',
         text: 'The booking app fails: every target fails its health check',
       })
-    if (tick.answeredBy !== previous?.answeredBy && tick.answeredBy !== undefined && previous)
+    if (previous?.appDown && !tick.appDown)
       entries.push({
         minute,
-        kind: tick.answeredBy === 'secondary' ? 'timeout' : 'info',
-        text:
-          tick.answeredBy === 'secondary'
-            ? 'Route 53 fails over: visitors get the back-soon page from CloudFront'
-            : 'Route 53 answers with the load balancer again',
+        kind: 'info',
+        text: 'The booking app is fixed: its targets pass their health checks again',
       })
+    if (tick.surge && previous && !previous.surge)
+      entries.push({ minute, kind: 'crowd', text: 'A rush begins: more Cloudlings on the way' })
+    if (!tick.surge && previous?.surge)
+      entries.push({ minute, kind: 'crowd', text: 'The rush passes: the crowd thins' })
     // The storm first: it is the cause of everything else that happens this minute.
     for (const zone of tick.failedZones) {
       if (previous?.failedZones.includes(zone)) continue
@@ -905,6 +919,10 @@ export function crowdLog(
         kind: 'storm',
         text: `AZ ${zone} fails: everything in it is down. The load balancer stops sending kites there`,
       })
+    }
+    for (const zone of previous?.failedZones ?? []) {
+      if (tick.failedZones.includes(zone)) continue
+      entries.push({ minute, kind: 'info', text: `AZ ${zone} is back` })
     }
     for (const database of tick.databases) {
       const before = previous?.databases.find(
@@ -931,9 +949,27 @@ export function crowdLog(
         text: `Health checks: ${plural(replaced, 'unhealthy instance')} terminated, replacements launching`,
       })
     }
+    // No healthy targets makes Route 53's primary record unhealthy (dns.ts), so the failover
+    // follows it in the log. With a secondary answering, the kites do not fail: they get
+    // the back-soon page.
+    const failedOver = tick.answeredBy === 'secondary'
     if (tick.targetsInService === 0 && (previous?.targetsInService ?? 1) > 0 && tick.demand > 0) {
-      entries.push({ minute, kind: 'timeout', text: 'No healthy targets: every kite fails' })
+      entries.push({
+        minute,
+        kind: 'timeout',
+        text: failedOver
+          ? 'No healthy targets behind the load balancer'
+          : 'No healthy targets: every kite fails',
+      })
     }
+    if (tick.answeredBy !== previous?.answeredBy && tick.answeredBy !== undefined && previous)
+      entries.push({
+        minute,
+        kind: failedOver ? 'timeout' : 'info',
+        text: failedOver
+          ? 'Route 53 fails over: visitors get the back-soon page from CloudFront'
+          : 'Route 53 answers with the load balancer again',
+      })
     if (!previous) {
       entries.push({
         minute,
@@ -946,7 +982,7 @@ export function crowdLog(
         entries.push({
           minute,
           kind: 'crowd',
-          text: `${change > 0 ? `${change} more arrive` : `${-change} go home`}: ${plural(tick.demand, 'Cloudling')}, ${room}, CPU ${tick.cpuPercent}%`,
+          text: `${change > 0 ? `${change} more ${change === 1 ? 'arrives' : 'arrive'}` : `${-change} ${change === -1 ? 'goes' : 'go'} home`}: ${plural(tick.demand, 'Cloudling')}, ${room}, CPU ${tick.cpuPercent}%`,
         })
       }
       if (tick.targetsInService > previous.targetsInService) {
@@ -976,16 +1012,30 @@ export function crowdLog(
         })
       }
     }
+    // A new count of kites turned away is news. "No kite can get through" is news once: a
+    // crowd growing behind a closed door is not a new event each minute (Simon, Level 12).
+    const noneThrough = (each: { blocked: number; demand: number }) =>
+      each.blocked > 0 && each.blocked === each.demand
     if (tick.blocked > 0 && (previous?.blocked ?? 0) !== tick.blocked) {
+      if (!noneThrough(tick))
+        entries.push({
+          minute,
+          kind: 'timeout',
+          text: `${plural(tick.blocked, 'kite')} turned away on the way: see the trace`,
+        })
+      else if (!previous || !noneThrough(previous))
+        entries.push({ minute, kind: 'timeout', text: 'No kite can get through: see the trace' })
+    }
+    // ...and when they stop: the minute everything is answered again.
+    if (previous && previous.dropped > 0 && tick.dropped === 0 && tick.demand > 0)
       entries.push({
         minute,
-        kind: 'timeout',
-        text:
-          tick.blocked === tick.demand
-            ? 'No kite can get through: see the trace'
-            : `${plural(tick.blocked, 'kite')} turned away on the way: see the trace`,
+        kind: 'info',
+        // Kites still turned away are not answered: their own line says so.
+        text: tick.blocked === 0 ? 'No more timeouts: every kite is answered' : 'No more timeouts',
       })
-    }
+    if (previous && previous.blocked > 0 && tick.blocked === 0 && tick.demand > 0)
+      entries.push({ minute, kind: 'info', text: 'No kite is turned away any more' })
     const started = tick.fleets.reduce((sum, fleet) => sum + fleet.started, 0) - replaced
     const stopped = tick.fleets.reduce((sum, fleet) => sum + fleet.stopped, 0)
     const target = targetPercent === null ? '' : ` ${targetPercent}%`
@@ -1003,6 +1053,8 @@ export function crowdLog(
     } else if (stopped > 0) {
       entries.push({ minute, kind: 'fleet', text: `Removing ${plural(stopped, 'instance')}` })
     }
+    if (tick.alarm === 'ok' && previous && previous.alarm !== 'ok')
+      entries.push({ minute, kind: 'alarm', text: `OK: CPU back near the target${target}` })
   })
   return entries
 }
@@ -1112,4 +1164,38 @@ export function crowdCuesBetween(record: CrowdRecord, from: number, to: number):
       })
       .map(({ cue }) => cue),
   )
+}
+
+/** A stretch of the log: one minute's lines, or a run of minutes whose lines were the same. */
+export type LogStretch<Entry extends { minute: number; text: string }> = {
+  from: number
+  to: number
+  entries: Entry[]
+}
+
+/**
+ * The log in stretches, for the weather station's log: each minute's lines together, and
+ * adjacent minutes whose lines were word for word the same as one stretch, "22:00 to
+ * 05:59". Level 11's night has a frame arriving every minute for eight hours: every event
+ * is still there, once, with the minutes it covered.
+ */
+export function logStretches<Entry extends { minute: number; text: string }>(
+  entries: Entry[],
+): LogStretch<Entry>[] {
+  const minutes: LogStretch<Entry>[] = []
+  for (const entry of entries) {
+    const last = minutes.at(-1)
+    if (last && last.from === entry.minute) last.entries.push(entry)
+    else minutes.push({ from: entry.minute, to: entry.minute, entries: [entry] })
+  }
+  const same = (a: Entry[], b: Entry[]) =>
+    a.length === b.length && a.every((entry, index) => entry.text === b[index]!.text)
+  const stretches: LogStretch<Entry>[] = []
+  for (const minute of minutes) {
+    const last = stretches.at(-1)
+    if (last && last.to + 1 === minute.from && same(last.entries, minute.entries))
+      last.to = minute.from
+    else stretches.push({ ...minute })
+  }
+  return stretches
 }
