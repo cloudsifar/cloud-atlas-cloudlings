@@ -57,4 +57,9 @@ something; if the UI needs to know, the engine returns it.
   `content/fact-cards.json`, and the `explanation` strings the engine writes into traces.
 - **Placeholder art**: drawn in code by `src/game/placeholderArt.ts`, at the sizes in
   `assets/manifest.json`.
+- **The interface's colours**: `src/game/uiTheme.ts` holds paper, ink and each region's
+  fill, halftone and pop (ADR 0038). The UI dresses a level's screen in its region with
+  `wearRegion` (`src/ui/dom.ts`), which sets the CSS custom properties that
+  `src/ui/styles.css` reads; speech bubbles in the sky read the same values. The sky's own
+  colours are in `render.ts`.
 - **Saved progress**: `src/game/storage.ts` (`localStorage`, every call guarded).

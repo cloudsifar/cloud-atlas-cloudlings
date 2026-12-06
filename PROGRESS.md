@@ -188,7 +188,7 @@ Running log. Newest state first; updated at the end of every milestone.
 1. **The toolchain on Windows after each milestone.** It last ran on Level 12 (5
    December 2026, above): all 769 tests, the build and lint passed. After the next
    change, on Windows, after `git pull`: `npm ci --ignore-scripts` (expect no audit
-   findings), then `npm test` (47 test files and **788 passed** today, including the 40
+   findings), then `npm test` (48 test files and **820 passed** today, including the 40
    cases in `tests/tooling/vitest-shim.test.ts`), `npm run build` (writes `dist/`,
    including `dist/sounds/README.md`, and should no longer warn about chunk size) and
    `npm run lint`. Read each output, not only the exit code.
@@ -248,6 +248,13 @@ Running log. Newest state first; updated at the end of every milestone.
    - the weather station's log (click the station after a flight), and the link from a
      stopped security group step to its card (ADR 0037), in Level 12 and one of Levels 5,
      6 or 11.
+     **The regional colours, by Simon's eye** (ADR 0038): one level in each region, the
+     menu and its tiles, the title card between levels, and the Start button. It's now ink
+     over his key art, where it was blue.
+   - whether each region's fill, halftone and pop sit well with his paintings once they
+     arrive;
+   - whether Germany's warm grey fill reads as a region of its own beside the neutral
+     menu.
 4. **A person playing it again.** Simon played Levels 1–5 in a real browser on
    18–19 November; his changes are in ADR 0007. They need his eye: how dragging feels
    now, the sound levels, the subnet tints, the speech bubbles, Resume.
@@ -355,34 +362,16 @@ failure through before.
    are folded. It works in Levels 5, 6, 11 and 12. Three untrue lines found on the way
    are corrected (ADR 0037, decision 5).
 
-**Next, agreed with Simon on 6 December 2026: regional colour schemes** (a manga-style
-hue system). He's given the spec and answered the questions; it's to be recorded in an
-ADR.
+**Done 6 December 2026: regional colour schemes (ADR 0038).** Simon's manga-style hue
+system: warm paper and charcoal-brown ink everywhere, and in each region its own header
+fill, halftone and badge pop. The main menu is neutral and each level tile wears its
+region. The colours that mean something, the sky and the icons are unchanged.
 
-- Shared warm paper `#FAF8F5` for bubble and menu interiors, and charcoal-brown ink
-  `#3A3532` instead of black.
-- Per region:
-
-  | Region                   | Header/menu fill | Halftone/shadow | Badge pop             |
-  | ------------------------ | ---------------- | --------------- | --------------------- |
-  | North America, us-east-1 | `#EBC3B0`        | `#8EA1B2`       | `#D98A76`             |
-  | Germany, eu-central-1    | `#E3DDD3`        | `#85998D`       | `#B58994` (see below) |
-  | South America, sa-east-1 | `#F0DCA8`        | `#8BB8AC`       | `#D69378`             |
-  | Japan, ap-northeast-1    | `#F5DCE0`        | `#B3A8C9`       | `#9BB59B`             |
-
-  Levels 1–3 are us-east-1, 4–6 eu-central-1, 7–9 sa-east-1 and 10–12 ap-northeast-1.
-
-- The header fill goes on speaker nameplates, window borders and menu tabs. The halftone
-  colour goes at 20–30% opacity as dots or a drop shadow behind pop-ups. The badge pop
-  marks active buttons, unread markers and choice highlights.
-- Simon's answers:
-  1. The main menu is neutral, and each level's tile is in its region's colours.
-  2. Meaningful colours stay the same everywhere: green got through, red stopped, gold
-     change took effect, blue attention pulse.
-  3. "Make changes so the contrast ensures everything is legible." So text on a badge
-     pop is ink, never white (white fails on every pop, 2.2–3.0:1). Germany's pop with ink
-     is 4.02:1, so its buttons use `#BD969F` (4.63:1).
-  4. The sky and the icons stay as they are, since his own art replaces them.
+- One change to his palette: Germany's pop is lightened to `#BD969F`, so that ink on it
+  reaches 4.5:1.
+- The focus ring and the narrator's outline are a darker orange (`#96490D`), so that they
+  show 3:1 against every fill.
+- Contrast is tested in every theme (`tests/ui/regionTheme.test.ts`).
 
 **Then: Simon's play of Level 12, and Milestone 4.** All twelve levels are built.
 Waiting on Simon:
@@ -1177,3 +1166,18 @@ Two places where the brief's wording was made more exact:
   - 788 tests pass offline in both modes. ESLint, Prettier and `tsc` pass on Simon's
     machine. The slip was replayed in headless Chromium: the log dialog, the trace's
     card link, and the fleet card opening at its group with the outbound port focused.
+- **Session 3, continued: regional colour schemes (ADR 0038, 6 December 2026, with
+  Simon).**
+  - The interface takes Simon's manga-style hue system: paper `#FAF8F5` and ink
+    `#3A3532` everywhere, and each region's fill, halftone and pop. A level's screen
+    wears its region; the menu is neutral and its tiles wear theirs.
+  - The fill goes on tabs, card headers, the top bar, speech bubble names and the title
+    card. The halftone is the shadow behind pop-ups, and a screentone behind fact cards.
+    The pop is on active buttons, number badges and ticked boxes, with ink text.
+  - One source, `src/game/uiTheme.ts`, for the stylesheet and the speech bubbles.
+  - Germany's pop is lightened for 4.5:1 with ink, and the focus ring is darkened for 3:1
+    on every fill.
+  - 820 tests pass offline in both modes (32 new contrast and palette tests). Checked in
+    headless Chromium: the start screen, the menu, Levels 1, 5, 7 and 12, cards, a fact
+    card, a trace, the station log, the title card between levels, and Level 12 played to
+    three stars.

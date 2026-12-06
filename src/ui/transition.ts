@@ -9,7 +9,7 @@
 
 import { playSound, prefersReducedMotion } from '../game'
 import type { Level } from '../levels'
-import { h } from './dom'
+import { h, wearRegion } from './dom'
 
 /** How long the old sky takes to dissolve. */
 export const DISSOLVE_MS = 2000
@@ -118,11 +118,15 @@ export async function playLevelChange(
   if (busy) return
   busy = true
   // The title layer sits over everything and takes the clicks while it is up.
-  const intro = h(
-    'div',
-    { class: 'level-intro', attrs: { role: 'status', 'aria-live': 'polite' } },
-    h('p', { class: 'intro-number', textContent: `Level ${level.id}` }),
-    h('p', { class: 'intro-title', textContent: level.title }),
+  // In the new level's colours: its region's fill behind the title (ADR 0038).
+  const intro = wearRegion(
+    h(
+      'div',
+      { class: 'level-intro', attrs: { role: 'status', 'aria-live': 'polite' } },
+      h('p', { class: 'intro-number', textContent: `Level ${level.id}` }),
+      h('p', { class: 'intro-title', textContent: level.title }),
+    ),
+    level.region,
   )
   stage.append(intro)
   try {

@@ -44,3 +44,13 @@ export {
 export { pipelineLog, type PipelineLogEntry } from './pipelinePlayback'
 export { CAPTION_FONT, drawCloud, drawCloudling, drawKite, drawString } from './placeholderArt'
 export { ART, loadArt, type ArtId } from './art'
+export {
+  contrastRatio,
+  INK,
+  INK_SOFT,
+  NEUTRAL_UI,
+  PAPER,
+  REGION_UI,
+  themeVariables,
+  type UiTheme,
+} from './uiTheme'

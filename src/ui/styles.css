@@ -1,5 +1,6 @@
 /* Cloud Atlas: Cloudlings — styles for the DOM around the canvas.
-   The look: a 1990s illustrated encyclopedia on warm cream paper.
+   The look: a manga-style hue system on warm paper, one set of hues per AWS region (ADR
+   0038), set in the 1990s encyclopedia's type (ADR 0008, 0009).
    Everything sits inside a 1280×720 stage that is scaled to fit the window,
    so all sizes here are in stage pixels. */
 
@@ -13,15 +14,36 @@
 }
 
 :root {
-  --paper: #f6efdc;
-  --paper-dark: #ebe1c6;
-  --ink: #2f2c3a;
-  --ink-soft: #55516a;
-  --rule: #8c8598;
-  --accent: #2b5a88;
+  /* The hue system (ADR 0038, src/game/uiTheme.ts, which a test holds these to). Paper and
+     ink everywhere. The fill, halftone and pop below are the neutral theme's, for the
+     start screen and the main menu: a level sets its region's on the game layer, and each
+     level tile on the menu sets its own.
+     - fill: speaker nameplates, window borders, menu tabs (and a soft tint of it);
+     - halftone: shadows and dots behind pop-ups, at 30% (--shade);
+     - pop: active buttons, unread markers, chosen options, with --on-pop text. */
+  --paper: #faf8f5;
+  --ink: #3a3532;
+  --ink-soft: #5a524c;
+  --fill: #e9e4de;
+  --fill-soft: #f5f2ee;
+  --halftone: #9c948d;
+  --shade: rgba(156, 148, 141, 0.3);
+  --pop: #3a3532;
+  --on-pop: #faf8f5;
+  /* Quiet surfaces and lines on paper. */
+  --paper-shade: #f1ede7;
+  --paper-dark: #ddd5cb;
+  --rule: #9a918a;
+  /* Links: at least 4.5:1 on paper and on every fill (card headers hold them). */
+  --link: #24507e;
+  --link-hover: #183a5e;
+  /* Colours that mean something are the same in every region (Simon, 6 December 2026):
+     green got through, red stopped, blue "over here", gold a change took effect. */
   --good: #23602e;
   --bad: #8f1f1f;
-  --point: #b85f14;
+  /* The narrator's "look here" outline and the keyboard focus ring: dark enough to show
+     3:1 against every fill (it was #b85f14, 2.8:1 on North America's). */
+  --point: #96490d;
   /* Notes and captions: upright, the body face (ADR 0009). No handwritten or italic faces. */
   --caption-font: var(--body-font);
   --body-font: 'Atkinson Hyperlegible', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
@@ -43,7 +65,7 @@ body {
   margin: 0;
   height: 100%;
   overflow: hidden;
-  background: #3b3948;
+  background: #2e2a28;
   color: var(--ink);
   font-family: var(--body-font);
   font-size: 13px;
@@ -115,21 +137,37 @@ button {
   cursor: pointer;
   border: 1.5px solid var(--ink-soft);
   border-radius: 7px;
-  background: #fffdf5;
+  background: var(--paper);
   padding: 4px 10px;
+}
+button:hover:not(:disabled) {
+  border-color: var(--ink);
+  background: var(--fill-soft);
 }
 button:disabled {
   opacity: 0.45;
   cursor: default;
 }
+/* An active button: the region's pop, ink text, and a halftone shadow it lifts off. */
 button.primary {
-  background: var(--accent);
-  color: #fff;
-  border-color: #1c3f61;
+  background: var(--pop);
+  color: var(--on-pop);
+  border-color: var(--ink);
+  box-shadow: 2px 2px 0 var(--shade);
   font-family: var(--heading-font);
   font-weight: 700;
   font-size: 14px;
   padding: 5px 16px;
+}
+/* `translate`, not `transform`: the Start button is placed with a transform of its own. */
+button.primary:hover:not(:disabled) {
+  background: var(--pop);
+  translate: -1px -1px;
+  box-shadow: 3px 3px 0 var(--shade);
+}
+button.primary:active:not(:disabled) {
+  translate: 1px 1px;
+  box-shadow: none;
 }
 button.quiet {
   background: transparent;
@@ -141,25 +179,42 @@ button.inline-link {
   border: 0;
   background: none;
   font: inherit;
-  color: #1f5fb0;
+  color: var(--link);
   text-decoration: underline;
   text-underline-offset: 2px;
   cursor: pointer;
 }
 button.inline-link:hover {
-  color: #133f78;
+  color: var(--link-hover);
 }
 
 button.link {
   border: none;
   background: none;
   padding: 0;
-  color: var(--accent);
+  color: var(--link);
   text-decoration: underline;
+}
+button.link:hover:not(:disabled),
+button.inline-link:hover:not(:disabled) {
+  background: none;
+  color: var(--link-hover);
 }
 :focus-visible {
   outline: 3px solid var(--point);
   outline-offset: 2px;
+}
+/* A chosen option (a ticked box, a slider's fill) in the badge pop: ink on the menu. */
+input[type='checkbox'],
+input[type='radio'],
+input[type='range'] {
+  accent-color: var(--pop);
+}
+a {
+  color: var(--link);
+}
+a:hover {
+  color: var(--link-hover);
 }
 
 .visually-hidden {
@@ -244,8 +299,9 @@ canvas.sky {
   align-items: center;
   justify-content: space-between;
   padding: 0 12px;
-  background: rgba(246, 239, 220, 0.94);
-  border-bottom: 1.5px solid var(--rule);
+  /* The window's title bar, in the region's fill (ADR 0038). */
+  background: var(--fill);
+  border-bottom: 1.5px solid var(--ink);
 }
 .level-title {
   display: flex;
@@ -268,16 +324,29 @@ canvas.sky {
   bottom: 0;
   width: 192px;
   padding: 4px 10px 10px;
-  background: rgba(246, 239, 220, 0.95);
+  background: rgba(250, 248, 245, 0.96);
   overflow-y: auto;
 }
 .palette {
   left: 0;
-  border-right: 1.5px solid var(--rule);
+  border-right: 1.5px solid var(--ink);
 }
 .side-panel {
   right: 0;
-  border-left: 1.5px solid var(--rule);
+  border-left: 1.5px solid var(--ink);
+}
+/* A panel's headings are its tabs, in the region's fill. */
+.palette h2,
+.side-panel h2 {
+  margin: 10px -4px 6px;
+  padding: 5px 8px 3px;
+  background: var(--fill);
+  border: none;
+  border-radius: 6px;
+}
+.palette h2:first-child,
+.side-panel h2:first-child {
+  margin-top: 6px;
 }
 .palette h3 {
   /* The tray's band headings are small labels: the readable face, not the pixel one. */
@@ -297,12 +366,15 @@ canvas.sky {
   width: 100%;
   margin-bottom: 8px;
   padding: 6px 4px;
-  background: #fffdf5;
+  background: var(--paper);
   border: 1.5px solid var(--ink-soft);
   border-radius: 4px;
-  box-shadow: 2px 2px 0 var(--paper-dark);
+  box-shadow: 2px 2px 0 var(--shade);
   touch-action: none;
   cursor: grab;
+}
+.specimen:hover {
+  border-color: var(--ink);
 }
 .specimen-name {
   font-family: var(--heading-font);
@@ -364,7 +436,7 @@ canvas.sky {
   color: var(--good);
 }
 .hint {
-  background: #fff7d6;
+  background: var(--fill-soft);
   border-left: 3px solid var(--point);
   padding: 3px 6px;
   font-size: 12px;
@@ -386,17 +458,19 @@ canvas.sky {
   align-items: center;
   gap: 10px;
   padding: 6px 12px;
-  background: rgba(255, 253, 245, 0.96);
-  border: 1.5px solid var(--ink-soft);
+  background: rgba(250, 248, 245, 0.97);
+  border: 1.5px solid var(--ink);
   border-bottom: none;
   border-radius: 10px 10px 0 0;
+  /* The window's border: a band of the region's fill along its top edge (ADR 0038). */
+  box-shadow: inset 0 5px 0 var(--fill);
 }
 .narrator-portrait {
   flex: none;
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  border: 1.5px solid var(--ink-soft);
+  border: 1.5px solid var(--ink);
   /* The final art (ui.narrator.idle in assets/manifest.json) once it has loaded. */
   background:
     var(--art-ui-narrator-idle, none) center / cover no-repeat,
@@ -431,10 +505,11 @@ canvas.sky {
   max-height: 574px;
   overflow-y: auto;
   padding: 10px 12px;
-  background: #fffdf5;
+  background: var(--paper);
   border: 1.5px solid var(--ink);
   border-radius: 4px;
-  box-shadow: 4px 4px 0 rgba(60, 50, 30, 0.25);
+  /* The region's halftone, at 30%, behind every pop-up (ADR 0038). */
+  box-shadow: 5px 5px 0 var(--shade);
 }
 .config-card.on-right {
   right: 198px;
@@ -490,6 +565,13 @@ canvas.sky {
   padding-bottom: 6px;
   margin-bottom: 6px;
 }
+/* A card's header is its nameplate: a band of the region's fill across the top. */
+.config-card .card-header {
+  margin: -10px -12px 8px;
+  padding: 10px 12px 7px;
+  background: var(--fill);
+  border-bottom: 1.5px solid var(--ink);
+}
 .card-header h3 {
   font-size: 16px;
 }
@@ -534,17 +616,12 @@ button.remove {
   margin: 0 0 8px;
 }
 
-/* Subnet cards carry the tint of their subnet in the sky (render.ts, SUBNET_TINT). */
-.card-header.subnet-public,
-.card-header.subnet-private {
-  margin: -10px -12px 6px;
-  padding: 10px 12px 6px;
-  border-radius: 8px 8px 0 0;
-}
-.card-header.subnet-public {
+/* Subnet cards carry the tint of their subnet in the sky instead (render.ts, SUBNET_TINT):
+   that tint says which subnet it is, in every region. */
+.config-card .card-header.subnet-public {
   background: rgba(206, 238, 212, 0.9);
 }
-.card-header.subnet-private {
+.config-card .card-header.subnet-private {
   background: rgba(204, 199, 232, 0.85);
 }
 
@@ -597,7 +674,7 @@ button.remove {
   align-items: flex-end;
   margin-top: 6px;
   padding: 6px;
-  background: var(--paper);
+  background: var(--fill-soft);
   border-radius: 5px;
 }
 .static-field {
@@ -613,13 +690,16 @@ button.remove {
 .explanation {
   position: absolute;
   width: 260px;
-  padding: 8px 30px 8px 10px;
-  background: #fff7d6;
+  padding: 8px 30px 8px 14px;
+  background: var(--paper);
   border: 1.5px solid var(--ink);
   border-radius: 4px;
   font-family: var(--caption-font);
   font-size: 14px;
-  box-shadow: 3px 3px 0 rgba(60, 50, 30, 0.2);
+  /* A band of the region's fill down its left edge, and the halftone behind it. */
+  box-shadow:
+    inset 5px 0 0 var(--fill),
+    4px 4px 0 var(--shade);
 }
 .explanation .close {
   position: absolute;
@@ -635,8 +715,9 @@ button.remove {
   max-width: 560px;
   padding: 8px 14px;
   background: var(--ink);
-  color: #fff;
+  color: var(--paper);
   border-radius: 8px;
+  box-shadow: 4px 4px 0 var(--shade);
 }
 
 .outcome {
@@ -658,7 +739,7 @@ button.remove {
   padding: 5px 8px;
   border-radius: 4px;
   border: 1px dashed var(--rule);
-  background: #f4f1e8;
+  background: var(--paper-shade);
 }
 /* Level 11: the frames under the approving Cloudling's trace. */
 .frames h4 {
@@ -668,7 +749,7 @@ button.remove {
   margin: 4px 0;
   padding: 4px 8px;
   border-left: 4px solid #6f9bd1;
-  background: #f8f5ec;
+  background: var(--paper-shade);
 }
 .frame-group.bad {
   border-left-color: #b8473a;
@@ -735,21 +816,42 @@ label.field input[type='number'] {
   inset: 0;
   display: grid;
   place-items: center;
-  background: rgba(47, 44, 58, 0.45);
+  /* The sky dimmed under a screentone of the region's halftone (ADR 0038). */
+  background:
+    radial-gradient(circle, var(--shade) 0 1.3px, transparent 1.7px) 0 0 / 6px 6px,
+    rgba(58, 53, 50, 0.4);
 }
 .fact-card {
   width: 470px;
   max-height: 620px;
   overflow-y: auto;
   padding: 18px 22px;
-  background: #fffdf5;
+  background: var(--paper);
   border: 2px solid var(--ink);
   border-radius: 4px;
-  box-shadow: 6px 6px 0 rgba(40, 30, 20, 0.3);
+  box-shadow: 7px 7px 0 var(--shade);
 }
 .fact-card h3 {
   font-size: 16px;
   margin-bottom: 6px;
+}
+/* Its title is its nameplate, in the region's fill; a result's region line joins it. */
+.fact-card > h3:first-child {
+  margin: -18px -22px 10px;
+  padding: 14px 22px 10px;
+  background: var(--fill);
+  border-bottom: 1.5px solid var(--ink);
+}
+.fact-card.results > h3:first-child {
+  margin-bottom: 0;
+  padding-bottom: 2px;
+  border-bottom: none;
+}
+.fact-card.results > h3:first-child + .subtitle {
+  margin: 0 -22px 10px;
+  padding: 0 22px 10px;
+  background: var(--fill);
+  border-bottom: 1.5px solid var(--ink);
 }
 .fact-card ul {
   padding-left: 18px;
@@ -816,13 +918,13 @@ label.field input[type='number'] {
 .title-logo {
   font-size: 64px;
   line-height: 1.25;
-  color: #2b3f6b;
-  text-shadow: 3px 3px 0 #fffdf5;
+  color: var(--ink);
+  text-shadow: 3px 3px 0 var(--paper);
 }
 .title-logo span {
   display: block;
   font-size: 0.5em;
-  color: #a8501c;
+  color: var(--ink-soft);
 }
 .title-logo.small {
   font-size: 32px;
@@ -870,15 +972,34 @@ label.field input[type='number'] {
   gap: 12px;
   margin: 8px 0;
 }
+/* Each tile wears its level's region (wearRegion in dom.ts): the fill behind its number
+   and title, the pop behind the number, and the halftone as its shadow (ADR 0038). */
 .level-card {
   display: flex;
   flex-direction: column;
   gap: 3px;
   text-align: left;
   padding: 10px;
+  background: var(--paper);
+  border: 1.5px solid var(--ink);
   border-radius: 4px;
-  box-shadow: 3px 3px 0 var(--paper-dark);
+  box-shadow: 4px 4px 0 var(--shade);
   min-height: 150px;
+}
+.level-card:hover:not(:disabled) {
+  background: var(--paper);
+  translate: -1px -1px;
+  box-shadow: 5px 5px 0 var(--shade);
+}
+.level-card-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: -10px -10px 6px;
+  padding: 8px 10px;
+  background: var(--fill);
+  border-bottom: 1.5px solid var(--ink);
+  border-radius: 3px 3px 0 0;
 }
 .level-card strong {
   font-family: var(--title-font);
@@ -887,11 +1008,18 @@ label.field input[type='number'] {
   line-height: 1.5;
 }
 .level-number {
+  flex: none;
+  min-width: 34px;
+  padding: 5px 6px 3px;
   font-family: var(--title-font);
-  font-size: 24px;
-  color: var(--accent);
+  font-size: 16px;
   line-height: 1;
   font-weight: normal;
+  text-align: center;
+  color: var(--on-pop);
+  background: var(--pop);
+  border: 1.5px solid var(--ink);
+  border-radius: 5px;
 }
 .level-region,
 .level-concept {
@@ -967,7 +1095,7 @@ label.field input[type='number'] {
 .crowd-log td {
   padding: 1px 3px;
   text-align: right;
-  border-bottom: 1px dotted #c9bfa6;
+  border-bottom: 1px dotted var(--paper-dark);
 }
 
 /* CloudWatch's log of a crowd run: one line per change, the minute in the margin. */
@@ -982,7 +1110,7 @@ label.field input[type='number'] {
   display: flex;
   gap: 6px;
   padding: 2px 0;
-  border-bottom: 1px dotted #c9bfa6;
+  border-bottom: 1px dotted var(--paper-dark);
 }
 .cloudwatch-log .log-minute {
   flex: none;
@@ -1093,14 +1221,14 @@ label.field input[type='number'] {
   align-items: center;
   justify-content: center;
   gap: 28px;
-  background: rgba(246, 239, 220, 0);
+  background: rgba(250, 248, 245, 0);
   transition: background 300ms ease;
 }
 .level-intro.visible {
-  background: rgba(246, 239, 220, 0.35);
+  background: rgba(250, 248, 245, 0.35);
 }
 .level-intro.leaving {
-  background: rgba(246, 239, 220, 0);
+  background: rgba(250, 248, 245, 0);
   transition-duration: 800ms;
 }
 .level-intro p {
@@ -1109,7 +1237,12 @@ label.field input[type='number'] {
   font-size: 48px;
   line-height: 1.2;
   text-align: center;
-  text-shadow: 4px 4px 0 #fffdf5;
+  /* In the new level's colours (wearRegion in transition.ts): its number on a badge of
+     the region's pop, its name on a nameplate of the fill, with the halftone behind. */
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+  box-shadow: 7px 7px 0 var(--shade);
   opacity: 0;
   transform: scale(0.94);
   transition:
@@ -1117,10 +1250,14 @@ label.field input[type='number'] {
     transform 300ms ease;
 }
 .level-intro .intro-number {
-  color: #a8501c;
+  padding: 12px 20px 6px;
+  font-size: 32px;
+  color: var(--on-pop);
+  background: var(--pop);
 }
 .level-intro .intro-title {
-  color: #2b3f6b;
+  padding: 16px 30px 10px;
+  background: var(--fill);
 }
 .level-intro.visible p {
   opacity: 1;

@@ -1,7 +1,8 @@
 // A very small helper for building DOM by hand. No framework: the UI is a few
 // panels that are rebuilt from the game state whenever it changes.
 
-import { letterSegments } from '../levels'
+import { REGION_UI, themeVariables } from '../game'
+import { letterSegments, type RegionCode } from '../levels'
 
 type Child = Node | string | null | undefined | false
 
@@ -90,6 +91,18 @@ export function button(
     disabled,
     attrs: { 'data-focus-key': focusKey },
   })
+}
+
+/**
+ * Dresses an element and everything in it in a region's colours (ADR 0038): its fill,
+ * halftone and pop, as the CSS custom properties the stylesheet reads. Without this, the
+ * neutral theme of the start screen and the main menu applies.
+ */
+export function wearRegion<T extends HTMLElement>(element: T, region: RegionCode): T {
+  element.dataset.region = region
+  for (const [name, value] of Object.entries(themeVariables(REGION_UI[region])))
+    element.style.setProperty(name, value)
+  return element
 }
 
 /** Replaces an element's children, keeping keyboard focus on the control with the same focus key. */

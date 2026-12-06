@@ -17,7 +17,7 @@ import {
   updateSettings,
 } from '../game'
 import { LEVELS, REGION_NAMES, type Level } from '../levels'
-import { button, h } from './dom'
+import { button, h, wearRegion } from './dom'
 
 /**
  * Placeholder key art, generated in code at the final dimensions. The final
@@ -103,7 +103,9 @@ export function mountMenu(root: HTMLElement, actions: MenuActions): void {
 
   const levelCards = LEVELS.map((level) => {
     const best = saved.bestStars[String(level.id)]
-    return h(
+    // The menu is neutral; each tile wears its level's region (Simon, 6 December 2026):
+    // the region's fill behind the title, its pop behind the number, its halftone shadow.
+    const tile = h(
       'button',
       {
         type: 'button',
@@ -111,8 +113,12 @@ export function mountMenu(root: HTMLElement, actions: MenuActions): void {
         onclick: () => actions.play(level, false),
         attrs: { 'data-focus-key': `level-${level.id}` },
       },
-      h('span', { class: 'level-number', textContent: String(level.id) }),
-      h('strong', { textContent: level.title }),
+      h(
+        'span',
+        { class: 'level-card-head' },
+        h('span', { class: 'level-number', textContent: String(level.id) }),
+        h('strong', { textContent: level.title }),
+      ),
       h('span', {
         class: 'level-region',
         textContent: `${REGION_NAMES[level.region]} · ${level.region}`,
@@ -126,6 +132,7 @@ export function mountMenu(root: HTMLElement, actions: MenuActions): void {
             : `✓ Completed · ${'★'.repeat(best)}${'☆'.repeat(3 - best)}`,
       }),
     )
+    return wearRegion(tile, level.region)
   })
 
   const settings = saved.settings

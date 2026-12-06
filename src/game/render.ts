@@ -32,6 +32,7 @@ import { drawArt, drawArtAt, drawArtBetween, regionArtId, type CloudlingSide } f
 import { lightAt } from './light'
 import { canStartConnection } from './edits'
 import { CHECK_LABELS, splitName } from './labels'
+import { HALFTONE_OPACITY, INK, PAPER as UI_PAPER, REGION_UI, withOpacity } from './uiTheme'
 import {
   captionRoom,
   bandOf,
@@ -2846,15 +2847,18 @@ function drawSpeech(
       : kite.says
 
   context.save()
-  // A named speaker's bubble starts with who is talking, in bold, as in a comic.
+  // A named speaker's bubble starts with who is talking, in bold, on a nameplate of the
+  // region's fill, as in a comic (ADR 0038). Paper inside, ink outlines, and the region's
+  // halftone as its shadow; a red kite's speaker keeps its red.
+  const theme = REGION_UI[model.level.region]
   const speaker = kite.name ? splitName(kite.name).first : undefined
   context.font = `bold 12px ${CAPTION_FONT}`
   const speakerWidth = speaker ? context.measureText(speaker).width : 0
   context.font = `13px ${CAPTION_FONT}`
   const lines = wrapText(context, words, 170)
   const width = Math.max(speakerWidth, ...lines.map((line) => context.measureText(line).width)) + 22
-  const firstRow = speaker ? 1 : 0
-  const height = (lines.length + firstRow) * 17 + 14
+  const plate = speaker ? 23 : 0
+  const height = plate + lines.length * 17 + 14
   const tipY = feet.y - 72
   // Centred over the speaker's head and above its kite, so the bubble never sits over
   // the Cloudling beside it (Simon, Level 10: a bubble to the left of its speaker read
@@ -2864,12 +2868,32 @@ function drawSpeech(
   const fadeIn = model.reducedMotion ? 1 : Math.min(1, speech.age / 140)
   const fadeOut = Math.min(1, (SPEECH_DURATION - speech.age) / 400)
   context.globalAlpha = Math.max(0, Math.min(fadeIn, fadeOut))
+  const ink = hostile ? '#7c1d1d' : INK
 
-  context.fillStyle = 'rgba(253, 250, 240, 0.97)'
-  context.strokeStyle = hostile ? '#7c1d1d' : PENCIL
-  context.lineWidth = 1.6
+  context.fillStyle = withOpacity(theme.halftone, HALFTONE_OPACITY)
+  roundedRectPath(context, { x: x + 4, y: y + 4, width, height }, 10)
+  context.fill()
+  context.fillStyle = UI_PAPER
   roundedRectPath(context, { x, y, width, height }, 10)
   context.fill()
+  if (speaker) {
+    context.save()
+    roundedRectPath(context, { x, y, width, height }, 10)
+    context.clip()
+    context.fillStyle = theme.fill
+    context.fillRect(x, y, width, plate)
+    context.restore()
+    context.strokeStyle = ink
+    context.lineWidth = 1
+    context.beginPath()
+    context.moveTo(x, y + plate)
+    context.lineTo(x + width, y + plate)
+    context.stroke()
+  }
+  context.fillStyle = UI_PAPER
+  context.strokeStyle = ink
+  context.lineWidth = 1.6
+  roundedRectPath(context, { x, y, width, height }, 10)
   context.stroke()
   // The tail points down at the speaker's head, past its kite.
   const tailX = Math.min(Math.max(feet.x, x + 16), x + width - 16)
@@ -2885,15 +2909,15 @@ function drawSpeech(
   context.lineTo(tailX + 7, y + height)
   context.stroke()
 
-  context.fillStyle = hostile ? '#7c1d1d' : '#2f3b2b'
+  context.fillStyle = ink
   context.textAlign = 'left'
   context.textBaseline = 'middle'
   if (speaker) {
     context.font = `bold 12px ${CAPTION_FONT}`
-    context.fillText(speaker, x + 11, y + 15)
+    context.fillText(speaker, x + 11, y + plate / 2 + 1)
     context.font = `13px ${CAPTION_FONT}`
   }
-  lines.forEach((line, row) => context.fillText(line, x + 11, y + 15 + (row + firstRow) * 17))
+  lines.forEach((line, row) => context.fillText(line, x + 11, y + plate + 15 + row * 17))
   context.restore()
 }
 

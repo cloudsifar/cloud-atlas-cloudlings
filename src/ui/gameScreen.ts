@@ -26,7 +26,7 @@ import {
   type PaletteEntry,
 } from '../levels'
 import { renderConfigCard, type CardSubject } from './configCards'
-import { button, h, redraw } from './dom'
+import { button, h, redraw, wearRegion } from './dom'
 import {
   EXPLANATIONS,
   renderFactCard,
@@ -61,6 +61,8 @@ export function mountGameScreen(
   navigation: GameNavigation,
 ): GameScreen {
   const store = createStore(level)
+  // The level's region dresses its interface: tabs, card headers, buttons, shadows (ADR 0038).
+  wearRegion(root, level.region)
 
   // What this screen itself remembers (the game state lives in the store).
   let openCard: CardSubject | null = null
