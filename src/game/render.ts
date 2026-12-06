@@ -28,7 +28,7 @@ import {
   type AudienceRecord,
 } from '../engine'
 import { gotThrough, letterSegments, type Kite, type Level, type RegionCode } from '../levels'
-import { drawArt, drawArtAt, drawArtBetween, regionArtId } from './art'
+import { drawArt, drawArtAt, drawArtBetween, regionArtId, type CloudlingSide } from './art'
 import { lightAt } from './light'
 import { canStartConnection } from './edits'
 import { CHECK_LABELS, splitName } from './labels'
@@ -1563,16 +1563,27 @@ function drawClouds(
     } else if (resource.kind === 'cloudwatch-alarm') {
       // Lettered on its plate instead (drawPipelineStatus).
     } else if (resource.kind === 'waf-web-acl') {
-      // Beside the net's end, inside the public subnet, above its route label.
-      caption(
-        context,
-        `AWS WAF · ${resource.name}`,
-        rect.x + rect.width + 8,
-        y + rect.height / 2,
-        11,
-        'left',
-        '#3c4a78',
-      )
+      // Beside the net's end, inside the public subnet, above its route label. A narrowed
+      // VPC (Level 12's edge column) leaves no room there: then inside the load balancer's
+      // cloud, above its name.
+      const words = `AWS WAF · ${resource.name}`
+      context.save()
+      context.font = `11px ${CAPTION_FONT}`
+      const wide = context.measureText(words).width
+      context.restore()
+      const balancer = resource.loadBalancerId ? layout.clouds[resource.loadBalancerId] : undefined
+      if (balancer && rect.x + rect.width + 8 + wide > layout.vpc.x + layout.vpc.width - 4)
+        caption(
+          context,
+          words,
+          centreOf(balancer).x,
+          balancer.y + balancer.height - 27,
+          11,
+          'center',
+          '#3c4a78',
+        )
+      else
+        caption(context, words, rect.x + rect.width + 8, y + rect.height / 2, 11, 'left', '#3c4a78')
     } else {
       caption(
         context,
@@ -1764,6 +1775,16 @@ const FLOCK: [number, number][] = [
   [-14, -18],
   [18, -16],
 ]
+
+/**
+ * How a Cloudling is drawn: in the black hoodie when it wears one (Level 12's anonymous
+ * Cloudling: hood up, then down once he books a ticket), otherwise by its kite's side.
+ */
+function lookOf(kite: Kite, side: CloudlingSide): CloudlingSide {
+  if (kite.hood === 'up') return 'hostile'
+  if (kite.hood === 'down') return 'hood-down'
+  return side
+}
 
 /** How a stopped kite looks while it is held: tangled in a NACL's ribbon, netted by WAF. */
 function caughtState(stoppedBy: CheckKind | undefined): KiteState {
@@ -2005,8 +2026,7 @@ function drawKiteAndCloudling(
     context,
     feet.x,
     feet.y,
-    // Level 12's hooded Cloudling keeps his hood when his kite turns green.
-    kite.hooded ? 'hostile' : side,
+    lookOf(kite, side),
     model.reducedMotion && mood === 'cheer' ? 'idle' : mood,
     costume,
     model.time,
@@ -2308,13 +2328,26 @@ function drawCrowd(context: CanvasRenderingContext2D, model: SkyViewModel, costu
       context,
       view.feet.x,
       view.feet.y,
-      // A regular keeps its own look: Level 12's hooded Cloudling, booking like anyone.
-      looks[member]?.hooded ? 'hostile' : 'friendly',
+      // A regular keeps its own look: Level 12's anonymous Cloudling, booking like anyone.
+      looks[member] ? lookOf(looks[member], 'friendly') : 'friendly',
       mood,
       costume,
       model.time,
       model.level.region,
     )
+    // ...and its name on the grass, as outside the crowd: Aoi, and Kenji once a booking
+    // has given him one (Level 12).
+    const known = looks[member]?.name
+    if (known)
+      caption(
+        context,
+        splitName(known).first,
+        view.feet.x,
+        view.feet.y + 13,
+        11,
+        'center',
+        '#2f3b2b',
+      )
     // A long string, taut while the kite is attached, slack once it has fallen.
     drawString(context, hand, at, view.sag * 0.6, model.reducedMotion ? 0 : model.time)
     // Attached kites rain data back on their Cloudlings now and then, each in its turn.
@@ -2337,7 +2370,7 @@ function drawCrowd(context: CanvasRenderingContext2D, model: SkyViewModel, costu
       context,
       feet.x,
       feet.y,
-      kite.hooded ? 'hostile' : kite.kind,
+      lookOf(kite, kite.kind),
       'idle',
       costume,
       model.time,
@@ -2490,7 +2523,8 @@ function drawCrowdStream(
       context,
       `“Seats are back soon”: ${tick.backSoon} visitor${tick.backSoon === 1 ? '' : 's'}`,
       edge.x + edge.width / 2,
-      edge.y - 26,
+      // Above the origin's caption, and clear of the database's beside the VPC.
+      edge.y - 56,
       12,
       'center',
       '#2f5d93',

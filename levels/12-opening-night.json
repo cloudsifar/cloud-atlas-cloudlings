@@ -13,8 +13,8 @@
     {
       "resource": {
         "kind": "cloudfront-distribution",
-        "id": "preview-distribution",
-        "name": "preview-distribution",
+        "id": "yukidako-preview-distribution",
+        "name": "yukidako-preview-distribution",
         "originBucketId": null,
         "originAccessControl": false,
         "defaultRootObject": null
@@ -131,7 +131,7 @@
   "narration": [
     {
       "id": "welcome",
-      "text": "Opening Night, Tokyo, 16:00. Hatsuyuki Studio's short opens a film festival tonight. The studio has block-booked screening rooms in cinemas across the city and sells the tickets itself: 5,000 seats for the opening weekend. The preview goes live first; at 18:00, bookings open.",
+      "text": "Opening Night, Tokyo, 16:00. Hatsuyuki Studio's short, Yukidako (Snow Kite), opens a film festival tonight. The studio has block-booked screening rooms in cinemas across the city and sells the tickets itself: 5,000 seats for the opening weekend. The preview goes live first; at 18:00, bookings open.",
       "advanceWhen": {
         "kind": "acknowledged"
       }
@@ -167,33 +167,33 @@
     },
     {
       "id": "place-cdn",
-      "text": "Drag in preview-distribution: it goes in the edge column, beside the VPC. On its card, choose preview-bucket as its origin, turn on origin access control, and set the default root object to index.html, the page viewers get at the address itself.",
+      "text": "Drag in yukidako-preview-distribution: it goes in the edge column, beside the VPC. On its card, choose preview-bucket as its origin, turn on origin access control, and set the default root object to index.html, the page viewers get at the address itself.",
       "advanceWhen": {
         "kind": "scene",
         "predicate": {
           "kind": "distribution-serves",
-          "distributionId": "preview-distribution",
+          "distributionId": "yukidako-preview-distribution",
           "bucketId": "preview-bucket",
           "originAccessControl": true,
           "defaultRootObject": "index.html"
         }
       },
-      "highlight": "palette:preview-distribution",
+      "highlight": "palette:yukidako-preview-distribution",
       "pulse": [
-        "distribution-origin:preview-distribution",
-        "distribution-access:preview-distribution",
-        "distribution-root:preview-distribution"
+        "distribution-origin:yukidako-preview-distribution",
+        "distribution-access:yukidako-preview-distribution",
+        "distribution-root:yukidako-preview-distribution"
       ]
     },
     {
       "id": "bucket-policy",
-      "text": "Now the bucket's side. On preview-bucket's card, under Bucket policy: CloudFront, allow preview-distribution to read files (s3:Read). Only that: listing would show every file's name. Block Public Access stays on.",
+      "text": "Now the bucket's side. On preview-bucket's card, under Bucket policy: CloudFront, allow yukidako-preview-distribution to read files (s3:Read). Only that: listing would show every file's name. Block Public Access stays on.",
       "advanceWhen": {
         "kind": "scene",
         "predicate": {
           "kind": "bucket-admits-only-distribution",
           "bucketId": "preview-bucket",
-          "distributionId": "preview-distribution"
+          "distributionId": "yukidako-preview-distribution"
         }
       },
       "highlight": "resource:preview-bucket",
@@ -201,7 +201,7 @@
     },
     {
       "id": "route53",
-      "text": "Viewers won't type a CloudFront address; they'll type watch.hatsuyuki.example. [Route 53](card:route53-zone) is AWS's DNS. The studio's hosted zone, the fog low in the edge column, holds a record for each address. An alias record answers with an AWS resource: a distribution, or a load balancer.",
+      "text": "Viewers won't type a CloudFront address; they'll type watch.yukidako.jp. [Route 53](card:route53-zone) is AWS's DNS. The studio's hosted zone, the fog low in the edge column, holds a record for each address. An alias record answers with an AWS resource: a distribution, or a load balancer.",
       "advanceWhen": {
         "kind": "acknowledged"
       },
@@ -209,14 +209,14 @@
     },
     {
       "id": "watch-record",
-      "text": "On the hosted zone's card, point watch at preview-distribution. From now on every kite asks Route 53 first, and watch.hatsuyuki.example leads to the edge.",
+      "text": "On the hosted zone's card, point watch at yukidako-preview-distribution. From now on every kite asks Route 53 first, and watch.yukidako.jp leads to the edge.",
       "advanceWhen": {
         "kind": "scene",
         "predicate": {
           "kind": "record-answers",
           "zoneId": "studio-zone",
           "name": "watch",
-          "targetId": "preview-distribution"
+          "targetId": "yukidako-preview-distribution"
         }
       },
       "highlight": "resource:studio-zone",
@@ -240,7 +240,7 @@
             {
               "kind": "flows-stopped",
               "flows": {
-                "flowIds": ["hooded"]
+                "flowIds": ["anonymous"]
               }
             }
           ]
@@ -250,7 +250,7 @@
     },
     {
       "id": "full-film",
-      "text": "Did you see the hooded Cloudling? Level 10's stranger is back, after the full film. He asked the edge for full-film-2160p.mp4 and got 403 Access Denied, not 404 Not Found: without leave to list the bucket, S3 won't say whether a file exists. He can't even tell. (It was never here.)",
+      "text": "Did you see the anonymous Cloudling? Level 10's stranger is back, after the full film. He asked the edge for full-film-2160p.mp4 and got 403 Access Denied, not 404 Not Found: without leave to list the bucket, S3 won't say whether a file exists. He can't even tell. (It was never here.)",
       "advanceWhen": {
         "kind": "acknowledged"
       },
@@ -384,7 +384,7 @@
     },
     {
       "id": "bookings-fly",
-      "text": "Fly the kites. Aoi books two seats at seats.hatsuyuki.example; two red kites try a hidden script and a flood; and the hooded Cloudling tries something new.",
+      "text": "Fly the kites. Aoi books two seats at seats.yukidako.jp; two red kites try a hidden script and a flood; and the anonymous Cloudling tries something new.",
       "highlight": "button:fly",
       "advanceWhen": {
         "kind": "run-finished",
@@ -407,7 +407,7 @@
             {
               "kind": "flows-stopped",
               "flows": {
-                "flowIds": ["hooded"]
+                "flowIds": ["anonymous"]
               }
             }
           ]
@@ -417,7 +417,7 @@
     },
     {
       "id": "list-lesson",
-      "text": "The hooded Cloudling asked preview-bucket itself for a list of everything in it. A list (s3:ListBucket) shows every file's name, which is why AWS calls denying public listing a best practice. Block Public Access refused him, and the policy grants the distribution reading single files, nothing more.",
+      "text": "The anonymous Cloudling asked preview-bucket itself for a list of everything in it. A list (s3:ListBucket) shows every file's name, which is why AWS calls denying public listing a best practice. Block Public Access refused him, and the policy grants the distribution reading single files, nothing more.",
       "advanceWhen": {
         "kind": "acknowledged"
       },
@@ -425,14 +425,14 @@
     },
     {
       "id": "failover",
-      "text": "Now the bad night, planned for. If the booking app ever fails outright, visitors at seats.hatsuyuki.example should get a page, not an error. Route 53 failover: a primary record, healthy while the load balancer has a healthy target, and a secondary that answers while it hasn't.",
+      "text": "Now the bad night, planned for. If the booking app ever fails outright, visitors at seats.yukidako.jp should get a page, not an error. Route 53 failover: a primary record, healthy while the load balancer has a healthy target, and a secondary that answers while it hasn't.",
       "advanceWhen": {
         "kind": "acknowledged"
       }
     },
     {
       "id": "back-soon",
-      "text": "preview-bucket already holds back-soon.html: \"Seats are back soon\", with the preview on it. On the hosted zone's card, give seats a failover: preview-distribution, serving back-soon.html. The load balancer stays the primary.",
+      "text": "preview-bucket already holds back-soon.html: \"Seats are back soon\", with the preview on it. On the hosted zone's card, give seats a failover: yukidako-preview-distribution, serving back-soon.html. The load balancer stays the primary.",
       "advanceWhen": {
         "kind": "scene",
         "predicate": {
@@ -440,7 +440,7 @@
           "zoneId": "studio-zone",
           "name": "seats",
           "targetId": "bookings-alb",
-          "failoverTargetId": "preview-distribution"
+          "failoverTargetId": "yukidako-preview-distribution"
         }
       },
       "highlight": "resource:studio-zone",
@@ -448,7 +448,7 @@
     },
     {
       "id": "failover-fly",
-      "text": "Fly the kites. Nothing's broken yet, so seats still leads to the load balancer. Keep an eye on the hooded Cloudling.",
+      "text": "Fly the kites. Nothing's broken yet, so seats still leads to the load balancer. Keep an eye on the anonymous Cloudling.",
       "highlight": "button:fly",
       "advanceWhen": {
         "kind": "run-finished",
@@ -464,7 +464,7 @@
             {
               "kind": "flows-stopped",
               "flows": {
-                "flowIds": ["hooded"]
+                "flowIds": ["anonymous"]
               }
             }
           ]
@@ -532,7 +532,7 @@
     },
     {
       "id": "edge-numbers",
-      "text": "Meanwhile the edge served the preview {preview-views} times: {edge-terabytes} TB, sent from places near the viewers. The bucket itself was asked for each file {requests-per-file} times. And the hooded Cloudling? He booked a ticket for Saturday. Black hood, green kite.",
+      "text": "Meanwhile the edge served the preview {preview-views} times: {edge-terabytes} TB, sent from places near the viewers. The bucket itself was asked for each file {requests-per-file} times. And the anonymous Cloudling? He booked a ticket for Saturday, and a paying customer has a name: Kenji. Hood down, green kite.",
       "advanceWhen": {
         "kind": "acknowledged"
       }
@@ -631,7 +631,7 @@
       {
         "kind": "route53-zone",
         "id": "studio-zone",
-        "name": "hatsuyuki.example",
+        "name": "yukidako.jp",
         "records": [
           {
             "name": "watch",
@@ -717,7 +717,7 @@
       "port": 443,
       "payload": "clean",
       "name": "Mei, in-between animator",
-      "label": "opens the preview page at watch.hatsuyuki.example",
+      "label": "opens the preview page at watch.yukidako.jp",
       "says": "I'll open the preview page, the one everyone will see first.",
       "saysAfter": {
         "delivered": "The page is up, with both films on it.",
@@ -751,9 +751,9 @@
       }
     },
     {
-      "id": "hooded",
+      "id": "anonymous",
       "kind": "hostile",
-      "hooded": true,
+      "hood": "up",
       "groundPosition": 3,
       "ip": "198.51.100.23",
       "destinationId": "studio-zone",
@@ -761,7 +761,7 @@
       "object": "full-film-2160p.mp4",
       "port": 443,
       "payload": "clean",
-      "name": "The hooded Cloudling",
+      "name": "The anonymous Cloudling",
       "label": "asks the edge for full-film-2160p.mp4",
       "says": "A preview? I want the whole film. Let's try full-film-2160p.mp4.",
       "saysAfter": {
@@ -798,6 +798,8 @@
         {
           "atStep": "night",
           "kind": "friendly",
+          "hood": "down",
+          "name": "Kenji, ticket holder",
           "port": 443,
           "backendCall": {
             "destinationId": "bookings-db"
@@ -805,7 +807,7 @@
           "label": "books a ticket for Saturday's showing",
           "says": "Fine. If I can't download it, I'll go and see it. Properly.",
           "saysAfter": {
-            "delivered": "One ticket, Saturday, 19:30. Black hood, green kite.",
+            "delivered": "One ticket, Saturday, 19:30. The name's Kenji.",
             "failed": "Even buying a ticket doesn't work?"
           },
           "labelAfter": {
@@ -953,7 +955,7 @@
   "objectives": [
     {
       "id": "preview",
-      "text": "Viewers at watch.hatsuyuki.example get the preview from the edge, over HTTPS",
+      "text": "Viewers at watch.yukidako.jp get the preview from the edge, over HTTPS",
       "predicate": {
         "kind": "flows-delivered",
         "flows": {
@@ -989,7 +991,7 @@
           {
             "kind": "flows-delivered",
             "flows": {
-              "flowIds": ["aoi", "hooded"]
+              "flowIds": ["aoi", "anonymous"]
             }
           },
           {
@@ -1018,7 +1020,7 @@
     },
     {
       "id": "back-soon",
-      "text": "When the booking app fails, visitors at seats.hatsuyuki.example get the back-soon page",
+      "text": "When the booking app fails, visitors at seats.yukidako.jp get the back-soon page",
       "predicate": {
         "kind": "crowd-failed-over-while-app-down"
       }
@@ -1046,7 +1048,7 @@
         "text": "The preview goes out through CloudFront: Route 53's watch record leads to the distribution, which reads preview-bucket with origin access control, and the bucket policy must admit it.",
         "highlight": "resource:studio-zone"
       },
-      "nearAnswer": "Point watch at preview-distribution. On preview-distribution: origin preview-bucket, origin access control on, default root object index.html. On preview-bucket: allow preview-distribution to read files (s3:Read)."
+      "nearAnswer": "Point watch at yukidako-preview-distribution. On yukidako-preview-distribution: origin preview-bucket, origin access control on, default root object index.html. On preview-bucket: allow yukidako-preview-distribution to read files (s3:Read)."
     },
     {
       "objectiveId": "private",
@@ -1082,7 +1084,7 @@
         "text": "A failover record answers with a secondary while the primary is unhealthy. A load balancer is unhealthy when none of its targets passes its health check.",
         "highlight": "resource:studio-zone"
       },
-      "nearAnswer": "On the hosted zone's card, give seats a failover: preview-distribution, serving back-soon.html."
+      "nearAnswer": "On the hosted zone's card, give seats a failover: yukidako-preview-distribution, serving back-soon.html."
     }
   ],
   "factCards": [
@@ -1246,16 +1248,16 @@
       {
         "kind": "route53-zone",
         "id": "studio-zone",
-        "name": "hatsuyuki.example",
+        "name": "yukidako.jp",
         "records": [
           {
             "name": "watch",
-            "targetId": "preview-distribution"
+            "targetId": "yukidako-preview-distribution"
           },
           {
             "name": "seats",
             "targetId": "bookings-alb",
-            "failoverTargetId": "preview-distribution",
+            "failoverTargetId": "yukidako-preview-distribution",
             "failoverPage": "back-soon.html"
           }
         ]
@@ -1270,7 +1272,7 @@
             "effect": "allow",
             "principal": {
               "kind": "distribution",
-              "distributionId": "preview-distribution"
+              "distributionId": "yukidako-preview-distribution"
             },
             "actions": ["s3:Read"]
           }
@@ -1290,8 +1292,8 @@
       },
       {
         "kind": "cloudfront-distribution",
-        "id": "preview-distribution",
-        "name": "preview-distribution",
+        "id": "yukidako-preview-distribution",
+        "name": "yukidako-preview-distribution",
         "originBucketId": "preview-bucket",
         "originAccessControl": true,
         "defaultRootObject": "index.html"

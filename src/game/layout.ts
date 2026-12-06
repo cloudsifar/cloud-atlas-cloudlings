@@ -561,13 +561,13 @@ function computeLayout(scene: Scene): SceneLayout {
       }
       case 'route53-zone':
       case 'cloudfront-distribution': {
-        // The edge column (Level 12): Route 53's fog low, nearest the ground, where every
-        // kite asks first; CloudFront above it, towards the bucket it serves from.
+        // The edge column (Level 12), low, as everything facing the internet is: Route
+        // 53's fog lowest, nearest the ground, where every kite asks first; CloudFront just
+        // above it, in the public band, the edge nearest the viewers. Its origin link
+        // climbs from there to the bucket, high in the account band.
         const x = EDGE_COLUMN.x + EDGE_COLUMN.width / 2
-        const y =
-          resource.kind === 'route53-zone'
-            ? EDGE_COLUMN.y + EDGE_COLUMN.height - 52
-            : EDGE_COLUMN.y + 74
+        const fog = EDGE_COLUMN.y + EDGE_COLUMN.height - 52
+        const y = resource.kind === 'route53-zone' ? fog : fog - 88
         clouds[resource.id] = centred({ x, y }, resource.kind)
         break
       }

@@ -18,7 +18,7 @@
 import { findResource, type Route53Record, type Route53Zone, type Scene } from './model'
 import type { CheckOutcome } from './trace'
 
-/** The full address a record answers: "seats" in "hatsuyuki.example" is seats.hatsuyuki.example. */
+/** The full address a record answers: "seats" in "yukidako.jp" is seats.yukidako.jp. */
 export function hostOf(zone: Route53Zone, name: string): string {
   return `${name}.${zone.name}`
 }

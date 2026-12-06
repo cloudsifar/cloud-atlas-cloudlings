@@ -509,7 +509,7 @@ export type WafWebAcl = {
 export type Route53Zone = {
   kind: 'route53-zone'
   id: string
-  /** The domain, e.g. "hatsuyuki.example". */
+  /** The domain, e.g. "yukidako.jp". */
   name: string
   records: Route53Record[]
 }
@@ -522,7 +522,7 @@ export type Route53Zone = {
  * a distribution's health, so a distribution always counts as healthy.
  */
 export type Route53Record = {
-  /** The address's first label: "seats" answers seats.hatsuyuki.example. */
+  /** The address's first label: "seats" answers seats.yukidako.jp. */
   name: string
   /** The alias target: a load balancer or a distribution; null until chosen. */
   targetId: string | null

@@ -117,7 +117,7 @@ const nightScene = (
       {
         kind: 'route53-zone',
         id: 'zone',
-        name: 'hatsuyuki.example',
+        name: 'yukidako.jp',
         records: options.records ?? [{ name: 'watch', targetId: 'cdn' }, SEATS],
       },
     )

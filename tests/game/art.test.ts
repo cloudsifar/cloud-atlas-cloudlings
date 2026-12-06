@@ -43,7 +43,10 @@ const MOODS = {
   hostile: ['idle', 'stamp', 'snicker'],
   // The operator (Level 9): answered or turned away, like a friendly Cloudling.
   operator: ['idle', 'cheer', 'droop'],
+  // Level 12's anonymous Cloudling with his hood down, booking like anyone.
+  'hood-down': ['idle', 'cheer', 'droop'],
 }
+/** The kites' sides; a Cloudling with its hood down flies a green kite. */
 const SIDES = ['friendly', 'hostile', 'operator'] as const
 
 /** The ids the code builds from game state rather than writing out. */
@@ -57,7 +60,7 @@ const built = new Set<string>([
     (['dusk', 'night'] as const).map((part) => regionArtId(region, part) ?? ''),
   ),
   ...Object.entries(MOODS).flatMap(([side, moods]) =>
-    moods.map((mood) => cloudlingArtId(side as (typeof SIDES)[number], mood)),
+    moods.map((mood) => cloudlingArtId(side as keyof typeof MOODS, mood)),
   ),
   ...SIDES.flatMap((side) => KITE_STATES.map((state) => kiteArtId(side, state))),
 ])
@@ -84,7 +87,7 @@ describe('the manifest covers everything the game draws', () => {
       for (const state of KITE_STATES) expect(isArtId(`kite.${side}.${state}`)).toBe(true)
     // A Cloudling with a hand to hold the string.
     for (const id of ids.filter((candidate) =>
-      /^cloudling\.(friendly|hostile|operator)\./.test(candidate),
+      /^cloudling\.(friendly|hostile|operator|hood-down)\./.test(candidate),
     ))
       expect(ART[id].points?.hand).toBeDefined()
   })

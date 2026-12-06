@@ -188,7 +188,7 @@ Running log. Newest state first; updated at the end of every milestone.
 1. **The toolchain on Windows after each milestone.** It last ran on Level 12 (5
    December 2026, above): all 769 tests, the build and lint passed. After the next
    change, on Windows, after `git pull`: `npm ci --ignore-scripts` (expect no audit
-   findings), then `npm test` (45 test files and **769 passed** today, including the 40
+   findings), then `npm test` (45 test files and **772 passed** today, including the 40
    cases in `tests/tooling/vitest-shim.test.ts`), `npm run build` (writes `dist/`,
    including `dist/sounds/README.md`, and should no longer warn about chunk size) and
    `npm run lint`. Read each output, not only the exit code.
@@ -235,10 +235,11 @@ Running log. Newest state first; updated at the end of every milestone.
      **Level 12 played by a person** (ADR 0036 and its addendum):
    - whether 30 steps feel long, and whether the familiar services' requirements-only
      steps give enough to go on;
-   - the edge column beside the VPC: Route 53's fog at its foot, CloudFront above, the
-     origin link, and the bucket drawn short;
-   - the hooded Cloudling: whether each try and its lesson read clearly (403 not 404,
-     the list, SSH), and his ticket at the end;
+   - the edge column beside the VPC: Route 53's fog at its foot, CloudFront just above it
+     in the public band, the origin link climbing to the bucket, and the bucket drawn short;
+   - the anonymous Cloudling: whether each try and its lesson read clearly (403 not 404,
+     the list, SSH), and his reveal at the night: hood down, green kite, his name, Kenji
+     (a placeholder look, `cloudling.hood-down.*`, until there is art);
    - the night on screen, about 38 seconds: too fast, too slow, and whether the slow
      moments (the reclaim, zone a, the failover) can be followed;
    - the light from dusk to night in code, until the paintings arrive;
@@ -1111,3 +1112,13 @@ Two places where the brief's wording was made more exact:
   batch files) and minimatch 11.0.9 (low), both under ESLint's tooling; `npm audit fix`
   moved them to 7.1.2 and 11.0.10, and that lockfile is committed. Neither ships in the
   game.
+- **Session 3, continued: the edge low, the film named, the anonymous Cloudling (ADR 0036
+  addendum, 6 December 2026, with Simon).** CloudFront moved down into the public band,
+  just above Route 53's fog, as altitude means nearness to the internet; the WAF caption
+  moved inside the load balancer where it ran into the fog. The film is _Yukidako_ (Snow
+  Kite) at yukidako.jp, and the distribution `yukidako-preview-distribution`. The hooded
+  Cloudling became the anonymous Cloudling: at the night his hood comes down, his kite
+  turns green and his name shows, Kenji. Kites take `hood: "up" | "down"`, turns can
+  change `hood` and `name`, and a new look, `hood-down`, waits for art. Named Cloudlings
+  in the crowd now carry their names too. 772 tests pass offline in both modes; played
+  through in headless Chromium to three stars.

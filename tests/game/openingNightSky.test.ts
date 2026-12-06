@@ -50,14 +50,14 @@ describe('the edits for the edge and the fleet', () => {
   it('points a record at a target, and gives and takes away its failover', () => {
     let scene = setRecordTarget(withEverything(), 'studio-zone', 'seats', 'bookings-alb')
     scene = setRecordFailover(scene, 'studio-zone', 'seats', {
-      distributionId: 'preview-distribution',
+      distributionId: 'yukidako-preview-distribution',
       page: 'back-soon.html',
     })
     const zone = find(scene, 'studio-zone')
     expect(zone?.kind === 'route53-zone' && zone.records[1]).toEqual({
       name: 'seats',
       targetId: 'bookings-alb',
-      failoverTargetId: 'preview-distribution',
+      failoverTargetId: 'yukidako-preview-distribution',
       failoverPage: 'back-soon.html',
     })
     scene = setRecordFailover(scene, 'studio-zone', 'seats', null)
@@ -69,12 +69,12 @@ describe('the edits for the edge and the fleet', () => {
   })
 
   it('sets a distribution’s origin, origin access control and root object', () => {
-    const scene = setDistribution(withEverything(), 'preview-distribution', {
+    const scene = setDistribution(withEverything(), 'yukidako-preview-distribution', {
       originBucketId: 'preview-bucket',
       originAccessControl: true,
       defaultRootObject: 'index.html',
     })
-    expect(find(scene, 'preview-distribution')).toMatchObject({
+    expect(find(scene, 'yukidako-preview-distribution')).toMatchObject({
       originBucketId: 'preview-bucket',
       originAccessControl: true,
       defaultRootObject: 'index.html',
@@ -82,24 +82,28 @@ describe('the edits for the edge and the fleet', () => {
   })
 
   it('keeps one statement per distribution in the bucket policy, in a fixed order', () => {
-    let scene = setDistributionAccess(withEverything(), 'preview-bucket', 'preview-distribution', [
+    let scene = setDistributionAccess(
+      withEverything(),
+      'preview-bucket',
+      'yukidako-preview-distribution',
+      ['s3:List', 's3:Read'],
+    )
+    expect(distributionActions(scene, 'preview-bucket', 'yukidako-preview-distribution')).toEqual([
+      's3:Read',
       's3:List',
+    ])
+    scene = setDistributionAccess(scene, 'preview-bucket', 'yukidako-preview-distribution', [
       's3:Read',
     ])
-    expect(distributionActions(scene, 'preview-bucket', 'preview-distribution')).toEqual([
-      's3:Read',
-      's3:List',
-    ])
-    scene = setDistributionAccess(scene, 'preview-bucket', 'preview-distribution', ['s3:Read'])
     const bucket = find(scene, 'preview-bucket')
     expect(bucket?.kind === 's3-bucket' && bucket.policy).toEqual([
       {
         effect: 'allow',
-        principal: { kind: 'distribution', distributionId: 'preview-distribution' },
+        principal: { kind: 'distribution', distributionId: 'yukidako-preview-distribution' },
         actions: ['s3:Read'],
       },
     ])
-    scene = setDistributionAccess(scene, 'preview-bucket', 'preview-distribution', [])
+    scene = setDistributionAccess(scene, 'preview-bucket', 'yukidako-preview-distribution', [])
     const empty = find(scene, 'preview-bucket')
     expect(empty?.kind === 's3-bucket' && empty.policy).toEqual([])
   })
@@ -131,7 +135,7 @@ describe('the edits for the edge and the fleet', () => {
 describe('where the edge is drawn', () => {
   it('puts Route 53 and CloudFront in the edge column beside the VPC, clear of the kites', () => {
     const layout = layoutScene(reference)
-    for (const id of ['studio-zone', 'preview-distribution']) {
+    for (const id of ['studio-zone', 'yukidako-preview-distribution']) {
       const rect = layout.clouds[id]!
       expect(rect.x).toBeGreaterThanOrEqual(EDGE_COLUMN.x)
       expect(rect.x + rect.width).toBeLessThanOrEqual(EDGE_COLUMN.x + EDGE_COLUMN.width)
@@ -142,10 +146,21 @@ describe('where the edge is drawn', () => {
     }
     // The VPC is narrowed to make room, as for Level 11's Regional column.
     expect(layout.vpc.x + layout.vpc.width).toBeLessThan(EDGE_COLUMN.x)
-    // Route 53 low, nearest the ground, where every kite asks first; CloudFront above.
-    expect(layout.clouds['studio-zone']!.y).toBeGreaterThan(
-      layout.clouds['preview-distribution']!.y,
-    )
+  })
+
+  it('draws the edge low, as altitude means nearness to the internet: Route 53 lowest, CloudFront just above', () => {
+    const layout = layoutScene(reference)
+    const fog = layout.clouds['studio-zone']!
+    const edge = layout.clouds['yukidako-preview-distribution']!
+    // Route 53 below CloudFront: every kite asks for its address first.
+    expect(fog.y).toBeGreaterThan(edge.y + edge.height)
+    // CloudFront in the public band, with the load balancer: the edge nearest the viewers,
+    // not up among the private subnets.
+    const middle = edge.y + edge.height / 2
+    expect(middle).toBeGreaterThan(SKY.low.top)
+    expect(middle).toBeLessThan(SKY.low.bottom)
+    // Its origin, the bucket, is above it: the edge asks the origin from below.
+    expect(layout.clouds['preview-bucket']!.y).toBeLessThan(edge.y)
   })
 
   it('takes a distribution dropped in the edge column, and not in the VPC', () => {

@@ -101,9 +101,9 @@ describe('Level 12 played through', () => {
     // The story, and the edge: CloudFront and origin access control.
     read(store, 'welcome', 'preview', 'no-website', 'cloudfront', 'oac')
     expect(stepId(store)).toBe('place-cdn')
-    edit((scene) => placeFromPalette(scene, entry('preview-distribution')))
+    edit((scene) => placeFromPalette(scene, entry('yukidako-preview-distribution')))
     edit((scene) =>
-      setDistribution(scene, 'preview-distribution', {
+      setDistribution(scene, 'yukidako-preview-distribution', {
         originBucketId: 'preview-bucket',
         originAccessControl: true,
       }),
@@ -111,32 +111,32 @@ describe('Level 12 played through', () => {
     // Not yet: without a default root object, the address itself would ask for a list.
     expect(stepId(store)).toBe('place-cdn')
     edit((scene) =>
-      setDistribution(scene, 'preview-distribution', { defaultRootObject: 'index.html' }),
+      setDistribution(scene, 'yukidako-preview-distribution', { defaultRootObject: 'index.html' }),
     )
     expect(stepId(store)).toBe('bucket-policy')
     // Reading and listing is more than the step asks: it waits for reading alone.
     edit((scene) =>
-      setDistributionAccess(scene, 'preview-bucket', 'preview-distribution', [
+      setDistributionAccess(scene, 'preview-bucket', 'yukidako-preview-distribution', [
         's3:Read',
         's3:List',
       ]),
     )
     expect(stepId(store)).toBe('bucket-policy')
     edit((scene) =>
-      setDistributionAccess(scene, 'preview-bucket', 'preview-distribution', ['s3:Read']),
+      setDistributionAccess(scene, 'preview-bucket', 'yukidako-preview-distribution', ['s3:Read']),
     )
     read(store, 'route53')
-    edit((scene) => setRecordTarget(scene, 'studio-zone', 'watch', 'preview-distribution'))
+    edit((scene) => setRecordTarget(scene, 'studio-zone', 'watch', 'yukidako-preview-distribution'))
     expect(stepId(store)).toBe('preview-fly')
 
-    // The artists watch; the hooded Cloudling asks for the full film and gets 403.
+    // The artists watch; the anonymous Cloudling asks for the full film and gets 403.
     let run = fly(store)
     expect(['aoi', 'mei', 'kaito'].map((id) => outcome(run, id))).toEqual([
       'delivered',
       'delivered',
       'delivered',
     ])
-    expect(stopOf(run, 'hooded')?.ruleRef).toBe('403 Access Denied')
+    expect(stopOf(run, 'anonymous')?.ruleRef).toBe('403 Access Denied')
     expect(run.crowd).toBeNull()
     read(store, 'full-film')
 
@@ -193,28 +193,28 @@ describe('Level 12 played through', () => {
     edit((scene) => setRecordTarget(scene, 'studio-zone', 'seats', 'bookings-alb'))
     expect(stepId(store)).toBe('bookings-fly')
 
-    // Aoi books; the red kites are caught by the web ACL; the hooded Cloudling asks the
+    // Aoi books; the red kites are caught by the web ACL; the anonymous Cloudling asks the
     // bucket for a list, which Block Public Access refuses.
     run = fly(store)
     expect(outcome(run, 'aoi')).toBe('delivered')
     expect(stopOf(run, 'red-script')?.check).toBe('waf')
     expect(stopOf(run, 'red-flood')?.check).toBe('waf')
-    expect(stopOf(run, 'hooded')?.check).toBe('block-public-access')
-    expect(stopOf(run, 'hooded')?.explanation).toContain('best practice')
+    expect(stopOf(run, 'anonymous')?.check).toBe('block-public-access')
+    expect(stopOf(run, 'anonymous')?.explanation).toContain('best practice')
     read(store, 'list-lesson', 'failover')
 
     // The back-soon page.
     expect(stepId(store)).toBe('back-soon')
     edit((scene) =>
       setRecordFailover(scene, 'studio-zone', 'seats', {
-        distributionId: 'preview-distribution',
+        distributionId: 'yukidako-preview-distribution',
         page: 'back-soon.html',
       }),
     )
     expect(stepId(store)).toBe('failover-fly')
     run = fly(store)
     // SSH on port 22, turned away by the load balancer's security group.
-    expect(stopOf(run, 'hooded')?.check).toBe('security-group')
+    expect(stopOf(run, 'anonymous')?.check).toBe('security-group')
     read(store, 'ssh-lesson', 'pricing')
 
     // Spot: an On-Demand base of 2, Spot above it.
@@ -228,7 +228,7 @@ describe('Level 12 played through', () => {
     expect(stepId(store)).toBe('night-flight')
     run = fly(store)
     expect(run.crowd).not.toBeNull()
-    expect(outcome(run, 'hooded')).toBe('delivered') // He books a ticket.
+    expect(outcome(run, 'anonymous')).toBe('delivered') // He books a ticket.
     expect(run.objectives.every((objective) => objective.met)).toBe(true)
     expect(stepId(store)).toBe('morning')
     // The morning quotes this player's own night.

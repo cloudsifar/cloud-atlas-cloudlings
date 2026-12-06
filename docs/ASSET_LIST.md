@@ -107,6 +107,9 @@ No code changes. If a picture fails to load, its placeholder is drawn instead.
 
 | Id | Size (px) | Anchor | Frames | Notes | Description | File |
 | --- | --- | --- | --- | --- | --- | --- |
+| `cloudling.hood-down.idle` | 34 × 58 | 0.5, 1 | 1 | hand at 0.85, 0.52 | Level 12's anonymous Cloudling, once he books a ticket: the black hoodie, hood down, his face showing, holding the string of a green kite. | placeholder |
+| `cloudling.hood-down.cheer` | 34 × 58 | 0.5, 1 | 4 at 8 fps | hand at 0.85, 0.52 | The anonymous Cloudling with his hood down, jumping and cheering: his ticket is booked. | placeholder |
+| `cloudling.hood-down.droop` | 34 × 58 | 0.5, 1 | 1 | hand at 0.85, 0.52 | The anonymous Cloudling with his hood down, drooping: his booking was stopped or timed out. | placeholder |
 | `cloudling.costume.us-east-1` | 34 × 58 | 0.5, 1 | 1 |  | N. Virginia costume overlay (raincoat yellow), drawn over every friendly Cloudling in Levels set in N. Virginia. | placeholder |
 | `cloudling.costume.eu-central-1` | 34 × 58 | 0.5, 1 | 1 |  | Frankfurt costume overlay (brick red), drawn over every friendly Cloudling in Levels set in Frankfurt. | placeholder |
 | `cloudling.costume.sa-east-1` | 34 × 58 | 0.5, 1 | 1 |  | São Paulo costume overlay (teal), drawn over every friendly Cloudling in Levels set in São Paulo. | placeholder |

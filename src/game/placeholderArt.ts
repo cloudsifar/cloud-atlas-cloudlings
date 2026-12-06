@@ -18,6 +18,7 @@ import {
   regionArtId,
   type ArtId,
   type CloudlingSide,
+  type KiteSide,
 } from './art'
 import type { CloudGenus } from './layout'
 
@@ -485,7 +486,8 @@ const HAIR = '#5b5470'
 
 /**
  * Draws a Cloudling with its feet at (x, y) and returns the hand that holds the string.
- * `costume` is the colour of the regional outfit; hostile Cloudlings always wear the black hoodie.
+ * `costume` is the colour of the regional outfit; hostile Cloudlings always wear the black
+ * hoodie, and so does a Cloudling with its hood down (`hood-down`), its face now showing.
  */
 export function drawCloudling(
   context: CanvasRenderingContext2D,
@@ -501,9 +503,11 @@ export function drawCloudling(
   // Final art first: the mood's picture, the region's costume over a friendly one, and
   // the hand where the picture says it is.
   const hostile = side === 'hostile'
+  // The black hoodie: worn by hostile Cloudlings, hood up, and by one with its hood down.
+  const hoodie = hostile || side === 'hood-down'
   const art = cloudlingArtId(side, mood)
   if (drawArtAt(context, art, { x, y }, { time })) {
-    const overlay = !hostile && region ? regionArtId(region, 'costume') : null
+    const overlay = !hoodie && region ? regionArtId(region, 'costume') : null
     if (overlay) drawArtAt(context, overlay, { x, y }, { time })
     return (
       artPoint(art, 'hand', { x, y }) ?? {
@@ -531,14 +535,14 @@ export function drawCloudling(
     context.moveTo(centreX + side * 4, feetY - 20)
     context.lineTo(centreX + side * 4, feetY - 2 + (side === 1 ? stamp : 0))
     context.lineWidth = 4
-    context.strokeStyle = hostile ? '#2a2a30' : '#4d5a78'
+    context.strokeStyle = hoodie ? '#2a2a30' : '#4d5a78'
     context.stroke()
   }
 
   // Body: the costume layer.
   context.lineWidth = 1.5
   context.strokeStyle = PENCIL
-  context.fillStyle = hostile ? '#26262c' : costume
+  context.fillStyle = hoodie ? '#26262c' : costume
   context.beginPath()
   context.roundRect(centreX - 9, feetY - 42 + sag, 18, 24, 6)
   context.fill()
@@ -573,6 +577,15 @@ export function drawCloudling(
     context.ellipse(centreX + 3.8, headY + 0.5, 1.7, squint, 0, 0, Math.PI * 2)
     context.fill()
   } else {
+    if (side === 'hood-down') {
+      // The hood, lowered: folds of black cloth behind the neck, on the shoulders.
+      context.fillStyle = '#26262c'
+      context.beginPath()
+      context.ellipse(centreX, headY + 8.5, 12.5, 6, 0, Math.PI * 0.92, Math.PI * 2.08)
+      context.closePath()
+      context.fill()
+      context.stroke()
+    }
     context.fillStyle = SKIN
     context.beginPath()
     context.arc(centreX, headY, 9, 0, Math.PI * 2)
@@ -629,7 +642,7 @@ export function drawKite(
   context: CanvasRenderingContext2D,
   x: number,
   y: number,
-  side: CloudlingSide,
+  side: KiteSide,
   state: KiteState,
   time: number,
   scale = 1,

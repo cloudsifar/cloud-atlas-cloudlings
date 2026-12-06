@@ -1,7 +1,7 @@
 // Every shipped level must be valid, unsolved at the start, and solvable.
 
 import { describe, expect, it } from 'vitest'
-import { FACT_CARDS, LEVELS, runLevel, validateLevel } from '../../src/levels'
+import { FACT_CARDS, LEVELS, populationAt, runLevel, validateLevel } from '../../src/levels'
 
 /** Levels 1–3 are the beginner levels: every setting the narrator asks for pulses. */
 const BEGINNER_LEVELS = 3
@@ -433,17 +433,44 @@ describe('validateLevel', () => {
     })
 
     it('rejects turns out of the narrator’s order, or at a step that doesn’t exist', () => {
-      const backwards = brokenFestival((level) => kite(level, 'hooded').then!.reverse())
+      const backwards = brokenFestival((level) => kite(level, 'anonymous').then!.reverse())
       expect(backwards.some((error) => error.includes('turns must follow'))).toBe(true)
-      const nowhere = brokenFestival((level) => (kite(level, 'hooded').then![0]!.atStep = 'nope'))
+      const nowhere = brokenFestival(
+        (level) => (kite(level, 'anonymous').then![0]!.atStep = 'nope'),
+      )
       expect(nowhere.some((error) => error.includes('there is no narrator step "nope"'))).toBe(true)
     })
 
     it('checks the address after each turn: a turn to a hosted zone must ask for a record', () => {
       const errors = brokenFestival(
-        (level) => (kite(level, 'hooded').then![1]!.address = 'tickets'),
+        (level) => (kite(level, 'anonymous').then![1]!.address = 'tickets'),
       )
       expect(errors.some((error) => error.includes('population[3].then[1].address'))).toBe(true)
+    })
+
+    it('lowers the anonymous Cloudling’s hood at the night, green kite in hand, and gives his name: a paying customer has one', () => {
+      const night = festival!.narration.findIndex((step) => step.id === 'night')
+      const before = populationAt(festival!, night - 1).find((each) => each.id === 'anonymous')!
+      expect(before).toMatchObject({ hood: 'up', kind: 'hostile', name: 'The anonymous Cloudling' })
+      const after = populationAt(festival!, night).find((each) => each.id === 'anonymous')!
+      expect(after).toMatchObject({ hood: 'down', kind: 'friendly', name: 'Kenji, ticket holder' })
+      // He keeps both to the end of the level.
+      const last = populationAt(festival!, festival!.narration.length - 1)
+      expect(last.find((each) => each.id === 'anonymous')).toMatchObject({
+        hood: 'down',
+        name: 'Kenji, ticket holder',
+      })
+    })
+
+    it('rejects a hood that is neither up nor down, and a turn naming no one', () => {
+      const hood = brokenFestival((level) => (kite(level, 'anonymous').hood = 'off'))
+      expect(hood).toContain('population[3].hood: expected "up" or "down"')
+      const turnHood = brokenFestival(
+        (level) => (kite(level, 'anonymous').then![2]!.hood = 'sideways'),
+      )
+      expect(turnHood).toContain('population[3].then[2].hood: expected "up" or "down"')
+      const nameless = brokenFestival((level) => (kite(level, 'anonymous').then![2]!.name = ' '))
+      expect(nameless).toContain('population[3].then[2].name: expected a name')
     })
 
     it('rejects a crowd starting step, a time of day or a figure that doesn’t exist', () => {

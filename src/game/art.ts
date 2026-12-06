@@ -259,7 +259,14 @@ export function drawArtBetween(
 // ---------------------------------------------------------------------------
 
 /** The operator (Level 9) wears a distinct hat and flies a box kite. */
-export type CloudlingSide = 'friendly' | 'hostile' | 'operator'
+/**
+ * How a Cloudling looks: its kite's side, or `hood-down`, the black hoodie with the hood
+ * lowered and the face showing (Level 12's anonymous Cloudling, once he books a ticket).
+ */
+export type CloudlingSide = KiteSide | 'hood-down'
+
+/** A kite's side: green, red, or the operator's box kite. */
+export type KiteSide = 'friendly' | 'hostile' | 'operator'
 
 /** A Cloudling's picture for a mood, or its idle one if that mood has none. */
 export function cloudlingArtId(side: CloudlingSide, mood: string): ArtId {
@@ -268,7 +275,7 @@ export function cloudlingArtId(side: CloudlingSide, mood: string): ArtId {
 }
 
 /** A kite's picture in a state: flying, tangled, netted or crumpled. */
-export function kiteArtId(side: CloudlingSide, state: string): ArtId {
+export function kiteArtId(side: KiteSide, state: string): ArtId {
   const wanted = `kite.${side}.${state}`
   return isArtId(wanted) ? wanted : (`kite.${side}.flying` as ArtId)
 }

@@ -40,9 +40,10 @@ export const REGION_NAMES: Record<RegionCode, string> = {
 }
 
 /**
- * What a Cloudling does from a later narrator step on (Level 12: the hooded Cloudling tries
- * something new at each phase, and at last books a ticket). Each field given replaces the
- * kite's own; null takes it away. Turns apply in order, each from its step on.
+ * What a Cloudling does from a later narrator step on (Level 12: the anonymous Cloudling
+ * tries something new at each phase, and at last books a ticket, his hood down and his
+ * name known). Each field given replaces the kite's own; null takes it away. Turns apply
+ * in order, each from its step on.
  */
 export type KiteTurn = {
   atStep: string
@@ -59,6 +60,9 @@ export type KiteTurn = {
   says?: string
   saysAfter?: { delivered: string; failed: string } | null
   labelAfter?: { delivered: string; failed?: string } | null
+  /** A new name: the anonymous Cloudling's, once a booking has given it (Level 12). */
+  name?: string
+  hood?: 'up' | 'down'
 }
 
 /** One Cloudling and the kite it flies. */
@@ -78,7 +82,7 @@ export type Kite = {
   destinationId: string
   /**
    * The name the kite asks for when it aims at a Route 53 hosted zone (Level 12): "seats"
-   * for seats.hatsuyuki.example. Route 53 answers it, and the kite flies on to whatever the
+   * for seats.yukidako.jp. Route 53 answers it, and the kite flies on to whatever the
    * record points at.
    */
   address?: string
@@ -150,10 +154,11 @@ export type Kite = {
    */
   appearsAt?: string
   /**
-   * Drawn in the black hood whatever kite it flies (Level 12's hooded Cloudling, who ends
-   * the night with a green kite, booking a ticket). Left out, the look follows `kind`.
+   * The black hoodie, whatever kite it flies (Level 12's anonymous Cloudling): `up`, only
+   * the eyes show; `down`, his face does, as when he books a ticket with a green kite.
+   * Left out, the look follows `kind`.
    */
-  hooded?: boolean
+  hood?: 'up' | 'down'
   /** What it does from later narrator steps on, in step order (`KiteTurn`, Level 12). */
   then?: KiteTurn[]
   /**

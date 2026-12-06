@@ -329,9 +329,14 @@ Planned with Simon on 29 November 2026 (ADR 0026) and **redesigned on 4 December
 30 narrator steps. What changed in the build is in ADR 0036's addendum: the edge has a
 column of its own beside the VPC; the red kite tries cross-site scripting, which AWS's
 Core rule set covers, not SQL injection; the port scanner's lesson went to the hooded
-Cloudling's SSH try; the morning's figures are the player's own.
+Cloudling's SSH try; the morning's figures are the player's own. On 6 December, with
+Simon: the edge moved low (Route 53's fog lowest, CloudFront just above it, in the public
+band); the film is named, _Yukidako_ (Snow Kite), at yukidako.jp; and the hooded
+Cloudling became the anonymous Cloudling, who at the end lowers his hood and has a name,
+Kenji.
 
-**The story.** Hatsuyuki Studio's short opens a film festival. The studio has block-booked
+**The story.** Hatsuyuki Studio's short, _Yukidako_ (Snow Kite), opens a film festival. Its
+domain is yukidako.jp. The studio has block-booked
 screening rooms in cinemas across Tokyo and sells the tickets itself: 5,000 seats for the
 opening weekend. CloudFront serves a free **extended preview** (the trailer and the opening
 scene: MP4 files, H.265 video and AAC audio, in 1080p and 4K). The preview goes live first;
@@ -343,12 +348,12 @@ production VPC of Levels 10–11, where the full film stays.
 1. **16:00, dusk: the preview.** A private bucket (Block Public Access on) holding the
    preview files and a page; a CloudFront distribution reading it through origin access
    control, the bucket policy naming only the distribution; Route 53's `watch` address.
-   Fly: the artists watch, by name. The hooded Cloudling tries for the full film (below).
+   Fly: the artists watch, by name. The anonymous Cloudling tries for the full film (below).
 2. **18:00: bookings open.** A load balancer (HTTPS) with WAF; an Auto Scaling group in
    both zones, with an On-Demand base and Spot above it for ★3; a Multi-AZ RDS database
    encrypted with KMS, holding the audience's names and emails. Route 53's `seats`
    address. Fly: the artists book seats. Red kites: a hidden script (cross-site
-   scripting) and a flood; the hooded Cloudling tries SSH.
+   scripting) and a flood; the anonymous Cloudling tries SSH.
 3. **The back-soon page.** `seats` fails over: the primary is the load balancer, evaluating
    its targets' health; the secondary is the back-soon page, through CloudFront.
 4. **The night, 18:00 to 01:00**, one flight with the clock, fast through quiet stretches:
@@ -361,7 +366,8 @@ production VPC of Levels 10–11, where the full film stays.
 5. **Morning** (told): the outage became the story; the other 3,000 sold out over the
    weekend; the edge served terabytes, the bucket each file a handful of times.
 
-**The hooded Cloudling**, after the full film, gently; each try teaches a lesson:
+**The anonymous Cloudling** (Level 10's stranger, hood up), after the full film, gently;
+each try teaches a lesson:
 
 - through CloudFront, `full-film-2160p.mp4`: 403, not 404, because without s3:ListBucket
   S3 won't say whether a file exists;
@@ -370,7 +376,8 @@ production VPC of Levels 10–11, where the full film stays.
 - a list of the bucket: the policy grants reading single files, not listing;
 - a booking server's SSH door: the security groups.
 
-At the end he books a ticket: black hood, green kite.
+At the end he books a ticket: his hood comes down, his kite is green, and his name shows,
+Kenji, because a paying customer has one.
 
 **Objectives (★1):**
 

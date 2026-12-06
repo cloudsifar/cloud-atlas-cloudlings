@@ -93,7 +93,7 @@ const SEATS: Route53Record = {
 const zone = (records: Route53Record[] = [WATCH, SEATS]): Route53Zone => ({
   kind: 'route53-zone',
   id: 'zone',
-  name: 'hatsuyuki.example',
+  name: 'yukidako.jp',
   records,
 })
 
@@ -128,10 +128,10 @@ const viewer = (object?: string, overrides: Partial<Flow> = {}): Flow => ({
   ...overrides,
 })
 
-/** The hooded Cloudling, asking for something he shouldn't have. */
-const hooded = (object?: string, overrides: Partial<Flow> = {}): Flow =>
+/** The anonymous Cloudling, asking for something he shouldn't have. */
+const anonymous = (object?: string, overrides: Partial<Flow> = {}): Flow =>
   viewer(object, {
-    id: 'hooded',
+    id: 'anonymous',
     source: { kind: 'internet', ip: BAD_RANGE_IP },
     intent: 'hostile',
     ...overrides,
@@ -223,7 +223,7 @@ describe('CloudFront with origin access control', () => {
 
 describe('a file that is not in the bucket', () => {
   it('is 403 Access Denied, not 404, when the distribution may not list the bucket', () => {
-    const result = evaluateFlow(festivalScene(), hooded('full-film-2160p.mp4'))
+    const result = evaluateFlow(festivalScene(), anonymous('full-film-2160p.mp4'))
     expect(result.outcome).toBe('blocked')
     const stop = failingStep(result)
     expect(stop?.ruleRef).toBe('403 Access Denied')
@@ -239,7 +239,7 @@ describe('a file that is not in the bucket', () => {
     }
     const result = evaluateFlow(
       festivalScene({ bucket: { policy: [readAndList] } }),
-      hooded('full-film-2160p.mp4'),
+      anonymous('full-film-2160p.mp4'),
     )
     expect(failingStep(result)).toMatchObject({ check: 'delivery', ruleRef: '404 Not Found' })
   })
@@ -255,7 +255,7 @@ describe('a request for the root of the address', () => {
   it('with no default root object, asks S3 to list the bucket, which a read-only policy refuses', () => {
     const result = evaluateFlow(
       festivalScene({ distribution: { defaultRootObject: null } }),
-      hooded(),
+      anonymous(),
     )
     expect(result.outcome).toBe('blocked')
     const stop = failingStep(result)
@@ -263,7 +263,7 @@ describe('a request for the root of the address', () => {
     expect(stop?.explanation).toMatch('no default root object')
   })
 
-  it('with no default root object and listing allowed, hands the hooded Cloudling the list: a breach', () => {
+  it('with no default root object and listing allowed, hands the anonymous Cloudling the list: a breach', () => {
     const readAndList: BucketPolicyStatement = {
       ...readByDistribution,
       actions: ['s3:Read', 's3:List'],
@@ -272,14 +272,14 @@ describe('a request for the root of the address', () => {
       distribution: { defaultRootObject: null },
       bucket: { policy: [readAndList] },
     })
-    expect(evaluateFlow(scene, hooded()).outcome).toBe('breach')
+    expect(evaluateFlow(scene, anonymous()).outcome).toBe('breach')
     expect(evaluateFlow(scene, viewer()).outcome).toBe('delivered')
   })
 })
 
 describe('the bucket asked directly', () => {
   const direct = (action: 's3:Read' | 's3:List'): Flow => ({
-    id: 'hooded-direct',
+    id: 'anonymous-direct',
     source: { kind: 'internet', ip: BAD_RANGE_IP },
     destination: { kind: 'resource', id: 'preview' },
     port: 443,
@@ -312,11 +312,11 @@ describe('Route 53', () => {
       ruleRef: 'alias',
       at: { kind: 'resource', id: 'zone' },
     })
-    expect(result.trace[0]?.explanation).toMatch('watch.hatsuyuki.example')
+    expect(result.trace[0]?.explanation).toMatch('watch.yukidako.jp')
   })
 
   it('names the full address: the record, then the domain', () => {
-    expect(hostOf(zone(), 'seats')).toBe('seats.hatsuyuki.example')
+    expect(hostOf(zone(), 'seats')).toBe('seats.yukidako.jp')
   })
 
   it('answers nothing for a name that has no record', () => {
@@ -486,10 +486,10 @@ describe('scene validation for the edge', () => {
 
   it('a record name is one label, used once', () => {
     expect(problems(festivalScene({ records: [WATCH, { ...WATCH }] }))).toEqual([
-      '"hatsuyuki.example" has two records named "watch".',
+      '"yukidako.jp" has two records named "watch".',
     ])
     expect(problems(festivalScene({ records: [{ name: 'watch.now', targetId: 'cdn' }] }))).toEqual([
-      'A record name in "hatsuyuki.example" must be one label, like "seats".',
+      'A record name in "yukidako.jp" must be one label, like "seats".',
     ])
   })
 

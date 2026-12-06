@@ -358,6 +358,10 @@ export function validateLevel(value: unknown, knownFactCardIds: string[]): strin
           errors.push(`${where}.destinationId: "${turn.destinationId}" does not exist`)
         if (turn.port !== undefined && !(Number.isInteger(turn.port) && turn.port > 0))
           errors.push(`${where}.port: expected a port number`)
+        if (turn.hood !== undefined && turn.hood !== 'up' && turn.hood !== 'down')
+          errors.push(`${where}.hood: expected "up" or "down"`)
+        if (turn.name !== undefined && (typeof turn.name !== 'string' || turn.name.trim() === ''))
+          errors.push(`${where}.name: expected a name`)
         if (
           turn.backendCall !== undefined &&
           turn.backendCall !== null &&
@@ -401,8 +405,8 @@ export function validateLevel(value: unknown, knownFactCardIds: string[]): strin
       )
         errors.push(`${journey.where}.object: expected a file name, like "index.html"`)
     }
-    if (kite.hooded !== undefined && typeof kite.hooded !== 'boolean')
-      errors.push(`${path}.hooded: expected true or false`)
+    if (kite.hood !== undefined && kite.hood !== 'up' && kite.hood !== 'down')
+      errors.push(`${path}.hood: expected "up" or "down"`)
     if (kite.backendCall && !solutionIds.has(kite.backendCall.destinationId)) {
       errors.push(
         `${path}.backendCall.destinationId: "${kite.backendCall.destinationId}" does not exist in the reference solution`,

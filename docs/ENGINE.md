@@ -699,7 +699,7 @@ fix that takes the booking app down.
 
 - **Modelled.**
   - **Addresses.** A `route53-zone` (a public hosted zone, global, outside the VPC) holds
-    `records`: a name ("seats" answers seats.hatsuyuki.example) and an alias target, a load
+    `records`: a name ("seats" answers seats.yukidako.jp) and an alias target, a load
     balancer or a CloudFront distribution. A kite or a crowd aims at the zone with an
     `address` (`Flow.address`, `Kite.address`, `Crowd.address`), and Route 53 answers first:
     a `dns` step in the trace, then the journey to whatever it named. No record, or a

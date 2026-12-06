@@ -324,6 +324,48 @@
       "priority": 1,
       "description": "A hostile Cloudling, snickering: its kite got in (a breach)."
     },
+    "cloudling.hood-down.idle": {
+      "file": null,
+      "width": 34,
+      "height": 58,
+      "anchor": [0.5, 1],
+      "frames": 1,
+      "fps": 8,
+      "points": {
+        "hand": [0.85, 0.52]
+      },
+      "group": "Cloudlings",
+      "priority": 2,
+      "description": "Level 12's anonymous Cloudling, once he books a ticket: the black hoodie, hood down, his face showing, holding the string of a green kite."
+    },
+    "cloudling.hood-down.cheer": {
+      "file": null,
+      "width": 34,
+      "height": 58,
+      "anchor": [0.5, 1],
+      "frames": 4,
+      "fps": 8,
+      "points": {
+        "hand": [0.85, 0.52]
+      },
+      "group": "Cloudlings",
+      "priority": 2,
+      "description": "The anonymous Cloudling with his hood down, jumping and cheering: his ticket is booked."
+    },
+    "cloudling.hood-down.droop": {
+      "file": null,
+      "width": 34,
+      "height": 58,
+      "anchor": [0.5, 1],
+      "frames": 1,
+      "fps": 8,
+      "points": {
+        "hand": [0.85, 0.52]
+      },
+      "group": "Cloudlings",
+      "priority": 2,
+      "description": "The anonymous Cloudling with his hood down, drooping: his booking was stopped or timed out."
+    },
     "cloudling.operator.idle": {
       "file": null,
       "width": 34,

@@ -139,6 +139,27 @@ the rest. The engine is `docs/ENGINE.md` section 22; the authoring fields are in
 13. **The level tests** now check each "fly" step's words against the Cloudlings as they
     are at that step, because Level 12's Cloudlings change what they do between steps.
 
+14. **The edge sits low** (Simon, 6 December 2026). Altitude means nearness to the
+    internet, and CloudFront was drawn level with the private subnets, beside the fleet.
+    It now sits in the public band, just above Route 53's fog: the edge nearest the
+    viewers, level with the other front door, the load balancer. Route 53 stays lowest,
+    because every kite asks it first. The origin link climbs from the edge to the bucket,
+    high in the account band, which shows that only the distribution reaches it. The WAF
+    caption, which ran into the fog, moves inside the load balancer when the narrowed VPC
+    leaves no room beside the net.
+15. **The film has a name** (Simon, 6 December 2026): _Yukidako_ (Snow Kite). Its domain
+    is yukidako.jp, so viewers type watch.yukidako.jp and book at seats.yukidako.jp; the
+    distribution is `yukidako-preview-distribution`. It was hatsuyuki.example, a name
+    reserved for documentation, which read as a placeholder. A coined title keeps the
+    domain unlikely to be anyone's real site.
+16. **The anonymous Cloudling** (Simon, 6 December 2026). The hooded Cloudling is now the
+    anonymous Cloudling. At the night his hood comes down, his kite turns green, and his
+    name shows on the grass, Kenji, because a paying customer has one. A kite's look is
+    `hood: "up" | "down"` (it was `hooded: true`), and a turn can change `hood` and
+    `name`. The look with the hood down has manifest entries (`cloudling.hood-down.*`)
+    awaiting art; until then it is drawn in code: the black hoodie, the hood lowered
+    behind the neck, and his face.
+
 Sources added for these: [target tracking can't scale on missing data](https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-scaling-target-tracking.html);
 [Auto Scaling health checks](https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-health-checks.html);
 [Route 53 alias targets](https://docs.aws.amazon.com/Route53/latest/APIReference/API_AliasTarget.html).

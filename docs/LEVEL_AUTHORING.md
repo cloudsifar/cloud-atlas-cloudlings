@@ -267,10 +267,15 @@ frame 12." }`. What the Cloudling says when clicked once its kite has landed, if
 - `then` (optional, Level 12): what the Cloudling does from later narrator steps on, in
   step order. Each turn gives `atStep` and the fields that change (`kind`, `destinationId`,
   `address`, `object`, `port`, `action`, `backendCall`, `label`, `says`, `saysAfter`,
-  `labelAfter`); `null` takes a field away. The hooded Cloudling tries a new trick at each
-  phase and, at the night, turns friendly and books a ticket. Reaching a turn's step marks
-  the last flight out of date.
-- `hooded` (optional, Level 12): drawn in the black hood whatever kite it flies.
+  `labelAfter`, `hood`, `name`); `null` takes a field away. The anonymous Cloudling tries a
+  new trick at each phase and, at the night, turns friendly and books a ticket: his hood
+  comes down, and his name shows, because a paying customer has one. Reaching a turn's
+  step marks the last flight out of date.
+- `hood` (optional, Level 12): `"up"`, drawn in the black hoodie with only the eyes
+  showing, whatever kite it flies; `"down"`, the hoodie with the face showing. Left out,
+  the look follows `kind`. A Cloudling with no comma in its `name` ("The anonymous
+  Cloudling") has the whole name lettered beneath it; "Kenji, ticket holder" shows
+  "Kenji".
 - `rate` (optional) is how many requests the Cloudling sends in five minutes. Leave it
   out for an ordinary visitor (counted as 20). A flood sets it high (Level 7: 3000);
   above ten times the ordinary rate it is drawn as a flock of kites. Only a WAF
@@ -362,13 +367,13 @@ each with a name and an alias target, and optionally a failover:
 {
   "kind": "route53-zone",
   "id": "studio-zone",
-  "name": "hatsuyuki.example",
+  "name": "yukidako.jp",
   "records": [
-    { "name": "watch", "targetId": "preview-distribution" },
+    { "name": "watch", "targetId": "yukidako-preview-distribution" },
     {
       "name": "seats",
       "targetId": "bookings-alb",
-      "failoverTargetId": "preview-distribution",
+      "failoverTargetId": "yukidako-preview-distribution",
       "failoverPage": "back-soon.html"
     }
   ]

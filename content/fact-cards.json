@@ -465,7 +465,7 @@
   },
   "route53-zone": {
     "title": "Amazon Route 53",
-    "body": "AWS's DNS service. A public hosted zone holds the records for one domain: each record turns an address people type, such as seats.hatsuyuki.example, into where to go. An alias record points straight at an AWS resource, such as a load balancer or a CloudFront distribution, and AWS keeps it up to date. Route 53 is global: it sits outside every VPC and Region.",
+    "body": "AWS's DNS service. A public hosted zone holds the records for one domain: each record turns an address people type, such as seats.yukidako.jp, into where to go. An alias record points straight at an AWS resource, such as a load balancer or a CloudFront distribution, and AWS keeps it up to date. Route 53 is global: it sits outside every VPC and Region.",
     "points": [
       "Failover routing: a primary record and a secondary. Route 53 answers with the primary while it is healthy, and with the secondary while it isn't.",
       "An alias to a load balancer can evaluate target health: it counts as healthy while the load balancer has at least one healthy target, so no separate health check is needed.",
