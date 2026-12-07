@@ -147,7 +147,8 @@ the tasks are goals, and the hints carry the answer (Simon, 6 December).
 1. **Arrival** (read). The Region: what a Region is, its zones (Frankfurt has three; the
    sky shows two), and why the fair builds here: it keeps exhibitors' and visitors'
    details in the EU, its visitors are close by, and prices differ between Regions.
-   Optionally a real choice between the four Regions, with the reasons (open decision 4).
+   No Region choice: the journey to Frankfurt is the segue before the level (open
+   decision 4).
 2. **The fair** (read). What's happening this week, and why it matters. Unreleased
    catalogues and covers go to the bucket through the upload servers, so cost and privacy
    are both at stake.
@@ -685,7 +686,16 @@ requirements, 27 November 2026:
    Shorten them when those levels are next touched, and take them off
    `LONG_STEPS_TO_SHORTEN` in `tests/levels/levels.test.ts`, which holds every other step
    to 330 characters.
-4. **Frankfurt's Region step** (Level 4, step 1): narration only, or a real choice
-   between the four Regions, each answer with its reasons (a new step type)?
-5. **Frankfurt's cast:** Lena, Felix, Hannah and Jonas as above, or Simon's own.
-6. **Level 4's title:** keep _Skyway_, now that the skyway is one of its three beats?
+4. **Decided (Simon, 7 December): no Region step.** Moving to a new Region is a segue
+   between chapters, between Levels 3 and 4, 6 and 7, and 9 and 10:
+   - an animation of about 8 seconds: a Cloudling engineer and the professor board a plane
+     and fly from one Region to the next, echoing the flights across the world between
+     levels in 1990s games;
+   - if that proves clumsy or too heavy, a title card instead.
+
+   Level 4's arrival step still introduces the Region in narration (6 December).
+
+5. **Decided: Frankfurt's cast** is Lena, Felix, Hannah and Jonas. São Paulo's Cloudlings
+   will be named too, and possibly N. Virginia's, though that chapter may stay more
+   abstract and simple.
+6. **Decided: Level 4 keeps its title,** _Skyway_.

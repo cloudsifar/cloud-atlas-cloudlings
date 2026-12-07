@@ -388,9 +388,34 @@ December):
 - a German cast and identity for Levels 4–6;
 - Levels 5 and 6 fade the instructions Level 4 now teaches.
 
-Waiting on Simon's notes and on open decisions 4–6 there. Level 4's wrong opening ("From
-here on you get a goal and hints, not steps") and its inaccurate "crosses the ground" are
+Open decisions 4–6 there were settled on 7 December. Level 4's wrong opening ("From here
+on you get a goal and hints, not steps") and its inaccurate "crosses the ground" are
 already fixed in the current level.
+
+**Noted with Simon on 7 December, to implement next:**
+
+1. **The title is simply _Cloudlings_.** Remove "Cloud Atlas" from:
+   - the main menu's heading and the start screen's logo (`screens.ts`, twice);
+   - the small-screen notice (`main.ts`);
+   - the page title and its social cards (`index.html`).
+
+   The README and the docs' headings follow. The repository's name is a separate question.
+
+2. **Cloud Atlas and the AWS docs:**
+   - the About screen points to Cloud Atlas, Simon's illustrated guide, with links;
+   - links to the official AWS docs appear throughout the game. The 47 fact cards' "Read
+     more in Cloud Atlas, p. TODO(Simon)" lines become those links. The engine tests
+     already cite an AWS doc for each behaviour, so most links exist.
+3. **The segue between Regions** (LEVEL_PLANS, open decision 4). Between Levels 3 and 4, 6
+   and 7, and 9 and 10: an animation of about 8 seconds of a Cloudling engineer and the
+   professor flying to the next Region, or a title card if that's clumsy or heavy. To
+   weigh when building:
+   - drawn in the canvas (a world map, a plane, a dotted route) it costs a few hundred kB;
+     a video costs megabytes;
+   - a click or key skips it;
+   - with reduced motion it's the title card.
+4. **Names for São Paulo's Cloudlings** (Levels 7–9), and possibly N. Virginia's.
+5. **The Frankfurt rebuild** as planned, after Simon's play-through notes.
 
 **Also waiting on Simon:**
 
