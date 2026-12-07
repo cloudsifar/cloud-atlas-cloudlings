@@ -6,7 +6,7 @@ kites that test whether the architecture works and is secure.
 
 Concept, teaching design and art direction by Simon Farrell. Implementation AI-assisted.
 
-**Status:** Levels 1–5 are playable with placeholder art. See [`PROGRESS.md`](PROGRESS.md)
+**Status:** Levels 1–12 are playable with placeholder art. See [`PROGRESS.md`](PROGRESS.md)
 for exactly what is done, what is next, and what has not been verified yet.
 
 ## Run it
