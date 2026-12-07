@@ -673,6 +673,27 @@
           "gain": 0.14
         }
       ]
+    },
+    "flight": {
+      "file": null,
+      "placeholder": [
+        {
+          "wave": "triangle",
+          "from": 110,
+          "to": 140,
+          "start": 0,
+          "duration": 1.6,
+          "gain": 0.05
+        },
+        {
+          "wave": "noise",
+          "from": 900,
+          "to": 500,
+          "start": 0,
+          "duration": 1.8,
+          "gain": 0.04
+        }
+      ]
     }
   }
 }

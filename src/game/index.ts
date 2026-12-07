@@ -54,3 +54,12 @@ export {
   themeVariables,
   type UiTheme,
 } from './uiTheme'
+export {
+  drawFlight,
+  FLIGHT_MS,
+  FLIGHT_STILL_MS,
+  flightBetween,
+  flightProgress,
+  routeBetween,
+  type FlightFrame,
+} from './segue'

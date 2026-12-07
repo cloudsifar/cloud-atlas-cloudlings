@@ -1,4 +1,4 @@
-/* Cloud Atlas: Cloudlings — styles for the DOM around the canvas.
+/* Cloudlings — styles for the DOM around the canvas.
    The look: a manga-style hue system on warm paper, one set of hues per AWS region (ADR
    0038), set in the 1990s encyclopedia's type (ADR 0008, 0009).
    Everything sits inside a 1280×720 stage that is scaled to fit the window,
@@ -856,6 +856,13 @@ label.field input[type='number'] {
 .fact-card ul {
   padding-left: 18px;
 }
+/* The official AWS docs for the card: each opens in a new tab. */
+.fact-card .aws-docs {
+  margin: 0 0 12px;
+}
+.fact-card .aws-docs li {
+  margin-bottom: 3px;
+}
 .atlas-ref {
   color: var(--ink-soft);
   margin: 10px 0;
@@ -920,11 +927,6 @@ label.field input[type='number'] {
   line-height: 1.25;
   color: var(--ink);
   text-shadow: 3px 3px 0 var(--paper);
-}
-.title-logo span {
-  display: block;
-  font-size: 0.5em;
-  color: var(--ink-soft);
 }
 .title-logo.small {
   font-size: 32px;
@@ -1210,6 +1212,41 @@ label.field input[type='number'] {
 }
 
 /* ---- between levels (ADR 0010) ------------------------------------------- */
+
+/* The flight to a new Region (ADR 0039, src/game/segue.ts): over everything, the map
+   fades in over the dissolved sky and out into the new level's title. A click skips it. */
+.region-flight {
+  position: absolute;
+  inset: 0;
+  z-index: 60;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 500ms ease;
+}
+.region-flight.visible {
+  opacity: 1;
+}
+.region-flight.leaving {
+  opacity: 0;
+}
+.region-flight canvas {
+  display: block;
+  width: 1280px;
+  height: 720px;
+}
+.region-flight .flight-skip {
+  position: absolute;
+  right: 18px;
+  bottom: 10px;
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+@media (prefers-reduced-motion: reduce) {
+  .region-flight {
+    transition: none;
+  }
+}
 
 /* The new level's number and name, in the middle of the screen, over the dissolved sky. */
 .level-intro {

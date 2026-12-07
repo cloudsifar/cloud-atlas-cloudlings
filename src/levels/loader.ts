@@ -26,7 +26,15 @@ export type FactCard = {
   /** Optional short points shown as a list under the body, e.g. the CIDR sizes. */
   points?: string[]
   simplifications: string[]
+  /** The official AWS documentation the card links to: at least one page. */
+  awsDocs: { title: string; url: string }[]
+  /** Its page in Cloud Atlas, Simon's illustrated guide, or TODO(Simon) until he gives it. */
   atlasPage: string
+}
+
+/** The card's Cloud Atlas page, once Simon has given it: never a TODO shown to a player. */
+export function cloudAtlasPage(card: FactCard): string | undefined {
+  return card.atlasPage.startsWith('TODO') ? undefined : card.atlasPage
 }
 
 export const FACT_CARDS: Record<string, FactCard> = factCards

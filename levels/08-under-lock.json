@@ -441,6 +441,7 @@
   "population": [
     {
       "id": "green-1",
+      "name": "Beatriz, from Pinheiros",
       "kind": "friendly",
       "groundPosition": 0,
       "ip": "203.0.113.10",
@@ -456,6 +457,7 @@
     },
     {
       "id": "green-2",
+      "name": "Larissa, from Mooca",
       "kind": "friendly",
       "groundPosition": 1,
       "ip": "192.0.2.20",
@@ -470,6 +472,7 @@
     },
     {
       "id": "green-3",
+      "name": "Rafael, from Vila Madalena",
       "kind": "friendly",
       "groundPosition": 2,
       "ip": "203.0.113.31",
@@ -485,6 +488,7 @@
     },
     {
       "id": "green-4",
+      "name": "Gabriel, from Campinas",
       "kind": "friendly",
       "groundPosition": 3,
       "ip": "192.0.2.44",

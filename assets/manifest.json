@@ -827,6 +827,24 @@
       "priority": 3,
       "description": "The start screen: one picture with the title and the credit painted in. The Start button sits in the middle, under the Cloudling's front shoe, covering its heel (its place follows the painting, in src/ui/styles.css). About 16:9, covering the 1280 × 720 stage; drawn at 2752 × 1536."
     },
+    "segue.world-map": {
+      "file": null,
+      "width": 1280,
+      "height": 720,
+      "anchor": [0, 0],
+      "group": "Between Regions",
+      "priority": 2,
+      "description": "The map of the world the plane crosses between chapters (Levels 3 to 4, 6 to 7, 9 to 10), covering the stage. The four Regions sit where the game marks them: N. Virginia, Frankfurt, São Paulo and Tokyo (REGION_PLACES in src/game/segue.ts, an equirectangular map 1280 × 640 with 40 above and below). A 1990s game's flight map, in coloured pencil."
+    },
+    "segue.plane": {
+      "file": null,
+      "width": 96,
+      "height": 48,
+      "anchor": [0.5, 0.5],
+      "group": "Between Regions",
+      "priority": 2,
+      "description": "The plane, nose to the right, with a Cloudling engineer and the professor at its windows. It turns along the route and is mirrored when it flies west. A strip of frames may turn its propeller."
+    },
     "ui.link-preview": {
       "file": null,
       "width": 1200,

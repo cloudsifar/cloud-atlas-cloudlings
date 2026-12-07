@@ -18,6 +18,7 @@ import {
 } from '../game'
 import { LEVELS, REGION_NAMES, type Level } from '../levels'
 import { button, h, wearRegion } from './dom'
+import { CLOUD_ATLAS_URL, GITHUB_URL } from './links'
 
 /**
  * Placeholder key art, generated in code at the final dimensions. The final
@@ -84,7 +85,7 @@ export function mountStartScreen(root: HTMLElement, onStart: () => void): void {
     h(
       'div',
       { class: keyArt ? 'start-overlay with-key-art' : 'start-overlay' },
-      h('h1', { class: 'title-logo' }, 'Cloud Atlas', h('span', { textContent: 'Cloudlings' })),
+      h('h1', { class: 'title-logo', textContent: 'Cloudlings' }),
       start,
     ),
   )
@@ -160,7 +161,7 @@ export function mountMenu(root: HTMLElement, actions: MenuActions): void {
   }
 
   page.append(
-    h('h1', { class: 'title-logo small' }, 'Cloud Atlas', h('span', { textContent: 'Cloudlings' })),
+    h('h1', { class: 'title-logo small', textContent: 'Cloudlings' }),
     h(
       'div',
       { class: 'menu-columns' },
@@ -235,11 +236,25 @@ export function mountMenu(root: HTMLElement, actions: MenuActions): void {
           'p',
           null,
           h('a', {
-            href: 'https://github.com/cloudsifar',
+            href: GITHUB_URL,
             textContent: 'github.com/cloudsifar',
             target: '_blank',
             rel: 'noopener',
           }),
+        ),
+        // Simon's guide (7 December 2026): the About screen points to it.
+        h(
+          'p',
+          null,
+          CLOUD_ATLAS_URL === undefined
+            ? h('em', { textContent: 'Cloud Atlas' })
+            : h('a', {
+                href: CLOUD_ATLAS_URL,
+                textContent: 'Cloud Atlas',
+                target: '_blank',
+                rel: 'noopener',
+              }),
+          ', Simon\'s illustrated guide to AWS and DevOps, is the place to read more. Every "What is this?" card also links to the official AWS documentation for what it describes.',
         ),
         h('p', {
           class: 'note',

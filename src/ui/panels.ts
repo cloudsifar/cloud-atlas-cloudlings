@@ -44,6 +44,7 @@ import {
   type PipelineLogEntry,
 } from '../game'
 import {
+  cloudAtlasPage,
   crowdInForce,
   FACT_CARDS,
   landedLabel,
@@ -1147,6 +1148,7 @@ function framesSection(frames: FrameRecord[], scene: Scene): HTMLElement {
 export function renderFactCard(id: string, onClose: () => void): HTMLElement | null {
   const card = FACT_CARDS[id]
   if (!card) return null
+  const atlasPage = cloudAtlasPage(card)
   return h(
     'div',
     { class: 'modal', attrs: { role: 'dialog', 'aria-label': card.title } },
@@ -1166,7 +1168,21 @@ export function renderFactCard(id: string, onClose: () => void): HTMLElement | n
       card.simplifications.length > 0
         ? h('ul', null, ...card.simplifications.map((text) => h('li', { textContent: text })))
         : null,
-      h('p', { class: 'atlas-ref', textContent: `Read more in Cloud Atlas, p. ${card.atlasPage}` }),
+      h('h4', { textContent: 'In the AWS docs' }),
+      h(
+        'ul',
+        { class: 'aws-docs' },
+        ...card.awsDocs.map((page) =>
+          h(
+            'li',
+            null,
+            h('a', { href: page.url, textContent: page.title, target: '_blank', rel: 'noopener' }),
+          ),
+        ),
+      ),
+      atlasPage === undefined
+        ? null
+        : h('p', { class: 'atlas-ref', textContent: `Read more in Cloud Atlas, p. ${atlasPage}` }),
       button('Close', onClose, 'fact-close', 'primary'),
     ),
   )

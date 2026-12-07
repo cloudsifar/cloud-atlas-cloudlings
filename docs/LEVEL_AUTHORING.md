@@ -665,8 +665,12 @@ is. Text inside a dropdown option cannot be bold and is left plain.
 ## Player-facing text elsewhere
 
 - `content/explanations.json`: the box shown when a cloud is placed, one entry per service.
-- `content/fact-cards.json`: fact cards, including each service's disclosed
-  simplifications and its Cloud Atlas page reference (`TODO(Simon)`).
+- `content/fact-cards.json`: fact cards. Each has:
+  - the service's disclosed simplifications;
+  - `awsDocs`, at least one link to the official AWS documentation (a test holds every
+    link to `https://docs.aws.amazon.com/`);
+  - its Cloud Atlas page, `TODO(Simon)` until he gives it. A TODO is never shown to a
+    player.
 
 ## Pictures
 

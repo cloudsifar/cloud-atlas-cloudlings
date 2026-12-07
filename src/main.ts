@@ -81,18 +81,19 @@ function showLevel(level: Level, guidedRun: boolean): void {
     level,
     screen: mountGameScreen(gameLayer, level, {
       toMenu: showMenu,
-      toNextLevel: next ? () => changeLevel(next, guidedRun, true) : null,
+      toNextLevel: next ? () => changeLevel(next, guidedRun, true, level) : null,
     }),
   }
 }
 
 /**
  * Starts a level with its title card (ADR 0010). From "Next level" the old sky dissolves
- * into pixels first; from the menu the new level starts at the title.
+ * into pixels first, and into a new Region the plane flies there (`from`, the level left);
+ * from the menu the new level starts at the title.
  */
-function changeLevel(level: Level, guidedRun: boolean, dissolve: boolean): void {
+function changeLevel(level: Level, guidedRun: boolean, dissolve: boolean, from?: Level): void {
   useLayers()
-  void playLevelChange(stage, gameLayer, level, () => showLevel(level, guidedRun), dissolve)
+  void playLevelChange(stage, gameLayer, level, () => showLevel(level, guidedRun), dissolve, from)
 }
 
 function showStart(): void {
@@ -106,12 +107,7 @@ function showStart(): void {
         h(
           'div',
           { class: 'menu' },
-          h(
-            'h1',
-            { class: 'title-logo small' },
-            'Cloud Atlas',
-            h('span', { textContent: 'Cloudlings' }),
-          ),
+          h('h1', { class: 'title-logo small', textContent: 'Cloudlings' }),
           h('p', {
             textContent:
               'The editor needs a larger screen. A watch-only Demo Mode for phones is planned; for now, please open the game on a tablet or computer.',

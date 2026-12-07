@@ -188,7 +188,7 @@ Running log. Newest state first; updated at the end of every milestone.
 1. **The toolchain on Windows after each milestone.** It last ran on Level 12 (5
    December 2026, above): all 769 tests, the build and lint passed. After the next
    change, on Windows, after `git pull`: `npm ci --ignore-scripts` (expect no audit
-   findings), then `npm test` (48 test files and **820 passed** today, including the 40
+   findings), then `npm test` (50 test files and **831 passed** today, including the 40
    cases in `tests/tooling/vitest-shim.test.ts`), `npm run build` (writes `dist/`,
    including `dist/sounds/README.md`, and should no longer warn about chunk size) and
    `npm run lint`. Read each output, not only the exit code.
@@ -255,6 +255,10 @@ Running log. Newest state first; updated at the end of every milestone.
      arrive;
    - whether Germany's warm grey fill reads as a region of its own beside the neutral
      menu.
+     **The flight between Regions** (ADR 0039), after "Next level" on Level 3, 6 and 9:
+   - whether 8 seconds is right, and whether the plane, the route and the captions read;
+   - a click or a key skipping it, and the still map with reduced motion;
+   - the placeholder `flight` sound.
 4. **A person playing it again.** Simon played Levels 1–5 in a real browser on
    18–19 November; his changes are in ADR 0007. They need his eye: how dragging feels
    now, the sound levels, the subnet tints, the speech bubbles, Resume.
@@ -278,7 +282,10 @@ Running log. Newest state first; updated at the end of every milestone.
    priority and gateway endpoints), and for Level 5: target tracking scaling, Auto
    Scaling capacity limits (desired between minimum and maximum), and ALB HTTP 504
    when a busy target does not answer in time. The other links were not each opened:
-   click through them once.
+   click through them once. The fact cards' 83 links to the AWS docs (ADR 0039) were
+   chosen from those citations and from searches, and none could be opened from the
+   sandbox: run `npm run check:links` where there is network, and replace any page that
+   fails or redirects to a landing page.
 
 ## Known issues
 
@@ -392,7 +399,8 @@ Open decisions 4–6 there were settled on 7 December. Level 4's wrong opening (
 on you get a goal and hints, not steps") and its inaccurate "crosses the ground" are
 already fixed in the current level.
 
-**Noted with Simon on 7 December, to implement next:**
+**Noted with Simon on 7 December, to implement next.** Items 1–4 are done (ADR 0039, 7
+December 2026); item 5 is under way.
 
 1. **The title is simply _Cloudlings_.** Remove "Cloud Atlas" from:
    - the main menu's heading and the start screen's logo (`screens.ts`, twice);
@@ -1235,3 +1243,16 @@ Two places where the brief's wording was made more exact:
     - the endpoint's trace step and fact card say what it really buys;
     - the NAT Gateway card says it is zonal by default, since a regional mode arrived in
       November 2025.
+- **Session 3, continued: the title, the AWS docs and the flights (ADR 0039, 7 December
+  2026, with Simon).**
+  - The game is called _Cloudlings_ on every screen, in the page title and in the README.
+  - Each of the 47 fact cards links to the AWS docs (83 pages). The placeholder Cloud
+    Atlas line is hidden until Simon gives the page. The About screen points to Cloud
+    Atlas. `npm run check:links` checks the links where there is network.
+  - Between chapters (Levels 3→4, 6→7, 9→10), "Next level" flies the engineer and the
+    professor across a world map in 8 seconds. A click or a key skips it; with reduced
+    motion it's a still map. Placeholder art and sound until Simon's arrive.
+  - São Paulo's Cloudlings have names (Levels 7–9).
+  - 831 tests pass offline in both modes (11 new). ESLint, Prettier and `tsc` pass on
+    Simon's machine. The flight was checked in drawings from a test page: N. Virginia to
+    Frankfurt, Frankfurt to São Paulo, São Paulo to Tokyo.

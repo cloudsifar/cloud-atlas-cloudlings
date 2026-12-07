@@ -146,6 +146,13 @@ No code changes. If a picture fails to load, its placeholder is drawn instead.
 | --- | --- | --- | --- | --- | --- | --- |
 | `ui.narrator.idle` | 56 × 56 | 0.5, 0.5 | 1 |  | The narrator in the bottom box, idling. | placeholder |
 
+### Between Regions
+
+| Id | Size (px) | Anchor | Frames | Notes | Description | File |
+| --- | --- | --- | --- | --- | --- | --- |
+| `segue.world-map` | 1280 × 720 | 0, 0 | 1 |  | The map of the world the plane crosses between chapters (Levels 3 to 4, 6 to 7, 9 to 10), covering the stage. The four Regions sit where the game marks them: N. Virginia, Frankfurt, São Paulo and Tokyo (REGION_PLACES in src/game/segue.ts, an equirectangular map 1280 × 640 with 40 above and below). A 1990s game's flight map, in coloured pencil. | placeholder |
+| `segue.plane` | 96 × 48 | 0.5, 0.5 | 1 |  | The plane, nose to the right, with a Cloudling engineer and the professor at its windows. It turns along the route and is mirrored when it flies west. A strip of frames may turn its propeller. | placeholder |
+
 ## Priority 3: finishing touches
 
 ### Sky constructs and effects

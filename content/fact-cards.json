@@ -5,12 +5,24 @@
     "simplifications": [
       "The game has one VPC with fixed subnets. Real VPCs can be laid out any way you like."
     ],
+    "awsDocs": [
+      {
+        "title": "What is Amazon VPC?",
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/what-is-amazon-vpc.html"
+      }
+    ],
     "atlasPage": "TODO(Simon)"
   },
   "internet-gateway": {
     "title": "Internet Gateway",
     "body": "The gate between your VPC and the internet. Attaching one is not enough on its own: a subnet only becomes public when its route table sends internet traffic (0.0.0.0/0) to the gateway.",
     "simplifications": [],
+    "awsDocs": [
+      {
+        "title": "Enable internet access with an internet gateway",
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/VPC_Internet_Gateway.html"
+      }
+    ],
     "atlasPage": "TODO(Simon)"
   },
   "route-table": {
@@ -18,6 +30,16 @@
     "body": "A list of signposts for traffic leaving a subnet. Every route table has a local route for the VPC that cannot be removed. When several routes match, the most specific one wins.",
     "simplifications": [
       "Destinations are named choices (Internet, S3, DynamoDB) rather than address ranges you type."
+    ],
+    "awsDocs": [
+      {
+        "title": "Configure route tables",
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/VPC_Route_Tables.html"
+      },
+      {
+        "title": "Route priority",
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/route-tables-priority.html"
+      }
     ],
     "atlasPage": "TODO(Simon)"
   },
@@ -30,6 +52,16 @@
       "Health is judged instantly, and when an Availability Zone fails, the load balancer stops sending kites there the same minute. Real health checks take a few intervals to change their mind.",
       "The load balancer itself never runs out of capacity. Real ones scale automatically, but a sudden spike can briefly outpace them."
     ],
+    "awsDocs": [
+      {
+        "title": "What is an Application Load Balancer?",
+        "url": "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/introduction.html"
+      },
+      {
+        "title": "Health checks for target groups",
+        "url": "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/target-group-health-checks.html"
+      }
+    ],
     "atlasPage": "TODO(Simon)"
   },
   "security-group": {
@@ -38,6 +70,16 @@
     "simplifications": [
       "Ports are picked from a short list of named choices.",
       "Before Level 10, the least-privilege star judges inbound rules only. From Level 10 it judges outbound rules too: a load balancer should send only to its targets' group, and a group whose resource only answers needs no outbound rule."
+    ],
+    "awsDocs": [
+      {
+        "title": "Security groups",
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-security-groups.html"
+      },
+      {
+        "title": "Security group rules",
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/security-group-rules.html"
+      }
     ],
     "atlasPage": "TODO(Simon)"
   },
@@ -49,6 +91,16 @@
       "Replies are checked against one representative ephemeral port.",
       "There is no limit on rules per ACL (AWS allows 20 each way unless you ask for more)."
     ],
+    "awsDocs": [
+      {
+        "title": "Network ACLs",
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-network-acls.html"
+      },
+      {
+        "title": "Ephemeral ports",
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/nacl-ephemeral-ports.html"
+      }
+    ],
     "atlasPage": "TODO(Simon)"
   },
   "ec2-instance": {
@@ -57,6 +109,16 @@
     "simplifications": [
       "Instances in the game never have public addresses, so nothing on the ground can reach them directly.",
       "Machine images and instance families are left out."
+    ],
+    "awsDocs": [
+      {
+        "title": "What is Amazon EC2?",
+        "url": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/concepts.html"
+      },
+      {
+        "title": "Amazon EC2 instance types",
+        "url": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/instance-types.html"
+      }
     ],
     "atlasPage": "TODO(Simon)"
   },
@@ -72,6 +134,16 @@
     "simplifications": [
       "Each server's one EBS volume stands for all of its disks: the root volume it boots from and any data volumes are drawn as one.",
       "Sizes, volume types and IOPS are left out."
+    ],
+    "awsDocs": [
+      {
+        "title": "Amazon EBS features",
+        "url": "https://docs.aws.amazon.com/ebs/latest/userguide/EBSFeatures.html"
+      },
+      {
+        "title": "Attach a volume to an instance",
+        "url": "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-attaching-volume.html"
+      }
     ],
     "atlasPage": "TODO(Simon)"
   },
@@ -90,6 +162,16 @@
       "Every flight replays the same afternoon: what the morning saved is on the disks, the servers' copies are made afresh before each flight, and the afternoon's uploads are not kept for the next one.",
       "Storage classes, throughput modes, access points and EFS One Zone are left out."
     ],
+    "awsDocs": [
+      {
+        "title": "How Amazon EFS works",
+        "url": "https://docs.aws.amazon.com/efs/latest/ug/how-it-works.html"
+      },
+      {
+        "title": "Network access to EFS",
+        "url": "https://docs.aws.amazon.com/efs/latest/ug/network-access.html"
+      }
+    ],
     "atlasPage": "TODO(Simon)"
   },
   "cognito-user-pool": {
@@ -104,12 +186,32 @@
       "Sign-in is one check at the load balancer: a Cloudling has an account or it doesn't. Sign-in pages, passwords, tokens, app clients and multi-factor authentication are left out.",
       "Cognito's pricing, by monthly active users, is left out."
     ],
+    "awsDocs": [
+      {
+        "title": "Amazon Cognito user pools",
+        "url": "https://docs.aws.amazon.com/cognito/latest/developerguide/cognito-user-pools.html"
+      },
+      {
+        "title": "Authenticate users with an Application Load Balancer",
+        "url": "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/listener-authenticate-users.html"
+      }
+    ],
     "atlasPage": "TODO(Simon)"
   },
   "nat-gateway": {
     "title": "NAT Gateway",
     "body": "A one-way door. It sits in a public subnet and lets resources in private subnets start connections out to the internet. It never lets the internet start a connection in. In its default, zonal mode it lives in one Availability Zone; since November 2025 AWS also offers a regional mode that spans the zones. It is charged by the hour and by the gigabyte.",
     "simplifications": [],
+    "awsDocs": [
+      {
+        "title": "NAT gateways",
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-nat-gateway.html"
+      },
+      {
+        "title": "NAT gateway pricing",
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateway-pricing.html"
+      }
+    ],
     "atlasPage": "TODO(Simon)"
   },
   "s3-bucket": {
@@ -122,6 +224,16 @@
       "No S3 Bucket Keys, object-level encryption headers or DSSE-KMS.",
       "A bucket keeps a list of its files by name only where a level needs one (Level 12's preview), and s3:List stands for s3:ListBucket. Real objects have keys, prefixes and versions."
     ],
+    "awsDocs": [
+      {
+        "title": "What is Amazon S3?",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/Welcome.html"
+      },
+      {
+        "title": "Blocking public access to your S3 storage",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-control-block-public-access.html"
+      }
+    ],
     "atlasPage": "TODO(Simon)"
   },
   "iam-role": {
@@ -131,18 +243,40 @@
       "Permissions are grouped into families such as s3:Read, s3:Write and kms:Use, on one resource or on everything (*).",
       "There are no users or access keys in the game: only roles."
     ],
+    "awsDocs": [
+      {
+        "title": "IAM roles for Amazon EC2",
+        "url": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/iam-roles-for-amazon-ec2.html"
+      },
+      {
+        "title": "Security best practices in IAM",
+        "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/best-practices.html"
+      }
+    ],
     "atlasPage": "TODO(Simon)"
   },
   "concept-public-subnet": {
     "title": "What makes a subnet public?",
     "body": "One thing only: its route table sends 0.0.0.0/0 to an Internet Gateway attached to the VPC. Not its name, not its position. And even then, a security group must allow each connection in.",
     "simplifications": [],
+    "awsDocs": [
+      {
+        "title": "Subnets for your VPC",
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/configure-subnets.html"
+      }
+    ],
     "atlasPage": "TODO(Simon)"
   },
   "concept-security-group-chaining": {
     "title": "Chaining security groups",
     "body": "Instead of allowing an address range, a rule can name another security group. \"Allow HTTP from the load balancer's group\" stays correct however many load balancer nodes there are and whatever their addresses. Each tier trusts only the tier in front of it.",
     "simplifications": [],
+    "awsDocs": [
+      {
+        "title": "Security group rules",
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/security-group-rules.html"
+      }
+    ],
     "atlasPage": "TODO(Simon)",
     "points": [
       "It works outbound too: a load balancer's group can send only to its targets' group, and a server's group only to the group of the file system or database it uses.",
@@ -160,12 +294,32 @@
     "simplifications": [
       "In the game the copy is one setting on the server's card, made instantly before every flight."
     ],
+    "awsDocs": [
+      {
+        "title": "How Amazon EFS works",
+        "url": "https://docs.aws.amazon.com/efs/latest/ug/how-it-works.html"
+      },
+      {
+        "title": "Transfer data with AWS DataSync",
+        "url": "https://docs.aws.amazon.com/efs/latest/ug/trnsfr-data-using-datasync.html"
+      }
+    ],
     "atlasPage": "TODO(Simon)"
   },
   "concept-roles-not-keys": {
     "title": "Roles, not keys",
     "body": "Software on an instance gets its permissions from the instance's IAM role: short-lived credentials that AWS hands out and rotates. Nothing secret is stored on the server. Without a role, the instance cannot sign a request at all.",
     "simplifications": [],
+    "awsDocs": [
+      {
+        "title": "Security best practices in IAM",
+        "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/best-practices.html"
+      },
+      {
+        "title": "IAM roles for Amazon EC2",
+        "url": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/iam-roles-for-amazon-ec2.html"
+      }
+    ],
     "atlasPage": "TODO(Simon)"
   },
   "gateway-endpoint": {
@@ -176,6 +330,16 @@
       "In AWS you create the endpoint and choose route tables for it; here you add the route directly.",
       "A prefix list is named by its service here; in AWS it has an ID (pl-…) you look up in the Region."
     ],
+    "awsDocs": [
+      {
+        "title": "Gateway endpoints",
+        "url": "https://docs.aws.amazon.com/vpc/latest/privatelink/gateway-endpoints.html"
+      },
+      {
+        "title": "Gateway endpoints for Amazon S3",
+        "url": "https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-s3.html"
+      }
+    ],
     "atlasPage": "TODO(Simon)"
   },
   "concept-cost": {
@@ -183,6 +347,16 @@
     "body": "Some resources cost money for every hour they exist, whether or not anything uses them. A NAT Gateway is one: it is charged by the hour and by the gigabyte. A gateway endpoint to S3 costs nothing. Choosing the cheaper path that still does the job is part of building well.",
     "simplifications": [
       "Coins are illustrative units for comparing choices. They are not real AWS prices."
+    ],
+    "awsDocs": [
+      {
+        "title": "Cost optimization: the Well-Architected Framework",
+        "url": "https://docs.aws.amazon.com/wellarchitected/latest/cost-optimization-pillar/welcome.html"
+      },
+      {
+        "title": "NAT gateway pricing",
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateway-pricing.html"
+      }
     ],
     "atlasPage": "TODO(Simon)"
   },
@@ -201,6 +375,16 @@
       "When an Availability Zone fails, the group notices its instances there are unhealthy 2 minutes later, terminates them and launches replacements in its other zones, which serve 2 minutes after that. Real health checks and launches vary.",
       "The group uses EC2 health checks only, AWS's default. So when the booking app fails (Level 12), its instances keep running and none is replaced. A group can also use the load balancer's health checks: it would then replace them, with instances running the same broken app."
     ],
+    "awsDocs": [
+      {
+        "title": "Auto Scaling groups",
+        "url": "https://docs.aws.amazon.com/autoscaling/ec2/userguide/auto-scaling-groups.html"
+      },
+      {
+        "title": "Target tracking scaling policies",
+        "url": "https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-scaling-target-tracking.html"
+      }
+    ],
     "atlasPage": "TODO(Simon)"
   },
   "cloudwatch": {
@@ -209,6 +393,16 @@
     "simplifications": [
       "Metrics are measured once a minute, and an alarm acts on a single reading: above the target at once, below it after 2 minutes. Real alarms wait for several readings, and the scale-in alarm waits much longer.",
       "CPU is modelled as the share of the targets' room in use: kites ÷ room."
+    ],
+    "awsDocs": [
+      {
+        "title": "What is Amazon CloudWatch?",
+        "url": "https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/WhatIsCloudWatch.html"
+      },
+      {
+        "title": "Monitor your instances using CloudWatch",
+        "url": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/using-cloudwatch.html"
+      }
     ],
     "atlasPage": "TODO(Simon)"
   },
@@ -226,12 +420,28 @@
       "CloudTrail is not drawn in the sky and its records are not shown: it is on in every account, so there is nothing to place.",
       "S3 Bucket Keys, which reuse a bucket-level key for a while and so make far fewer KMS calls (and fewer records), are left out."
     ],
+    "awsDocs": [
+      {
+        "title": "Working with CloudTrail event history",
+        "url": "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/view-cloudtrail-events.html"
+      }
+    ],
     "atlasPage": "TODO(Simon)"
   },
   "concept-elasticity": {
     "title": "Elasticity",
     "body": "Matching capacity to demand as demand changes: more when it is busy, less when it is quiet, without anyone doing it by hand. It is one of the main reasons to build in the cloud. The alternative is to buy for the busiest day and pay for that capacity on every other day.",
     "simplifications": [],
+    "awsDocs": [
+      {
+        "title": "Benefits of Amazon EC2 Auto Scaling",
+        "url": "https://docs.aws.amazon.com/autoscaling/ec2/userguide/auto-scaling-benefits.html"
+      },
+      {
+        "title": "Scale based on demand",
+        "url": "https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-scale-based-on-demand.html"
+      }
+    ],
     "atlasPage": "TODO(Simon)"
   },
   "concept-cidr": {
@@ -248,6 +458,12 @@
     "simplifications": [
       "The game never asks you to work out ranges: the VPC and subnets come ready-made, and IPv6 is left out."
     ],
+    "awsDocs": [
+      {
+        "title": "VPC CIDR blocks",
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-cidr-blocks.html"
+      }
+    ],
     "atlasPage": "TODO(Simon)"
   },
   "concept-listener": {
@@ -261,6 +477,16 @@
     "simplifications": [
       "Certificates are assumed: the game never asks you to request or attach one.",
       "One listener per load balancer, with no listener rules."
+    ],
+    "awsDocs": [
+      {
+        "title": "What is an Application Load Balancer?",
+        "url": "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/introduction.html"
+      },
+      {
+        "title": "Create an HTTP listener",
+        "url": "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/create-listener.html"
+      }
     ],
     "atlasPage": "TODO(Simon)"
   },
@@ -276,6 +502,16 @@
     ],
     "simplifications": [
       "Level 9's bastion host runs only SSH, and its SSH key pair is assumed rather than modelled. The red Cloudling never has the key; in AWS a leaked key is the real danger."
+    ],
+    "awsDocs": [
+      {
+        "title": "Access a bastion host by using Session Manager",
+        "url": "https://docs.aws.amazon.com/prescriptive-guidance/latest/patterns/access-a-bastion-host-by-using-session-manager-and-amazon-ec2-instance-connect.html"
+      },
+      {
+        "title": "AWS Systems Manager Session Manager",
+        "url": "https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager.html"
+      }
     ],
     "atlasPage": "TODO(Simon)"
   },
@@ -296,6 +532,16 @@
       "After a failover the database has no standby until its old zone recovers, and zones do not recover during a run here.",
       "Replacing a database with an encrypted copy happens at once here, keeping its name. In AWS the copy and restore take a while, writes must pause or be replicated meanwhile, and keeping the old name means renaming the old database first."
     ],
+    "awsDocs": [
+      {
+        "title": "Working with a DB instance in a VPC",
+        "url": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_VPC.WorkingWithRDSInstanceinaVPC.html"
+      },
+      {
+        "title": "Multi-AZ DB instance deployments",
+        "url": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZSingleStandby.html"
+      }
+    ],
     "atlasPage": "TODO(Simon)"
   },
   "concept-static-stability": {
@@ -310,6 +556,16 @@
     "simplifications": [
       "Here a zone fails all at once and stays down until the end of the run. Real outages are often partial and end; when a zone recovers, Auto Scaling spreads the group across the zones again."
     ],
+    "awsDocs": [
+      {
+        "title": "Static stability",
+        "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-fault-isolation-boundaries/static-stability.html"
+      },
+      {
+        "title": "Add an Availability Zone to an Auto Scaling group",
+        "url": "https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-add-az-console.html"
+      }
+    ],
     "atlasPage": "TODO(Simon)"
   },
   "waf-web-acl": {
@@ -321,12 +577,28 @@
       "Every malicious payload in the game is one the Core rule set recognises. SQL injection needs AWS's separate SQL database rule group.",
       "No logging, Bot Control, CAPTCHA or custom responses."
     ],
+    "awsDocs": [
+      {
+        "title": "Web ACL default action",
+        "url": "https://docs.aws.amazon.com/waf/latest/developerguide/web-acl-default-action.html"
+      },
+      {
+        "title": "Rate-based rule statements",
+        "url": "https://docs.aws.amazon.com/waf/latest/developerguide/waf-rule-statement-type-rate-based-high-level-settings.html"
+      }
+    ],
     "atlasPage": "TODO(Simon)"
   },
   "concept-defence-in-depth": {
     "title": "Security at every layer",
     "body": "One of the Well-Architected security principles: apply security at all layers, because no single control sees everything. A network ACL turns addresses away at a subnet's edge, a security group decides which ports a cloud accepts and from whom, and AWS WAF reads the requests themselves. Each stops what the others cannot: here, the block-listed range at the edge, and the hidden script and the flood in WAF.",
     "simplifications": [],
+    "awsDocs": [
+      {
+        "title": "Infrastructure security in Amazon VPC",
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/infrastructure-security.html"
+      }
+    ],
     "atlasPage": "TODO(Simon)"
   },
   "kms-key": {
@@ -341,6 +613,16 @@
       "kms:Use stands for the permissions S3 needs from a caller: kms:GenerateDataKey to store an object and kms:Decrypt to read one.",
       "Every key here has the default key policy, which leaves permissions to IAM. Key policies, grants, aliases, rotation and multi-Region keys are left out.",
       "A key that still encrypts something cannot be removed. In AWS you schedule a key's deletion, 7 to 30 days ahead, and data under a deleted key can never be read again."
+    ],
+    "awsDocs": [
+      {
+        "title": "Default key policy",
+        "url": "https://docs.aws.amazon.com/kms/latest/developerguide/key-policy-default.html"
+      },
+      {
+        "title": "Logging AWS KMS API calls with CloudTrail",
+        "url": "https://docs.aws.amazon.com/kms/latest/developerguide/logging-using-cloudtrail.html"
+      }
     ],
     "atlasPage": "TODO(Simon)"
   },
@@ -359,6 +641,16 @@
       "The admin's own permission to start a session (ssm:StartSession) is assumed.",
       "Interface VPC endpoints are left out: \"Session Manager in the real world\" says what they need."
     ],
+    "awsDocs": [
+      {
+        "title": "AWS Systems Manager Session Manager",
+        "url": "https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager.html"
+      },
+      {
+        "title": "Auditing session activity",
+        "url": "https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-auditing.html"
+      }
+    ],
     "atlasPage": "TODO(Simon)"
   },
   "session-manager-real-world": {
@@ -373,12 +665,32 @@
       "The person starting a session needs ssm:StartSession and, from the command line, the Session Manager plugin for the AWS CLI."
     ],
     "simplifications": [],
+    "awsDocs": [
+      {
+        "title": "Session Manager prerequisites",
+        "url": "https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-prerequisites.html"
+      },
+      {
+        "title": "Use VPC endpoints for Session Manager",
+        "url": "https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-getting-started-privatelink.html"
+      }
+    ],
     "atlasPage": "TODO(Simon)"
   },
   "concept-encryption-at-rest": {
     "title": "Encryption at rest",
     "body": "Stored data is kept encrypted, so whoever got hold of the disks or the backups would find only scrambled bytes. It does not decide who may read the data: whoever the bucket or the database lets in gets it decrypted, which is why closing the bucket mattered first. Access control and encryption are different defences. S3 encrypts every new object by default, DynamoDB always encrypts, and an RDS database is encrypted if it was created that way. A customer managed key adds a second permission, checked separately: using the key.",
     "simplifications": [],
+    "awsDocs": [
+      {
+        "title": "Protecting data with encryption (S3)",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingEncryption.html"
+      },
+      {
+        "title": "Encrypting Amazon RDS resources",
+        "url": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Overview.Encryption.html"
+      }
+    ],
     "atlasPage": "TODO(Simon)"
   },
   "sns-topic": {
@@ -387,6 +699,16 @@
     "simplifications": [
       "The game's subscribers are queues and functions, plus people shown by name on a topic's card.",
       "The access policy a topic needs before S3 may publish to it is written for you when you connect them, as the AWS console does."
+    ],
+    "awsDocs": [
+      {
+        "title": "What is Amazon SNS?",
+        "url": "https://docs.aws.amazon.com/sns/latest/dg/welcome.html"
+      },
+      {
+        "title": "Fanout to Amazon SQS queues",
+        "url": "https://docs.aws.amazon.com/sns/latest/dg/sns-sqs-as-subscriber.html"
+      }
     ],
     "atlasPage": "TODO(Simon)"
   },
@@ -399,6 +721,16 @@
     "simplifications": [
       "Time passes in whole minutes: a visibility timeout is a whole number of minutes, and a queue without one gives a failed message back the next minute.",
       "The queue policy that lets an SNS topic send to it is written for you when you subscribe it, as the AWS console does."
+    ],
+    "awsDocs": [
+      {
+        "title": "Amazon SQS visibility timeout",
+        "url": "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-visibility-timeout.html"
+      },
+      {
+        "title": "Using Lambda with Amazon SQS",
+        "url": "https://docs.aws.amazon.com/lambda/latest/dg/with-sqs.html"
+      }
     ],
     "atlasPage": "TODO(Simon)"
   },
@@ -415,6 +747,16 @@
       "Time passes in whole minutes, so each receive is at least a minute apart.",
       "Redrive happens in the morning, outside the game."
     ],
+    "awsDocs": [
+      {
+        "title": "Using dead-letter queues in Amazon SQS",
+        "url": "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-dead-letter-queues.html"
+      },
+      {
+        "title": "Configure a dead-letter queue redrive",
+        "url": "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-configure-dead-letter-queue-redrive.html"
+      }
+    ],
     "atlasPage": "TODO(Simon)"
   },
   "lambda-function": {
@@ -429,6 +771,16 @@
       "Reserved concurrency is fixed by the level: how many frames the function can handle a minute.",
       "The permission S3 or SNS needs to invoke the function is written for you when you connect them."
     ],
+    "awsDocs": [
+      {
+        "title": "What is AWS Lambda?",
+        "url": "https://docs.aws.amazon.com/lambda/latest/dg/welcome.html"
+      },
+      {
+        "title": "Using an Amazon S3 trigger to invoke a Lambda function",
+        "url": "https://docs.aws.amazon.com/lambda/latest/dg/with-s3-tutorial.html"
+      }
+    ],
     "atlasPage": "TODO(Simon)"
   },
   "dynamodb-table": {
@@ -436,6 +788,12 @@
     "body": "A fully managed key-value and document database. It is Regional, outside your VPC, and reached with IAM permissions rather than network rules. It is always encrypted at rest. From a private subnet, an instance reaches it through a NAT gateway or a gateway endpoint; a Lambda function outside the VPC reaches it directly.",
     "simplifications": [
       "The game's table holds one record per frame; keys, capacity modes and indexes are left out."
+    ],
+    "awsDocs": [
+      {
+        "title": "What is Amazon DynamoDB?",
+        "url": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Introduction.html"
+      }
     ],
     "atlasPage": "TODO(Simon)"
   },
@@ -445,6 +803,16 @@
     "simplifications": [
       "The game's alarm compares one minute's value with its threshold; real alarms can need several periods in a row, and also have an INSUFFICIENT_DATA state."
     ],
+    "awsDocs": [
+      {
+        "title": "Using Amazon CloudWatch alarms",
+        "url": "https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/AlarmThatSendsEmail.html"
+      },
+      {
+        "title": "Alarms for Amazon SQS metrics",
+        "url": "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/set-cloudwatch-alarms-for-metrics.html"
+      }
+    ],
     "atlasPage": "TODO(Simon)"
   },
   "concept-retries-and-queues": {
@@ -453,6 +821,16 @@
     "simplifications": [
       "A function invoked directly can also keep the events it discards, with its own dead-letter queue or an on-failure destination; the game leaves both out and models the queue's dead-letter queue instead."
     ],
+    "awsDocs": [
+      {
+        "title": "Understanding retry behavior in Lambda",
+        "url": "https://docs.aws.amazon.com/lambda/latest/dg/invocation-retries.html"
+      },
+      {
+        "title": "Error handling for asynchronous invocation",
+        "url": "https://docs.aws.amazon.com/lambda/latest/dg/invocation-async-error-handling.html"
+      }
+    ],
     "atlasPage": "TODO(Simon)"
   },
   "concept-cognito-groups": {
@@ -460,6 +838,12 @@
     "body": "A Cognito user pool can sort its users into groups, such as animators, colour and supervisors. Each signed-in user's token lists their groups, so the app can decide what each may do: Kaito, in the supervisors group, may approve frames, and an artist's approval is refused. A group can also carry an IAM role, which an identity pool hands to its members.",
     "simplifications": [
       "In the game, approvals are part of the story: deciding who may approve happens in the studio's own code, not in a cloud setting."
+    ],
+    "awsDocs": [
+      {
+        "title": "Adding groups to a user pool",
+        "url": "https://docs.aws.amazon.com/cognito/latest/developerguide/cognito-user-pools-user-groups.html"
+      }
     ],
     "atlasPage": "TODO(Simon)"
   },
@@ -476,6 +860,16 @@
       "Failover only; weighted, latency, geolocation and other routing policies are left out.",
       "Route 53 has no health checks of its own here, and the game counts a distribution as always healthy.",
       "Answers are never cached: every kite asks again. Real resolvers keep an answer for the record's TTL, so a failover takes a little while to reach everyone."
+    ],
+    "awsDocs": [
+      {
+        "title": "Creating a public hosted zone",
+        "url": "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/CreatingHostedZone.html"
+      },
+      {
+        "title": "Types of failover configurations",
+        "url": "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/dns-failover-types.html"
+      }
     ],
     "atlasPage": "TODO(Simon)"
   },
@@ -495,6 +889,16 @@
       "The bucket policy statement reads \"allow s3:Read to the distribution\". In AWS it allows s3:GetObject to the CloudFront service principal, with a condition naming the distribution.",
       "Certificates are assumed, and viewers always use HTTPS. Real distributions set a viewer protocol policy, which can also allow HTTP or redirect it to HTTPS."
     ],
+    "awsDocs": [
+      {
+        "title": "Restrict access to an Amazon S3 origin",
+        "url": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-restricting-access-to-s3.html"
+      },
+      {
+        "title": "Specify a default root object",
+        "url": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/DefaultRootObject.html"
+      }
+    ],
     "atlasPage": "TODO(Simon)"
   },
   "concept-spot": {
@@ -511,6 +915,16 @@
       "Above the base it is all Spot or all On-Demand, with one instance type. AWS allows any mix above the base, and several instance types.",
       "The night's fleet is paid minute by minute from launch. EC2 bills Linux instances by the second, with a minimum of a minute."
     ],
+    "awsDocs": [
+      {
+        "title": "Amazon EC2 billing and purchasing options",
+        "url": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/instance-purchasing-options.html"
+      },
+      {
+        "title": "Spot Instance interruption notices",
+        "url": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/spot-instance-termination-notices.html"
+      }
+    ],
     "atlasPage": "TODO(Simon)"
   },
   "concept-s3-websites": {
@@ -518,6 +932,12 @@
     "body": "S3 can host a static website from a bucket, at a website endpoint. But a website endpoint serves HTTP only, not HTTPS, and needs the bucket to be readable by everyone: Block Public Access off and a public bucket policy. For files that should only go out over HTTPS, from a bucket that stays private, put CloudFront in front of a regular bucket and use origin access control.",
     "simplifications": [
       "The game never offers S3 website hosting: a public bucket holding unreleased work would be a breach."
+    ],
+    "awsDocs": [
+      {
+        "title": "Website endpoints",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/WebsiteEndpoints.html"
+      }
     ],
     "atlasPage": "TODO(Simon)"
   },
@@ -529,6 +949,12 @@
       "A video service would usually cut the film into short segments at several qualities (adaptive streaming), so the player can switch as the connection changes."
     ],
     "simplifications": ["The game counts whole files. File sizes are illustrative."],
+    "awsDocs": [
+      {
+        "title": "Deliver video on demand with CloudFront",
+        "url": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/on-demand-video.html"
+      }
+    ],
     "atlasPage": "TODO(Simon)"
   }
 }

@@ -12,9 +12,14 @@ export default tseslint.config(
   js.configs.recommended,
   ...tseslint.configs.recommended,
   { rules: { '@typescript-eslint/no-explicit-any': 'error' } },
-  // The offline tools are plain Node scripts that use one Node global. It is declared here
-  // rather than adding the `globals` package for a single name.
-  { files: ['tools/**/*.mjs'], languageOptions: { globals: { process: 'readonly' } } },
+  // The tools are plain Node scripts that use a few Node globals. They are declared here
+  // rather than adding the `globals` package for four names.
+  {
+    files: ['tools/**/*.mjs'],
+    languageOptions: {
+      globals: { process: 'readonly', console: 'readonly', fetch: 'readonly', URL: 'readonly' },
+    },
+  },
   { files: ['src/engine/**'], rules: forbid(['**/levels/**', '**/game/**', '**/ui/**']) },
   { files: ['src/levels/**'], rules: forbid(['**/game/**', '**/ui/**']) },
   { files: ['src/game/**'], rules: forbid(['**/ui/**']) },

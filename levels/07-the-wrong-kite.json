@@ -340,6 +340,7 @@
   "population": [
     {
       "id": "green-1",
+      "name": "Beatriz, from Pinheiros",
       "kind": "friendly",
       "groundPosition": 0,
       "ip": "203.0.113.10",
@@ -362,6 +363,7 @@
     },
     {
       "id": "green-2",
+      "name": "Larissa, from Mooca",
       "kind": "friendly",
       "groundPosition": 2,
       "ip": "192.0.2.20",
@@ -396,6 +398,7 @@
     },
     {
       "id": "green-3",
+      "name": "Camila, from Santos",
       "kind": "friendly",
       "groundPosition": 5,
       "ip": "203.0.113.30",
