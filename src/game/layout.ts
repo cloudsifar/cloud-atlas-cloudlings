@@ -202,22 +202,48 @@ export function hasEdge(scene: Scene): boolean {
 }
 
 /**
- * The art a resource in the sky is drawn with: its kind's, except an S3 bucket in a scene
- * with two, which is drawn shorter so the pair stack in the S3 column (Level 11), or in a
- * scene with the edge (Level 12).
+ * What a level adds to its sky that the scene doesn't say: a weather station, whose
+ * readout stands at the foot of the S3 column (a crowd's, or Level 11's night).
  */
-export function spriteIdFor(resource: Resource, scene: Scene): keyof typeof manifest.sprites {
-  if (
-    resource.kind === 's3-bucket' &&
-    (resourcesOfKind(scene, 's3-bucket').length >= 2 || hasEdge(scene))
-  )
+export type SkyExtras = { station: boolean }
+
+export const NO_EXTRAS: SkyExtras = { station: false }
+
+/** A level's extras: it has a weather station if it has a crowd or a night's pipeline. */
+export function skyExtrasOf(level: { crowd?: unknown; pipeline?: unknown }): SkyExtras {
+  return { station: level.crowd !== undefined || level.pipeline !== undefined }
+}
+
+/**
+ * Whether the S3 column's buckets are drawn short, at the top of the column: two of them
+ * stack in it (Level 11); the edge shares the column (Level 12); or a weather station's
+ * readout needs its lower part (Level 4).
+ */
+function bucketsShort(scene: Scene, extras: SkyExtras): boolean {
+  return resourcesOfKind(scene, 's3-bucket').length >= 2 || hasEdge(scene) || extras.station
+}
+
+/**
+ * The art a resource in the sky is drawn with: its kind's, except an S3 bucket drawn short
+ * (bucketsShort), which has a shorter one of its own.
+ */
+export function spriteIdFor(
+  resource: Resource,
+  scene: Scene,
+  extras: SkyExtras = NO_EXTRAS,
+): keyof typeof manifest.sprites {
+  if (resource.kind === 's3-bucket' && bucketsShort(scene, extras))
     return 'cloud.cumulonimbus.s3-bucket-pair'
   return spriteIdOf(resource.kind)
 }
 
 /** The placeholder shape for a resource in the sky (see spriteIdFor). */
-export function shapeFor(resource: Resource, scene: Scene): SpriteShape {
-  return spriteIdFor(resource, scene) === 'cloud.cumulonimbus.s3-bucket-pair'
+export function shapeFor(
+  resource: Resource,
+  scene: Scene,
+  extras: SkyExtras = NO_EXTRAS,
+): SpriteShape {
+  return spriteIdFor(resource, scene, extras) === 'cloud.cumulonimbus.s3-bucket-pair'
     ? 'cumulonimbusPair'
     : GENUS_OF[resource.kind]
 }
@@ -287,15 +313,17 @@ export function captionRoom(scene: Scene, layout: SceneLayout, resourceId: strin
  * it every frame (ADR 0035).
  */
 const layouts = new WeakMap<Scene, SceneLayout>()
-export function layoutScene(scene: Scene): SceneLayout {
-  const known = layouts.get(scene)
+const layoutsWithStation = new WeakMap<Scene, SceneLayout>()
+export function layoutScene(scene: Scene, extras: SkyExtras = NO_EXTRAS): SceneLayout {
+  const kept = extras.station ? layoutsWithStation : layouts
+  const known = kept.get(scene)
   if (known) return known
-  const layout = computeLayout(scene)
-  layouts.set(scene, layout)
+  const layout = computeLayout(scene, extras)
+  kept.set(scene, layout)
   return layout
 }
 
-function computeLayout(scene: Scene): SceneLayout {
+function computeLayout(scene: Scene, extras: SkyExtras): SceneLayout {
   const vpc = vpcRectFor(scene)
   const subnets: Record<string, Rect> = {}
   for (const subnet of scene.subnets) subnets[subnet.id] = subnetRect(subnet, vpc)
@@ -400,10 +428,10 @@ function computeLayout(scene: Scene): SceneLayout {
         const buckets = resourcesOfKind(scene, 's3-bucket')
         const index = buckets.findIndex((each) => each.id === resource.id)
         const centreX = SKY.s3Column.x + SKY.s3Column.width / 2
-        if (buckets.length >= 2 || hasEdge(scene)) {
+        if (bucketsShort(scene, extras)) {
           // Each in its half of the column, at the top of it, leaving room beneath for its
           // name and encryption caption before the next bucket starts.
-          const sprite = manifest.sprites[spriteIdFor(resource, scene)]
+          const sprite = manifest.sprites[spriteIdFor(resource, scene, extras)]
           const half = SKY.s3Column.height / 2
           clouds[resource.id] = {
             x: centreX - sprite.width / 2,

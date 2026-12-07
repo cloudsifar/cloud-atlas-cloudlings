@@ -18,6 +18,7 @@ import {
   webAclFor,
   type Ec2Instance,
   type LoadBalancer,
+  type NatGateway,
   type EfsFileSystem,
   type IamRole,
   type MountTarget,
@@ -125,7 +126,12 @@ export function evaluateFlow(
       trace: [
         makeStep('request', { kind: 'ground' }, 'route', {
           result: 'fail',
-          explanation: 'The place this kite is heading for has not been built yet.',
+          // A red kite aims at an address (Level 9's probe before the bastion host is
+          // built, Level 4's at a NAT Gateway once it's removed): nothing answers there.
+          explanation:
+            flow.intent === 'hostile'
+              ? 'Nothing answers at the address this kite is aimed at: there is nothing there to reach.'
+              : 'The place this kite is heading for has not been built yet.',
         }),
       ],
     }
@@ -153,6 +159,8 @@ export function evaluateFlow(
         if (destination.publicAddress)
           return evaluateInternetToPublicInstance(scene, flow, flow.source.ip, destination)
         return evaluateInternetToPrivateResource(destination.name)
+      case 'nat-gateway':
+        return evaluateInternetToNatGateway(scene, flow, flow.source.ip, destination)
       default:
         return evaluateInternetToPrivateResource(destination.name)
     }
@@ -1074,6 +1082,51 @@ function evaluateInternetToBucket(flow: Flow, bucket: S3Bucket): FlowResult {
  * addresses only. Private addresses are not routable from the internet, and an
  * Internet Gateway only translates for resources that hold a public address.
  */
+/**
+ * A kite aimed at a NAT Gateway's public address (Level 4's red Cloudling: "if the servers
+ * get out through that door, I'll get in through it").
+ *
+ * AWS behaviour modelled: a public NAT gateway has an Elastic IP address, so the internet
+ * can address it. It lets instances in private subnets connect to services outside the
+ * VPC, but "external services can't initiate a connection with those instances": it
+ * carries the connections they start, and the replies, and nothing else. It has no
+ * security group of its own; the network ACL of its subnet still applies.
+ * https://docs.aws.amazon.com/vpc/latest/userguide/vpc-nat-gateway.html
+ * https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateway-basics.html
+ */
+function evaluateInternetToNatGateway(
+  scene: Scene,
+  flow: Flow,
+  clientIp: string,
+  nat: NatGateway,
+): FlowResult {
+  const subnet = requireSubnet(scene, nat.subnetId)
+  const trace: TraceStep[] = []
+  const reached = runChecks(trace, [
+    () =>
+      isPublicSubnet(scene, subnet)
+        ? makeStep('request', { kind: 'vpc' }, 'route', {
+            result: 'pass',
+            ruleRef: '0.0.0.0/0 → Internet Gateway',
+            explanation: `"${nat.name}" has a public address (an Elastic IP) in "${subnet.name}", a public subnet, so the Internet Gateway lets the kite into the VPC towards it.`,
+          })
+        : makeStep('request', { kind: 'vpc' }, 'route', {
+            result: 'fail',
+            explanation: `"${nat.name}" has a public address, but "${subnet.name}" has no route sending 0.0.0.0/0 to an Internet Gateway, so nothing on the internet can reach it.`,
+          }),
+    () => naclStep(scene, subnet, 'inbound', clientIp, flow.port, 'request'),
+  ])
+  if (!reached) return { outcome: 'blocked', trace }
+  trace.push(
+    makeStep('request', atResource(nat.id), 'route', {
+      result: 'fail',
+      ruleRef: 'outbound connections only',
+      explanation: `"${nat.name}" carries only connections that instances in private subnets start, and the replies to them. This one started on the internet, so it goes no further: a NAT Gateway is a way out, never a way in.`,
+    }),
+  )
+  return { outcome: 'blocked', trace }
+}
+
 function evaluateInternetToPrivateResource(name: string): FlowResult {
   return {
     outcome: 'blocked',

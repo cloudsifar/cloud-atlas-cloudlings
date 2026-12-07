@@ -553,6 +553,67 @@ canvas.sky {
 .cloudwatch-log .log-queue {
   color: var(--ink-soft);
 }
+/* Trusted Advisor (Level 4): each check's mark differs in shape as well as colour, and its
+   status is in words too. The three colours are at least 6:1 on paper. */
+.advisor-card {
+  width: 380px;
+}
+.advisor-checks {
+  list-style: none;
+  margin: 4px 0;
+  padding: 0;
+  font-size: 14px;
+}
+.advisor-checks li {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+  margin: 2px 0;
+}
+.advisor-mark {
+  display: inline-block;
+  width: 1.1em;
+  font-weight: 700;
+  text-align: center;
+}
+.advisor-green .advisor-mark {
+  color: var(--good);
+}
+.advisor-yellow .advisor-mark {
+  color: #7a4d00;
+}
+.advisor-red .advisor-mark {
+  color: var(--bad);
+}
+.advisor-report {
+  margin: 0;
+  padding-left: 0;
+  list-style: none;
+}
+.advisor-report > li {
+  margin: 0 0 10px;
+}
+.advisor-report h4 {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+  margin: 0;
+}
+.advisor-report .subtitle {
+  margin: 0 0 4px 1.6em;
+}
+.advisor-report .advisor-finding,
+.advisor-report .advisor-action,
+.advisor-report .note {
+  margin: 0 0 4px 1.6em;
+}
+.advisor-report .advisor-action {
+  font-weight: 600;
+}
+.cost-data {
+  margin: 0 0 4px;
+  font-size: 13px;
+}
 /* Where a refusing security group is kept, under the step it refused (Simon, Level 12). */
 .trace .kept-on {
   margin: 2px 0 0;

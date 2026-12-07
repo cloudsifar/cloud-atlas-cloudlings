@@ -51,8 +51,15 @@ already includes flip-flops and a sun hat.
 
 ## Frankfurt rebuilt: the Mainufer Book Fair (Levels 4–6)
 
-Agreed with Simon on 6 December 2026. It's to be built once his play-through notes on all
-twelve levels are in, so they can be folded in. ADRs to follow with the build.
+Agreed with Simon on 6 December 2026. **Level 4 built on 7 December 2026 (ADR 0040).**
+It differs from the plan below in three ways, each from the AWS documentation or the
+build:
+
+- Trusted Advisor's Inactive NAT Gateways and Low utilization checks are yellow, not
+  red, so the objective is every check green rather than no red check.
+- The NAT Gateway's data coins are shown beside the hourly cost, not counted in the third
+  star (which no sky with a NAT Gateway can meet anyway).
+- The level finishes at the hooded Cloudling's second try, which waits for the report.
 
 **Why.** Levels 1–5 were built in one block; Levels 6–12 were built one at a time with
 Simon. Levels 1–3 can stay light, but the Frankfurt chapter should be as substantial as

@@ -1,6 +1,7 @@
 // Every shipped level must be valid, unsolved at the start, and solvable.
 
 import { describe, expect, it } from 'vitest'
+import { isPublicSubnet } from '../../src/engine'
 import { FACT_CARDS, LEVELS, populationAt, runLevel, validateLevel } from '../../src/levels'
 
 /** Levels 1–3 are the beginner levels: every setting the narrator asks for pulses. */
@@ -78,12 +79,14 @@ describe('shipped levels', () => {
       it('aims every red kite at something the internet can actually reach', () => {
         // An attacker on the internet can only address a public endpoint: an
         // internet-facing load balancer, S3, an instance with a public address (Level
-        // 9's bastion host, which the player builds from the tray), or, in Level 12, an
-        // address in a public hosted zone (Route 53 answers anyone) or a CloudFront
-        // distribution (its edge locations answer anyone). An EC2 instance in a private
-        // subnet has no route from an internet gateway and only a private address, so a
-        // red kite never aims at one (docs/THREATS.md). A Cloudling's later turns count too.
+        // 9's bastion host, which the player builds from the tray), a NAT Gateway's
+        // Elastic IP address (Level 4: it carries nothing in), or, in Level 12, an address
+        // in a public hosted zone (Route 53 answers anyone) or a CloudFront distribution
+        // (its edge locations answer anyone). An EC2 instance in a private subnet has no
+        // route from an internet gateway and only a private address, so a red kite never
+        // aims at one (docs/THREATS.md). A Cloudling's later turns count too.
         // https://docs.aws.amazon.com/vpc/latest/userguide/configure-subnets.html
+        // https://docs.aws.amazon.com/vpc/latest/userguide/vpc-nat-gateway.html
         // https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/CreatingHostedZone.html
         for (const kite of level.population) {
           const journeys = [kite, ...(kite.then ?? [])]
@@ -93,15 +96,22 @@ describe('shipped levels', () => {
             kind = journey.kind ?? kind
             destinationId = journey.destinationId ?? destinationId
             if (kind !== 'hostile') continue
+            // Level 4's NAT Gateway is in the starting sky, gone from the solution.
             const target = [
               ...level.referenceSolution.resources,
               ...level.palette.map((entry) => entry.resource),
+              ...level.initialScene.resources,
             ].find((resource) => resource.id === destinationId)
+            const publicSubnet = (subnetId: string) => {
+              const subnet = level.initialScene.subnets.find((each) => each.id === subnetId)
+              return subnet !== undefined && isPublicSubnet(level.initialScene, subnet)
+            }
             const reachable =
               target?.kind === 'load-balancer' ||
               target?.kind === 's3-bucket' ||
               target?.kind === 'route53-zone' ||
               target?.kind === 'cloudfront-distribution' ||
+              (target?.kind === 'nat-gateway' && publicSubnet(target.subnetId)) ||
               (target?.kind === 'ec2-instance' && target.publicAddress === true)
             expect(reachable, `red kite "${kite.id}" aims at ${target?.kind}`).toBe(true)
           }
@@ -193,7 +203,10 @@ describe('validateLevel', () => {
   })
 
   describe('crowds and events', () => {
-    const crowdLevel = LEVELS.find((level) => level.crowd !== undefined)
+    // Level 5's crowd, which comes in waves; Level 4's is steady and short, and has none.
+    const crowdLevel = LEVELS.find((level) =>
+      level.events.some((event) => event.kind === 'crowd-arrives'),
+    )
     const brokenCrowd = (change: (level: Record<string, unknown>) => void) => {
       const copy = structuredClone(crowdLevel) as unknown as Record<string, unknown>
       change(copy)

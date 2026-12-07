@@ -11,7 +11,7 @@ import {
   WEATHER_STATION_AREA,
 } from '../../src/game/crowdPlayback'
 import { removeSecurityGroupRule, setQueueRedrive } from '../../src/game/edits'
-import { cloudlingPosition, layoutScene, type Rect } from '../../src/game/layout'
+import { cloudlingPosition, layoutScene, skyExtrasOf, type Rect } from '../../src/game/layout'
 import { pipelineLog } from '../../src/game/pipelinePlayback'
 import { LEVELS, runLevel, type Level } from '../../src/levels'
 
@@ -174,7 +174,8 @@ describe('where a click opens the log', () => {
   const withStation = LEVELS.filter((level) => level.crowd || level.pipeline)
 
   it('is in every level with a weather station: the crowd levels and Level 11', () => {
-    expect(withStation.map((level) => level.id)).toEqual([5, 6, 11, 12])
+    // Level 4's station measures the upload servers' CPU for Trusted Advisor (ADR 0040).
+    expect(withStation.map((level) => level.id)).toEqual([4, 5, 6, 11, 12])
   })
 
   it('covers the station’s post and readout, and no Cloudling or cloud in those levels', () => {
@@ -186,7 +187,8 @@ describe('where a click opens the log', () => {
         const cloudling = { x: feet.x - 20, y: feet.y - 66, width: 40, height: 88 }
         expect(overlaps(cloudling, WEATHER_STATION_AREA), `${level.slug}: ${kite.id}`).toBe(false)
       }
-      for (const [id, rect] of Object.entries(layoutScene(level.referenceSolution).clouds))
+      const layout = layoutScene(level.referenceSolution, skyExtrasOf(level))
+      for (const [id, rect] of Object.entries(layout.clouds))
         expect(overlaps(rect, post), `${level.slug}: ${id}`).toBe(false)
     }
   })

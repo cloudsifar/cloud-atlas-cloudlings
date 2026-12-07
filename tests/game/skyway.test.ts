@@ -1,0 +1,173 @@
+// Level 4, Skyway (ADR 0040), played through with the game's own edits: CloudWatch's
+// first reading, the red Cloudling at the NAT Gateway's door, the skyway, and Trusted
+// Advisor's report cleared to three stars. Then the ways it can fall short.
+//
+// AWS behaviour this rests on (each tested in tests/engine/advisor.test.ts):
+// - A NAT gateway lets instances in private subnets connect out, but "external services
+//   can't initiate a connection with those instances"; it is charged by the hour and by
+//   the GB processed:
+//   https://docs.aws.amazon.com/vpc/latest/userguide/vpc-nat-gateway.html
+//   https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateway-pricing.html
+// - A gateway endpoint for S3 is a prefix-list route, with no additional charge:
+//   https://docs.aws.amazon.com/vpc/latest/privatelink/gateway-endpoints.html
+// - Trusted Advisor's checks and their statuses:
+//   https://docs.aws.amazon.com/awssupport/latest/user/cost-optimization-checks.html
+//   https://docs.aws.amazon.com/awssupport/latest/user/fault-tolerance-checks.html
+//   https://docs.aws.amazon.com/awssupport/latest/user/security-checks.html
+
+import { describe, expect, it } from 'vitest'
+import { costOfScene, failingStep, type Scene } from '../../src/engine'
+import { moveToSubnet, removeResource, setInstanceSize, setRoute } from '../../src/game/edits'
+import { layoutScene, skyExtrasOf } from '../../src/game/layout'
+import { wellArchitectedShortfalls } from '../../src/game/starShortfalls'
+import { createStore, narrationTextFor, type Store } from '../../src/game/store'
+import { LEVELS, runLevel } from '../../src/levels'
+
+const level = LEVELS.find((candidate) => candidate.slug === 'skyway')
+if (!level) throw new Error('Level 4 is missing')
+
+const stepId = (store: Store) => level.narration[store.getState().narrationIndex]?.id
+const fly = (store: Store) => {
+  const run = store.startRun()
+  store.finishRun()
+  return run
+}
+const read = (store: Store, ...ids: string[]) => {
+  for (const id of ids) {
+    expect(stepId(store)).toBe(id)
+    store.acknowledgeNarration()
+  }
+}
+type Run = ReturnType<Store['startRun']>
+const check = (run: Run, id: string) => run.advisor?.find((each) => each.id === id)?.status
+const redStop = (run: Run) => {
+  const result = run.kiteRuns.find((each) => each.kite.id === 'red-1')?.result
+  return result ? failingStep(result) : undefined
+}
+
+const skyway = (scene: Scene) =>
+  setRoute(scene, 'rt-private', {
+    destination: 's3',
+    target: { kind: 'gateway-endpoint', service: 's3' },
+  })
+const small = (scene: Scene) =>
+  setInstanceSize(setInstanceSize(scene, 'upload-1', 'small'), 'upload-2', 'small')
+const spread = (scene: Scene) => moveToSubnet(scene, 'upload-2', 'private-b')
+const noNat = (scene: Scene) => removeResource(scene, 'nat')
+
+describe('Level 4 played through', () => {
+  it('starts in Frankfurt with both upload servers large, in one zone, and a NAT Gateway', () => {
+    const start = level.initialScene
+    const servers = start.resources.filter((resource) => resource.kind === 'ec2-instance')
+    expect(
+      servers.map((each) => each.kind === 'ec2-instance' && [each.subnetId, each.size]),
+    ).toEqual([
+      ['private-a', 'large'],
+      ['private-a', 'large'],
+    ])
+    expect(level.region).toBe('eu-central-1')
+    // NAT Gateway 8, load balancer 4, two large servers 16, bucket 1 (LEVEL_PLANS).
+    expect(costOfScene(start).total).toBe(29)
+    expect(costOfScene(level.referenceSolution).total).toBe(9)
+  })
+
+  it('measures, builds the skyway, clears the report, and earns three stars', () => {
+    const store = createStore(level)
+    const edit = (change: (scene: Scene) => Scene) => store.applyEdit(change)
+    read(store, 'arrival', 'why-here', 'the-week')
+
+    // The first flight: CloudWatch reads 10%; the uploads pay the NAT Gateway; the red
+    // Cloudling is refused at its door.
+    expect(stepId(store)).toBe('first-flight')
+    let run = fly(store)
+    expect(run.crowd?.ticks.every((tick) => tick.cpuPercent === 10)).toBe(true)
+    expect(run.usage.natCarried).toEqual({ nat: 32 })
+    expect(redStop(run)).toMatchObject({
+      check: 'route',
+      at: { kind: 'resource', id: 'nat' },
+      ruleRef: 'outbound connections only',
+    })
+    // The report already has something for each colour.
+    expect(run.advisor?.map((each) => each.status)).toEqual(['green', 'yellow', 'red', 'green'])
+    read(store, 'what-it-showed', 'one-way')
+
+    // The skyway: S3 traffic by the gateway endpoint. The NAT Gateway now carries nothing.
+    expect(stepId(store)).toBe('skyway')
+    edit(skyway)
+    run = fly(store)
+    expect(run.usage.natCarried).toEqual({ nat: 0 })
+    expect(check(run, 'inactive-nat-gateways')).toBe('yellow')
+    read(store, 'skyway-flown', 'trusted-advisor')
+
+    // The report: a flight that falls short keeps the step, with its "not yet" words.
+    expect(stepId(store)).toBe('report')
+    edit(noNat)
+    run = fly(store)
+    expect(stepId(store)).toBe('report')
+    expect(narrationTextFor(store.getState())).toBe(
+      level.narration.find((step) => step.id === 'report')?.notYet,
+    )
+    expect(check(run, 'inactive-nat-gateways')).toBe('green')
+    expect(check(run, 'low-utilization-ec2')).toBe('yellow')
+    expect(check(run, 'ec2-az-balance')).toBe('red')
+    edit(small)
+    edit(spread)
+    run = fly(store)
+    expect(run.advisor?.every((each) => each.status === 'green')).toBe(true)
+    // The level isn't finished yet: the red Cloudling hasn't gone for the covers.
+    expect(run.stars.works).toBe(false)
+
+    // His second try: the bucket itself, refused by Block Public Access.
+    expect(stepId(store)).toBe('second-try')
+    run = fly(store)
+    expect(redStop(run)?.check).toBe('block-public-access')
+    expect(run.objectives.every((objective) => objective.met)).toBe(true)
+    expect(run.starCount).toBe(3)
+    expect(stepId(store)).toBe('wrap')
+  })
+
+  it('keeps the uploads on the public road until the route is added', () => {
+    // Removing the NAT Gateway first leaves the private subnets no road to S3 at all.
+    const run = runLevel(level, noNat(level.initialScene))
+    expect(run.objectives.find((objective) => objective.id === 'uploads-land')?.met).toBe(false)
+    expect(run.crowd?.ticks.every((tick) => tick.delivered === 0)).toBe(true)
+  })
+
+  it('turns the zone check red if a server is removed instead of resized', () => {
+    // One server alone would be cheap, but leaves a single zone: cost can't be bought
+    // with resilience.
+    const scene = noNat(skyway(level.initialScene))
+    const one = {
+      ...scene,
+      resources: scene.resources.filter((resource) => resource.id !== 'upload-2'),
+    }
+    const run = runLevel(level, one)
+    expect(check(run, 'ec2-az-balance')).toBe('red')
+    expect(run.stars.works).toBe(false)
+  })
+
+  it('withholds the third star from medium servers, and says why', () => {
+    const scene = spread(
+      setInstanceSize(
+        setInstanceSize(noNat(skyway(level.initialScene)), 'upload-1', 'medium'),
+        'upload-2',
+        'medium',
+      ),
+    )
+    const run = runLevel(level, scene)
+    // Every check is green at 20% CPU, so the level works...
+    expect(run.stars.works).toBe(true)
+    expect(run.stars.wellArchitected).toBe(false)
+    // ...but the bill is 13 coins an hour, and the shortfall names the dearest.
+    expect(wellArchitectedShortfalls(level, scene, run)).toEqual([
+      'The sky costs 13 coins an hour, over the budget of 10. The dearest: Application Load Balancer (4), Upload server 1 (4), Upload server 2 (4).',
+    ])
+  })
+
+  it('draws the bucket short, so the weather station’s readout stays clear of it', () => {
+    const layout = layoutScene(level.initialScene, skyExtrasOf(level))
+    const bucket = layout.clouds.photos!
+    // Its caption runs about 34 pixels below it; CloudWatch's heading starts at 390.
+    expect(bucket.y + bucket.height + 34).toBeLessThan(390)
+  })
+})

@@ -105,10 +105,11 @@
   },
   "ec2-instance": {
     "title": "EC2 instance",
-    "body": "A virtual server. It lives in exactly one subnet, wears security groups, and can be given an IAM role so the software on it can call other AWS services without any stored keys.",
+    "body": "A virtual server. It lives in exactly one subnet, wears security groups, and can be given an IAM role so the software on it can call other AWS services without any stored keys. Its size (its instance type) decides how much it can do at once, and what it costs an hour, busy or idle.",
     "simplifications": [
-      "Instances in the game never have public addresses, so nothing on the ground can reach them directly.",
-      "Machine images and instance families are left out."
+      "Most instances in the game have only private addresses, so nothing on the ground can reach them directly. A bastion host (Level 9) is the exception.",
+      "Machine images and instance families are left out, and sizes are three: small, medium and large.",
+      "A size changes at once. In AWS the instance is stopped to change its type."
     ],
     "awsDocs": [
       {
@@ -118,6 +119,10 @@
       {
         "title": "Amazon EC2 instance types",
         "url": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/instance-types.html"
+      },
+      {
+        "title": "Amazon EC2 instance type changes",
+        "url": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-instance-resize.html"
       }
     ],
     "atlasPage": "TODO(Simon)"
@@ -200,8 +205,10 @@
   },
   "nat-gateway": {
     "title": "NAT Gateway",
-    "body": "A one-way door. It sits in a public subnet and lets resources in private subnets start connections out to the internet. It never lets the internet start a connection in. In its default, zonal mode it lives in one Availability Zone; since November 2025 AWS also offers a regional mode that spans the zones. It is charged by the hour and by the gigabyte.",
-    "simplifications": [],
+    "body": "A one-way door. It sits in a public subnet, with a public address of its own, and lets resources in private subnets start connections out to the internet. It never lets the internet start a connection in, and it has no security group to open. In its default, zonal mode it lives in one Availability Zone; since November 2025 AWS also offers a regional mode that spans the zones. It is charged for every hour it exists, and for every gigabyte it processes: Trusted Advisor's Inactive NAT Gateways check flags one that carries nothing.",
+    "simplifications": [
+      "The data charge is counted in uploads, not gigabytes: a coin for every four (Level 4)."
+    ],
     "awsDocs": [
       {
         "title": "NAT gateways",
@@ -344,7 +351,7 @@
   },
   "concept-cost": {
     "title": "Paying for what you leave running",
-    "body": "Some resources cost money for every hour they exist, whether or not anything uses them. A NAT Gateway is one: it is charged by the hour and by the gigabyte. A gateway endpoint to S3 costs nothing. Choosing the cheaper path that still does the job is part of building well.",
+    "body": "Some resources cost money for every hour they exist, whether or not anything uses them. A NAT Gateway is one: it is charged by the hour and by the gigabyte. A gateway endpoint to S3 costs nothing. An instance costs the same whether its CPU is busy or idle, so choose the size the load needs, not the biggest: AWS calls it right sizing. Choosing the cheaper path that still does the job is part of building well.",
     "simplifications": [
       "Coins are illustrative units for comparing choices. They are not real AWS prices."
     ],
@@ -389,7 +396,7 @@
   },
   "cloudwatch": {
     "title": "CloudWatch",
-    "body": "The weather station. CloudWatch collects metrics, such as the CPU use of a fleet or the number of requests at a load balancer, and alarms watch a metric against a threshold. An alarm is either OK or in ALARM, and can trigger an action such as scaling a group. With a target tracking policy, EC2 Auto Scaling creates and manages the alarms for you.",
+    "body": "The weather station. CloudWatch is AWS's monitoring service: it collects metrics, such as how busy a server's or a fleet's CPU is or how many requests reach a load balancer, and alarms watch a metric against a threshold. An alarm is either OK or in ALARM, and can trigger an action such as scaling a group. With a target tracking policy, EC2 Auto Scaling creates and manages the alarms for you.",
     "simplifications": [
       "Metrics are measured once a minute, and an alarm acts on a single reading: above the target at once, below it after 2 minutes. Real alarms wait for several readings, and the scale-in alarm waits much longer.",
       "CPU is modelled as the share of the targets' room in use: kites ÷ room."
@@ -953,6 +960,54 @@
       {
         "title": "Deliver video on demand with CloudFront",
         "url": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/on-demand-video.html"
+      }
+    ],
+    "atlasPage": "TODO(Simon)"
+  },
+  "region-and-zones": {
+    "title": "Regions and Availability Zones",
+    "body": "A Region is a separate part of AWS in one area of the world: eu-central-1 is Frankfurt, us-east-1 N. Virginia. Each Region has at least three Availability Zones: one or more data centres each, with their own power, networking and connectivity, linked by fast private connections. AWS doesn't copy what you build into another Region: it stays where you build it unless you copy or move it. Four things decide where to build:",
+    "points": [
+      "The law and your promises: data that must stay in the EU stays in an EU Region.",
+      "Nearness: a Region close to its users answers them faster.",
+      "The services: not every service and feature is in every Region.",
+      "The price: the same thing costs different amounts in different Regions."
+    ],
+    "simplifications": [
+      "The sky shows two Availability Zones. Frankfurt has three, and AWS recommends spreading a workload across more than one."
+    ],
+    "awsDocs": [
+      {
+        "title": "AWS Regions",
+        "url": "https://docs.aws.amazon.com/global-infrastructure/latest/regions/aws-regions.html"
+      },
+      {
+        "title": "AWS Availability Zones",
+        "url": "https://docs.aws.amazon.com/global-infrastructure/latest/regions/aws-availability-zones.html"
+      }
+    ],
+    "atlasPage": "TODO(Simon)"
+  },
+  "trusted-advisor": {
+    "title": "Trusted Advisor",
+    "body": "An AWS service that checks your account against AWS's best practice and reports what it finds, in six categories: cost optimization, performance, security, fault tolerance (resilience), service limits and operational excellence. Each check is green (no problem detected), yellow (investigation recommended) or red (action recommended), and names the resources it found and what to do.",
+    "points": [
+      "Every account gets all the service limits checks, and some security and fault tolerance checks: Amazon S3 Bucket Permissions is one. The full set comes with a Business Support+, Enterprise Support or Unified Operations plan.",
+      "Its checks judge days or weeks of data: Low utilization Amazon EC2 instances reads the last 14 days, Inactive NAT Gateways the last 30.",
+      "Its cost checks point to savings; acting on them is yours. A yellow check may be fine as it is, if you know why."
+    ],
+    "simplifications": [
+      "The game runs four of its checks, after every flight, and reads each minute of the flight as a day.",
+      "Low utilization Amazon EC2 instances also needs network I/O of 5 MB a day or less; the game reads CPU only. AWS now calls it a legacy check and recommends its Cost Optimization Hub check, which needs an opt-in, instead."
+    ],
+    "awsDocs": [
+      {
+        "title": "AWS Trusted Advisor",
+        "url": "https://docs.aws.amazon.com/awssupport/latest/user/trusted-advisor.html"
+      },
+      {
+        "title": "Trusted Advisor check reference",
+        "url": "https://docs.aws.amazon.com/awssupport/latest/user/trusted-advisor-check-reference.html"
       }
     ],
     "atlasPage": "TODO(Simon)"

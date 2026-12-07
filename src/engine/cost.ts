@@ -33,6 +33,19 @@ import { findResourceOfKind, type Ec2Instance, type Resource, type Scene } from 
 
 const INSTANCE_COINS = { small: 2, medium: 4, large: 8 } as const
 
+/**
+ * Connections a NAT Gateway carries for one coin of its data processing charge (Level 4).
+ * AWS charges a NAT gateway for each hour it exists and for each GB it processes; the game
+ * counts uploads instead of bytes, a coin for every four.
+ * https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateway-pricing.html
+ */
+export const NAT_CONNECTIONS_PER_COIN = 4
+
+/** A NAT Gateway's data processing charge for this many connections, in coins. */
+export function natDataCoins(connections: number): number {
+  return Math.floor(connections / NAT_CONNECTIONS_PER_COIN)
+}
+
 /** What an instance costs an hour, in coins: On-Demand, or Spot at a third of that. */
 export function instanceCoins(size: Ec2Instance['size'], spot = false): number {
   return spot ? INSTANCE_COINS[size] / 3 : INSTANCE_COINS[size]

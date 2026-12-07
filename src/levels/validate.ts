@@ -207,6 +207,14 @@ export function validateLevel(value: unknown, knownFactCardIds: string[]): strin
       errors.push(`palette[${index}]: "${entry.resource.id}" is already in the initial scene`)
     }
   })
+  for (const id of level.resizableIds ?? []) {
+    const resource = level.initialScene.resources.find((candidate) => candidate.id === id)
+    if (resource?.kind !== 'ec2-instance')
+      errors.push(`resizableIds: "${id}" is not an EC2 instance in the initial scene`)
+    if (level.lockedIds.includes(id)) errors.push(`resizableIds: "${id}" is locked`)
+  }
+  if (level.trustedAdvisor && !level.crowd)
+    errors.push('trustedAdvisor: needs a crowd, whose CPU its utilization check reads')
   for (const [id, text] of Object.entries(level.removalWarnings ?? {})) {
     if (!paletteIds.has(id) && !(level.removableIds ?? []).includes(id)) {
       errors.push(`removalWarnings.${id}: "${id}" is not a cloud the player can remove`)
@@ -247,8 +255,14 @@ export function validateLevel(value: unknown, knownFactCardIds: string[]): strin
 
   const solutionIds = idsIn(level.referenceSolution)
   // A kite may aim at a cloud the player builds and later removes, such as Level 9's
-  // bastion host: it still names something real if the tray offers it.
-  const aimableIds = new Set([...solutionIds, ...level.palette.map((entry) => entry.resource.id)])
+  // bastion host: it still names something real if the tray offers it. Or at one in the
+  // starting sky that the player may remove: Level 4's NAT Gateway, which the red
+  // Cloudling tries before he turns to the bucket.
+  const aimableIds = new Set([
+    ...solutionIds,
+    ...level.palette.map((entry) => entry.resource.id),
+    ...(level.removableIds ?? []).filter((id) => initialIds.has(id)),
+  ])
   const stepIds = new Set(level.narration.map((step) => step.id))
   const kiteIds = new Set<string>()
   level.population.forEach((kite, index) => {

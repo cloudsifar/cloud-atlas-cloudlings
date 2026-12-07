@@ -8,6 +8,7 @@ import {
   createSkyView,
   createStore,
   layoutScene,
+  skyExtrasOf,
   placeFromPalette,
   objectiveTickTimes,
   playSound,
@@ -35,6 +36,7 @@ import {
   renderPalette,
   renderResults,
   renderStationLog,
+  renderAdvisorReport,
   renderTraceInspector,
   type CrowdKiteChoice,
 } from './panels'
@@ -70,6 +72,8 @@ export function mountGameScreen(
   let tracePulse: { cardId: string; key: string } | null = null
   /** The weather station's log is open: every event of the last flight. */
   let stationLogOpen = false
+  /** Trusted Advisor's report on the last flight is open (Level 4). */
+  let advisorOpen = false
   let selectedKiteId: string | null = null
   /** A kite from the crowd whose journey is open, chosen on the weather station. */
   let selectedCrowdKite: CrowdKiteChoice | null = null
@@ -138,6 +142,18 @@ export function mountGameScreen(
     selectedKiteId = null
     selectedCrowdKite = null
     stationLogOpen = true
+    advisorOpen = false
+    playSound('card-open')
+    draw()
+  }
+
+  /** Opens Trusted Advisor's report, closing whatever card was open. */
+  function openAdvisor(): void {
+    openCard = null
+    selectedKiteId = null
+    selectedCrowdKite = null
+    stationLogOpen = false
+    advisorOpen = true
     playSound('card-open')
     draw()
   }
@@ -147,6 +163,7 @@ export function mountGameScreen(
       selectedKiteId = null
       selectedCrowdKite = null
       stationLogOpen = false
+      advisorOpen = false
       openCard = { kind: 'resource', id }
       store.noteCardOpened(id)
       playSound('card-open')
@@ -156,6 +173,7 @@ export function mountGameScreen(
       selectedKiteId = null
       selectedCrowdKite = null
       stationLogOpen = false
+      advisorOpen = false
       openCard = { kind: 'subnet', id }
       store.noteCardOpened(id)
       playSound('card-open')
@@ -169,6 +187,7 @@ export function mountGameScreen(
       selectedKiteId = store.getState().lastRun ? id : null
       if (selectedKiteId) {
         stationLogOpen = false
+        advisorOpen = false
         playSound('card-open')
       }
       draw()
@@ -188,6 +207,7 @@ export function mountGameScreen(
       selectedKiteId = null
       selectedCrowdKite = null
       stationLogOpen = false
+      advisorOpen = false
       draw()
     },
     onPlaced: place,
@@ -210,6 +230,7 @@ export function mountGameScreen(
     selectedKiteId = null
     selectedCrowdKite = null
     stationLogOpen = false
+    advisorOpen = false
     explanation = null
     store.startRun()
     sky.play()
@@ -236,6 +257,7 @@ export function mountGameScreen(
           openCard = null
           selectedKiteId = null
           stationLogOpen = false
+          advisorOpen = false
           selectedCrowdKite = choice
           playSound('card-open')
           draw()
@@ -243,6 +265,7 @@ export function mountGameScreen(
         objectivesTicked,
         crowdMinute,
         openStationLog,
+        openAdvisor,
       ),
     )
   }
@@ -337,7 +360,7 @@ export function mountGameScreen(
     )
 
     // --- floating layer: one card at a time, plus small boxes -----------------
-    const layout = layoutScene(state.scene)
+    const layout = layoutScene(state.scene, skyExtrasOf(level))
     const floating: (HTMLElement | null)[] = []
 
     // A Cloudling's last journey stays open to read after a change, marked as such, so the
@@ -368,6 +391,7 @@ export function mountGameScreen(
           selectedKiteId = null
           selectedCrowdKite = null
           stationLogOpen = false
+          advisorOpen = false
           openCard = { kind: 'resource', id: resourceId }
           tracePulse = { cardId: resourceId, key: pulseKey }
           focusAfterDraw = focusKey
@@ -424,6 +448,20 @@ export function mountGameScreen(
         draw()
       })
       cardAnchorX = 1280 // the station is on the right: its log opens on the left
+    } else if (advisorOpen && !flying) {
+      card = renderAdvisorReport(
+        state,
+        () => {
+          advisorOpen = false
+          draw()
+        },
+        (id) => {
+          factCardId = id
+          playSound('card-open')
+          draw()
+        },
+      )
+      cardAnchorX = 1280 // from the side panel, on the right: it opens on the left
     }
     if (card) {
       // Open the card on the opposite side from the thing it describes, so both stay visible.

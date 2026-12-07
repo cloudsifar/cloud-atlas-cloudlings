@@ -106,6 +106,22 @@ export {
   coinsFor,
   fleetCostOfRun,
   instanceCoins,
+  natDataCoins,
+  NAT_CONNECTIONS_PER_COIN,
   type CostLine,
   type SceneCost,
 } from './cost'
+export {
+  advisorUsage,
+  trustedAdvisor,
+  statusAtLeast,
+  worseStatus,
+  LOW_UTILIZATION_CPU,
+  LOW_UTILIZATION_DAYS,
+  type AdvisorCategory,
+  type AdvisorCheck,
+  type AdvisorCheckId,
+  type AdvisorFinding,
+  type AdvisorStatus,
+  type AdvisorUsage,
+} from './advisor'

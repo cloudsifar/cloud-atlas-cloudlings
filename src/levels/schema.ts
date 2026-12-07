@@ -234,7 +234,7 @@ export type NarrationStep = {
 /**
  * The config card sections that can pulse, and what the id after the colon names:
  * a security group, a route table, a load balancer (its listener or its targets), a
- * role (its statements or who wears it), an instance (the role it wears), an Auto
+ * role (its statements or who wears it), an instance (the role it wears, or its size), an Auto
  * Scaling group (its scaling policy, its subnets or its minimum size), an RDS database
  * (Multi-AZ, or its encryption at rest), a network ACL (its rules), a subnet (which
  * network ACL it uses), a web ACL (its rules), a bucket (Block Public Access, or its
@@ -248,6 +248,7 @@ export const PULSE_SECTIONS = [
   'role-statements',
   'role-wearers',
   'instance-role',
+  'instance-size',
   'group-scaling',
   'group-subnets',
   'group-size',
@@ -357,6 +358,11 @@ export type Level = {
    */
   removableIds?: string[]
   /**
+   * EC2 instances whose size the player may change on their card (Level 4: sized for a
+   * steady load). Cost and room follow the size. Left out, sizes are fixed.
+   */
+  resizableIds?: string[]
+  /**
    * A warning shown before the player removes a cloud, by resource id, for clouds whose
    * removal would undo the level's work (Level 1's load balancer and gateway). The player
    * confirms or keeps the cloud. Leave out for no warnings.
@@ -377,6 +383,18 @@ export type Level = {
    * inspector shows and what the least-privilege star is judged on.
    */
   crowd?: Crowd
+  /**
+   * During a crowd's flight, the named Cloudlings outside the crowd (Level 4's red
+   * Cloudling) fly their own journeys too, as in a flight without one. Left out, they
+   * stand with their kites in hand while the crowd flies.
+   */
+  flyOutsideCrowd?: boolean
+  /**
+   * Trusted Advisor checks the sky after every flight (Level 4, src/engine/advisor.ts):
+   * its report is in the side panel, and a level's predicates can ask about it. Needs a
+   * crowd, whose CPU its utilization check reads.
+   */
+  trustedAdvisor?: boolean
   /**
    * The time of day from each narrator step on, for the light over the sky (Level 12:
    * "16:00" as the preview goes live, "18:00" as bookings open). During a flight with a

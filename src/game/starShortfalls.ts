@@ -1,5 +1,6 @@
 import {
   clockAt,
+  costOfScene,
   evaluatePredicate,
   findResourceOfKind,
   fleetCostOfRun,
@@ -101,6 +102,17 @@ function explain(
           ]
         return []
       })
+    }
+    // Level 4: the hourly bill, and where it goes.
+    case 'cost-at-most': {
+      const cost = costOfScene(scene)
+      const dearest = cost.lines
+        .slice(0, 3)
+        .map((line) => `${line.name} (${line.coins})`)
+        .join(', ')
+      return [
+        `The sky costs ${cost.total} coins an hour, over the budget of ${predicate.coins}. The dearest: ${dearest}.`,
+      ]
     }
     // Level 12's night: the fleet's bill, and selling through the Spot reclaim.
     case 'crowd-fleet-cost-at-most': {

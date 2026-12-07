@@ -78,7 +78,7 @@ import {
 } from './model'
 import { HTTPS_PORT } from './ports'
 import type { Crowd, CrowdMoment } from './timeline'
-import type { FlowOutcome, FlowResult, TraceStep } from './trace'
+import { natGatewaysCrossed, type FlowOutcome, type FlowResult, type TraceStep } from './trace'
 
 /**
  * Kites one instance has room for at once, by size. Each Cloudling keeps one kite up,
@@ -191,6 +191,12 @@ export type TickRecord = {
   }[]
   /** How busy the load balancer's targets are: kites ÷ room, capped at 100. */
   cpuPercent: number
+  /**
+   * Kites whose application went out through a NAT Gateway this tick, by gateway (Level
+   * 4): an upload to S3 by the public road. The gateway processed each one, and charges
+   * for data by the GB. Empty when nothing went through one.
+   */
+  natCarried: { natGatewayId: string; kites: number }[]
   alarm: AlarmState
   /**
    * What happened to a kite that was served this tick, or, when the crowd cannot get
@@ -511,6 +517,23 @@ export function simulateCrowd(
       dropped = demand - delivered - blocked
     }
     const cpuPercent = capacity === 0 ? 0 : Math.min(100, Math.round((demand / capacity) * 100))
+    // What each NAT Gateway carried: the kites served by a target whose application went
+    // out through it, shared by room like the rest. A kite with no room is never served,
+    // so it makes no call.
+    const natCarried: TickRecord['natCarried'] = []
+    if (!elsewhere && capacity > 0) {
+      const served = Math.min(demand, capacity)
+      for (const { target, result } of journeys) {
+        if (!target) continue
+        for (const natGatewayId of natGatewaysCrossed(live, result)) {
+          const kites = (served * roomOf(target)) / capacity
+          const entry = natCarried.find((each) => each.natGatewayId === natGatewayId)
+          if (entry) entry.kites += kites
+          else natCarried.push({ natGatewayId, kites })
+        }
+      }
+      for (const entry of natCarried) entry.kites = Math.round(entry.kites)
+    }
     const zonesInService = new Set(targets.map((target) => zoneOf(scene, target.subnetId))).size
     const serving: TickRecord['serving'] = []
     for (const { target, result } of journeys) {
@@ -680,6 +703,7 @@ export function simulateCrowd(
         }
       }),
       cpuPercent,
+      natCarried,
       alarm,
       served: representative.result,
       stopped: firstStopped ? firstStopped.result : null,

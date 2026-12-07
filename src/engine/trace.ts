@@ -2,7 +2,7 @@
 // verdict plus a trace. The trace is the single source of truth for playback,
 // explanations and hints; nothing downstream re-derives engine logic.
 
-import type { PrefixListService, ServiceAction } from './model'
+import type { PrefixListService, Scene, ServiceAction } from './model'
 
 /** Where a flow starts or ends. */
 export type FlowEndpoint =
@@ -185,4 +185,22 @@ export type CheckOutcome = Pick<
 /** The step that stopped the flow, if any. */
 export function failingStep(result: FlowResult): TraceStep | undefined {
   return [...result.trace, ...(result.responseTrace ?? [])].find((step) => step.result === 'fail')
+}
+
+/**
+ * The NAT Gateways a flow's own connections went out through (Level 4): each one
+ * processed that traffic, and charges for it by the GB. A reply coming back through a
+ * gateway belongs to the connection it answers, so it isn't counted again; a connection
+ * a gateway refused (one started on the internet) wasn't processed.
+ */
+export function natGatewaysCrossed(scene: Scene, result: FlowResult): string[] {
+  const crossed = new Set<string>()
+  for (const step of [...result.trace, ...(result.responseTrace ?? [])]) {
+    if (step.result !== 'pass' || step.at.kind !== 'resource') continue
+    if (step.leg !== 'request' && step.leg !== 'backend-request') continue
+    const id = step.at.id
+    if (scene.resources.some((resource) => resource.id === id && resource.kind === 'nat-gateway'))
+      crossed.add(id)
+  }
+  return [...crossed]
 }

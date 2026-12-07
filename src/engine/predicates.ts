@@ -4,6 +4,7 @@
 // from this list. The same vocabulary serves objectives, star criteria and the
 // narrator's "has the player done this yet?" checks.
 
+import { advisorUsage, statusAtLeast, trustedAdvisor } from './advisor'
 import { expandAutoScalingGroups } from './autoScaling'
 import { costOfScene, fleetCostOfRun } from './cost'
 import {
@@ -173,6 +174,11 @@ export type Predicate =
   | { kind: 'service-routed-through-gateway-endpoint'; service: 's3' | 'dynamodb' }
   /** The scene's running cost is no more than this many coins (see cost.ts). */
   | { kind: 'cost-at-most'; coins: number }
+  /**
+   * Level 4: each of Trusted Advisor's checks (advisor.ts), run on the scene and its
+   * flight, is at least this good. `yellow`: no red check; `green`: every check green.
+   */
+  | { kind: 'advisor-checks-at-least'; status: 'yellow' | 'green' }
   // --- about the crowd (levels with a `crowd`; see crowd.ts) ------------------
   /**
    * At least this percentage of the crowd's kites were delivered: over the whole run,
@@ -625,6 +631,10 @@ export function evaluatePredicate(
     case 'cost-at-most':
       // Costed on the scene as built: a group is charged for the instances it starts with.
       return costOfScene(authoredScene).total <= predicate.coins
+    case 'advisor-checks-at-least':
+      return trustedAdvisor(authoredScene, advisorUsage(authoredScene, runs, crowd)).every(
+        (check) => statusAtLeast(check.status, predicate.status),
+      )
     case 'crowd-delivered-at-least': {
       if (crowd === null) return false
       const ticks =

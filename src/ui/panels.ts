@@ -5,6 +5,10 @@
 import {
   clockAt,
   costOfScene,
+  natDataCoins,
+  NAT_CONNECTIONS_PER_COIN,
+  type AdvisorCheck,
+  type AdvisorStatus,
   crowdTimeline,
   excusedTick,
   type CrowdExcuse,
@@ -181,6 +185,8 @@ export function renderObjectives(
   crowdMinute: number | null = null,
   /** Opens the weather station's log, every event of the last flight. */
   onOpenStationLog: () => void = () => {},
+  /** Opens Trusted Advisor's report on the last flight (Level 4). */
+  onOpenAdvisor: () => void = () => {},
 ): HTMLElement[] {
   const { level, lastRun, lastRunIsCurrent } = state
   const judged = lastRun !== null && lastRunIsCurrent && state.phase !== 'flying'
@@ -247,6 +253,22 @@ export function renderObjectives(
         { class: 'cost-lines' },
         ...cost.lines.map((line) => h('li', { textContent: `${line.name}: ${line.coins}` })),
       ),
+    )
+    // A NAT Gateway is charged by the GB as well as by the hour (Level 4): what the last
+    // flight's data cost, beside the hourly figure rather than in it.
+    const carried = lastRun
+      ? Object.values(lastRun.usage.natCarried).reduce((sum, count) => sum + count, 0)
+      : 0
+    if (lastRun && carried > 0 && state.phase !== 'flying') {
+      const what = level.crowd?.backendCall?.action === 's3:Write' ? 'uploads' : 'connections'
+      parts.push(
+        h('p', {
+          class: 'cost-data',
+          textContent: `And for data: the NAT Gateway carried ${carried} ${what} in your last flight, ${natDataCoins(carried)} coins at a coin for every ${NAT_CONNECTIONS_PER_COIN}.`,
+        }),
+      )
+    }
+    parts.push(
       h('p', {
         class: 'note',
         textContent: 'Coins are illustrative units for comparing choices, not real AWS prices.',
@@ -259,6 +281,7 @@ export function renderObjectives(
     parts.push(
       ...renderWeatherStation(state, judged, onFollowCrowdKite, crowdMinute, onOpenStationLog),
     )
+  if (level.trustedAdvisor) parts.push(...renderAdvisorSection(state, onOpenAdvisor))
 
   parts.push(h('h2', { textContent: 'Stars' }))
   const stars = judged && allTicked ? lastRun?.stars : undefined
@@ -339,6 +362,14 @@ function logList(entries: LogEntry[], record: CrowdRecord): HTMLElement {
       ),
     ),
   )
+}
+
+/** The CPU a crowd's flight measured: one figure if it never moved, else lowest to highest. */
+function cpuRange(crowd: CrowdRecord): string {
+  const readings = crowd.ticks.map((tick) => tick.cpuPercent)
+  const lowest = Math.min(...readings)
+  const highest = Math.max(...readings)
+  return lowest === highest ? `${lowest}%` : `${lowest}% to ${highest}%`
 }
 
 function renderWeatherStation(
@@ -496,7 +527,10 @@ function renderWeatherStation(
       class: 'note',
       textContent: storm
         ? `AZ ${storm.failedZones.join(' and ')} failed at ${crowd.startsAt ? clockAt(crowd.startsAt, storm.tick) : `minute ${storm.tick}`}. Healthy instances: ${fleetSizes(crowd).join(' → ')}.`
-        : `Instances serving: ${fleetSizes(crowd).join(' → ')}. Before the crowd, CPU was ${crowd.ticks[0]?.cpuPercent ?? 0}%.`,
+        : crowd.ticks.every((tick) => tick.demand === crowd.ticks[0]?.demand)
+          ? // A steady crowd (Level 4): no "before" to speak of, the same load all day.
+            `Instances serving: ${fleetSizes(crowd).join(' → ')}. CPU: ${cpuRange(crowd)} all day.`
+          : `Instances serving: ${fleetSizes(crowd).join(' → ')}. Before the crowd, CPU was ${crowd.ticks[0]?.cpuPercent ?? 0}%.`,
     }),
   )
   if (storm) {
@@ -749,6 +783,158 @@ export function renderStationLog(state: GameState, onClose: () => void): HTMLEle
         })
       : null,
     empty ? h('p', { class: 'note', textContent: empty }) : body,
+  )
+}
+
+// ---------------------------------------------------------------------------
+// Trusted Advisor (Level 4)
+// ---------------------------------------------------------------------------
+
+/** A check's status in words, and a mark that differs in shape as well as colour. */
+const ADVISOR_STATUS: Record<AdvisorStatus, { mark: string; words: string }> = {
+  green: { mark: '✔', words: 'no problem detected' },
+  yellow: { mark: '▲', words: 'investigation recommended' },
+  red: { mark: '■', words: 'action recommended' },
+}
+
+const ADVISOR_CATEGORY: Record<AdvisorCheck['category'], string> = {
+  'cost-optimization': 'Cost optimization',
+  'fault-tolerance': 'Fault tolerance',
+  security: 'Security',
+}
+
+/** The report the side panel shows: from the last flight, or none before one. */
+function advisorReport(state: GameState): AdvisorCheck[] | null {
+  return state.phase === 'flying' ? null : (state.lastRun?.advisor ?? null)
+}
+
+function advisorStatus(status: AdvisorStatus): HTMLElement {
+  const { mark, words } = ADVISOR_STATUS[status]
+  return h(
+    'span',
+    { class: `advisor-status advisor-${status}` },
+    h('span', { class: 'advisor-mark', textContent: mark, attrs: { 'aria-hidden': 'true' } }),
+    h('span', { class: 'visually-hidden', textContent: `${status}: ${words}. ` }),
+  )
+}
+
+function renderAdvisorSection(state: GameState, onOpen: () => void): HTMLElement[] {
+  const report = advisorReport(state)
+  const parts: HTMLElement[] = [h('h2', { textContent: 'Trusted Advisor' })]
+  if (!report) {
+    parts.push(
+      h('p', {
+        class: 'note',
+        textContent:
+          state.phase === 'flying'
+            ? 'Trusted Advisor checks the sky once the kites land.'
+            : 'Trusted Advisor checks the sky after each flight: cost, fault tolerance and security.',
+      }),
+    )
+    return parts
+  }
+  parts.push(
+    h(
+      'ul',
+      { class: 'advisor-checks' },
+      ...report.map((check) =>
+        h('li', null, advisorStatus(check.status), h('span', { textContent: check.name })),
+      ),
+    ),
+  )
+  if (!state.lastRunIsCurrent)
+    parts.push(
+      h('p', {
+        class: 'note',
+        textContent: 'From your last flight: fly again to check the sky as it is now.',
+      }),
+    )
+  parts.push(button('Open the report: what each check found', onOpen, 'open-advisor', 'link'))
+  return parts
+}
+
+/** Trusted Advisor's report on the last flight: each check, what it found, what to do. */
+export function renderAdvisorReport(
+  state: GameState,
+  onClose: () => void,
+  onOpenCard: (factCardId: string) => void,
+): HTMLElement {
+  const report = advisorReport(state) ?? []
+  const checks = h('ol', { class: 'advisor-report' })
+  for (const check of report) {
+    checks.append(
+      h(
+        'li',
+        { class: `advisor-${check.status}` },
+        h('h4', null, advisorStatus(check.status), h('span', { textContent: check.name })),
+        h('p', {
+          class: 'subtitle',
+          textContent: `${ADVISOR_CATEGORY[check.category]} · ${ADVISOR_STATUS[check.status].words}`,
+        }),
+        ...(check.findings.length === 0
+          ? [h('p', { class: 'note', textContent: 'Nothing here for it to check.' })]
+          : check.findings.map((finding) =>
+              h('p', {
+                class: `advisor-finding advisor-${finding.status}`,
+                textContent: finding.text,
+              }),
+            )),
+        check.status === 'green'
+          ? null
+          : h('p', { class: 'advisor-action', textContent: `Recommended action: ${check.action}` }),
+      ),
+    )
+  }
+  return h(
+    'div',
+    {
+      class: 'config-card advisor-card',
+      attrs: { role: 'dialog', 'aria-label': 'Trusted Advisor' },
+    },
+    h(
+      'header',
+      { class: 'card-header' },
+      h(
+        'div',
+        null,
+        h('h3', { textContent: 'Trusted Advisor' }),
+        h('p', {
+          class: 'subtitle',
+          textContent: 'Four of its checks, run on your last flight.',
+        }),
+      ),
+      h('button', {
+        type: 'button',
+        class: 'close',
+        textContent: '×',
+        onclick: onClose,
+        attrs: { 'aria-label': 'Close', 'data-focus-key': 'card-close' },
+      }),
+    ),
+    !state.lastRunIsCurrent && report.length > 0
+      ? h('p', {
+          class: 'note stale-trace',
+          textContent:
+            'This is from your last flight. Things have changed since, so fly again to see what Trusted Advisor finds now.',
+        })
+      : null,
+    report.length === 0
+      ? h('p', {
+          class: 'note',
+          textContent: 'Fly the kites: Trusted Advisor reports after each flight.',
+        })
+      : checks,
+    h(
+      'p',
+      { class: 'note' },
+      'Red: action recommended. Yellow: investigation recommended. Green: no problem detected. ',
+      button(
+        'What is Trusted Advisor?',
+        () => onOpenCard('trusted-advisor'),
+        'advisor-fact-card',
+        'inline-link',
+      ),
+    ),
   )
 }
 

@@ -1,11 +1,15 @@
-// Player edits to an Auto Scaling group keep its settings legal.
+// Player edits to an Auto Scaling group keep its settings legal; an instance's size
+// (Level 4) changes only that instance.
 //
 // AWS behaviour: desired capacity must be at least the minimum and at most the maximum.
 // https://docs.aws.amazon.com/autoscaling/ec2/userguide/asg-capacity-limits.html
+// An instance's type can be changed (it is stopped, resized and started), and it is
+// charged for the type it runs as:
+// https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-instance-resize.html
 
 import { describe, expect, it } from 'vitest'
-import type { AutoScalingGroup, Scene } from '../../src/engine'
-import { MAX_GROUP_SIZE, setGroupSettings } from '../../src/game/edits'
+import { costOfScene, type AutoScalingGroup, type Scene } from '../../src/engine'
+import { MAX_GROUP_SIZE, setGroupSettings, setInstanceSize } from '../../src/game/edits'
 import { byId, sceneWith } from '../engine/fixtures'
 
 const withGroup = (settings: Pick<AutoScalingGroup, 'min' | 'desired' | 'max'>): Scene =>
@@ -82,5 +86,31 @@ describe('setGroupSettings', () => {
       max: MAX_GROUP_SIZE,
     })
     expect(settingsAfter({ min: 2, desired: 2, max: 8 }, { min: 99 }).min).toBe(MAX_GROUP_SIZE)
+  })
+})
+
+describe('setInstanceSize', () => {
+  it('resizes the one instance, and its cost follows', () => {
+    const scene = sceneWith(() => {})
+    const resized = setInstanceSize(scene, 'app-a', 'large')
+    const sizes = (each: Scene) =>
+      each.resources.flatMap((resource) =>
+        resource.kind === 'ec2-instance' ? [[resource.id, resource.size]] : [],
+      )
+    expect(sizes(resized)).toEqual([
+      ['app-a', 'large'],
+      ['app-b', 'small'],
+    ])
+    expect(costOfScene(resized).total).toBeGreaterThan(costOfScene(scene).total)
+    // The scene it was given is left as it was.
+    expect(sizes(scene)).toEqual([
+      ['app-a', 'small'],
+      ['app-b', 'small'],
+    ])
+  })
+
+  it('changes nothing for something that is not an instance', () => {
+    const scene = sceneWith(() => {})
+    expect(setInstanceSize(scene, 'photos', 'large')).toEqual(scene)
   })
 })

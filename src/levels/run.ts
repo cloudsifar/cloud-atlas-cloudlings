@@ -2,6 +2,10 @@
 // Pure: the same level and scene always give the same LevelRun.
 
 import {
+  advisorUsage,
+  trustedAdvisor,
+  type AdvisorCheck,
+  type AdvisorUsage,
   crowdTimeline,
   evaluateFlow,
   type RouteOffers,
@@ -45,6 +49,10 @@ export type LevelRun = {
   pipeline: PipelineRecord | null
   /** The preview's viewers over the crowd's run, for levels that have them (Level 12). */
   audience: AudienceRecord | null
+  /** What the flight measured: what each NAT Gateway carried, and each instance's CPU. */
+  usage: AdvisorUsage
+  /** Trusted Advisor's report on the flight, for levels that have it (Level 4); otherwise null. */
+  advisor: AdvisorCheck[] | null
   objectives: ObjectiveResult[]
   /** What stands between the player and the least-privilege star. */
   findings: Finding[]
@@ -124,6 +132,18 @@ function takeTurn(kite: Kite, turn: KiteTurn): Kite {
     else next[field] = value
   }
   return next as Kite
+}
+
+/**
+ * Whether a named Cloudling stands in the crowd: a friendly one whose journey is the
+ * crowd's, to its address or straight to its load balancer. Its uploads and bookings are
+ * among the crowd's; any other named Cloudling (a red one) stands apart.
+ */
+export function inCrowd(kite: Kite, crowd: NonNullable<Level['crowd']>): boolean {
+  if (kite.kind === 'hostile') return false
+  return crowd.address
+    ? kite.destinationId === crowd.address.zoneId && kite.address === crowd.address.name
+    : kite.destinationId === crowd.loadBalancerId
 }
 
 /**
@@ -236,6 +256,8 @@ export function runLevel(
           evaluateFlow(scene, flow, files, routeOffers(level)),
         )
       : null
+  const usage = advisorUsage(scene, kiteRuns, crowd)
+  const advisor = level.trustedAdvisor ? trustedAdvisor(scene, usage) : null
   const objectives = evaluateObjectives(scene, kiteRuns, level.objectives, crowd, pipeline)
   // Least privilege is judged on the instances that exist, including a group's.
   const findings = scoreScene(expandAutoScalingGroups(scene), kiteRuns, level.lockedIds, {
@@ -259,6 +281,8 @@ export function runLevel(
     crowd,
     pipeline,
     audience,
+    usage,
+    advisor,
     objectives,
     findings,
     stars,

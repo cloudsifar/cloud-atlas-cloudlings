@@ -781,6 +781,55 @@ fix that takes the booking app down.
   `crowd-sold-through-spot-reclaim`, `crowd-fleet-cost-at-most`.
 - **Tests.** `tests/engine/edge.test.ts`; `tests/engine/festival-night.test.ts`.
 
+## 23. A NAT Gateway's door, what it carries, and Trusted Advisor: `flow.ts`, `crowd.ts`, `advisor.ts`
+
+Level 4 (ADR 0040). The upload servers are measured, the uploads take a gateway
+endpoint, and Trusted Advisor finds what costs money for nothing.
+
+- **Modelled.**
+  - **A kite at a NAT Gateway's public address.** A public NAT gateway has an Elastic IP
+    address, so a kite from the internet can be aimed at it
+    (`evaluateInternetToNatGateway`). The Internet Gateway lets it into the VPC if the
+    gateway's subnet is public, its subnet's network ACL is checked inbound, and then the
+    gateway refuses it: it carries only connections that instances in private subnets
+    start, and their replies. There is no security group step, since a NAT gateway has
+    none. Once the gateway is removed, a red kite aimed at it finds nothing there to reach.
+  - **What a NAT Gateway carries.** `natGatewaysCrossed` names the gateways a flow's own
+    connections passed (a refused one doesn't count, nor a reply). Each crowd tick records
+    `natCarried`: the kites served by a target whose application went out through a
+    gateway, shared by room as the deliveries are. A kite with no room is never served and
+    makes no call.
+  - **Its data charge.** `natDataCoins`: a coin for every four connections
+    (`NAT_CONNECTIONS_PER_COIN`), shown beside the hourly cost.
+  - **Trusted Advisor.** `advisorUsage` reads what a flight measured: with a crowd, its
+    NAT traffic and each instance's CPU minute by minute (0% in a minute it served
+    nothing); without one, the named kites' NAT traffic, and no CPU. `trustedAdvisor` runs
+    four checks under their real names: Inactive NAT Gateways (yellow at nothing carried),
+    Low utilization Amazon EC2 instances (yellow at 10% CPU or less on at least 4 of the
+    last 14 minutes, a minute standing for a day), Amazon EC2 Availability Zone Balance
+    (red with every instance in one zone, yellow when the zones' counts differ by more than
+    20%) and Amazon S3 Bucket Permissions (red for a public policy without Block Public
+    Access, yellow for a public policy it overrides or for no Block Public Access, green
+    otherwise). Each check's status is its worst finding's.
+  - **The predicate** `advisor-checks-at-least` (`yellow`: no red check; `green`: every
+    check green). `runLevel` adds the report to `LevelRun.advisor` for a level with
+    `trustedAdvisor`, and the flight's `usage` for every level.
+- **Simplified.** SIMPLIFICATIONS rows 96–101: four checks, after every flight; CPU
+  only for low utilization; no ACLs; the data charge counted in connections.
+- **Sources.**
+  [NAT gateways](https://docs.aws.amazon.com/vpc/latest/userguide/vpc-nat-gateway.html),
+  [NAT gateway basics](https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateway-basics.html),
+  [NAT gateway pricing](https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateway-pricing.html),
+  [Trusted Advisor](https://docs.aws.amazon.com/awssupport/latest/user/trusted-advisor.html),
+  [its statuses](https://docs.aws.amazon.com/awssupport/latest/user/get-started-with-aws-trusted-advisor.html),
+  [cost optimization checks](https://docs.aws.amazon.com/awssupport/latest/user/cost-optimization-checks.html),
+  [fault tolerance checks](https://docs.aws.amazon.com/awssupport/latest/user/fault-tolerance-checks.html),
+  [security checks](https://docs.aws.amazon.com/awssupport/latest/user/security-checks.html).
+- **Code.** `evaluateInternetToNatGateway` in `flow.ts`; `natGatewaysCrossed` in
+  `trace.ts`; `TickRecord.natCarried` in `crowd.ts`; `natDataCoins` in `cost.ts`;
+  `advisorUsage`, `trustedAdvisor` in `advisor.ts`; predicate `advisor-checks-at-least`.
+- **Tests.** `tests/engine/advisor.test.ts`; the level in `tests/game/skyway.test.ts`.
+
 ## Not built yet
 
 DynamoDB from instances (gateway endpoint flows), and CloudWatch alarms on other metrics.

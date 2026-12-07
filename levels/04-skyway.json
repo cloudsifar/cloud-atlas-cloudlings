@@ -2,24 +2,141 @@
   "id": 4,
   "slug": "skyway",
   "title": "Skyway",
-  "concept": "This level shows you how to reach S3 privately through a gateway endpoint, and to use resources in a cost efficient way. A NAT Gateway is not needed in this scenario: remove it to save money.",
+  "concept": "A new Region, measured. CloudWatch showed two large upload servers almost idle. A gateway endpoint gave S3 a private road, so the NAT Gateway had nothing left to carry. Trusted Advisor then found what cost money for nothing, and what one zone's failure would take down.",
   "guidance": "hints",
   "region": "eu-central-1",
   "azs": 2,
   "narration": [
     {
       "id": "arrival",
-      "text": "Frankfurt am Main, eu-central-1, in autumn: the Mainufer Book Fair is a week away. A Region is a separate part of AWS with its own Availability Zones (Frankfurt has three), and what you build in one stays there unless you move it. The fair keeps its exhibitors' and visitors' details in the EU, so it builds here.",
+      "text": "Willkommen in Frankfurt am Main: eu-central-1, a [Region](card:region-and-zones). AWS runs several Availability Zones here, separate sites with their own power and networking. Frankfurt has three; the sky shows two, AZ a on the left and AZ b on the right. What you build in a Region stays there unless you copy or move it.",
       "advanceWhen": {
         "kind": "acknowledged"
       }
     },
     {
-      "id": "brief",
-      "text": "Publishers upload catalogues and cover images to the fair's bucket. Each upload leaves through the NAT Gateway and the Internet Gateway for S3's public address: it stays on AWS's network, but needs that public road, and the NAT Gateway charges for every hour it exists. Nothing here needs the internet. Find a private road to S3.",
-      "highlight": "subnet:private-a",
+      "id": "why-here",
+      "text": "The Mainufer Book Fair builds here for three reasons. It keeps exhibitors' and visitors' details in the EU, and a Region in Frankfurt keeps them there. Most of its visitors live nearby, so its pages reach them quickly. And prices differ between Regions, so where you build is a cost choice too.",
       "advanceWhen": {
         "kind": "acknowledged"
+      }
+    },
+    {
+      "id": "the-week",
+      "text": "The fair opens in a week. Publishers are uploading their autumn catalogues and cover images: Lena, who makes children's books in Leipzig, and Felix, a poet with a small press in Hamburg, among them. Two upload servers store each one in catalogue-bucket. Nothing may leak before the fair, and the budget is tight.",
+      "highlight": "resource:photos",
+      "advanceWhen": {
+        "kind": "acknowledged"
+      }
+    },
+    {
+      "id": "first-flight",
+      "text": "A new Region: measure before you change anything. The weather station, bottom right, is [CloudWatch](card:cloudwatch): it collects metrics such as how busy the servers' CPUs are. Each minute of this flight stands for a day of uploads. Fly the kites, and watch the dial, the NAT Gateway and the hooded Cloudling.",
+      "highlight": "button:fly",
+      "advanceWhen": {
+        "kind": "run-finished"
+      }
+    },
+    {
+      "id": "what-it-showed",
+      "text": "The dial sat at 10%: two large servers have room for 40 kites, and four came. Every upload left through the NAT Gateway and the Internet Gateway for S3's public address. That stays on AWS's network, but the NAT Gateway charges for each hour it exists and each GB it carries: those coins.",
+      "highlight": "resource:nat",
+      "advanceWhen": {
+        "kind": "acknowledged"
+      }
+    },
+    {
+      "id": "one-way",
+      "text": "The hooded Cloudling aimed at the NAT Gateway's public address: if the servers get out through it, he thought, he could get in. But a NAT Gateway carries only connections that start inside the VPC, and their replies. It's a way out, never a way in. Click him to read his journey.",
+      "advanceWhen": {
+        "kind": "acknowledged"
+      }
+    },
+    {
+      "id": "skyway",
+      "text": "Nothing here needs the internet, so the uploads need no public road. Give the private subnets a private road to S3, one that passes neither the NAT Gateway nor the Internet Gateway. Then fly the kites. Every upload must still land in catalogue-bucket.",
+      "advanceWhen": {
+        "kind": "run-finished",
+        "predicate": {
+          "kind": "all-of",
+          "predicates": [
+            {
+              "kind": "service-routed-through-gateway-endpoint",
+              "service": "s3"
+            },
+            {
+              "kind": "flows-delivered",
+              "flows": {
+                "intent": "legitimate"
+              }
+            },
+            {
+              "kind": "crowd-delivered-at-least",
+              "percent": 100
+            }
+          ]
+        }
+      },
+      "notYet": "Not yet: some uploads still took the public road, or never arrived. Click Lena on the grass: her journey shows the route her catalogue took at each step. Change what it shows, then fly the kites again."
+    },
+    {
+      "id": "skyway-flown",
+      "text": "That road is a [gateway endpoint](card:gateway-endpoint): a route sending traffic for S3's addresses (its prefix list) straight to S3. It's more specific than 0.0.0.0/0, so S3 traffic takes it. The uploads arrived with no public address on the way and no coins at the NAT Gateway, and the endpoint costs nothing.",
+      "advanceWhen": {
+        "kind": "acknowledged"
+      }
+    },
+    {
+      "id": "trusted-advisor",
+      "text": "Before the fair opens, ask [Trusted Advisor](card:trusted-advisor). It checks an account against AWS's best practice in six categories, among them cost optimization, fault tolerance and security, and colours each check: green, no problem; yellow, look into it; red, act. Its report on your last flight is in the side panel.",
+      "advanceWhen": {
+        "kind": "acknowledged"
+      }
+    },
+    {
+      "id": "report",
+      "text": "Open the report: each check says what it found, and what AWS recommends. Make every check green, without turning an exhibitor away. Then fly the kites.",
+      "advanceWhen": {
+        "kind": "run-finished",
+        "predicate": {
+          "kind": "all-of",
+          "predicates": [
+            {
+              "kind": "advisor-checks-at-least",
+              "status": "green"
+            },
+            {
+              "kind": "service-routed-through-gateway-endpoint",
+              "service": "s3"
+            },
+            {
+              "kind": "flows-delivered",
+              "flows": {
+                "intent": "legitimate"
+              }
+            },
+            {
+              "kind": "crowd-delivered-at-least",
+              "percent": 100
+            }
+          ]
+        }
+      },
+      "notYet": "Not every check is green yet. Open Trusted Advisor's report in the side panel: a yellow or red check names what it found and what to do about it. Change the sky, then fly the kites again."
+    },
+    {
+      "id": "second-try",
+      "text": "With the NAT Gateway gone, its public address has gone too. So the hooded Cloudling goes for next season's covers in catalogue-bucket itself, at S3's public endpoint, which every bucket has. Fly the kites once more, and watch what stops him.",
+      "highlight": "resource:photos",
+      "advanceWhen": {
+        "kind": "run-finished"
+      }
+    },
+    {
+      "id": "wrap",
+      "text": "Block Public Access turned him away, as Trusted Advisor's security check said it would. No NAT Gateway charges now, no road from the private subnets to the internet, and losing a zone no longer takes every upload with it. The fair is ready. Its opening morning will be far busier: Trusted Advisor named the tool, Auto Scaling.",
+      "advanceWhen": {
+        "kind": "level-complete"
       }
     }
   ],
@@ -182,26 +299,26 @@
         "subnetIds": ["public-a", "public-b"],
         "securityGroupIds": ["sg-alb"],
         "listener": "https",
-        "targetIds": ["app-a", "app-b"]
+        "targetIds": ["upload-1", "upload-2"]
       },
       {
         "kind": "ec2-instance",
-        "id": "app-a",
-        "name": "EC2 instance A",
+        "id": "upload-1",
+        "name": "Upload server 1",
         "subnetId": "private-a",
         "securityGroupIds": ["sg-app"],
         "roleId": "app-role",
-        "size": "small",
+        "size": "large",
         "healthy": true
       },
       {
         "kind": "ec2-instance",
-        "id": "app-b",
-        "name": "EC2 instance B",
-        "subnetId": "private-b",
+        "id": "upload-2",
+        "name": "Upload server 2",
+        "subnetId": "private-a",
         "securityGroupIds": ["sg-app"],
         "roleId": "app-role",
-        "size": "small",
+        "size": "large",
         "healthy": true
       },
       {
@@ -241,18 +358,20 @@
   ],
   "palette": [],
   "removableIds": ["nat"],
+  "resizableIds": ["upload-1", "upload-2"],
   "gatewayEndpoints": ["s3"],
   "population": [
     {
       "id": "green-1",
       "kind": "friendly",
+      "name": "Lena, children's book publisher from Leipzig",
       "groundPosition": 0,
       "ip": "203.0.113.10",
       "destinationId": "alb",
       "port": 443,
       "payload": "clean",
-      "label": "uploads a catalogue",
-      "says": "Our autumn catalogue, uploading now.",
+      "label": "uploads her autumn catalogue",
+      "says": "Mein Herbstkatalog: my autumn catalogue, uploading now!",
       "backendCall": {
         "destinationId": "photos",
         "action": "s3:Write"
@@ -261,28 +380,14 @@
     {
       "id": "green-2",
       "kind": "friendly",
+      "name": "Felix, poet with a small press in Hamburg",
       "groundPosition": 1,
       "ip": "203.0.113.24",
       "destinationId": "alb",
       "port": 443,
       "payload": "clean",
-      "label": "uploads cover images",
-      "says": "Here are the cover images for our stand.",
-      "backendCall": {
-        "destinationId": "photos",
-        "action": "s3:Write"
-      }
-    },
-    {
-      "id": "green-3",
-      "kind": "friendly",
-      "groundPosition": 2,
-      "ip": "192.0.2.31",
-      "destinationId": "alb",
-      "port": 443,
-      "payload": "clean",
-      "label": "uploads a catalogue",
-      "says": "One more catalogue for Hall 3!",
+      "label": "uploads his cover images",
+      "says": "Die Cover für Halle 3: the covers for my stand in Hall 3.",
       "backendCall": {
         "destinationId": "photos",
         "action": "s3:Write"
@@ -293,38 +398,86 @@
       "kind": "hostile",
       "groundPosition": 5,
       "ip": "192.0.2.66",
-      "destinationId": "photos",
+      "destinationId": "nat",
       "port": 443,
       "payload": "clean",
-      "action": "s3:Read",
-      "label": "tries to read next season's covers before they are announced",
-      "says": "I want next season's book covers before anyone sees them!"
+      "label": "tries to get in through the NAT Gateway's public address",
+      "says": "If the servers get out through that door, I can get in through it!",
+      "then": [
+        {
+          "atStep": "second-try",
+          "destinationId": "photos",
+          "action": "s3:Read",
+          "label": "tries to read next season's covers from the bucket",
+          "says": "Then I'll read next season's covers straight from the bucket!"
+        }
+      ]
     }
   ],
+  "crowd": {
+    "loadBalancerId": "alb",
+    "ip": "203.0.113.60",
+    "kitesPerTick": 4,
+    "ticks": 8,
+    "backendCall": {
+      "destinationId": "photos",
+      "action": "s3:Write"
+    }
+  },
+  "flyOutsideCrowd": true,
+  "trustedAdvisor": true,
   "events": [],
   "objectives": [
     {
       "id": "uploads-land",
-      "text": "Every upload still lands in the bucket",
+      "text": "Every upload lands in catalogue-bucket",
       "predicate": {
-        "kind": "flows-delivered",
-        "flows": {
-          "intent": "legitimate"
-        }
+        "kind": "all-of",
+        "predicates": [
+          {
+            "kind": "flows-delivered",
+            "flows": {
+              "intent": "legitimate"
+            }
+          },
+          {
+            "kind": "crowd-delivered-at-least",
+            "percent": 100
+          }
+        ]
       }
     },
     {
       "id": "stays-private",
-      "text": "Uploads reach S3 by a private road: the gateway endpoint, not the NAT Gateway",
+      "text": "Uploads reach S3 by a private road, not through the NAT Gateway",
       "predicate": {
         "kind": "service-routed-through-gateway-endpoint",
         "service": "s3"
+      }
+    },
+    {
+      "id": "advisor-green",
+      "text": "Every Trusted Advisor check is green",
+      "predicate": {
+        "kind": "advisor-checks-at-least",
+        "status": "green"
+      }
+    },
+    {
+      "id": "covers-safe",
+      "text": "When the hooded Cloudling goes for the covers, the bucket turns him away",
+      "predicate": {
+        "kind": "flows-stopped",
+        "flows": {
+          "flowIds": ["red-1"]
+        },
+        "by": "block-public-access"
       }
     }
   ],
   "stars": {
     "wellArchitected": {
-      "text": "Running cost of 10 coins or less",
+      "text": "Pays only for what it uses: a running cost of 10 coins an hour or less",
       "predicates": [
         {
           "kind": "cost-at-most",
@@ -336,24 +489,49 @@
   "hints": [
     {
       "objectiveId": "uploads-land",
-      "nudge": "If uploads stop, open a green kite's journey and find the route step that failed.",
+      "nudge": "If an upload fails, click Lena or Felix after a flight: their journeys show the step that stopped it.",
       "pointer": {
-        "text": "The private subnets need some route that reaches S3: a NAT Gateway or an S3 gateway endpoint.",
+        "text": "The private subnets need a road to S3: the NAT Gateway's, or a gateway endpoint's. Removing the NAT Gateway first leaves them none.",
         "highlight": "subnet:private-a"
       },
-      "nearAnswer": "Click a private subnet and add the route \"S3 (prefix list) → S3 gateway endpoint\" before you remove the NAT Gateway."
+      "nearAnswer": "Click Private subnet A and add \"S3 (prefix list) → S3 gateway endpoint\" to its route table before you remove the NAT Gateway."
     },
     {
       "objectiveId": "stays-private",
-      "nudge": "A route table can send traffic for one service somewhere different from everything else.",
+      "nudge": "A route table can send one service's traffic somewhere other than everything else's.",
       "pointer": {
-        "text": "Click a private subnet. Its route table offers a route for S3 only.",
+        "text": "Click Private subnet A: its route table offers a road for S3 alone.",
         "highlight": "subnet:private-a"
       },
-      "nearAnswer": "Add \"S3 (prefix list) → S3 gateway endpoint\" to the private route table. It is more specific than 0.0.0.0/0, so S3 traffic takes it. Then remove the NAT Gateway: click it and choose \"Remove from the sky\"."
+      "nearAnswer": "Add \"S3 (prefix list) → S3 gateway endpoint\" to the private route table. Both private subnets use it, and it's more specific than 0.0.0.0/0, so S3 traffic takes it."
+    },
+    {
+      "objectiveId": "advisor-green",
+      "nudge": "Open Trusted Advisor's report in the side panel: each check that isn't green says what it found, and what AWS recommends.",
+      "pointer": {
+        "text": "Three things: a NAT Gateway that carries nothing once uploads take the gateway endpoint, two servers with far more room than the uploads use, and both servers in one Availability Zone.",
+        "highlight": "subnet:private-b"
+      },
+      "nearAnswer": "Remove the NAT Gateway (on its card). On each upload server's card, choose Small: two have room for ten kites, and four come. Drag one server into Private subnet B. Then fly the kites."
+    },
+    {
+      "objectiveId": "covers-safe",
+      "nudge": "He's still trying the NAT Gateway's address. The narrator will say when he changes his mind.",
+      "pointer": {
+        "text": "Once every Trusted Advisor check is green, he goes for catalogue-bucket itself. Block Public Access is on, and stays on.",
+        "highlight": "resource:photos"
+      },
+      "nearAnswer": "Clear the report, read on, and fly the kites when the narrator says he's going for the bucket. There's nothing more to build: the bucket is locked."
     }
   ],
-  "factCards": ["gateway-endpoint", "nat-gateway", "concept-cost"],
+  "factCards": [
+    "region-and-zones",
+    "cloudwatch",
+    "gateway-endpoint",
+    "nat-gateway",
+    "trusted-advisor",
+    "concept-cost"
+  ],
   "referenceSolution": {
     "vpc": {
       "cidr": "10.0.0.0/16"
@@ -507,12 +685,12 @@
         "subnetIds": ["public-a", "public-b"],
         "securityGroupIds": ["sg-alb"],
         "listener": "https",
-        "targetIds": ["app-a", "app-b"]
+        "targetIds": ["upload-1", "upload-2"]
       },
       {
         "kind": "ec2-instance",
-        "id": "app-a",
-        "name": "EC2 instance A",
+        "id": "upload-1",
+        "name": "Upload server 1",
         "subnetId": "private-a",
         "securityGroupIds": ["sg-app"],
         "roleId": "app-role",
@@ -521,8 +699,8 @@
       },
       {
         "kind": "ec2-instance",
-        "id": "app-b",
-        "name": "EC2 instance B",
+        "id": "upload-2",
+        "name": "Upload server 2",
         "subnetId": "private-b",
         "securityGroupIds": ["sg-app"],
         "roleId": "app-role",

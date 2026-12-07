@@ -11,7 +11,7 @@ import {
   type ResourceKind,
   type Scene,
 } from '../engine'
-import { populationAt, type PaletteEntry } from '../levels'
+import { inCrowd, populationAt, type LevelRun, type PaletteEntry } from '../levels'
 import { canStartConnection, connect, moveToSubnet, validSubnetsFor } from './edits'
 import {
   cidrLabelRect,
@@ -21,6 +21,7 @@ import {
   handlePosition,
   layoutScene,
   resourceAt,
+  skyExtrasOf,
   STAGE,
   subnetAt,
   zoneAt,
@@ -47,6 +48,14 @@ import { minutesOfDay, timeOfDayAt } from './light'
 import { playSound } from './sound'
 import { prefersReducedMotion } from './storage'
 import { rehearse, type Store } from './store'
+
+/** The run's journeys by the named Cloudlings who stand apart from its crowd. */
+function outsideCrowd(run: LevelRun, level: { crowd?: Parameters<typeof inCrowd>[1] }): LevelRun {
+  const crowd = level.crowd
+  return crowd
+    ? { ...run, kiteRuns: run.kiteRuns.filter((each) => !inCrowd(each.kite, crowd)) }
+    : run
+}
 
 export type SkyCallbacks = {
   onSelectResource(id: string): void
@@ -204,15 +213,20 @@ export function createSkyView(
       noteSceneChange(lastScene, state.scene)
       lastScene = state.scene
     }
-    const layout = layoutScene(state.scene)
+    const layout = layoutScene(state.scene, skyExtrasOf(state.level))
     const reducedMotion = prefersReducedMotion()
 
     // Which run, if any, is on show? Only one that still describes the current scene.
     const showRun = state.lastRun !== null && state.lastRunIsCurrent
-    // In a crowd level the crowd is what flies; the named kites are its regulars.
+    // In a crowd level the crowd is what flies; the named kites are its regulars. Those
+    // outside it fly their own journeys alongside, where the level says so (Level 4).
     const crowd = showRun ? (state.lastRun?.crowd ?? null) : null
     if (showRun && state.lastRun && scriptsScene !== state.scene) {
-      scripts = crowd ? [] : buildScripts(state.lastRun, state.scene, layout)
+      scripts = crowd
+        ? state.level.flyOutsideCrowd
+          ? buildScripts(outsideCrowd(state.lastRun, state.level), state.scene, layout)
+          : []
+        : buildScripts(state.lastRun, state.scene, layout)
       scriptsScene = state.scene
     }
     if (!showRun) {
@@ -234,6 +248,7 @@ export function createSkyView(
         if (crowd) {
           for (const cue of crowdCuesBetween(crowd, previousRunTime, runTime))
             playSound(cue.sound, cue.volume)
+          for (const sound of soundsBetween(scripts, previousRunTime, runTime)) playSound(sound)
         } else {
           for (const sound of soundsBetween(scripts, previousRunTime, runTime)) playSound(sound)
         }
@@ -241,7 +256,7 @@ export function createSkyView(
       previousRunTime = runTime
       // A night's pipeline (Level 11) plays after the kites have landed.
       const total = crowd
-        ? crowdRunDuration(crowd)
+        ? Math.max(crowdRunDuration(crowd), runDuration(scripts))
         : runDuration(scripts) +
           nightDuration(showRun ? (state.lastRun?.pipeline ?? null) : null, state.scene)
       if (runTime >= total) store.finishRun()
@@ -395,7 +410,7 @@ export function createSkyView(
     lastInputAt = performance.now()
     const state = store.getState()
     const point = toStage(event)
-    const layout = layoutScene(state.scene)
+    const layout = layoutScene(state.scene, skyExtrasOf(state.level))
     const editable = state.phase !== 'flying'
     const locked = (id: string) => state.level.lockedIds.includes(id)
 
@@ -404,7 +419,7 @@ export function createSkyView(
       press = { kind: 'kite', id: kiteId, at: point }
       return
     }
-    if (contains(cidrLabelRect(layoutScene(state.scene).vpc), point)) {
+    if (contains(cidrLabelRect(layoutScene(state.scene, skyExtrasOf(state.level)).vpc), point)) {
       press = { kind: 'cidr', at: point }
       return
     }
@@ -438,7 +453,7 @@ export function createSkyView(
   /** A pointing hand over anything that does something when clicked. */
   function updateCursor(point: Point): void {
     const state = store.getState()
-    const layout = layoutScene(state.scene)
+    const layout = layoutScene(state.scene, skyExtrasOf(state.level))
     const clickable =
       kiteAt(point) !== undefined ||
       contains(cidrLabelRect(layout.vpc), point) ||
@@ -474,7 +489,7 @@ export function createSkyView(
         !state.level.lockedIds.includes(resource.id) &&
         validSubnetsFor(state.scene, resource).length > 0
       if (resource && movable) {
-        const layout = layoutScene(state.scene)
+        const layout = layoutScene(state.scene, skyExtrasOf(state.level))
         dragAction = { kind: 'move', resourceId: resource.id }
         drag = {
           kind: 'place',
@@ -489,7 +504,7 @@ export function createSkyView(
 
   function finishDrag(point: Point, overSky: boolean): void {
     const state = store.getState()
-    const layout = layoutScene(state.scene)
+    const layout = layoutScene(state.scene, skyExtrasOf(state.level))
     const action = dragAction
     drag = null
     dragAction = null
@@ -603,7 +618,7 @@ export function createSkyView(
         resourceKind: kind,
         point: toStage(event),
         zones: dropZones(
-          layoutScene(state.scene),
+          layoutScene(state.scene, skyExtrasOf(state.level)),
           kind,
           validSubnetsFor(state.scene, entry.resource),
         ),

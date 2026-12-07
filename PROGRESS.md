@@ -188,7 +188,7 @@ Running log. Newest state first; updated at the end of every milestone.
 1. **The toolchain on Windows after each milestone.** It last ran on Level 12 (5
    December 2026, above): all 769 tests, the build and lint passed. After the next
    change, on Windows, after `git pull`: `npm ci --ignore-scripts` (expect no audit
-   findings), then `npm test` (50 test files and **831 passed** today, including the 40
+   findings), then `npm test` (52 test files and **862 passed** today, including the 40
    cases in `tests/tooling/vitest-shim.test.ts`), `npm run build` (writes `dist/`,
    including `dist/sounds/README.md`, and should no longer warn about chunk size) and
    `npm run lint`. Read each output, not only the exit code.
@@ -255,6 +255,16 @@ Running log. Newest state first; updated at the end of every milestone.
      arrive;
    - whether Germany's warm grey fill reads as a region of its own beside the neutral
      menu.
+     **Level 4 rebuilt** (ADR 0040), played from the start:
+   - whether twelve steps read well, and whether the two goal steps (the skyway, the
+     report) give enough to go on, with their hints;
+   - the sky in a flight: the dots of the uploads' road (out through the NAT Gateway and
+     the Internet Gateway, then along the skyway), the coins falling at the NAT Gateway,
+     and the hooded Cloudling flying beside the crowd;
+   - Trusted Advisor's section and its report: the marks, the wording, and whether
+     "every check green" beside the cost star is clear;
+   - the instance size dropdown and dragging a server into Private subnet B;
+   - the short bucket at the top of the S3 column, with CloudWatch's readout below it.
      **The flight between Regions** (ADR 0039), after "Next level" on Level 3, 6 and 9:
    - whether 8 seconds is right, and whether the plane, the route and the captions read;
    - a click or a key skipping it, and the still map with reduced motion;
@@ -400,7 +410,7 @@ on you get a goal and hints, not steps") and its inaccurate "crosses the ground"
 already fixed in the current level.
 
 **Noted with Simon on 7 December, to implement next.** Items 1–4 are done (ADR 0039, 7
-December 2026); item 5 is under way.
+December 2026). Item 5: Level 4 is rebuilt (ADR 0040); Levels 5 and 6 are next.
 
 1. **The title is simply _Cloudlings_.** Remove "Cloud Atlas" from:
    - the main menu's heading and the start screen's logo (`screens.ts`, twice);
@@ -1256,3 +1266,20 @@ Two places where the brief's wording was made more exact:
   - 831 tests pass offline in both modes (11 new). ESLint, Prettier and `tsc` pass on
     Simon's machine. The flight was checked in drawings from a test page: N. Virginia to
     Frankfurt, Frankfurt to São Paulo, São Paulo to Tokyo.
+- **Session 3, continued: Level 4 rebuilt (ADR 0040, 7 December 2026, with Simon).**
+  - Twelve steps in Frankfurt a week before the book fair: the Region, why the fair
+    builds here, Lena's and Felix's uploads, CloudWatch's first reading (10% on two large
+    servers), the NAT Gateway's coins, and the hooded Cloudling refused at its public
+    address. Then the skyway, Trusted Advisor's report cleared to every check green, and
+    his second try, at the bucket.
+  - New in the engine: a kite at a NAT Gateway's public address, what each gateway
+    carries, its data charge, and four Trusted Advisor checks (`advisor.ts`) with their
+    real names and colours. The plan's two red cost checks are yellow in AWS, so the
+    objective is every check green.
+  - New in the game: an instance size control, the Trusted Advisor section and report,
+    the uploads' road and the coins in the sky, the red Cloudling flying beside a crowd,
+    and a short bucket where a weather station needs the room.
+  - Two new fact cards (Regions and Availability Zones, Trusted Advisor), four updated,
+    and the EC2 card corrected (a bastion host has a public address).
+  - 862 tests pass offline in both modes. ESLint, Prettier and `tsc` pass on Simon's
+    machine. Played through in headless Chromium to three stars, with no console errors.

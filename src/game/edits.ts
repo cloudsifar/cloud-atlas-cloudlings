@@ -6,6 +6,7 @@
 
 import type {
   BucketEncryption,
+  Ec2Instance,
   LoadBalancer,
   NetworkAclRule,
   PolicyStatement,
@@ -150,6 +151,17 @@ export function setCopiesDisk(scene: Scene, instanceId: string, copies: boolean)
     if (instance?.kind !== 'ec2-instance' || instance.sharedFolderId === undefined) return
     if (copies) instance.copiesDiskToSharedFolder = true
     else delete instance.copiesDiskToSharedFolder
+  })
+}
+
+/** An EC2 instance's size: its room for kites, and its cost, follow (Level 4). */
+export function setInstanceSize(
+  scene: Scene,
+  instanceId: string,
+  size: Ec2Instance['size'],
+): Scene {
+  return changeResource(scene, 'ec2-instance', instanceId, (instance) => {
+    instance.size = size
   })
 }
 

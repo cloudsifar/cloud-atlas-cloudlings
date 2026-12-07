@@ -30,6 +30,7 @@ import {
   REQUESTS_PER_TICK,
   ENGINE_PORT,
   describePort,
+  instanceCoins,
   type Ec2Instance,
 } from '../engine'
 import {
@@ -61,6 +62,7 @@ import {
   setGroupSettings,
   setGroupSubnets,
   setInstanceRole,
+  setInstanceSize,
   setAlarm,
   setBucketNotification,
   setFunctionRole,
@@ -1730,6 +1732,30 @@ function resourceCard(state: GameState, resource: Resource, actions: CardActions
         }),
         roleField,
       )
+      // Level 4: the size is the player's to choose, for a steady load. Room and cost
+      // follow it, so the options say both.
+      if ((level.resizableIds ?? []).includes(resource.id)) {
+        const sizeField = dropdown(
+          'Instance size',
+          (['small', 'medium', 'large'] as const).map((size) => ({
+            value: size,
+            label: `${size[0]!.toUpperCase()}${size.slice(1)}: room for ${REQUESTS_PER_TICK[size]} kites, ${instanceCoins(size)} coins an hour`,
+          })),
+          resource.size,
+          (size) => actions.edit((current) => setInstanceSize(current, resource.id, size)),
+          'instance-size',
+          locked,
+        )
+        attention(sizeField.firstElementChild, actions, `instance-size:${resource.id}`)
+        body.append(
+          sizeField,
+          h('p', {
+            class: 'note',
+            textContent:
+              'You pay for the size you choose, whether or not its room is used: CloudWatch’s CPU says how much is. In AWS a server is stopped to change its size, so behind a load balancer you change one at a time.',
+          }),
+        )
+      }
       // Where the application keeps its shared folder (Level 10): its own EBS volume,
       // or an EFS file system it mounts.
       const volume = resourcesOfKind(scene, 'ebs-volume').find(

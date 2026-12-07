@@ -8,6 +8,7 @@ export {
   gotThrough,
   nightAt,
   crowdInForce,
+  inCrowd,
   narrationFigures,
   withFigures,
   type KiteRun,

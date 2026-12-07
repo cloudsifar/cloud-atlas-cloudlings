@@ -8,6 +8,7 @@
 import {
   clockAt,
   isPublicSubnet,
+  natDataCoins,
   ORDINARY_RATE,
   resolveRoute,
   resourcesOfKind,
@@ -27,7 +28,14 @@ import {
   type TickRecord,
   type AudienceRecord,
 } from '../engine'
-import { gotThrough, letterSegments, type Kite, type Level, type RegionCode } from '../levels'
+import {
+  gotThrough,
+  inCrowd,
+  letterSegments,
+  type Kite,
+  type Level,
+  type RegionCode,
+} from '../levels'
 import { drawArt, drawArtAt, drawArtBetween, regionArtId, type CloudlingSide } from './art'
 import { lightAt } from './light'
 import { canStartConnection } from './edits'
@@ -51,6 +59,7 @@ import {
   hasRegionColumn,
   spriteIdFor,
   shapeFor,
+  skyExtrasOf,
   spriteSize,
   STAGE,
   zoneAt,
@@ -1469,7 +1478,7 @@ function drawClouds(
       sunlight,
       burst: burstFor[resource.id] ?? 0,
       opacity: locked ? 0.62 : 1,
-      art: spriteIdFor(resource, scene),
+      art: spriteIdFor(resource, scene, skyExtrasOf(model.level)),
     }
     if (resource.kind === 'auto-scaling-group') {
       // A fleet is a patch of clouds, one per instance, that grows and shrinks. During a
@@ -1495,7 +1504,15 @@ function drawClouds(
       drawFleet(context, { ...rect, y }, view, slots, look, model.reducedMotion ? 0 : time)
     } else {
       if (resource.kind === 'efs-file-system') drawMountDips(context, scene, layout, resource, y)
-      drawCloud(context, shapeFor(resource, scene), rect.x, y, rect.width, rect.height, look)
+      drawCloud(
+        context,
+        shapeFor(resource, scene, skyExtrasOf(model.level)),
+        rect.x,
+        y,
+        rect.width,
+        rect.height,
+        look,
+      )
     }
     context.restore()
     if (resource.kind === 'efs-file-system')
@@ -2244,7 +2261,13 @@ function drawKiteAndCloudling(
  * up; leavers reel theirs in and walk off. Who gets which fate comes from the engine's
  * counts (crowdPlayback.ts); nothing is decided here.
  */
-function drawCrowd(context: CanvasRenderingContext2D, model: SkyViewModel, costume: string): void {
+function drawCrowd(
+  context: CanvasRenderingContext2D,
+  model: SkyViewModel,
+  costume: string,
+  labelled: Set<string>,
+  hits: SkyHits,
+): void {
   const record = model.crowd
   const crowd = model.level.crowd
   if (!record || !crowd) return
@@ -2364,8 +2387,16 @@ function drawCrowd(context: CanvasRenderingContext2D, model: SkyViewModel, costu
     }
     context.restore()
   }
-  // The named Cloudlings outside the crowd: at their places, kites in hand.
+  // The named Cloudlings outside the crowd: at their places, kites in hand. In Level 4
+  // the red Cloudling flies his own journey while the crowd uploads (flyOutsideCrowd).
   for (const kite of outside) {
+    const script = model.level.flyOutsideCrowd
+      ? model.scripts.find((each) => each.kiteRun.kite.id === kite.id)
+      : undefined
+    if (script) {
+      drawKiteAndCloudling(context, model, kite, script, costume, labelled, hits)
+      continue
+    }
     const feet = cloudlingPosition(kite.groundPosition)
     const hand = drawCloudling(
       context,
@@ -2397,17 +2428,6 @@ function drawCrowd(context: CanvasRenderingContext2D, model: SkyViewModel, costu
     drawKite(context, at.x, at.y, 'friendly', 'flying', model.reducedMotion ? 0 : model.time, 0.6)
     context.restore()
   }
-}
-
-/**
- * Whether a named Cloudling stands in the crowd: a friendly one whose journey is the
- * crowd's, to its address or straight to its load balancer.
- */
-function inCrowd(kite: Kite, crowd: NonNullable<Level['crowd']>): boolean {
-  if (kite.kind === 'hostile') return false
-  return crowd.address
-    ? kite.destinationId === crowd.address.zoneId && kite.address === crowd.address.name
-    : kite.destinationId === crowd.loadBalancerId
 }
 
 /** The distribution the crowd's address fails over to, if its record has one (Level 12). */
@@ -2454,9 +2474,11 @@ function drawCrowdStream(
     context.restore()
   }
   const tick = frame.tick
+  const road = uploadRoad(model, tick)
   // The kites' strings show the way up to the load balancer; dots show where it sends
-  // them on, and on again to the database if the application reads one. Blue dots get
-  // an answer; red ones are turned away where they stop; grey ones get no answer.
+  // them on, and on again to the database if the application reads one, or to the bucket
+  // it stores uploads in. Blue dots get an answer; red ones are turned away where they
+  // stop; grey ones get no answer.
   const hub = stream.trunk.at(-1)
   if (hub) {
     const served = Math.min(tick.demand, tick.capacity)
@@ -2473,6 +2495,9 @@ function drawCrowdStream(
       if (branch.database) {
         dots([branch.to, branch.database], count, colour)
         if (branch.outcome === 'blocked') turnedAway.push(branch.database)
+      } else if (road && branch.outcome === 'delivered') {
+        // A long road: enough dots to read as a stream along it.
+        dots([branch.to, ...road], Math.max(4, count), colour)
       }
     }
     const noRoom = tick.capacity > 0 ? Math.max(0, tick.demand - tick.capacity) : 0
@@ -2550,6 +2575,98 @@ function drawCrowdStream(
       served > 0 ? '#2f5d93' : '#9b2c22',
     )
   }
+}
+
+/**
+ * Level 4: the road a crowd's uploads take from the servers to the bucket they're stored
+ * in. The public road, out through the NAT Gateway and the Internet Gateway, if that's
+ * how this minute's uploads went; else along the skyway, if there is one. Null for a crowd
+ * that stores nothing, or whose uploads have no road.
+ */
+function uploadRoad(model: SkyViewModel, tick: TickRecord): Point[] | null {
+  const call = model.level.crowd?.backendCall
+  const bucket = call
+    ? model.scene.resources.find((each) => each.id === call.destinationId)
+    : undefined
+  const rect = bucket?.kind === 's3-bucket' ? model.layout.clouds[bucket.id] : undefined
+  if (!rect) return null
+  const end = { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 }
+  const via = tick.natCarried[0]
+  if (via) {
+    const centre = (box: Rect) => ({ x: box.x + box.width / 2, y: box.y + box.height / 2 })
+    const nat = model.layout.clouds[via.natGatewayId]
+    const gateway = resourcesOfKind(model.scene, 'internet-gateway')[0]
+    const igw = gateway ? model.layout.clouds[gateway.id] : undefined
+    return [...(nat ? [centre(nat)] : []), ...(igw ? [centre(igw)] : []), end]
+  }
+  const skyway = skywayOf(model)
+  return skyway ? [{ x: skyway.startX, y: skyway.y }, { x: skyway.endX, y: skyway.y }, end] : null
+}
+
+/**
+ * Level 4: the coins a NAT Gateway takes for the data it carries, a coin for every
+ * NAT_CONNECTIONS_PER_COIN connections. Each falls from the gateway in the minute it is
+ * earned, and a note beside it keeps the count.
+ */
+function drawNatCoins(
+  context: CanvasRenderingContext2D,
+  model: SkyViewModel,
+  frame: CrowdFrame,
+): void {
+  const record = model.crowd
+  if (!record) return
+  const ids = new Set(
+    record.ticks.flatMap((tick) => tick.natCarried.map((each) => each.natGatewayId)),
+  )
+  for (const id of ids) {
+    const rect = model.layout.clouds[id]
+    if (!rect) continue
+    const carried = (upTo: number) =>
+      record.ticks
+        .slice(0, upTo)
+        .reduce(
+          (sum, tick) =>
+            sum + (tick.natCarried.find((each) => each.natGatewayId === id)?.kites ?? 0),
+          0,
+        )
+    const before = natDataCoins(carried(frame.index))
+    const after = natDataCoins(carried(frame.index + 1))
+    // The minute's coins drop once its kites have settled, then fade on the ground below.
+    const falling = Math.max(0, (frame.progress - SETTLE) / (1 - SETTLE))
+    const shown = falling > 0 || model.reducedMotion ? after : before
+    for (let coin = before; coin < after && !model.reducedMotion && falling > 0; coin++) {
+      const x = rect.x + rect.width / 2 + (coin - before - (after - before - 1) / 2) * 14
+      const y = rect.y + rect.height - 4 + falling * 30
+      context.save()
+      context.globalAlpha = Math.min(1, (1 - falling) * 4)
+      drawCoin(context, x, y)
+      context.restore()
+    }
+    // Under the gateway's name, where the coins fall.
+    if (shown > 0)
+      caption(
+        context,
+        `${shown} coin${shown === 1 ? '' : 's'} for data`,
+        rect.x + rect.width / 2,
+        rect.y + rect.height + 30,
+        12,
+        'center',
+        '#7a5a12',
+      )
+  }
+}
+
+/** A gold coin, 10 pixels across. */
+function drawCoin(context: CanvasRenderingContext2D, x: number, y: number): void {
+  context.fillStyle = '#e2b23a'
+  context.strokeStyle = '#8a6514'
+  context.lineWidth = 1.4
+  context.beginPath()
+  context.arc(x, y, 5, 0, Math.PI * 2)
+  context.fill()
+  context.stroke()
+  context.fillStyle = '#8a6514'
+  context.fillRect(x - 0.7, y - 2.5, 1.4, 5)
 }
 
 /** The distribution the audience's address leads to, if it leads to one (Level 12). */
@@ -3310,14 +3427,15 @@ export function drawSky(context: CanvasRenderingContext2D, model: SkyViewModel):
   drawOutage(context, model)
   drawHighlight(context, model)
   if (crowdFrame) drawCrowdStream(context, model, crowdFrame)
+  if (crowdFrame) drawNatCoins(context, model, crowdFrame)
   if (model.level.crowd) drawWeatherStation(context, model, crowdFrame)
   if (model.level.pipeline) drawPipelineStation(context, model, night)
   drawPipelineStatus(context, model, night)
 
+  const labelled = new Set<string>()
   if (crowdFrame && model.crowd) {
-    drawCrowd(context, model, theme.costume)
+    drawCrowd(context, model, theme.costume, labelled, hits)
   } else {
-    const labelled = new Set<string>()
     for (const kite of model.population) {
       drawKiteAndCloudling(
         context,

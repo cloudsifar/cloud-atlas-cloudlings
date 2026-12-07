@@ -8,6 +8,7 @@ export { wellArchitectedShortfalls } from './starShortfalls'
 export { createSkyView, type SkyView, type SkyCallbacks } from './skyView'
 export {
   layoutScene,
+  skyExtrasOf,
   centreOf,
   STAGE,
   BAND_OF,
