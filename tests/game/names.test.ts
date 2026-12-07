@@ -67,3 +67,36 @@ describe('traceTitles', () => {
     }
   })
 })
+
+describe('each chapter’s cast', () => {
+  const firstNames = (slug: string) => {
+    const level = LEVELS.find((candidate) => candidate.slug === slug)
+    if (!level) throw new Error(`no level "${slug}"`)
+    return level.population.flatMap((kite) => (kite.name ? [splitName(kite.name).first] : []))
+  }
+
+  it('brings Frankfurt’s cast back through its chapter (ADR 0040)', () => {
+    expect(firstNames('skyway')).toEqual(['Lena', 'Felix'])
+    expect(firstNames('crowd-day')).toEqual(['Hannah', 'Jonas'])
+    expect(firstNames('storm-front')).toEqual(['Lena', 'Hannah', 'Jonas'])
+  })
+
+  it('names São Paulo’s Cloudlings, and leaves N. Virginia’s unnamed (ADR 0039)', () => {
+    expect(firstNames('the-wrong-kite')).toEqual(['Beatriz', 'Larissa', 'Camila'])
+    expect(firstNames('under-lock')).toEqual(['Beatriz', 'Larissa', 'Rafael', 'Gabriel'])
+    expect(firstNames('no-keys-at-the-door')).toEqual(['Beatriz', 'Camila', 'Gabriel', 'Thiago'])
+    for (const slug of ['first-kite', 'into-the-middle', 'the-rain-store'])
+      expect(firstNames(slug)).toEqual([])
+  })
+
+  it('gives a Cloudling who comes back the same name and role every time', () => {
+    const known = new Map<string, string>()
+    for (const level of LEVELS)
+      for (const kite of level.population) {
+        if (!kite.name) continue
+        const first = splitName(kite.name).first
+        expect(known.get(first) ?? kite.name, `${first} in Level ${level.id}`).toBe(kite.name)
+        known.set(first, kite.name)
+      }
+  })
+})

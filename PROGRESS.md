@@ -188,7 +188,7 @@ Running log. Newest state first; updated at the end of every milestone.
 1. **The toolchain on Windows after each milestone.** It last ran on Level 12 (5
    December 2026, above): all 769 tests, the build and lint passed. After the next
    change, on Windows, after `git pull`: `npm ci --ignore-scripts` (expect no audit
-   findings), then `npm test` (52 test files and **862 passed** today, including the 40
+   findings), then `npm test` (52 test files and **865 passed** today, including the 40
    cases in `tests/tooling/vitest-shim.test.ts`), `npm run build` (writes `dist/`,
    including `dist/sounds/README.md`, and should no longer warn about chunk size) and
    `npm run lint`. Read each output, not only the exit code.
@@ -265,7 +265,12 @@ Running log. Newest state first; updated at the end of every milestone.
      "every check green" beside the cost star is clear;
    - the instance size dropdown and dragging a server into Private subnet B;
    - the short bucket at the top of the S3 column, with CloudWatch's readout below it.
-     **The flight between Regions** (ADR 0039), after "Next level" on Level 3, 6 and 9:
+     **Levels 5 and 6** (ADR 0040): whether Hannah, Jonas and Lena read as the same
+     people from level to level, and whether Level 6's two goal steps (spread the fleet;
+     admit the app tier wherever it runs) are clear without the pulse.
+     **The flight between Regions** (ADR 0039), after "Next level" on Level 3, 6 and 9
+     (played once in headless Chromium after Level 3: it flies, lands and hands over to
+     Level 4's title card):
    - whether 8 seconds is right, and whether the plane, the route and the captions read;
    - a click or a key skipping it, and the still map with reduced motion;
    - the placeholder `flight` sound.
@@ -409,8 +414,8 @@ Open decisions 4–6 there were settled on 7 December. Level 4's wrong opening (
 on you get a goal and hints, not steps") and its inaccurate "crosses the ground" are
 already fixed in the current level.
 
-**Noted with Simon on 7 December, to implement next.** Items 1–4 are done (ADR 0039, 7
-December 2026). Item 5: Level 4 is rebuilt (ADR 0040); Levels 5 and 6 are next.
+**Noted with Simon on 7 December, to implement next.** All five are done: items 1–4 in
+ADR 0039, item 5 in ADR 0040 (7 December 2026).
 
 1. **The title is simply _Cloudlings_.** Remove "Cloud Atlas" from:
    - the main menu's heading and the start screen's logo (`screens.ts`, twice);
@@ -1283,3 +1288,14 @@ Two places where the brief's wording was made more exact:
     and the EC2 card corrected (a bastion host has a public address).
   - 862 tests pass offline in both modes. ESLint, Prettier and `tsc` pass on Simon's
     machine. Played through in headless Chromium to three stars, with no console errors.
+- **Session 3, continued: Levels 5 and 6 in Frankfurt's identity (ADR 0040, 7 December
+  2026, with Simon).**
+  - Level 5: Hannah and Jonas are named in the ticket queue for Lena's signing; the
+    opening fits the narrator's box; the task step recalls Trusted Advisor; the fleet's
+    settings are stated as requirements, with the numbers in the hint.
+  - Level 6: day three, with Lena, Hannah and Jonas checking bookings. Spreading the fleet
+    and chaining the database's security group are goals now; Multi-AZ stays explained.
+  - A test keeps each chapter's cast, and a returning Cloudling's name and role, the
+    same. 865 tests pass offline in both modes. Played in headless Chromium: Level 3 to
+    its results, then "Next level" and the flight to Frankfurt; the openings and first
+    flights of Levels 5 and 6. No console errors.

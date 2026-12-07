@@ -9,7 +9,7 @@
   "narration": [
     {
       "id": "brief",
-      "text": "Opening morning at the Mainufer Book Fair: the ticket site is about to get busy. Four Cloudlings are here now; more will come in groups until there are forty, then drift home. A small EC2 instance has room for five kites, so these two have room for ten. The weather station's dial, bottom right, is CPU. Fly the kites and watch it.",
+      "text": "Opening morning, and Lena's signing in Hall 3 already has a queue. Four Cloudlings are buying tickets, Hannah and Jonas among them; more will come in groups until there are forty. The two servers are small, the size the upload servers needed: room for five kites each. Fly the kites, and watch the weather station's dial.",
       "highlight": "button:fly",
       "advanceWhen": {
         "kind": "run-finished"
@@ -17,7 +17,7 @@
     },
     {
       "id": "task",
-      "text": "Once nineteen Cloudlings had come, there was room for only ten kites, so the rest timed out. Large instances all day would make room, but before and after the crowd they would sit almost idle, and you would pay for every one. An Auto Scaling group grows and shrinks with the crowd instead.",
+      "text": "Once nineteen Cloudlings had come, there was room for only ten kites, so the rest timed out. Large instances all day would make room, but before and after the crowd they would sit almost idle, as Trusted Advisor warned. It named the tool too: an Auto Scaling group, which grows and shrinks with the crowd.",
       "advanceWhen": {
         "kind": "acknowledged"
       }
@@ -36,7 +36,7 @@
     },
     {
       "id": "configure",
-      "text": "Click the web fleet. Keep at least two instances, so there is one in each Availability Zone; let it grow to sixteen; and choose a scaling policy that keeps average CPU near 50%.",
+      "text": "Click the web fleet and set it up for the day: a scaling policy that keeps average CPU near 50%, never fewer than one instance in each Availability Zone, and room to grow for all forty Cloudlings. The policy watches CPU through CloudWatch: above its target the group adds instances, below it removes them.",
       "highlight": "resource:asg",
       "pulse": ["group-scaling:asg"],
       "advanceWhen": {
@@ -94,7 +94,7 @@
     },
     {
       "id": "wrap",
-      "text": "Capacity followed the ticket rush: the fleet grew as the groups arrived and shrank as they left, so every kite was answered and the quiet hours ran on two small instances. That is elasticity. CloudWatch measured, the scaling policy decided, and the Auto Scaling group did the work.",
+      "text": "Capacity followed the ticket rush: the fleet grew as the groups arrived and shrank as they left, so every kite was answered, Hannah's and Jonas's among them, and the quiet hours ran on two small instances. That is elasticity: CloudWatch measured, the scaling policy decided, and the Auto Scaling group did the work.",
       "advanceWhen": {
         "kind": "level-complete"
       }
@@ -291,25 +291,27 @@
   "population": [
     {
       "id": "green-1",
+      "name": "Hannah, visitor from Sachsenhausen",
       "kind": "friendly",
       "groundPosition": 0,
       "ip": "203.0.113.10",
       "destinationId": "alb",
       "port": 443,
       "payload": "clean",
-      "label": "buys a ticket for the fair",
-      "says": "Two tickets for Saturday, please!"
+      "label": "buys two tickets for Lena's signing",
+      "says": "Zwei Karten, bitte: two tickets for Lena's signing!"
     },
     {
       "id": "green-2",
+      "name": "Jonas, student from Mainz",
       "kind": "friendly",
       "groundPosition": 1,
       "ip": "203.0.113.11",
       "destinationId": "alb",
       "port": 443,
       "payload": "clean",
-      "label": "buys a ticket for the fair",
-      "says": "One day pass, please."
+      "label": "buys a student day pass",
+      "says": "One student day pass, please. Saturday!"
     },
     {
       "id": "green-3",

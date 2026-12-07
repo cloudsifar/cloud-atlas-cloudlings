@@ -51,9 +51,10 @@ already includes flip-flops and a sun hat.
 
 ## Frankfurt rebuilt: the Mainufer Book Fair (Levels 4–6)
 
-Agreed with Simon on 6 December 2026. **Level 4 built on 7 December 2026 (ADR 0040).**
-It differs from the plan below in three ways, each from the AWS documentation or the
-build:
+Agreed with Simon on 6 December 2026. **Built on 7 December 2026 (ADR 0040): Level 4
+rebuilt, and Levels 5 and 6 given the cast, the continuity lines and the goal steps
+below.** Level 4 differs from the plan in three ways, each from the AWS documentation or
+the build:
 
 - Trusted Advisor's Inactive NAT Gateways and Low utilization checks are yellow, not
   red, so the objective is every check green rather than no red check.

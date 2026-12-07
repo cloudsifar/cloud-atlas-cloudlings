@@ -12,7 +12,7 @@
   "narration": [
     {
       "id": "brief",
-      "text": "Storm Front. Eight Cloudlings are checking their book fair bookings, through the load balancer to the web fleet, which reads from the bookings database. Both live only in Availability Zone a, the left-hand column, and part-way through the day AZ a will fail. Read the clouds' cards, then fly the kites and watch the storm.",
+      "text": "Day three of the fair. Lena is checking the bookings for her signing, and Hannah and Jonas theirs, through the load balancer to the web fleet, which reads from the bookings database. Both live only in AZ a, the left-hand column, and part-way through the day AZ a will fail. Fly the kites and watch the storm.",
       "highlight": "button:fly",
       "advanceWhen": {
         "kind": "run-finished"
@@ -27,9 +27,8 @@
     },
     {
       "id": "spread",
-      "text": "First, the web fleet. Click it and tick Private subnet B as well, so it runs instances in both Availability Zones. Then, if AZ a fails, the load balancer still has instances in AZ b, and the group can launch replacements there.",
+      "text": "First, the web fleet. Before the fair you spread the upload servers across two zones, but the fleet still lives only in AZ a. Spread it too, so that when AZ a fails, the load balancer still has instances in AZ b and the group has somewhere to launch replacements.",
       "highlight": "resource:asg",
-      "pulse": ["group-subnets:asg"],
       "advanceWhen": {
         "kind": "scene",
         "predicate": {
@@ -54,9 +53,8 @@
     },
     {
       "id": "chain",
-      "text": "One more trap, and it is easy to miss. The database's security group, rds-db-sg, allows MySQL 3306 only from 10.0.11.0/24, which is Private subnet A's address range. Instances in AZ b would be turned away. Chain it instead: allow MySQL 3306 from the app tier's security group, ec2-app-sg, and remove the address-range rule.",
+      "text": "One more trap, and it's easy to miss. The database's security group, rds-db-sg, admits MySQL 3306 only from 10.0.11.0/24: Private subnet A's addresses. Instances in AZ b would be turned away. Make it admit the app tier wherever its instances run, as you chained the tiers in N. Virginia.",
       "highlight": "resource:db",
-      "pulse": ["security-group:sg-db"],
       "advanceWhen": {
         "kind": "scene",
         "predicate": {
@@ -285,42 +283,45 @@
   "population": [
     {
       "id": "green-1",
+      "name": "Lena, children's book publisher from Leipzig",
       "kind": "friendly",
       "groundPosition": 0,
       "ip": "203.0.113.10",
       "destinationId": "alb",
       "port": 443,
       "payload": "clean",
-      "label": "checks a booking",
-      "says": "Is my seat at the author talk still booked?",
+      "label": "checks the bookings for her signing",
+      "says": "How many have booked for my signing in Hall 3?",
       "backendCall": {
         "destinationId": "db"
       }
     },
     {
       "id": "green-2",
+      "name": "Hannah, visitor from Sachsenhausen",
       "kind": "friendly",
       "groundPosition": 1,
       "ip": "203.0.113.11",
       "destinationId": "alb",
       "port": 443,
       "payload": "clean",
-      "label": "checks a booking",
-      "says": "Which hall is our stand in?",
+      "label": "checks her booking for the signing",
+      "says": "Are our two seats at Lena's signing still booked?",
       "backendCall": {
         "destinationId": "db"
       }
     },
     {
       "id": "green-3",
+      "name": "Jonas, student from Mainz",
       "kind": "friendly",
       "groundPosition": 2,
       "ip": "203.0.113.12",
       "destinationId": "alb",
       "port": 443,
       "payload": "clean",
-      "label": "checks a booking",
-      "says": "Did my Saturday ticket go through?",
+      "label": "checks his day pass",
+      "says": "Did my student pass for Saturday go through?",
       "backendCall": {
         "destinationId": "db"
       }
@@ -334,7 +335,7 @@
       "port": 443,
       "payload": "clean",
       "label": "checks a booking",
-      "says": "What time is the signing?",
+      "says": "Which hall is our stand in?",
       "backendCall": {
         "destinationId": "db"
       }

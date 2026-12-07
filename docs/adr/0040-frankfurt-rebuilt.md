@@ -1,4 +1,4 @@
-# 0040 — Frankfurt rebuilt: Level 4, a new Region measured
+# 0040 — Frankfurt rebuilt: Level 4 measured, and a cast for Levels 5 and 6
 
 **Context.** Simon, 6 December 2026, after playing all twelve levels: Level 4 "is
 incredibly thin" (two reading steps, then two clicks), because Levels 1–5 were built in
@@ -77,6 +77,23 @@ restructuring of levels 4 -6 with the new identity."
     CloudWatch (first met here), NAT Gateway (its own public address, no security group,
     its data charge, the inactive check), cost (right sizing), and EC2 instance (its size;
     a bastion host is the one with a public address, which the card had wrong).
+11. **Levels 5 and 6 carry the chapter on**, with the same AWS lessons and checks:
+    - **Level 5, Crowd Day.** Hannah (a visitor from Sachsenhausen) and Jonas (a student
+      from Mainz) are named in the crowd, which queues for Lena's signing in Hall 3. The
+      opening step says the small servers are the size the upload servers needed, and
+      fits the narrator's box now (it was a character over). The task step recalls
+      Trusted Advisor's warning about idle instances, and the tool it named. Configuring
+      the fleet is stated as requirements: average CPU near 50%, an instance in each zone
+      at all times, room for all forty Cloudlings. The objective's hint gives the numbers
+      (two, sixteen, 50%). The Auto Scaling group is new, so placing it, attaching it and
+      the idea of target tracking stay explained.
+    - **Level 6, Storm Front.** Day three: Lena checks the bookings for her signing,
+      Hannah and Jonas theirs. Spreading the fleet across zones is the second time the
+      player spreads across zones (the first was an upload server in Level 4), so its
+      step is a goal, without the pulse on the subnet boxes. Chaining the database's
+      security group to the app tier is the second time for chaining (the first was Level
+      2), so it is a goal too. Multi-AZ is new and stays explained. The objectives' hints
+      still lead to the answer.
 
 **Alternatives considered.**
 
@@ -92,8 +109,9 @@ restructuring of levels 4 -6 with the new identity."
 
 - Level 4 has a weather station now: the tests that list those levels include it, and the
   surge and wave validation tests pick Level 5's crowd by its waves.
-- Levels 5 and 6 can lean on Level 4: CloudWatch is met, a small instance's room for
-  five kites is known, and Trusted Advisor has named Auto Scaling.
+- Levels 5 and 6 lean on Level 4: CloudWatch is met, a small instance's room for five
+  kites is known, and Trusted Advisor has named Auto Scaling. A name that comes back is
+  the same Cloudling, with the same role (tests/game/names.test.ts).
 - To verify by a person: whether twelve steps read well, the coins and the road in the
   sky, the report's wording, and whether "every check green" with the cost star beside
   it is clear (PROGRESS, "Not verified").

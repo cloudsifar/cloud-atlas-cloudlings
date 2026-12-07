@@ -16,7 +16,6 @@ const LONG_STEPS_TO_SHORTEN = [
   'into-the-middle:explain',
   'into-the-middle:chain',
   'into-the-middle:wrap',
-  'crowd-day:brief',
 ]
 
 /** The words as shown: a fact card link as its words, a figure as up to seven characters. */
