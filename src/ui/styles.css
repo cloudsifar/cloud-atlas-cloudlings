@@ -447,6 +447,11 @@ canvas.sky {
   padding-left: 8px;
   border-left: 3px solid var(--rule);
 }
+/* Tidy-up notes cost no star (ADR 0041): a dashed edge sets them apart from findings. */
+.findings.tidy li {
+  border-left-style: dashed;
+  color: var(--ink-soft);
+}
 
 .narrator {
   position: absolute;

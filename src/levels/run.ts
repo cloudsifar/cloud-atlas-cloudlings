@@ -21,12 +21,14 @@ import {
   evaluateObjectives,
   evaluatePredicate,
   scoreScene,
+  tidyUpNotes,
   type FileLedger,
   type Finding,
   type Flow,
   type FlowResult,
   type ObjectiveResult,
   type Scene,
+  type TidyNote,
 } from '../engine'
 import type { Kite, KiteTurn, Level, NarrationFigure } from './schema'
 
@@ -56,6 +58,8 @@ export type LevelRun = {
   objectives: ObjectiveResult[]
   /** What stands between the player and the least-privilege star. */
   findings: Finding[]
+  /** Rules that only repeat another: worth tidying, but they cost no star (ADR 0041). */
+  notes: TidyNote[]
   stars: Stars
   starCount: number
 }
@@ -264,6 +268,7 @@ export function runLevel(
     judgeOutbound: level.judgeOutboundRules === true,
     pipelineMatches: pipeline?.matches ?? [],
   })
+  const notes = tidyUpNotes(scene, level.lockedIds, findings)
 
   // The second and third stars are only meaningful on a scene that works.
   const works = objectives.every((objective) => objective.met)
@@ -285,6 +290,7 @@ export function runLevel(
     advisor,
     objectives,
     findings,
+    notes,
     stars,
     starCount: Number(stars.works) + Number(stars.leastPrivilege) + Number(stars.wellArchitected),
   }

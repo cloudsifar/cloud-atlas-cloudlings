@@ -20,7 +20,7 @@ import type {
   AutoScalingGroup,
   WafRule,
 } from '../engine'
-import { resourcesOfKind, securityGroupIdsOf } from '../engine'
+import { NETWORK_ACL_RULE_QUOTA, resourcesOfKind, securityGroupIdsOf } from '../engine'
 import type { PaletteEntry } from '../levels'
 
 function edit(scene: Scene, change: (draft: Scene) => void): Scene {
@@ -435,6 +435,8 @@ export function networkAclRuleProblem(
     return 'A rule number is a whole number from 1 to 32766.'
   if (acl[direction].some((rule) => rule.number === number))
     return `There is already a ${direction} rule ${number}. Each number is used once.`
+  if (acl[direction].length + 1 >= NETWORK_ACL_RULE_QUOTA)
+    return `"${acl.name}" already has ${NETWORK_ACL_RULE_QUOTA} ${direction} rules, counting the final * rule: AWS's default quota for a network ACL. Remove one first.`
   return null
 }
 

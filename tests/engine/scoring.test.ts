@@ -128,8 +128,8 @@ describe('least privilege, outbound', () => {
   it('leaves outbound rules alone unless the level judges them', () => {
     expect(findings(workingScene())).toEqual([])
     expect(outboundFindings(workingScene()).map((f) => f.message)).toEqual([
-      'Security group "alb-sg" allows all traffic out where one port would do.',
-      'Security group "app-sg" allows all traffic out where one port would do.',
+      'Security group "alb-sg" allows all traffic out to anywhere (0.0.0.0/0) where one port would do.',
+      'Security group "app-sg" allows all traffic out to anywhere (0.0.0.0/0) where one port would do.',
     ])
   })
 
@@ -149,14 +149,14 @@ describe('least privilege, outbound', () => {
       ]
     })
     expect(outboundFindings(scene).map((f) => f.message)).toEqual([
-      'Security group "alb-sg" sends to a whole address range, but only ever to another tier: name that tier\'s security group instead.',
+      'Security group "alb-sg" sends HTTP 80 to 10.0.0.0/16, a whole address range, but only ever to another tier: name that tier\'s security group instead.',
     ])
   })
 
   it('asks for the S3 prefix list when a range only ever reaches S3', () => {
     for (const [peer, where] of [
       [{ kind: 'anywhere' }, 'anywhere on the internet'],
-      [{ kind: 'cidr', cidr: '52.216.0.0/15' }, 'a whole address range'],
+      [{ kind: 'cidr', cidr: '52.216.0.0/15' }, 'a whole address range (52.216.0.0/15)'],
     ] as const) {
       const scene = narrowed(
         (s) => (byId(s.securityGroups, 'sg-app').outbound = [{ ports: 'https', peer }]),
@@ -164,7 +164,7 @@ describe('least privilege, outbound', () => {
       const friendly = run(scene).filter((each) => each.flow.intent === 'legitimate')
       expect(friendly.every((each) => each.result.outcome === 'delivered')).toBe(true)
       expect(outboundFindings(scene).map((f) => f.message)).toEqual([
-        `Security group "app-sg" sends to ${where}, but only ever to Amazon S3: name Amazon S3's prefix list instead, which AWS keeps up to date.`,
+        `Security group "app-sg" sends HTTPS 443 to ${where}, but only ever to Amazon S3: name Amazon S3's prefix list instead, which AWS keeps up to date.`,
       ])
     }
   })

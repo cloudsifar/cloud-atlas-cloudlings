@@ -6,9 +6,10 @@ import {
   type PrefixListService,
   type Scene,
   type SecurityGroupPeer,
+  type SecurityGroupRule,
 } from './model'
 import { describePort, PORT_OPTIONS, portOptionCovers } from './ports'
-import type { CheckOutcome } from './trace'
+import type { CheckOutcome, RuleMatch } from './trace'
 
 /** The other end of the connection, as a security group sees it. */
 export type ConnectionPeer = {
@@ -36,11 +37,22 @@ export const PREFIX_LIST_NAMES: Record<PrefixListService, string> = {
   s3: "Amazon S3's prefix list",
 }
 
-function describePeer(scene: Scene, rulePeer: SecurityGroupPeer): string {
+/** A rule's other end in words: a group by name, a prefix list, or an address range. */
+export function describeSecurityGroupPeer(scene: Scene, rulePeer: SecurityGroupPeer): string {
   if (rulePeer.kind === 'security-group')
     return `security group "${requireSecurityGroup(scene, rulePeer.securityGroupId).name}"`
   if (rulePeer.kind === 'prefix-list') return PREFIX_LIST_NAMES[rulePeer.service]
   return describeCidrPeer(rulePeer)
+}
+
+/** A security group rule in words, e.g. `HTTP 80 from security group "alb-sg"`. */
+export function describeSecurityGroupRule(
+  scene: Scene,
+  rule: SecurityGroupRule,
+  direction: 'inbound' | 'outbound',
+): string {
+  const preposition = direction === 'inbound' ? 'from' : 'to'
+  return `${PORT_OPTIONS[rule.ports].label} ${preposition} ${describeSecurityGroupPeer(scene, rule.peer)}`
 }
 
 /**
@@ -51,6 +63,9 @@ function describePeer(scene: Scene, rulePeer: SecurityGroupPeer): string {
  *
  * Statefulness is not decided here: the flow evaluator simply never calls this
  * for return traffic, because return traffic of an allowed connection is always allowed.
+ *
+ * The explanation names the first matching rule in the list; `allowedBy` lists every
+ * matching rule of every group, because each one allows the connection (ADR 0041).
  */
 export function evaluateSecurityGroups(
   scene: Scene,
@@ -59,28 +74,30 @@ export function evaluateSecurityGroups(
   peer: ConnectionPeer,
   port: number,
 ): CheckOutcome {
-  for (const id of securityGroupIds) {
-    const group = requireSecurityGroup(scene, id)
-    const rules = group[direction]
-    const index = rules.findIndex(
-      (rule) => portOptionCovers(rule.ports, port) && peerMatches(rule.peer, peer),
-    )
-    const rule = rules[index]
-    if (rule) {
-      const preposition = direction === 'inbound' ? 'from' : 'to'
-      return {
-        result: 'pass',
-        ruleRef: `${group.name}: allow ${PORT_OPTIONS[rule.ports].label} ${preposition} ${describePeer(scene, rule.peer)}`,
-        matched: {
-          kind: 'security-group-rule',
-          securityGroupId: id,
-          direction,
-          index,
-          peerWearsGroups: peer.securityGroupIds.length > 0,
-          ...(peer.service ? { peerService: peer.service } : {}),
-        },
-        explanation: `Security group "${group.name}" has a rule allowing ${PORT_OPTIONS[rule.ports].label} ${preposition} ${describePeer(scene, rule.peer)}, which covers ${peer.description}.`,
-      }
+  const matching = securityGroupIds.flatMap((id) =>
+    requireSecurityGroup(scene, id)[direction].flatMap((rule, index) =>
+      portOptionCovers(rule.ports, port) && peerMatches(rule.peer, peer) ? [{ id, index }] : [],
+    ),
+  )
+  const match = ({ id, index }: { id: string; index: number }): RuleMatch => ({
+    kind: 'security-group-rule',
+    securityGroupId: id,
+    direction,
+    index,
+    peerWearsGroups: peer.securityGroupIds.length > 0,
+    ...(peer.service ? { peerService: peer.service } : {}),
+  })
+  const first = matching[0]
+  if (first) {
+    const group = requireSecurityGroup(scene, first.id)
+    const rule = group[direction][first.index] as SecurityGroupRule
+    const preposition = direction === 'inbound' ? 'from' : 'to'
+    return {
+      result: 'pass',
+      ruleRef: `${group.name}: allow ${PORT_OPTIONS[rule.ports].label} ${preposition} ${describeSecurityGroupPeer(scene, rule.peer)}`,
+      matched: match(first),
+      allowedBy: matching.map(match),
+      explanation: `Security group "${group.name}" has a rule allowing ${PORT_OPTIONS[rule.ports].label} ${preposition} ${describeSecurityGroupPeer(scene, rule.peer)}, which covers ${peer.description}.`,
     }
   }
   const names = securityGroupIds.map((id) => `"${requireSecurityGroup(scene, id).name}"`).join(', ')

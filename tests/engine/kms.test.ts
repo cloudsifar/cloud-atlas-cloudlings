@@ -292,13 +292,13 @@ describe('least privilege for keys', () => {
 
   it('reports kms:Use on every resource', () => {
     expect(findings(encrypted(CUSTOMER_KEY, [{ ...USE_KEY, resource: '*' }]))).toContain(
-      'Role "app-role" grants access to every resource (*). Name the one it uses.',
+      'Role "app-role" grants kms:Use on every resource (*). Name the one it uses.',
     )
   })
 
   it('reports kms:Use that nothing needs', () => {
     expect(findings(encrypted({ kind: 'sse-s3' }, [USE_KEY]))).toContain(
-      'Role "app-role" allows kms:Use, which the application never uses.',
+      'Role "app-role" allows kms:Use on "shop-key", which the application never uses.',
     )
   })
 })

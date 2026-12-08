@@ -122,7 +122,11 @@ export type CheckKind =
   /** A CloudFront edge location answers, from its cache or by asking the origin (Level 12). */
   | 'edge'
 
-/** The exact rule that decided a check, in a form code can use (scoring reads these). */
+/**
+ * A rule or statement that applies to a check, in a form code can use: the one that
+ * decided it (`TraceStep.matched`), or any of those that would have allowed it on their
+ * own (`TraceStep.allowedBy`, which scoring reads).
+ */
 export type RuleMatch =
   | {
       kind: 'security-group-rule'
@@ -140,7 +144,17 @@ export type RuleMatch =
        */
       peerService?: PrefixListService
     }
-  | { kind: 'nacl-rule'; networkAclId: string; direction: 'inbound' | 'outbound'; number: number }
+  | {
+      kind: 'nacl-rule'
+      networkAclId: string
+      direction: 'inbound' | 'outbound'
+      number: number
+      /**
+       * The packet's other end: its source inbound, its destination outbound. Scoring asks
+       * whether everything a rule open to anywhere lets through stays inside the VPC.
+       */
+      peerIp: string
+    }
   | {
       kind: 'role-statement'
       roleId: string
@@ -159,6 +173,14 @@ export type TraceStep = {
   ruleRef?: string
   /** The same rule, structured. */
   matched?: RuleMatch
+  /**
+   * Every rule or statement that would have allowed this on its own, `matched` included:
+   * a network ACL's allow rules that match before any matching deny, every matching rule of
+   * the security groups, every allow statement that applies. Only one decides, but each of
+   * them covers the traffic, so scoring counts each as needed (ADR 0041). Present when the
+   * check passed on a rule.
+   */
+  allowedBy?: RuleMatch[]
   /**
    * When security groups refused the connection: which groups were asked, and in which
    * direction, so the trace can say where they are kept (the resource wearing them).
@@ -179,7 +201,7 @@ export type FlowResult = {
 /** What a single rule module reports; the flow evaluator adds `leg` and `at` to make a TraceStep. */
 export type CheckOutcome = Pick<
   TraceStep,
-  'result' | 'ruleRef' | 'matched' | 'refusedBy' | 'explanation'
+  'result' | 'ruleRef' | 'matched' | 'allowedBy' | 'refusedBy' | 'explanation'
 >
 
 /** The step that stopped the flow, if any. */

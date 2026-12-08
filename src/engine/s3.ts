@@ -1,6 +1,6 @@
 // Amazon S3 access decisions: identity policy + bucket policy + Block Public Access.
 
-import { evaluateIdentityPolicy } from './iam'
+import { allowingStatements, evaluateIdentityPolicy } from './iam'
 import type {
   BucketPolicyStatement,
   CloudFrontDistribution,
@@ -8,7 +8,7 @@ import type {
   S3Bucket,
   ServiceAction,
 } from './model'
-import type { CheckKind, CheckOutcome } from './trace'
+import type { CheckKind, CheckOutcome, RuleMatch } from './trace'
 
 /** Who is asking. Nobody in the game holds access keys, so a caller is a role or anonymous. */
 export type Caller =
@@ -50,6 +50,22 @@ function findStatement(
 ): number {
   return bucket.policy.findIndex(
     (s) => s.effect === effect && s.actions.includes(action) && principalMatches(s.principal),
+  )
+}
+
+/**
+ * Every allow statement of the bucket policy that covers the request, as the matches a
+ * trace records: any one of them is enough (ADR 0041).
+ */
+function allowingBucketStatements(
+  bucket: S3Bucket,
+  action: ServiceAction,
+  principalMatches: (principal: BucketPolicyStatement['principal']) => boolean,
+): RuleMatch[] {
+  return bucket.policy.flatMap((s, index) =>
+    s.effect === 'allow' && s.actions.includes(action) && principalMatches(s.principal)
+      ? [{ kind: 'bucket-statement' as const, bucketId: bucket.id, index, action }]
+      : [],
   )
 }
 
@@ -105,6 +121,7 @@ export function evaluateBucketAccess(
         result: 'pass',
         ruleRef: `bucket policy: allow ${action} to everyone`,
         matched: { kind: 'bucket-statement', bucketId: bucket.id, index: allowIndex, action },
+        allowedBy: allowingBucketStatements(bucket, action, everyone),
         explanation: `Block Public Access is off and the bucket policy of "${bucket.name}" allows ${action} to everyone, so anyone on the internet may do this.${
           bucket.encryption.kind === 'sse-kms'
             ? ' Switching the bucket to SSE-KMS changed how new objects are encrypted, not who may read them: the objects already stored keep the SSE-S3 encryption they were written with, and S3 decrypts them for anyone the bucket lets in.'
@@ -160,6 +177,12 @@ export function evaluateBucketAccess(
         action,
         resourceId: bucket.id,
       },
+      // Within one account an allow from either side is enough, so the bucket policy's
+      // allows cover the request too.
+      allowedBy: [
+        ...allowingStatements(role, identity, action, bucket.id),
+        ...allowingBucketStatements(bucket, action, coversRole),
+      ],
       explanation: `${Who} allows ${action} on the S3 bucket "${bucket.name}".`,
     }
   }
@@ -170,6 +193,7 @@ export function evaluateBucketAccess(
       result: 'pass',
       ruleRef: `bucket policy: allow ${action}`,
       matched: { kind: 'bucket-statement', bucketId: bucket.id, index: bucketAllowIndex, action },
+      allowedBy: allowingBucketStatements(bucket, action, coversRole),
       explanation: `The bucket policy of "${bucket.name}" allows ${action} for this role. Within one account, an allow from the bucket policy is enough.`,
     }
   }
@@ -214,6 +238,7 @@ function distributionAccess(
       result: 'pass',
       ruleRef: `bucket policy: allow ${action} to "${distribution.name}"`,
       matched: { kind: 'bucket-statement', bucketId: bucket.id, index: allowIndex, action },
+      allowedBy: allowingBucketStatements(bucket, action, coversDistribution),
       explanation: `The bucket policy of "${bucket.name}" allows ${action} to the CloudFront service, for requests on behalf of the distribution "${distribution.name}" only. Origin access control signs the request, so the bucket can stay private.`,
     }
   return {

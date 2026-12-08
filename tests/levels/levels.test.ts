@@ -44,6 +44,8 @@ describe('shipped levels', () => {
         expect(run.objectives.filter((objective) => !objective.met)).toEqual([])
         expect(run.findings).toEqual([])
         expect(run.stars).toEqual({ works: true, leastPrivilege: true, wellArchitected: true })
+        // Nor does it hold a rule that only repeats another (ADR 0041).
+        expect(run.notes).toEqual([])
       })
 
       it('has narrator steps the reference solution can complete', () => {

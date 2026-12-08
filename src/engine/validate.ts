@@ -2,6 +2,7 @@
 
 import { cidrContains } from './address'
 import { resourcesOfKind, type Scene, type SecurityGroupRule } from './model'
+import { NETWORK_ACL_RULE_QUOTA } from './networkAcls'
 import { isPublicSubnet } from './routing'
 import { LOWEST_RATE_LIMIT } from './waf'
 
@@ -103,6 +104,13 @@ export function validateScene(scene: Scene): SceneProblem[] {
         misconfigured(
           acl.id,
           `Network ACL "${acl.name}" has two ${direction} rules with the same number.`,
+        )
+      }
+      // AWS's default quota counts the final * rule, which every ACL has.
+      if (numbers.length + 1 > NETWORK_ACL_RULE_QUOTA) {
+        misconfigured(
+          acl.id,
+          `Network ACL "${acl.name}" has more than ${NETWORK_ACL_RULE_QUOTA} ${direction} rules, counting the final * rule: AWS's default quota.`,
         )
       }
     }

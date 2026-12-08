@@ -7,12 +7,18 @@
 //   https://docs.aws.amazon.com/vpc/latest/userguide/nacl-rules.html
 // - Ephemeral ports:
 //   https://docs.aws.amazon.com/vpc/latest/userguide/nacl-ephemeral-ports.html
+// - Rules per network ACL: 20 inbound and 20 outbound by default, including the default
+//   deny rules; adjustable up to 40, though network performance might be impacted:
+//   https://docs.aws.amazon.com/general/latest/gr/vpc-service.html
+//   https://docs.aws.amazon.com/vpc/latest/userguide/amazon-vpc-limits.html
 
 import { describe, expect, it } from 'vitest'
 import {
   evaluateFlow,
   evaluateNetworkAcl,
   failingStep,
+  NETWORK_ACL_RULE_QUOTA,
+  validateScene,
   type NetworkAcl,
   type NetworkAclRule,
 } from '../../src/engine'
@@ -152,5 +158,30 @@ describe('subnet boundaries', () => {
     if (loadBalancer.kind === 'load-balancer') loadBalancer.targetIds = ['app-a']
     const result = evaluateFlow(scene, webRequest({ sequence: 0 })) // sequence 0 uses the node in public-a
     expect(result.outcome).toBe('delivered')
+  })
+})
+
+describe('the default quota of rules', () => {
+  const numbered = (count: number): NetworkAclRule[] =>
+    Array.from({ length: count }, (_, index) => ({
+      number: (index + 1) * 10,
+      action: 'allow',
+      ports: 'https',
+      peer: { kind: 'anywhere' },
+    }))
+  const withInbound = (count: number) =>
+    sceneWith((s) => (byId(s.networkAcls, 'nacl-default').inbound = numbered(count)))
+  const overQuota = (count: number) =>
+    validateScene(withInbound(count)).filter((problem) => problem.message.includes('quota'))
+
+  it('is 20 each way, counting the final * rule: 19 numbered rules fit', () => {
+    expect(NETWORK_ACL_RULE_QUOTA).toBe(20)
+    expect(overQuota(19)).toEqual([])
+    expect(overQuota(20).map((problem) => [problem.severity, problem.message])).toEqual([
+      [
+        'misconfiguration',
+        'Network ACL "Default NACL" has more than 20 inbound rules, counting the final * rule: AWS\'s default quota.',
+      ],
+    ])
   })
 })

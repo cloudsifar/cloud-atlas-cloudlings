@@ -60,6 +60,9 @@ import {
 import explanations from '../../content/explanations.json'
 import { button, h } from './dom'
 
+/** Above the tidy-up notes, which cost no star (ADR 0041). */
+const TIDY_HEADING = 'Tidy-up (no star lost):'
+
 export const EXPLANATIONS: Record<string, { label: string; placement: string }> = explanations
 
 // ---------------------------------------------------------------------------
@@ -325,6 +328,17 @@ export function renderObjectives(
         'ul',
         { class: 'findings' },
         ...shortfalls.map((reason) => h('li', { textContent: reason })),
+      ),
+    )
+  }
+  // Rules that only repeat another: worth tidying, but no star depends on them (ADR 0041).
+  if (judged && lastRun && lastRun.notes.length > 0) {
+    parts.push(h('p', { class: 'note', textContent: TIDY_HEADING }))
+    parts.push(
+      h(
+        'ul',
+        { class: 'findings tidy' },
+        ...lastRun.notes.map((note) => h('li', { textContent: note.message })),
       ),
     )
   }
@@ -1433,6 +1447,16 @@ export function renderResults(
             ]
           : []
       })(),
+      ...(run.notes.length > 0
+        ? [
+            h('p', { class: 'note', textContent: TIDY_HEADING }),
+            h(
+              'ul',
+              { class: 'findings tidy' },
+              ...run.notes.map((note) => h('li', { textContent: note.message })),
+            ),
+          ]
+        : []),
       h('h4', { textContent: 'What you learned' }),
       ...state.level.factCards.map((id) => {
         const card = FACT_CARDS[id]

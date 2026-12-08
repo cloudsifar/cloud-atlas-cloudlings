@@ -27,7 +27,7 @@
 // sending to SQS, S3 or SNS invoking Lambda) are taken as written when the player
 // connects them, as the AWS console writes them (SIMPLIFICATIONS).
 
-import { evaluateIdentityPolicy } from './iam'
+import { allowingStatements, evaluateIdentityPolicy } from './iam'
 import {
   findResource,
   findResourceOfKind,
@@ -684,10 +684,11 @@ export function simulatePipeline(
     )
   }
 
+  // Every statement that would have allowed a step on its own counts (ADR 0041).
   const matches = frames
     .flatMap((frame) => frame.trace)
     .filter((each) => each.result === 'pass' && each.matched !== undefined)
-    .map((each) => each.matched as RuleMatch)
+    .flatMap((each) => each.allowedBy ?? [each.matched as RuleMatch])
   return { ticks, frames, matches, ...(schedule.startsAt ? { startsAt: schedule.startsAt } : {}) }
 }
 
@@ -847,6 +848,7 @@ function roleAllows(
         action,
         resourceId,
       },
+      allowedBy: allowingStatements(role, decision, action, resourceId),
       explanation: `${theRole} allows ${action} on ${target}.`,
     }
   if (decision.verdict === 'explicit-deny')

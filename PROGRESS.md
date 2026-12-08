@@ -188,7 +188,7 @@ Running log. Newest state first; updated at the end of every milestone.
 1. **The toolchain on Windows after each milestone.** It last ran on Level 12 (5
    December 2026, above): all 769 tests, the build and lint passed. After the next
    change, on Windows, after `git pull`: `npm ci --ignore-scripts` (expect no audit
-   findings), then `npm test` (52 test files and **865 passed** today, including the 40
+   findings), then `npm test` (54 test files and **891 passed** today, including the 40
    cases in `tests/tooling/vitest-shim.test.ts`), `npm run build` (writes `dist/`,
    including `dist/sounds/README.md`, and should no longer warn about chunk size) and
    `npm run lint`. Read each output, not only the exit code.
@@ -301,6 +301,16 @@ Running log. Newest state first; updated at the end of every milestone.
    chosen from those citations and from searches, and none could be opened from the
    sandbox: run `npm run check:links` where there is network, and replace any page that
    fails or redirects to a landing page.
+10. **Overlapping rules, as a player sees them** (ADR 0041, 8 December 2026). Checked in
+    tests, and Level 9 played through in headless Chromium with the broad rule at 129
+    (three stars, the note in the star panel and on the results card):
+    - Level 9 with the inbound "ephemeral from anywhere" numbered 129: three stars, and
+      under "Tidy-up (no star lost)" a note that rule 200 is never reached;
+    - Level 7 with an extra "ephemeral from anywhere" at any number: the star is lost
+      with a finding asking for the VPC's range, and kept once it names 10.0.0.0/16;
+    - whether the finding texts, which now quote the rule, read well in the star panel
+      and on the results card, and whether the dashed tidy-up list reads as costing
+      nothing.
 
 ## Known issues
 
@@ -346,25 +356,6 @@ Running log. Newest state first; updated at the end of every milestone.
   route, which the player can remove but not add back (the level offers no gateway
   endpoints), short of Undo or Reset level. The trace then suggests a NAT gateway, which
   does fix S3 too.
-- **The least-privilege star depends on rule order where AWS's answer does not** (found
-  8 December 2026, from Simon's Level 9 play; fix awaiting his choice). `scoring.ts`
-  counts a rule as needed only if it was the _first_ match for a friendly kite. Probed
-  through the real store, every case delivering every friendly kite:
-  - Level 9: the reference solution's broad inbound rule renumbered from 300 to 129 loses
-    the star ("rule 200 … no visitor's kite needs"), though both allow the same traffic.
-  - Level 7: an extra "ephemeral from anywhere" numbered 300 is flagged; numbered 150,
-    rule 200 is flagged instead, and deleting 200 as told earns three stars with inbound
-    ephemeral open to the internet.
-  - Security groups are unordered in AWS, but the same two rules on `ec2-app-sg` (HTTP
-    from the load balancer's group, HTTP from 10.0.0.0/16) listed the other way round
-    report the group rule as unneeded. The message does not say which rule.
-  - Two IAM statements that both allow `s3:Write` give "allows s3:Write, which the
-    application never uses".
-  - Proposed: count a rule as needed if it would allow a friendly kite's traffic on its
-    own (a NACL allow with no lower-numbered matching deny; any matching security group
-    rule or allow statement); judge an "anywhere" NACL rule whose traffic all comes from
-    inside the VPC as too wide; name the rule in every finding; order-invariance tests
-    per rule system.
 
 ## Not started (from the brief)
 
@@ -1330,3 +1321,24 @@ Two places where the brief's wording was made more exact:
     covered it.
   - Checked in headless Chromium screenshots (Levels 4, 5 and 9 at rest, and a launch);
     865 tests pass offline.
+- **Session 3, continued: overlapping rules (ADR 0041), and the network ACL quota (8
+  December 2026).**
+  - Simon found Level 9's least-privilege star asking him to remove edge-acl's rule 200
+    when his broad rule was numbered 129. The scoring counted only the rule that decided
+    each kite; it now counts every rule or statement that would have let a friendly kite
+    through on its own (`TraceStep.allowedBy`), so the same traffic earns the same
+    verdict at any number and in any order.
+  - New: a network ACL rule open to anywhere is too wide when everything it lets through
+    stays inside the VPC (closing a Level 7 path to three stars with inbound ephemeral
+    open to the internet); every finding names its rule; rules that only repeat another
+    are tidy-up notes at no cost (`src/engine/tidy.ts`), shown in the star panel and on
+    the results card.
+  - Simon's Level 9 played through headless with rule 129: three stars and the note
+    about rule 200. Every reference solution still earns three stars, with no findings
+    and no notes.
+  - The network ACL card now gives AWS's default quota, 20 rules each way counting the
+    final `*` rule (raisable to 40), and the game enforces it: the editor refuses a
+    twentieth numbered rule, and the validator reports more.
+  - The fact cards were audited against the features on the first page of the Amazon VPC
+    docs; the proposal for more cards and a guide is in `docs/LEVEL_PLANS.md` ("Part 3"),
+    awaiting Simon.

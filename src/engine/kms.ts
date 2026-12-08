@@ -12,7 +12,7 @@
 // - Encryption at rest on RDS is the database's business: it uses the key itself, and
 //   the application connecting to it needs no KMS permission.
 
-import { evaluateIdentityPolicy } from './iam'
+import { allowingStatements, evaluateIdentityPolicy } from './iam'
 import {
   findResourceOfKind,
   type IamRole,
@@ -81,6 +81,7 @@ export function evaluateKeyUse(
         action: 'kms:Use',
         resourceId: key.id,
       },
+      allowedBy: allowingStatements(role, identity, 'kms:Use', key.id),
       explanation: `To ${verb}, S3 calls KMS (${operation}) on behalf of role "${role.name}". KMS checks whether the role may use the customer managed key "${key.name}": the key's default policy leaves that to the role's IAM permissions, and they allow kms:Use on it.`,
     }
   }

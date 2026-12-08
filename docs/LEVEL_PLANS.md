@@ -683,6 +683,35 @@ requirements, 27 November 2026:
 - **A suggestion, not yet agreed:** each card could show where it comes up ("Met in
   Level 8") as a link to play that level, which joins the two ways of reading it.
 
+**Part 3, proposed 8 December 2026: cards beyond the levels.** Simon: "things like
+transit gateways and vpc peering connections don't feature in the game, but an
+alphabetical card list in the cloud spotter's guide accessed from the main menu could
+include additional cards for things which don't feature in the 12 levels." Not agreed
+yet; awaiting his choice of cards and of name (Field Guide to the Sky, or Cloud Spotter's
+Guide).
+
+- **Where the deck stands against the features on the first page of the Amazon VPC
+  docs** (8 December):
+  - with cards of their own: the VPC (thin: three sentences), routing (`route-table`)
+    and gateways (`internet-gateway`, `nat-gateway`, `gateway-endpoint`);
+  - in part: subnets (inside `vpc`, `concept-public-subnet` and `concept-cidr`, no card of
+    their own), and IP addressing (CIDR notation only; IPv6 left out; public addresses
+    named in passing); interface endpoints (PrivateLink) are one line of
+    `session-manager-real-world`;
+  - not at all: VPC peering, Traffic Mirroring, transit gateways, VPC Flow Logs,
+    Site-to-Site VPN, and the default VPC.
+- **Cards a level could offer, where its story already touches them:** a Subnet card
+  (Level 1 or 2); public IPv4 addresses and Elastic IPs, with the charge AWS has made for
+  every public IPv4 address since February 2024 (Level 4, where the hooded Cloudling aims
+  at the NAT Gateway's public address; Level 9's bastion host); VPC Flow Logs (Level 7,
+  where the block-listed range would be found); interface endpoints, as the other way
+  out for Session Manager (Level 9).
+- **Definitions to extend:** `vpc` (one Region, across its zones; a default VPC in every
+  Region, ready to launch into); `concept-cidr` (AWS keeps five addresses of every
+  subnet).
+- **Guide-only cards:** VPC peering, AWS Transit Gateway, AWS Site-to-Site VPN, AWS Direct
+  Connect (the exam's other connectivity option), and Traffic Mirroring last.
+
 ## Open decisions
 
 1. **Decided: Tokyo's business** is Hatsuyuki Studio (ADR 0021).

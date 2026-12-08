@@ -353,7 +353,7 @@ describe("the function's execution role", () => {
     const record = fly(extra, calm)
     const findings = scoreScene(extra, [], [], { pipelineMatches: record.matches })
     expect(findings.map((finding) => finding.message)).toEqual([
-      'Role "preview-role" allows s3:Write, which the application never uses.',
+      'Role "preview-role" allows s3:Write on "studio-frames", which the application never uses.',
     ])
     const solved = pipelineScene()
     expect(scoreScene(solved, [], [], { pipelineMatches: fly(solved, calm).matches })).toEqual([])

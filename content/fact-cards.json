@@ -85,11 +85,11 @@
   },
   "network-acl": {
     "title": "Network ACL",
-    "body": "A fence on a subnet's boundary. Rules are numbered and read lowest first; the first match decides, and it can allow or deny, so a deny must be numbered before the allow it is an exception to. It is stateless: a reply needs its own rule, usually for ephemeral ports 1024–65535. The VPC's default ACL allows everything; a new custom ACL denies everything until you add rules. Leave room between rule numbers (100, 110, 120) so a rule can be added between two others later without renumbering.",
+    "body": "A fence on a subnet's boundary. Rules are numbered and read lowest first; the first match decides, and it can allow or deny, so a deny must be numbered before the allow it is an exception to. It is stateless: a reply needs its own rule, usually for ephemeral ports 1024–65535. The VPC's default ACL allows everything; a new custom ACL denies everything until you add rules. An ACL holds up to 20 inbound and 20 outbound rules by default, the final * rule included; AWS will raise that to 40 each way on request, though more rules can slow the network. Leave room between rule numbers (100, 110, 120) so a rule can be added between two others later without renumbering.",
     "simplifications": [
       "Sources are \"anywhere\" or one of a few named address ranges.",
       "Replies are checked against one representative ephemeral port.",
-      "There is no limit on rules per ACL (AWS allows 20 each way unless you ask for more)."
+      "Every account keeps the default quota of 20 rules each way."
     ],
     "awsDocs": [
       {
@@ -99,6 +99,10 @@
       {
         "title": "Ephemeral ports",
         "url": "https://docs.aws.amazon.com/vpc/latest/userguide/nacl-ephemeral-ports.html"
+      },
+      {
+        "title": "Amazon VPC quotas",
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/amazon-vpc-limits.html"
       }
     ],
     "atlasPage": "TODO(Simon)"

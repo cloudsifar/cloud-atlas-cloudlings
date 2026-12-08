@@ -191,9 +191,20 @@ only the S3 access decision applies.
 
 - `predicates.ts`: the vocabulary level files use for objectives, star criteria and
   narrator steps. `evaluatePredicate(scene, runs, predicate)` is one `switch`.
-- `scoring.ts`: `scoreScene` returns least-privilege findings. It reads which rules the
-  friendly kites relied on from `TraceStep.matched`, and reports editable rules that
-  were not relied on or are wider than needed.
+- `scoring.ts`: `scoreScene` returns least-privilege findings (ADR 0041). A friendly
+  kite's trace records, at each step, every rule or statement that would have allowed it
+  on its own (`TraceStep.allowedBy`; `matched` is only the one that decided). Each of
+  those is needed. An editable rule is a finding if it allowed nothing a friendly kite
+  did, or if it is wider than everything it allowed. Which rule decided plays no part, so
+  scenes that allow the same traffic get the same verdict, whatever the rule numbers or
+  the order of the rules. Every finding names its rule (`Finding.rule`, and in its words).
+  - **What "on its own" means.** A network ACL: an allow rule matching before the first
+    matching deny (a deny numbered lower would stop the packet anyway). Security groups:
+    every matching rule of every group, because AWS evaluates them as one set
+    ([security groups](https://docs.aws.amazon.com/vpc/latest/userguide/vpc-security-groups.html)).
+    Roles and bucket policies: every allow statement that applies, because one allow is
+    enough without an explicit deny
+    ([policy evaluation logic](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_evaluation-logic.html)).
   - **Security groups, inbound:** an unused rule, all traffic, or an address range on a
     group that doesn't face the internet.
   - **Security groups, outbound,** only with `{ judgeOutbound: true }` (a level's
@@ -208,9 +219,26 @@ only the S3 access decision applies.
     balancer's group allow out only to its targets' group, on the listener and health
     check ports
     ([ALB security groups](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/load-balancer-update-security-groups.html)).
+  - **Roles:** a statement on every resource (`*`), or an action a statement allows that
+    nothing used through it ("allows s3:Delete on "photo-bucket", which the application
+    never uses").
+- `tidy.ts`: `tidyUpNotes` lists rules that only repeat another (ADR 0041). They open
+  nothing more, so they cost no star; the results show them under "Tidy-up (no star
+  lost)". Static: it reads the rules, not the kites.
+  - **Network ACLs:** a rule a lower-numbered rule already covers is never reached. An
+    allow after an allow changes nothing; a deny after an allow that covers it stops
+    nothing, and needs a lower number; a deny after a deny changes nothing. An allow
+    after a deny that covers it allows nothing at all, so scoring reports it as unneeded
+    instead.
+  - **Security groups and roles:** the same rule or statement twice, or one inside a
+    wider one of the same group or role. A group reference is never "inside" an address
+    range: the range is the wider rule, which scoring judges.
+  - A note is left out while a finding names its rule, or the rule covering it: the wider
+    rule is the one to fix first.
 - `validate.ts`: `validateScene` reports broken references (malformed data) and
   misconfigurations (for example a NAT Gateway outside a public subnet).
-- Tests: `tests/engine/scoring.test.ts`.
+- Tests: `tests/engine/scoring.test.ts`, `tests/engine/overlapping-rules.test.ts`,
+  `tests/levels/overlappingRules.test.ts`.
 
 ## 11. Cost: `cost.ts`
 
@@ -397,11 +425,17 @@ only the S3 access decision applies.
 
 - **Custom ACLs.** A VPC's default network ACL (`isDefault: true`) allows everything; a
   custom one denies whatever it has no rule for. A subnet is associated with exactly one.
-  Rule numbers run from 1 to 32766 (validated).
-- **Least privilege** (`scoreScene`). Each allow rule on an editable, non-default ACL
-  must be one some kite's flow relied on, and must not open all traffic. Deny rules only
-  narrow, so they are never findings. The default ACL is left out: it is AWS's, not the
-  player's.
+  Rule numbers run from 1 to 32766 (validated). Each direction holds at most 20 rules, the
+  final `*` rule included: AWS's default quota (`NETWORK_ACL_RULE_QUOTA`), which an account
+  may raise to 40. The validator reports more, and the editor refuses a twentieth numbered
+  rule ([VPC quotas](https://docs.aws.amazon.com/general/latest/gr/vpc-service.html)).
+- **Least privilege** (`scoreScene`, ADR 0041). Each allow rule on an editable,
+  non-default ACL must let through something a friendly kite needs, whether or not it was
+  the rule that decided. It must not open all traffic, and a rule open to anywhere must
+  carry something from (or to) outside the VPC: if everything it lets through stays
+  inside, the VPC's range would do. The peer of each match (`peerIp`) records that. Deny
+  rules only narrow, so they are never findings. The default ACL is left out: it is
+  AWS's, not the player's. A rule that is never reached is a tidy-up note (`tidy.ts`).
 - **Predicates.** `network-acl-on-subnets`, `network-acl-allows` and
   `network-acl-rules-spaced` (numbers at least `gap` apart, starting at `gap` or above:
   AWS recommends leaving room, as in 100, 110, 120).

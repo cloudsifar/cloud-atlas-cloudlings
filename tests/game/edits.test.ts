@@ -6,10 +6,18 @@
 // An instance's type can be changed (it is stopped, resized and started), and it is
 // charged for the type it runs as:
 // https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-instance-resize.html
+// A network ACL holds 20 inbound and 20 outbound rules by default, the default deny rule
+// included: https://docs.aws.amazon.com/general/latest/gr/vpc-service.html
 
 import { describe, expect, it } from 'vitest'
 import { costOfScene, type AutoScalingGroup, type Scene } from '../../src/engine'
-import { MAX_GROUP_SIZE, setGroupSettings, setInstanceSize } from '../../src/game/edits'
+import {
+  addNetworkAclRule,
+  MAX_GROUP_SIZE,
+  networkAclRuleProblem,
+  setGroupSettings,
+  setInstanceSize,
+} from '../../src/game/edits'
 import { byId, sceneWith } from '../engine/fixtures'
 
 const withGroup = (settings: Pick<AutoScalingGroup, 'min' | 'desired' | 'max'>): Scene =>
@@ -112,5 +120,37 @@ describe('setInstanceSize', () => {
   it('changes nothing for something that is not an instance', () => {
     const scene = sceneWith(() => {})
     expect(setInstanceSize(scene, 'photos', 'large')).toEqual(scene)
+  })
+})
+
+describe('network ACL rules', () => {
+  const withRules = (count: number): Scene =>
+    sceneWith((scene) => {
+      byId(scene.networkAcls, 'nacl-default').inbound = Array.from(
+        { length: count },
+        (_, index) => ({
+          number: (index + 1) * 10,
+          action: 'allow' as const,
+          ports: 'https' as const,
+          peer: { kind: 'anywhere' as const },
+        }),
+      )
+    })
+
+  it('refuses a twentieth numbered rule: with the final * rule, that is the default quota', () => {
+    expect(networkAclRuleProblem(withRules(18), 'nacl-default', 'inbound', 500)).toBeNull()
+    expect(networkAclRuleProblem(withRules(19), 'nacl-default', 'inbound', 500)).toBe(
+      '"Default NACL" already has 20 inbound rules, counting the final * rule: AWS\'s default quota for a network ACL. Remove one first.',
+    )
+    // Outbound has its own quota.
+    expect(networkAclRuleProblem(withRules(19), 'nacl-default', 'outbound', 500)).toBeNull()
+    const full = withRules(19)
+    const rule = {
+      number: 500,
+      action: 'deny' as const,
+      ports: 'all' as const,
+      peer: { kind: 'anywhere' as const },
+    }
+    expect(addNetworkAclRule(full, 'nacl-default', 'inbound', rule)).toBe(full)
   })
 })

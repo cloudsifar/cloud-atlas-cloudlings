@@ -78,7 +78,7 @@ export {
 } from './timeline'
 export { resolveRoute, isPublicSubnet, type RouteDecision, type RouteQuery } from './routing'
 export { evaluateSecurityGroups, type ConnectionPeer } from './securityGroups'
-export { evaluateNetworkAcl } from './networkAcls'
+export { evaluateNetworkAcl, NETWORK_ACL_RULE_QUOTA } from './networkAcls'
 export {
   evaluateWebAcl,
   describeWafRule,
@@ -100,7 +100,8 @@ export {
   excusedTick,
   type CrowdExcuse,
 } from './predicates'
-export { scoreScene, type Finding, type ScoringOptions } from './scoring'
+export { sameRule, scoreScene, type Finding, type RuleRef, type ScoringOptions } from './scoring'
+export { tidyUpNotes, type TidyNote } from './tidy'
 export {
   costOfScene,
   coinsFor,

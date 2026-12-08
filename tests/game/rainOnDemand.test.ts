@@ -342,7 +342,7 @@ describe('Level 11 played through', () => {
         resource: 'animation-frames-bucket',
       })
     expect(runLevel(level, wider).findings.map((finding) => finding.message)).toEqual([
-      'Role "thumbnail-role" allows s3:Write, which the application never uses.',
+      'Role "thumbnail-role" allows s3:Write on "animation-frames-bucket", which the application never uses.',
     ])
   })
 
@@ -588,7 +588,7 @@ describe('Level 11 played through', () => {
     expect(run.stars.works).toBe(true)
     expect(run.stars.leastPrivilege).toBe(false)
     expect(run.findings.map((finding) => finding.message)).toEqual([
-      'Security group "ec2-app-sg" sends to anywhere on the internet, but only ever to Amazon S3: name Amazon S3\'s prefix list instead, which AWS keeps up to date.',
+      'Security group "ec2-app-sg" sends HTTPS 443 to anywhere on the internet, but only ever to Amazon S3: name Amazon S3\'s prefix list instead, which AWS keeps up to date.',
     ])
   })
 

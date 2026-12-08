@@ -34,6 +34,14 @@ export function portOptionCovers(option: PortOption, port: number): boolean {
   return port >= range.from && port <= range.to
 }
 
+/** Does `outer` cover every port of `inner`? ('All traffic' covers every option.) */
+export function portOptionContains(outer: PortOption, inner: PortOption): boolean {
+  return (
+    PORT_OPTIONS[outer].from <= PORT_OPTIONS[inner].from &&
+    PORT_OPTIONS[outer].to >= PORT_OPTIONS[inner].to
+  )
+}
+
 export function describePort(port: number): string {
   if (port === REPRESENTATIVE_EPHEMERAL_PORT) return 'an ephemeral port (1024–65535)'
   const named = Object.values(PORT_OPTIONS).find(

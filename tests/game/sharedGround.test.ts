@@ -217,8 +217,8 @@ describe('Level 10 played through', () => {
     // outbound rule, which a mount target never uses.
     expect(run.stars).toEqual({ works: true, leastPrivilege: false, wellArchitected: false })
     expect(run.findings.map((finding) => finding.message)).toEqual([
-      'Security group "alb-sg" allows all traffic out where one port would do.',
-      'Security group "efs-sg" has an outbound rule that no friendly kite needs. Security groups are stateful: replies need no outbound rule.',
+      'Security group "alb-sg" allows all traffic out to anywhere (0.0.0.0/0) where one port would do.',
+      'Security group "efs-sg" has an outbound rule that no friendly kite needs: All traffic to anywhere (0.0.0.0/0). Security groups are stateful: replies need no outbound rule.',
     ])
     edit((scene) => removeSecurityGroupRule(scene, 'sg-alb', 'outbound', 0))
     edit((scene) =>
@@ -358,7 +358,7 @@ describe('Level 10 played through', () => {
     const allOut = withOutbound({ ports: 'all', peer: { kind: 'anywhere' } })
     expect(allOut.stars.works).toBe(true)
     expect(allOut.findings.map((f) => f.message)).toEqual([
-      'Security group "ec2-app-sg" allows all traffic out where one port would do.',
+      'Security group "ec2-app-sg" allows all traffic out to anywhere (0.0.0.0/0) where one port would do.',
     ])
     const range = withOutbound({ ports: 'nfs', peer: { kind: 'cidr', cidr: '10.0.0.0/16' } })
     expect(range.stars.works).toBe(true)

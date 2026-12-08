@@ -43,7 +43,7 @@ import {
   SSH_PORT,
 } from './ports'
 import { isPublicSubnet, resolveRoute } from './routing'
-import { evaluateIdentityPolicy } from './iam'
+import { allowingStatements, evaluateIdentityPolicy } from './iam'
 import { evaluateKeyUse, needsKeyCheck } from './kms'
 import { evaluateBucketAccess, type Caller } from './s3'
 import { answerAddress } from './dns'
@@ -1695,6 +1695,7 @@ function managedInstanceStep(
         action: 'ssm:ManagedInstance',
         resourceId: sessionManager.id,
       },
+      allowedBy: allowingStatements(role, decision, 'ssm:ManagedInstance', sessionManager.id),
       explanation: `Role "${role.name}" allows ssm:ManagedInstance, so the SSM Agent on "${instance.name}" can register with Systems Manager: it is a managed instance.`,
     })
   }

@@ -41,6 +41,16 @@ export function cidrPeerContains(peer: CidrPeer, ip: string): boolean {
   return peer.kind === 'anywhere' || cidrContains(peer.cidr, ip)
 }
 
+/** Does `outer` hold every address of `inner`? (Anywhere holds everything.) */
+export function cidrPeerCovers(outer: CidrPeer, inner: CidrPeer): boolean {
+  if (outer.kind === 'anywhere') return true
+  if (inner.kind === 'anywhere') return outer.cidr.endsWith('/0')
+  const [base, lengthText] = inner.cidr.split('/')
+  return (
+    Number(lengthText) >= Number(outer.cidr.split('/')[1]) && cidrContains(outer.cidr, base ?? '')
+  )
+}
+
 export function describeCidrPeer(peer: CidrPeer): string {
   return peer.kind === 'anywhere' ? 'anywhere (0.0.0.0/0)' : peer.cidr
 }
