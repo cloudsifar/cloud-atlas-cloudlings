@@ -666,10 +666,19 @@ export function cloudlingPosition(groundPosition: number): Point {
   return { x: 290 + groundPosition * 112, y: SKY.groundY }
 }
 
-/** Where a Cloudling's kite hovers before it flies. */
+/**
+ * Where a Cloudling's kite rests before it flies, from its feet: held low beside its
+ * shoulder on a short string (Simon, 8 December 2026). It used to float above the head,
+ * `{ right: 22, up: 92 }`, where the third Cloudling's kite hid the Internet Gateway's
+ * label. To switch back, put those numbers here: everything that draws a resting kite
+ * reads them.
+ */
+export const KITE_REST = { right: 32, up: 62 }
+
+/** Where a Cloudling's kite rests before it flies (KITE_REST). */
 export function kiteRestPosition(groundPosition: number): Point {
   const cloudling = cloudlingPosition(groundPosition)
-  return { x: cloudling.x + 22, y: cloudling.y - 92 }
+  return { x: cloudling.x + KITE_REST.right, y: cloudling.y - KITE_REST.up }
 }
 
 /** The connector handle of a cloud: a small knob on its right edge. */

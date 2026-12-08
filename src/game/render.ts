@@ -60,6 +60,7 @@ import {
   spriteIdFor,
   shapeFor,
   skyExtrasOf,
+  KITE_REST,
   spriteSize,
   STAGE,
   zoneAt,
@@ -564,15 +565,11 @@ function drawContainers(context: CanvasRenderingContext2D, model: SkyViewModel):
   bandLabel(BAND_LABELS.high, SKY.high.top, SKY.high.bottom)
   bandLabel(BAND_LABELS.mid, SKY.mid.top, SKY.mid.bottom)
   bandLabel(BAND_LABELS.low, SKY.low.top, SKY.low.bottom)
-  caption(
-    context,
-    'Ground – the internet',
-    SKY.right - 10,
-    SKY.horizonY + 12,
-    12,
-    'right',
-    '#3f5a36',
-  )
+  // The ground's label, in the margin below the bands' and before the first Cloudling's
+  // place, so no Cloudling or resting kite stands on it (it used to sit at the far
+  // right, where a Cloudling in the seventh place hid it).
+  caption(context, 'Ground –', SKY.left + 8, SKY.horizonY + 15, 12, 'left', '#3f5a36')
+  caption(context, 'the internet', SKY.left + 8, SKY.horizonY + 29, 12, 'left', '#3f5a36')
 
   // The VPC: an atlas-style dashed border with a hand-lettered caption and leader line.
   context.save()
@@ -2063,7 +2060,7 @@ function drawKiteAndCloudling(
       'center',
       hostile ? '#7c1d1d' : '#2f3b2b',
     )
-  const rest = script?.rest ?? { x: feet.x + 22, y: feet.y - 92 }
+  const rest = script?.rest ?? { x: feet.x + KITE_REST.right, y: feet.y - KITE_REST.up }
   const standing = !frame
     ? model.standingBreaches.find((breach) => breach.kiteId === kite.id)
     : undefined
@@ -2408,7 +2405,7 @@ function drawCrowd(
       model.time,
       model.level.region,
     )
-    const rest = { x: feet.x + 22, y: feet.y - 92 }
+    const rest = { x: feet.x + KITE_REST.right, y: feet.y - KITE_REST.up }
     drawString(context, hand, rest, 0, model.time)
     drawKite(context, rest.x, rest.y, kite.kind, 'flying', model.reducedMotion ? 0 : model.time)
     if (kite.name)

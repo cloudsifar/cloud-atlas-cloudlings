@@ -346,6 +346,25 @@ Running log. Newest state first; updated at the end of every milestone.
   route, which the player can remove but not add back (the level offers no gateway
   endpoints), short of Undo or Reset level. The trace then suggests a NAT gateway, which
   does fix S3 too.
+- **The least-privilege star depends on rule order where AWS's answer does not** (found
+  8 December 2026, from Simon's Level 9 play; fix awaiting his choice). `scoring.ts`
+  counts a rule as needed only if it was the _first_ match for a friendly kite. Probed
+  through the real store, every case delivering every friendly kite:
+  - Level 9: the reference solution's broad inbound rule renumbered from 300 to 129 loses
+    the star ("rule 200 … no visitor's kite needs"), though both allow the same traffic.
+  - Level 7: an extra "ephemeral from anywhere" numbered 300 is flagged; numbered 150,
+    rule 200 is flagged instead, and deleting 200 as told earns three stars with inbound
+    ephemeral open to the internet.
+  - Security groups are unordered in AWS, but the same two rules on `ec2-app-sg` (HTTP
+    from the load balancer's group, HTTP from 10.0.0.0/16) listed the other way round
+    report the group rule as unneeded. The message does not say which rule.
+  - Two IAM statements that both allow `s3:Write` give "allows s3:Write, which the
+    application never uses".
+  - Proposed: count a rule as needed if it would allow a friendly kite's traffic on its
+    own (a NACL allow with no lower-numbered matching deny; any matching security group
+    rule or allow statement); judge an "anywhere" NACL rule whose traffic all comes from
+    inside the VPC as too wide; name the rule in every finding; order-invariance tests
+    per rule system.
 
 ## Not started (from the brief)
 
@@ -1299,3 +1318,15 @@ Two places where the brief's wording was made more exact:
     same. 865 tests pass offline in both modes. Played in headless Chromium: Level 3 to
     its results, then "Next level" and the flight to Frankfurt; the openings and first
     flights of Levels 5 and 6. No console errors.
+- **Session 3, continued: resting kites held low (8 December 2026, Simon to judge).**
+  - A Cloudling's kite rests beside its shoulder on a short string, instead of above its
+    head, so the third Cloudling's kite no longer hides the Internet Gateway's label:
+    `KITE_REST = { right: 32, up: 62 }` in `src/game/layout.ts`. To switch back, set it
+    to the old `{ right: 22, up: 92 }`: every resting kite (named Cloudlings and the
+    crowd) reads it.
+  - The ground's label moved with it: "Ground – / the internet" in two lines at the
+    left margin, below the bands' labels. It was one line, right-aligned at
+    `SKY.right - 10, SKY.horizonY + 12`, where a lowered kite in the seventh place
+    covered it.
+  - Checked in headless Chromium screenshots (Levels 4, 5 and 9 at rest, and a launch);
+    865 tests pass offline.
