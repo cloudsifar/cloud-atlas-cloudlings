@@ -48,6 +48,9 @@ way to put it back but Undo or Reset.
 - **Drop onto the objectives panel, on the right.** The tray is where clouds come from,
   so it is where one goes back to.
 
+Simon confirmed both readings the same evening: the tray on the left is the panel he
+meant, and what pointed at a cloud stays gone when it is put back.
+
 **Consequences.**
 
 - Level 4's tray, empty at the start ("Nothing to add in this level"), shows the NAT
