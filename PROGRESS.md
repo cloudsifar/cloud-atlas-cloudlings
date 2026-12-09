@@ -188,7 +188,7 @@ Running log. Newest state first; updated at the end of every milestone.
 1. **The toolchain on Windows after each milestone.** It last ran on Level 12 (5
    December 2026, above): all 769 tests, the build and lint passed. After the next
    change, on Windows, after `git pull`: `npm ci --ignore-scripts` (expect no audit
-   findings), then `npm test` (55 test files and **896 passed** today, including the 40
+   findings), then `npm test` (56 test files and **905 passed** today, including the 40
    cases in `tests/tooling/vitest-shim.test.ts`), `npm run build` (writes `dist/`,
    including `dist/sounds/README.md`, and should no longer warn about chunk size) and
    `npm run lint`. Read each output, not only the exit code.
@@ -264,6 +264,9 @@ Running log. Newest state first; updated at the end of every milestone.
      and the hooded Cloudling flying beside the crowd;
    - Trusted Advisor's section and its report: the marks, the wording, and whether
      "every check green" beside the cost star is clear;
+   - the report's "In this level:" notes under the low-utilization and zone-balance advice
+     (ADR 0043): whether they make clear that Auto Scaling comes later and what is left to
+     change, without giving the step away;
    - the instance size dropdown and dragging a server into Private subnet B;
    - the bucket the full height of the S3 column, and CloudWatch's readout on its board
      beside the station's post (ADR 0042): whether the board reads as part of the station,
@@ -1373,3 +1376,19 @@ Two places where the brief's wording was made more exact:
   - Checked by drawing each sky at chosen minutes of its crowd in headless Chromium
     (Level 4's first flight; Level 12's alarm, Spot shortage and app failure; Levels 5, 9
     and 11 for comparison), and in `tests/game/s3Column.test.ts`.
+- **Session 3, continued: Trusted Advisor's advice in Level 4 (9 December 2026, ADR 0043).**
+  - Simon, on step 10: "Two of those suggest autoscaling fixes but there is no autoscaling
+    option in the menus and the alb is locked on this level." The low-utilization advice
+    named only stopping, terminating and Auto Scaling, none of them open in Level 4, and
+    not the smaller size the level wants; the zone-balance advice didn't say how to place
+    a server yourself.
+  - The low-utilization advice now names a smaller size as well, from the check's own
+    description and Cost Optimization Hub's Rightsize. Under the advice, while a check
+    isn't green, the report shows what the level offers of it ("In this level:", from the
+    new `advisorNotes` field): no Auto Scaling yet; the fair needs both servers, so their
+    size is what can change; drag a server into the other zone's private subnet, where AWS
+    would launch a new instance (SIMPLIFICATIONS row 103).
+  - Checked in `tests/ui/advisorAdvice.test.ts` (a Trusted Advisor level without Auto
+    Scaling must note each check that names it), with the engine's advice and the new
+    field's validation tested, and the report seen in headless Chromium after Level 4's
+    first flight. 905 tests pass offline.

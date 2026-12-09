@@ -5,6 +5,7 @@
 // docs/LEVEL_AUTHORING.md explains each field with examples.
 
 import type {
+  AdvisorCheckId,
   Audience,
   BackendCall,
   Crowd,
@@ -395,6 +396,14 @@ export type Level = {
    * crowd, whose CPU its utilization check reads.
    */
   trustedAdvisor?: boolean
+  /**
+   * What this level offers of a check's recommended action, by check id, shown under it
+   * in Trusted Advisor's report while the check isn't green, after "In this level:". For
+   * a check whose advice names something the level lacks: Level 4 has no Auto Scaling, and
+   * its servers stay, so its notes say what is left to change. Written to follow the
+   * label, so it starts in lower case. Needs `trustedAdvisor`.
+   */
+  advisorNotes?: Partial<Record<AdvisorCheckId, string>>
   /**
    * The time of day from each narrator step on, for the light over the sky (Level 12:
    * "16:00" as the preview goes live, "18:00" as bookings open). During a flight with a

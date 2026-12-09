@@ -426,6 +426,10 @@
   },
   "flyOutsideCrowd": true,
   "trustedAdvisor": true,
+  "advisorNotes": {
+    "low-utilization-ec2": "the fair needs both servers, and there's no Auto Scaling yet. What you can change is their size: a smaller server costs less, and the same uploads keep it busier.",
+    "ec2-az-balance": "there's no Auto Scaling yet, so place the servers yourself: drag one into the private subnet in the other zone. On AWS you'd launch a new one there, since an instance can't change zones."
+  },
   "events": [],
   "objectives": [
     {

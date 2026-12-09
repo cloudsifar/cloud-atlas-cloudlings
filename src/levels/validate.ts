@@ -5,6 +5,7 @@
 // Every message starts with the JSON path of the problem.
 
 import {
+  ADVISOR_CHECK_IDS,
   cidrContains,
   crowdTimeline,
   surgeWindow,
@@ -215,6 +216,17 @@ export function validateLevel(value: unknown, knownFactCardIds: string[]): strin
   }
   if (level.trustedAdvisor && !level.crowd)
     errors.push('trustedAdvisor: needs a crowd, whose CPU its utilization check reads')
+  for (const [id, text] of Object.entries(level.advisorNotes ?? {})) {
+    if (!level.trustedAdvisor)
+      errors.push(`advisorNotes.${id}: the level has no Trusted Advisor to show it`)
+    if (!(ADVISOR_CHECK_IDS as readonly string[]).includes(id))
+      errors.push(`advisorNotes.${id}: "${id}" is not a Trusted Advisor check`)
+    if (typeof text !== 'string' || text.trim() === '') {
+      errors.push(`advisorNotes.${id}: expected the note's text`)
+    } else if (text[0] !== text[0]?.toLowerCase()) {
+      errors.push(`advisorNotes.${id}: starts in lower case, after "In this level:"`)
+    }
+  }
   for (const [id, text] of Object.entries(level.removalWarnings ?? {})) {
     if (!paletteIds.has(id) && !(level.removableIds ?? []).includes(id)) {
       errors.push(`removalWarnings.${id}: "${id}" is not a cloud the player can remove`)

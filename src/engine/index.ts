@@ -113,6 +113,7 @@ export {
   type SceneCost,
 } from './cost'
 export {
+  ADVISOR_CHECK_IDS,
   advisorUsage,
   trustedAdvisor,
   statusAtLeast,

@@ -844,12 +844,17 @@ endpoint, and Trusted Advisor finds what costs money for nothing.
     (red with every instance in one zone, yellow when the zones' counts differ by more than
     20%) and Amazon S3 Bucket Permissions (red for a public policy without Block Public
     Access, yellow for a public policy it overrides or for no Block Public Access, green
-    otherwise). Each check's status is its worst finding's.
+    otherwise). Each check's status is its worst finding's. Each carries AWS's recommended
+    action in brief (`action`); Low utilization's adds a smaller size, from the check's
+    description ("managing the number and size of your instances") and Cost Optimization
+    Hub's Rightsize. A level that offers only some of that advice says which in its
+    `advisorNotes`, shown under it in the report (ADR 0043).
   - **The predicate** `advisor-checks-at-least` (`yellow`: no red check; `green`: every
     check green). `runLevel` adds the report to `LevelRun.advisor` for a level with
     `trustedAdvisor`, and the flight's `usage` for every level.
 - **Simplified.** SIMPLIFICATIONS rows 96–101: four checks, after every flight; CPU
-  only for low utilization; no ACLs; the data charge counted in connections.
+  only for low utilization; no ACLs; the data charge counted in connections. Row 103: a
+  server dragged into the other zone moves there, where AWS would launch a new one.
 - **Sources.**
   [NAT gateways](https://docs.aws.amazon.com/vpc/latest/userguide/vpc-nat-gateway.html),
   [NAT gateway basics](https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateway-basics.html),
@@ -857,12 +862,14 @@ endpoint, and Trusted Advisor finds what costs money for nothing.
   [Trusted Advisor](https://docs.aws.amazon.com/awssupport/latest/user/trusted-advisor.html),
   [its statuses](https://docs.aws.amazon.com/awssupport/latest/user/get-started-with-aws-trusted-advisor.html),
   [cost optimization checks](https://docs.aws.amazon.com/awssupport/latest/user/cost-optimization-checks.html),
+  [Cost Optimization Hub's strategies](https://docs.aws.amazon.com/cost-management/latest/userguide/coh-optimization-strategies.html),
   [fault tolerance checks](https://docs.aws.amazon.com/awssupport/latest/user/fault-tolerance-checks.html),
   [security checks](https://docs.aws.amazon.com/awssupport/latest/user/security-checks.html).
 - **Code.** `evaluateInternetToNatGateway` in `flow.ts`; `natGatewaysCrossed` in
   `trace.ts`; `TickRecord.natCarried` in `crowd.ts`; `natDataCoins` in `cost.ts`;
   `advisorUsage`, `trustedAdvisor` in `advisor.ts`; predicate `advisor-checks-at-least`.
-- **Tests.** `tests/engine/advisor.test.ts`; the level in `tests/game/skyway.test.ts`.
+- **Tests.** `tests/engine/advisor.test.ts`; the level in `tests/game/skyway.test.ts`; the
+  report's notes in `tests/ui/advisorAdvice.test.ts`.
 
 ## Not built yet
 

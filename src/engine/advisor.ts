@@ -18,12 +18,21 @@
 // - Low utilization Amazon EC2 instances (cost optimization): yellow when an instance had
 //   10% or less daily average CPU utilization, and 5 MB or less network I/O, on at least 4
 //   of the previous 14 days. The game reads CPU only. AWS now calls it a legacy check and
-//   recommends its Cost Optimization Hub check instead.
+//   recommends its Cost Optimization Hub check instead. Its recommended action is to stop
+//   or terminate such instances, or to scale their number with Auto Scaling; its
+//   description adds that "you can often lower your costs by managing the number and size
+//   of your instances", and Cost Optimization Hub's "Rightsize" moves an instance to a
+//   smaller type. The game's advice names all three.
 //   https://docs.aws.amazon.com/awssupport/latest/user/cost-optimization-checks.html
+//   https://docs.aws.amazon.com/cost-management/latest/userguide/coh-optimization-strategies.html
 // - Amazon EC2 Availability Zone Balance (fault tolerance): red when the Region has
 //   instances in a single Availability Zone; yellow when they are in several, unevenly (the
-//   highest and lowest counts in the zones used differ by more than 20%).
+//   highest and lowest counts in the zones used differ by more than 20%). Its recommended
+//   action: balance them, by launching instances yourself or letting Auto Scaling do it.
 //   https://docs.aws.amazon.com/awssupport/latest/user/fault-tolerance-checks.html
+//
+// A level that offers only some of these remedies (Level 4 has no Auto Scaling, and its
+// servers stay) says which, in a note under the advice (`Level.advisorNotes`).
 // - Amazon S3 Bucket Permissions (security): red when a bucket policy allows public access
 //   and Block Public Access is off; yellow when a policy allows it but Block Public Access
 //   restricts it, or when the bucket allows no public access but lacks Block Public Access;
@@ -41,8 +50,15 @@ export type AdvisorStatus = 'green' | 'yellow' | 'red'
 
 export type AdvisorCategory = 'cost-optimization' | 'fault-tolerance' | 'security'
 
-export type AdvisorCheckId =
-  'inactive-nat-gateways' | 'low-utilization-ec2' | 'ec2-az-balance' | 's3-bucket-permissions'
+/** The four checks, in the order the report lists them. */
+export const ADVISOR_CHECK_IDS = [
+  'inactive-nat-gateways',
+  'low-utilization-ec2',
+  'ec2-az-balance',
+  's3-bucket-permissions',
+] as const
+
+export type AdvisorCheckId = (typeof ADVISOR_CHECK_IDS)[number]
 
 export type AdvisorFinding = { resourceIds: string[]; status: AdvisorStatus; text: string }
 
@@ -189,7 +205,7 @@ function lowUtilizationInstances(scene: Scene, usage: AdvisorUsage): AdvisorChec
     ),
     findings,
     action:
-      'Stop or terminate instances with low utilization, or scale how many there are with Auto Scaling.',
+      'Manage the number and size of your instances: stop or terminate those with low utilization, scale how many there are with Auto Scaling, or choose a smaller size.',
   }
 }
 

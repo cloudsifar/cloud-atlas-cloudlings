@@ -563,6 +563,29 @@ describe('validateLevel', () => {
     expect(errors[0]).toMatch('removalWarnings.app-a')
   })
 
+  it('rejects an advisor note with no Trusted Advisor, for an unknown check, or unwritten', () => {
+    expect(broken((level) => (level.advisorNotes = { 'ec2-az-balance': 'move one.' }))[0]).toBe(
+      'advisorNotes.ec2-az-balance: the level has no Trusted Advisor to show it',
+    )
+    const skyway = (notes: Record<string, string>) => {
+      const level = LEVELS.find((each) => each.slug === 'skyway')
+      const copy = structuredClone(level) as unknown as Record<string, unknown>
+      copy.advisorNotes = notes
+      return validateLevel(copy, Object.keys(FACT_CARDS))
+    }
+    expect(skyway({ 'high-utilization-ec2': 'resize them.' })).toEqual([
+      'advisorNotes.high-utilization-ec2: "high-utilization-ec2" is not a Trusted Advisor check',
+    ])
+    expect(skyway({ 'ec2-az-balance': ' ' })).toEqual([
+      "advisorNotes.ec2-az-balance: expected the note's text",
+    ])
+    // It follows "In this level:", so it starts in lower case.
+    expect(skyway({ 'ec2-az-balance': 'Move one.' })).toEqual([
+      'advisorNotes.ec2-az-balance: starts in lower case, after "In this level:"',
+    ])
+    expect(skyway({ 'ec2-az-balance': 'move one.' })).toEqual([])
+  })
+
   it('rejects an objective with no hint and an unknown fact card', () => {
     expect(broken((level) => (level.hints = [])).some((error) => error.startsWith('hints:'))).toBe(
       true,

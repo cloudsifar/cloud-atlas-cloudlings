@@ -615,6 +615,13 @@ canvas.sky {
 .advisor-report .advisor-action {
   font-weight: 600;
 }
+/* What the level offers of that advice (Level 4: no Auto Scaling yet), set apart from
+   AWS's own words by a rule at its left. */
+.advisor-report .advisor-in-level {
+  margin: 0 0 4px 1.6em;
+  padding-left: 8px;
+  border-left: 3px solid var(--ink-soft);
+}
 .cost-data {
   margin: 0 0 4px;
   font-size: 13px;

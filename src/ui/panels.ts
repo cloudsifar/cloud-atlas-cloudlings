@@ -55,6 +55,7 @@ import {
   REGION_NAMES,
   textSegments,
   type KiteRun,
+  type Level,
   type PaletteEntry,
 } from '../levels'
 import explanations from '../../content/explanations.json'
@@ -867,6 +868,19 @@ function renderAdvisorSection(state: GameState, onOpen: () => void): HTMLElement
   return parts
 }
 
+/**
+ * What the report advises for a check that isn't green: AWS's recommended action, and what
+ * this level offers of it, when the level says (Simon, Level 4: two checks named Auto
+ * Scaling, which the level doesn't have). Null for a green check: nothing to do.
+ */
+export function advisorAdvice(
+  level: Level,
+  check: AdvisorCheck,
+): { action: string; inThisLevel: string | null } | null {
+  if (check.status === 'green') return null
+  return { action: check.action, inThisLevel: level.advisorNotes?.[check.id] ?? null }
+}
+
 /** Trusted Advisor's report on the last flight: each check, what it found, what to do. */
 export function renderAdvisorReport(
   state: GameState,
@@ -876,6 +890,7 @@ export function renderAdvisorReport(
   const report = advisorReport(state) ?? []
   const checks = h('ol', { class: 'advisor-report' })
   for (const check of report) {
+    const advice = advisorAdvice(state.level, check)
     checks.append(
       h(
         'li',
@@ -893,9 +908,17 @@ export function renderAdvisorReport(
                 textContent: finding.text,
               }),
             )),
-        check.status === 'green'
-          ? null
-          : h('p', { class: 'advisor-action', textContent: `Recommended action: ${check.action}` }),
+        advice
+          ? h('p', { class: 'advisor-action', textContent: `Recommended action: ${advice.action}` })
+          : null,
+        advice?.inThisLevel
+          ? h(
+              'p',
+              { class: 'advisor-in-level' },
+              h('strong', { textContent: 'In this level:' }),
+              ` ${advice.inThisLevel}`,
+            )
+          : null,
       ),
     )
   }

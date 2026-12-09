@@ -16,8 +16,16 @@
 //   utilization Amazon EC2 instances (yellow: 10% or less daily average CPU, and 5 MB or
 //   less network I/O, on at least 4 of the previous 14 days):
 //   https://docs.aws.amazon.com/awssupport/latest/user/cost-optimization-checks.html
+// - Low utilization's recommended action: "Consider stopping or terminating instances that
+//   have low utilization, or scale the number of instances by using Auto Scaling." Its
+//   description: "you can often lower your costs by managing the number and size of your
+//   instances" (same page). Cost Optimization Hub's "Rightsize": "Move to a smaller EC2
+//   instance type of the same CPU architecture":
+//   https://docs.aws.amazon.com/cost-management/latest/userguide/coh-optimization-strategies.html
 // - Amazon EC2 Availability Zone Balance (red: instances in a single zone; yellow: in
-//   several, but the highest and lowest counts differ by more than 20%):
+//   several, but the highest and lowest counts differ by more than 20%). Recommended
+//   action: balance them "by launching instances manually or by using Auto Scaling to do it
+//   automatically":
 //   https://docs.aws.amazon.com/awssupport/latest/user/fault-tolerance-checks.html
 // - Amazon S3 Bucket Permissions (red: a policy allows public access and Block Public
 //   Access is off; yellow: allowed but restricted by Block Public Access, or compliant
@@ -258,6 +266,16 @@ describe('Trusted Advisor', () => {
       )
       expect([result?.status, result?.findings]).toEqual(['green', []])
     })
+
+    it('recommends managing their number and size: stop or terminate, Auto Scaling, or smaller', () => {
+      // The check's recommended action names the first two; its description adds size,
+      // and Cost Optimization Hub's check, which AWS recommends instead, rightsizes.
+      const { action } = check(crowded(), 'low-utilization-ec2')
+      expect(action).toMatch(/number and size/)
+      expect(action).toMatch(/stop or terminate/)
+      expect(action).toMatch(/Auto Scaling/)
+      expect(action).toMatch(/smaller size/)
+    })
   })
 
   describe('Amazon EC2 Availability Zone Balance', () => {
@@ -279,6 +297,12 @@ describe('Trusted Advisor', () => {
       })
       // Two in AZ a, one in AZ b: they differ by half.
       expect(check(uneven, 'ec2-az-balance').status).toBe('yellow')
+    })
+
+    it('recommends launching instances in the other zones yourself, or Auto Scaling', () => {
+      const { action } = check(crowded(), 'ec2-az-balance')
+      expect(action).toMatch(/launch them there yourself/)
+      expect(action).toMatch(/Auto Scaling/)
     })
   })
 
