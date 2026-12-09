@@ -355,7 +355,8 @@ export type Level = {
   /**
    * Ids of resources in the initial scene that the player may remove. Clouds the
    * player placed from the palette can always be removed; anything else stays unless
-   * it is listed here.
+   * it is listed here. Taken out, from its card or by dragging it onto the tray, a
+   * listed cloud goes into the tray as it was at the start of the level (ADR 0044).
    */
   removableIds?: string[]
   /**

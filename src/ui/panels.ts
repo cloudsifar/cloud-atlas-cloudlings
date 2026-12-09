@@ -17,6 +17,7 @@ import {
   type TickRecord,
   expandAutoScalingGroups,
   failingStep,
+  type Resource,
   type ResourceKind,
   type ResourceRef,
   type FrameRecord,
@@ -51,9 +52,11 @@ import {
   cloudAtlasPage,
   crowdInForce,
   FACT_CARDS,
+  inTray,
   landedLabel,
   REGION_NAMES,
   textSegments,
+  trayEntries,
   type KiteRun,
   type Level,
   type PaletteEntry,
@@ -102,27 +105,60 @@ function familyIcon(kind: ResourceKind): HTMLCanvasElement {
   return icon
 }
 
+/**
+ * A cloud as a sentence names it: "the NAT Gateway" when its name is its kind's label,
+ * its name in quotes otherwise ("photo-bucket"), as Trusted Advisor's findings do.
+ */
+export function cloudName(resource: Resource): string {
+  const label = EXPLANATIONS[resource.kind]?.label ?? resource.kind
+  return resource.name === label ? `the ${label}` : `"${resource.name}"`
+}
+
+/** Said when a cloud has gone back to the tray (ADR 0044). */
+export function backInTray(resource: Resource): string {
+  const name = cloudName(resource)
+  return `${name[0]?.toUpperCase() ?? ''}${name.slice(1)} is back in the tray, with its settings from the start of the level.`
+}
+
+/** Added to a cloud's placement note when it drifts back from a drag the tray would have taken. */
+export const DRIFT_BACK_TIP = 'To take it out of the sky, let go over the tray.'
+
+/**
+ * The tray's note: none while it holds a cloud; otherwise whether the level has nothing
+ * to add, or every cloud is in the sky.
+ */
+export function trayNote(level: Level, scene: Scene): string | null {
+  if (inTray(level, scene).length > 0) return null
+  return level.palette.length === 0
+    ? 'Nothing to add in this level: everything you need is already in the sky.'
+    : 'Every cloud is in the sky.'
+}
+
 export function renderPalette(
   state: GameState,
   highlight: string | null,
   onDragStart: (entry: PaletteEntry, event: PointerEvent) => void,
   /** `fromKeyboard` is true for Enter or Space, false for a mouse or touch click. */
   onActivate: (entry: PaletteEntry, fromKeyboard: boolean) => void,
+  /** A cloud of the sky dragged where the tray would take it: what letting go does. */
+  takingOut: { resource: Resource; over: boolean } | null = null,
 ): HTMLElement[] {
-  const available = state.level.palette.filter(
-    (entry) => !state.scene.resources.some((resource) => resource.id === entry.resource.id),
-  )
+  const available = inTray(state.level, state.scene)
   const parts: HTMLElement[] = [h('h2', { textContent: 'Clouds' })]
-  if (state.level.palette.length === 0) {
+  // While a cloud of the sky is carried over, the banner says what letting go does instead.
+  const note = takingOut ? null : trayNote(state.level, state.scene)
+  if (note) parts.push(h('p', { class: 'note', textContent: note }))
+  if (takingOut)
     parts.push(
-      h('p', {
-        class: 'note',
-        textContent: 'Nothing to add in this level: everything you need is already in the sky.',
-      }),
+      h(
+        'div',
+        { class: `tray-drop${takingOut.over ? ' over' : ''}`, attrs: { 'aria-hidden': 'true' } },
+        h('strong', { textContent: 'Let go here' }),
+        h('span', {
+          textContent: `to put ${cloudName(takingOut.resource)} back in the tray. Its settings go back to how they were at the start of the level.`,
+        }),
+      ),
     )
-  } else if (available.length === 0) {
-    parts.push(h('p', { class: 'note', textContent: 'Every cloud is in the sky.' }))
-  }
   for (const band of ['edge', 'low', 'mid', 'high', 'vertical', 'regional', 'station'] as const) {
     const entries = available.filter((entry) => bandOf(entry.resource) === band)
     if (entries.length === 0) continue
@@ -151,8 +187,9 @@ export function renderPalette(
               ? entry.resource.name
               : (EXPLANATIONS[entry.resource.kind]?.label ?? entry.resource.name),
         }),
-        // Two of a kind in the tray (Level 11's roles and queues): say which is which.
-        ...(state.level.palette.filter((each) => each.resource.kind === entry.resource.kind)
+        // Two of a kind in the tray (Level 11's roles and queues, Level 5's two servers
+        // once taken out): say which is which.
+        ...(trayEntries(state.level).filter((each) => each.resource.kind === entry.resource.kind)
           .length > 1 || bandOf(entry.resource) === 'regional'
           ? [h('span', { class: 'specimen-id', textContent: entry.resource.name })]
           : []),

@@ -85,7 +85,7 @@ import {
   setGroupPurchase,
   type GameState,
 } from '../game'
-import { populationAt, REGION_NAMES } from '../levels'
+import { canTakeOut, populationAt, REGION_NAMES } from '../levels'
 import { button, dropdown, h, type Option } from './dom'
 
 export type CardSubject = { kind: 'resource'; id: string } | { kind: 'subnet'; id: string }
@@ -2666,31 +2666,11 @@ function resourceCard(state: GameState, resource: Resource, actions: CardActions
       ),
     )
 
-  const fromPalette = level.palette.some((entry) => entry.resource.id === resource.id)
-  const removable = fromPalette || (level.removableIds ?? []).includes(resource.id)
-  const encrypting = resource.kind === 'kms-key' ? keyUsers(scene, resource.id) : []
-  const mounting = resource.kind === 'efs-file-system' ? mountedBy(scene, resource.id) : []
-  if (removable && !locked && mounting.length > 0) {
+  const removable = canTakeOut(level, resource.id)
+  const blocker = removalBlocker(scene, resource)
+  if (removable && !locked && blocker) {
     parts.push(
-      h(
-        'footer',
-        { class: 'card-footer' },
-        h('p', {
-          class: 'note',
-          textContent: `Still mounted by ${listNames(mounting)}: point each server's shared folder elsewhere first.`,
-        }),
-      ),
-    )
-  } else if (removable && !locked && encrypting.length > 0) {
-    parts.push(
-      h(
-        'footer',
-        { class: 'card-footer' },
-        h('p', {
-          class: 'note',
-          textContent: `Still encrypting ${encrypting.join(' and ')}. AWS only schedules a key's deletion (7 to 30 days), and data under a deleted key can never be read again: move them to another key first.`,
-        }),
-      ),
+      h('footer', { class: 'card-footer' }, h('p', { class: 'note', textContent: blocker })),
     )
   } else if (removable && !locked) {
     const warning = level.removalWarnings?.[resource.id]
@@ -2721,10 +2701,30 @@ function resourceCard(state: GameState, resource: Resource, actions: CardActions
               'card-remove',
               'quiet',
             ),
+            h('p', { class: 'note', textContent: TAKE_OUT_TIP }),
           ),
     )
   }
   return parts
+}
+
+/** Under a card's remove button: the other way out of the sky (ADR 0044). */
+export const TAKE_OUT_TIP =
+  'Or drag it onto the tray, on the left. Either way, it goes back with its settings from the start of the level.'
+
+/**
+ * Why a cloud the player may remove can't go yet, or null: a file system still mounted,
+ * or a key still encrypting something. The card says it in place of its remove button;
+ * a drag onto the tray says it as the cloud drifts back.
+ */
+export function removalBlocker(scene: Scene, resource: Resource): string | null {
+  const mounting = resource.kind === 'efs-file-system' ? mountedBy(scene, resource.id) : []
+  if (mounting.length > 0)
+    return `Still mounted by ${listNames(mounting)}: point each server's shared folder elsewhere first.`
+  const encrypting = resource.kind === 'kms-key' ? keyUsers(scene, resource.id) : []
+  if (encrypting.length > 0)
+    return `Still encrypting ${encrypting.join(' and ')}. AWS only schedules a key's deletion (7 to 30 days), and data under a deleted key can never be read again: move them to another key first.`
+  return null
 }
 
 /** Builds the card for a subject, or null if the subject no longer exists. */

@@ -227,6 +227,14 @@ export function validateLevel(value: unknown, knownFactCardIds: string[]): strin
       errors.push(`advisorNotes.${id}: starts in lower case, after "In this level:"`)
     }
   }
+  // A removable cloud of the starting sky goes back to the tray once taken out (ADR 0044),
+  // so it must be in that sky, and not in the palette too: the tray would hold it twice.
+  for (const id of level.removableIds ?? []) {
+    if (!level.initialScene.resources.some((resource) => resource.id === id))
+      errors.push(`removableIds: "${id}" is not a cloud in the initial scene`)
+    else if (paletteIds.has(id))
+      errors.push(`removableIds: "${id}" is in the palette too, so the tray would hold it twice`)
+  }
   for (const [id, text] of Object.entries(level.removalWarnings ?? {})) {
     if (!paletteIds.has(id) && !(level.removableIds ?? []).includes(id)) {
       errors.push(`removalWarnings.${id}: "${id}" is not a cloud the player can remove`)

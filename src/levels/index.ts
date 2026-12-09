@@ -16,6 +16,7 @@ export {
   type Stars,
 } from './run'
 export { validateLevel } from './validate'
+export { canTakeOut, inTray, trayEntries } from './tray'
 export { LEVELS, FACT_CARDS, cloudAtlasPage, parseLevel, type FactCard } from './loader'
 export {
   letterSegments,

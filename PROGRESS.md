@@ -188,7 +188,7 @@ Running log. Newest state first; updated at the end of every milestone.
 1. **The toolchain on Windows after each milestone.** It last ran on Level 12 (5
    December 2026, above): all 769 tests, the build and lint passed. After the next
    change, on Windows, after `git pull`: `npm ci --ignore-scripts` (expect no audit
-   findings), then `npm test` (56 test files and **905 passed** today, including the 40
+   findings), then `npm test` (59 test files and **928 passed** today, including the 40
    cases in `tests/tooling/vitest-shim.test.ts`), `npm run build` (writes `dist/`,
    including `dist/sounds/README.md`, and should no longer warn about chunk size) and
    `npm run lint`. Read each output, not only the exit code.
@@ -268,6 +268,9 @@ Running log. Newest state first; updated at the end of every milestone.
      (ADR 0043): whether they make clear that Auto Scaling comes later and what is left to
      change, without giving the step away;
    - the instance size dropdown and dragging a server into Private subnet B;
+   - dragging the NAT Gateway onto the tray and back (ADR 0044): how the lit tray, its
+     "Let go here" banner and the message after feel with a real mouse; the same drag in
+     Level 1 (the warning card opens) and Level 5 (a server comes back from the tray);
    - the bucket the full height of the S3 column, and CloudWatch's readout on its board
      beside the station's post (ADR 0042): whether the board reads as part of the station,
      and whether its two-row alarms read as well as the open sky's.
@@ -1392,3 +1395,19 @@ Two places where the brief's wording was made more exact:
     Scaling must note each check that names it), with the engine's advice and the new
     field's validation tested, and the report seen in headless Chromium after Level 4's
     first flight. 905 tests pass offline.
+- **Session 3, continued: clouds go back to the tray (9 December 2026, ADR 0044).**
+  - Simon: "On level 4 when I remove the nat gateway from the sky I want to be able to
+    pick it up and drop it back on the side panel ... i want to provide that option to
+    other levels too ... If you remove them from the sky then they lose whatever settings
+    you have configured and return to their defaults that were in place at the start of
+    the level."
+  - Any cloud the player may take out (placed from the palette, or in `removableIds`, not
+    locked) can now be dragged onto the tray on the left, which lights up and says what
+    letting go does. The tray now holds each removable cloud of the starting sky once it
+    is out, as it was at the start; a palette cloud already went back with the palette's
+    settings. What pointed at the cloud (a route, a load balancer's targets) stays gone.
+    The card keeps its button, with a line under it about the tray; warnings and refusals
+    work the same for a drop.
+  - New `src/levels/tray.ts` and `src/game/trayDrag.ts`; validation of `removableIds`;
+    Level 4's last hint mentions the drag. Three new test files; the drags played in
+    headless Chromium in Levels 1 and 4. 928 tests pass offline.

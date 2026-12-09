@@ -516,7 +516,7 @@
         "text": "Three things: a NAT Gateway that carries nothing once uploads take the gateway endpoint, two servers with far more room than the uploads use, and both servers in one Availability Zone.",
         "highlight": "subnet:private-b"
       },
-      "nearAnswer": "Remove the NAT Gateway (on its card). On each upload server's card, choose Small: two have room for ten kites, and four come. Drag one server into Private subnet B. Then fly the kites."
+      "nearAnswer": "Remove the NAT Gateway: on its card, or drag it onto the tray. On each upload server's card, choose Small: two have room for ten kites, and four come. Drag one server into Private subnet B. Then fly the kites."
     },
     {
       "objectiveId": "covers-safe",

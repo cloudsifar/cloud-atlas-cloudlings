@@ -60,7 +60,7 @@ In practice:
 | `initialScene`                   | The scene the player starts from: a complete engine `Scene`                                                                                                                                               |
 | `lockedIds`                      | Ids of anything the player may not change (resources, security groups, route tables, network ACLs)                                                                                                        |
 | `palette`                        | Clouds the player may add, each written out in full with a fixed id                                                                                                                                       |
-| `removableIds`                   | Optional. Ids of resources in the initial scene the player may remove (e.g. `["nat"]`). Palette clouds are always removable                                                                               |
+| `removableIds`                   | Optional. Ids of initial-scene resources the player may remove (e.g. `["nat"]`). Taken out, each goes into the tray as it started (ADR 0044). Not palette ids, which are always removable                 |
 | `removalWarnings`                | Optional. A warning shown before the player removes a cloud, by resource id, e.g. `{ "alb": "If you remove the load balancer…" }`. The player chooses Keep it or Remove anyway. Only for removable clouds |
 | `gatewayEndpoints`               | Optional. `["s3"]` and/or `["dynamodb"]`: offers that gateway endpoint as a route on route cards. It is a route, not a palette cloud                                                                      |
 | `population`                     | The Cloudlings and their kites                                                                                                                                                                            |
@@ -637,6 +637,12 @@ checkpoint exactly.
 **Say where to drop a cloud.** A cloud is placed only if it is let go over a zone where
 it belongs, which lights up under the pointer; anywhere else it goes back to the tray
 (ADR 0007). In guided levels, the narration names the band or the spot.
+
+**Taking a cloud out.** A cloud placed from the palette, or listed in `removableIds`,
+comes out from its card's button or by dragging it onto the tray. It goes into the tray
+as it was at the start of the level, whatever the player set on it; what pointed at it
+(a route, a load balancer's targets) stays gone (ADR 0044). A `removalWarnings` entry
+asks first either way.
 
 ## Hints
 

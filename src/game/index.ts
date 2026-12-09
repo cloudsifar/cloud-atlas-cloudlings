@@ -7,6 +7,15 @@ export { frameLabels } from './frameLabels'
 export { wellArchitectedShortfalls } from './starShortfalls'
 export { createSkyView, type SkyView, type SkyCallbacks } from './skyView'
 export {
+  cloudDragFor,
+  cloudDrop,
+  TRAY,
+  trayDragAt,
+  type CloudDrag,
+  type CloudDrop,
+  type TrayDrag,
+} from './trayDrag'
+export {
   layoutScene,
   skyExtrasOf,
   centreOf,

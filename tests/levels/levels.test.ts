@@ -558,6 +558,23 @@ describe('validateLevel', () => {
     expect(errors[0]).toMatch('population[0].says')
   })
 
+  it('rejects a removable cloud that is not in the starting sky, or is in the palette too', () => {
+    // Taken out, it goes into the tray as it was at the start (ADR 0044): it must have a
+    // start, and only one place in the tray.
+    expect(broken((level) => (level.removableIds = ['nowhere']))).toContain(
+      'removableIds: "nowhere" is not a cloud in the initial scene',
+    )
+    expect(
+      broken((level) => {
+        // Level 1's Internet Gateway, from its palette, in its starting sky as well.
+        level.removableIds = ['igw']
+        const palette = level.palette as { resource: { id: string } }[]
+        const gateway = palette.find((entry) => entry.resource.id === 'igw')?.resource
+        ;(level.initialScene as { resources: unknown[] }).resources.push(structuredClone(gateway))
+      }),
+    ).toContain('removableIds: "igw" is in the palette too, so the tray would hold it twice')
+  })
+
   it('rejects a removal warning for a cloud the player cannot remove', () => {
     const errors = broken((level) => (level.removalWarnings = { 'app-a': 'Careful!' }))
     expect(errors[0]).toMatch('removalWarnings.app-a')

@@ -356,6 +356,35 @@ canvas.sky {
   color: var(--ink-soft);
   margin: 8px 0 4px;
 }
+/* A cloud of the sky dragged where the tray would take it (ADR 0044): the tray lights up
+   in the blue "over here", and says what letting go does. */
+.palette.drop-open {
+  outline: 2.5px dashed var(--attention);
+  outline-offset: -5px;
+}
+.palette.drop-over {
+  outline-style: solid;
+}
+.palette .tray-drop {
+  position: absolute;
+  inset: 52px 10px auto;
+  padding: 12px 10px;
+  border: 2.5px dashed var(--attention);
+  border-radius: 12px;
+  background: var(--paper);
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.35;
+}
+.palette .tray-drop strong {
+  display: block;
+  font-size: 15px;
+  margin-bottom: 4px;
+}
+.palette .tray-drop.over {
+  border-style: solid;
+  background: var(--fill-soft);
+}
 
 /* Specimen cards, as in an encyclopedia plate. */
 .specimen {
@@ -667,6 +696,10 @@ button.remove {
 .card-footer {
   border-top: 1px dashed var(--rule);
   padding-top: 8px;
+}
+/* Under the remove button: the other way out of the sky, onto the tray (ADR 0044). */
+.card-footer > .note {
+  margin: 6px 0 0;
 }
 /* Something the player has set up that cannot work yet, e.g. a group nobody sends kites to. */
 .card-warning {

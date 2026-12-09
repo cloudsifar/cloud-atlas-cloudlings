@@ -17,6 +17,7 @@ import {
   removeResource,
   resultsDelay,
   type GameState,
+  type TrayDrag,
 } from '../game'
 import {
   kiteToFlow,
@@ -26,9 +27,11 @@ import {
   type Level,
   type PaletteEntry,
 } from '../levels'
-import { renderConfigCard, type CardSubject } from './configCards'
+import { removalBlocker, renderConfigCard, type CardSubject } from './configCards'
 import { button, h, redraw, wearRegion } from './dom'
 import {
+  backInTray,
+  DRIFT_BACK_TIP,
   EXPLANATIONS,
   renderFactCard,
   renderNarrator,
@@ -93,6 +96,8 @@ export function mountGameScreen(
   let tickTimers: number[] = []
   /** A cloud whose removal waits on the player confirming the level's warning. */
   let pendingRemoval: string | null = null
+  /** A cloud being dragged that the tray would take, and whether it is over the tray. */
+  let trayDrag: { state: TrayDrag; resourceId: string | null } = { state: 'off', resourceId: null }
   /** A control to focus once the cards are redrawn (a redrawn card scrolls back to its top). */
   let focusAfterDraw: string | null = null
   let active = true
@@ -122,14 +127,21 @@ export function mountGameScreen(
     draw()
   }
 
-  function explainPlacement(resource: Resource): void {
-    explanation = { resourceId: resource.id, text: EXPLANATIONS[resource.kind]?.placement ?? '' }
+  /** Why the cloud belongs where it is; for one the tray would take, how to take it out. */
+  function explainPlacement(resource: Resource, couldTakeOut = false): void {
+    const placement = EXPLANATIONS[resource.kind]?.placement ?? ''
+    explanation = {
+      resourceId: resource.id,
+      text: couldTakeOut ? `${placement} ${DRIFT_BACK_TIP}`.trim() : placement,
+    }
     draw()
   }
 
   function place(entry: PaletteEntry, subnetId: string | undefined): void {
     store.applyEdit((scene) => placeFromPalette(scene, entry, subnetId))
     playSound('placed')
+    // An earlier message (a rejected drop, a cloud gone back to the tray) is out of date.
+    message = null
     // Every placement explains why the cloud belongs in its band.
     explainPlacement(entry.resource)
   }
@@ -218,6 +230,11 @@ export function mountGameScreen(
       )
     },
     onDriftedBack: explainPlacement,
+    onTakeOut: takeOut,
+    onTrayDrag(state, resourceId) {
+      trayDrag = { state, resourceId }
+      drawPalette(store.getState())
+    },
     onMessage: showMessage,
     onCrowdMinute(minute) {
       crowdMinute = minute
@@ -237,10 +254,89 @@ export function mountGameScreen(
   }
 
   function removeNow(resourceId: string): void {
+    const removed = store.getState().scene.resources.find((each) => each.id === resourceId)
     openCard = null
     explanation = null
     pendingRemoval = null
     store.applyEdit((scene) => removeResource(scene, resourceId))
+    // It goes back to the tray as it was at the start of the level (ADR 0044).
+    const gone = !store.getState().scene.resources.some((each) => each.id === resourceId)
+    if (removed && gone) showMessage(backInTray(removed))
+    else draw()
+  }
+
+  /**
+   * Takes a cloud out of the sky, from its card's button or dropped on the tray (Simon,
+   * 9 December 2026). One with the level's warning asks first, on its card; one that can't
+   * go yet (a key still encrypting, a file system still mounted) drifts back and says why.
+   */
+  function takeOut(resourceId: string): void {
+    const state = store.getState()
+    const resource = state.scene.resources.find((each) => each.id === resourceId)
+    if (!resource || state.phase === 'flying') return
+    const blocker = removalBlocker(state.scene, resource)
+    if (blocker) {
+      playSound('drift-back')
+      showMessage(blocker)
+      return
+    }
+    // Some clouds carry a warning first (Level 1's load balancer and gateway).
+    if (level.removalWarnings?.[resourceId]) {
+      selectedKiteId = null
+      selectedCrowdKite = null
+      stationLogOpen = false
+      advisorOpen = false
+      if (!(openCard?.kind === 'resource' && openCard.id === resourceId)) {
+        openCard = { kind: 'resource', id: resourceId }
+        store.noteCardOpened(resourceId)
+      }
+      pendingRemoval = resourceId
+      // Focus the safe choice: it also scrolls the warning into view.
+      focusAfterDraw = 'card-remove-keep'
+      playSound('hint')
+      draw()
+      return
+    }
+    removeNow(resourceId)
+  }
+
+  /**
+   * The tray. Redrawn on its own while a cloud of the sky is dragged where it would take
+   * it: lit, with what letting go does (ADR 0044).
+   */
+  function drawPalette(state: GameState, highlight: string | null = paletteHighlight(state)): void {
+    const dragged =
+      trayDrag.state === 'off'
+        ? undefined
+        : state.scene.resources.find((each) => each.id === trayDrag.resourceId)
+    palette.classList.toggle('drop-open', dragged !== undefined)
+    palette.classList.toggle('drop-over', dragged !== undefined && trayDrag.state === 'over')
+    redraw(
+      palette,
+      ...renderPalette(
+        state,
+        highlight,
+        (entry, event) => sky.beginPaletteDrag(entry, event),
+        (entry, fromKeyboard) => {
+          if (state.scene.resources.some((resource) => resource.id === entry.resource.id)) return
+          // Enter or Space: the keyboard route places it in its default spot (the first valid
+          // subnet for subnet-bound clouds). A mouse click is told to drag instead.
+          if (fromKeyboard) place(entry, undefined)
+          else
+            showMessage(
+              `Drag the ${nameOf(entry.resource.kind)} into the sky, and let go when the place it belongs lights up.`,
+            )
+        },
+        dragged ? { resource: dragged, over: trayDrag.state === 'over' } : null,
+      ),
+    )
+  }
+
+  /** The tray card the narrator's step points at, if any. */
+  function paletteHighlight(state: GameState): string | null {
+    const step = state.level.narration[state.narrationIndex]
+    const highlights = step?.highlight === undefined ? [] : [step.highlight].flat()
+    return highlights.find((item) => item.startsWith('palette:')) ?? null
   }
 
   /** The objectives, stars and weather station. Redrawn on its own as the crowd's minutes pass. */
@@ -324,24 +420,7 @@ export function mountGameScreen(
       ),
     )
 
-    redraw(
-      palette,
-      ...renderPalette(
-        state,
-        highlight,
-        (entry, event) => sky.beginPaletteDrag(entry, event),
-        (entry, fromKeyboard) => {
-          if (state.scene.resources.some((resource) => resource.id === entry.resource.id)) return
-          // Enter or Space: the keyboard route places it in its default spot (the first valid
-          // subnet for subnet-bound clouds). A mouse click is told to drag instead.
-          if (fromKeyboard) place(entry, undefined)
-          else
-            showMessage(
-              `Drag the ${nameOf(entry.resource.kind)} into the sky, and let go when the place it belongs lights up.`,
-            )
-        },
-      ),
-    )
+    drawPalette(state, highlight)
     drawSidePanel(state)
     redraw(
       narrator,
@@ -413,18 +492,7 @@ export function mountGameScreen(
           playSound('card-open')
           draw()
         },
-        remove: (resourceId) => {
-          // Some clouds carry a warning first (Level 1's load balancer and gateway).
-          if (level.removalWarnings?.[resourceId]) {
-            pendingRemoval = resourceId
-            // Focus the safe choice: it also scrolls the warning into view.
-            focusAfterDraw = 'card-remove-keep'
-            playSound('hint')
-            draw()
-            return
-          }
-          removeNow(resourceId)
-        },
+        remove: takeOut,
         pendingRemoval,
         // The headings the current narrator step points at pulse until it is done, and
         // the group a trace sent the player to.

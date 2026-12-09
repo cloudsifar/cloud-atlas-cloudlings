@@ -13,6 +13,7 @@ import {
 } from '../engine'
 import { inCrowd, populationAt, type LevelRun, type PaletteEntry } from '../levels'
 import { canStartConnection, connect, moveToSubnet, validSubnetsFor } from './edits'
+import { cloudDragFor, cloudDrop, trayDragAt, type CloudDrag, type TrayDrag } from './trayDrag'
 import {
   cidrLabelRect,
   cloudlingPosition,
@@ -70,8 +71,18 @@ export type SkyCallbacks = {
   onPlaced(entry: PaletteEntry, subnetId: string | undefined): void
   /** A cloud from the palette was let go over the sky, but not where it belongs: it goes back to the tray. */
   onDropRejected(kind: ResourceKind): void
-  /** A placed cloud was dragged outside its band and drifted back. */
-  onDriftedBack(resource: Resource): void
+  /**
+   * A placed cloud was let go outside its band, or for one that doesn't move, anywhere but
+   * the tray, and drifted back. `couldTakeOut`: the tray would have taken it.
+   */
+  onDriftedBack(resource: Resource, couldTakeOut: boolean): void
+  /** A cloud was dragged out of the sky and let go over the tray (ADR 0044). */
+  onTakeOut?(resourceId: string): void
+  /**
+   * A cloud that can go back to the tray is being dragged ('open'), is over the tray
+   * ('over'), or the drag is over ('off'): the screen lights the tray up.
+   */
+  onTrayDrag?(state: TrayDrag, resourceId: string | null): void
   /** A one-line explanation to show the player (e.g. why a connection was refused). */
   onMessage(text: string): void
   /**
@@ -120,9 +131,16 @@ export function createSkyView(
   /** What a drag in progress will do when the pointer is released. */
   let dragAction:
     | { kind: 'palette'; entry: PaletteEntry }
-    | { kind: 'move'; resourceId: string }
+    | { kind: 'move'; resourceId: string; plan: CloudDrag }
     | { kind: 'connect'; fromId: string }
     | null = null
+  /** How the tray was last told to look, so the screen hears of each change once. */
+  let trayShown: TrayDrag = 'off'
+  function showTray(next: TrayDrag, resourceId: string | null): void {
+    if (next === trayShown) return
+    trayShown = next
+    callbacks.onTrayDrag?.(next, next === 'off' ? null : resourceId)
+  }
   let press: Press | null = null
   /** The Cloudling saying what it wants, and when it started. */
   let speech: { kiteId: string; startedAt: number } | null = null
@@ -473,9 +491,12 @@ export function createSkyView(
     }
     if (drag?.kind === 'place') {
       drag = { ...drag, point }
+      if (dragAction?.kind === 'move')
+        showTray(trayDragAt(dragAction.plan, point), dragAction.resourceId)
       return
     }
-    // A press on a movable cloud becomes a drag once the pointer has travelled far enough.
+    // A press on a cloud that moves, or that can go back to the tray, becomes a drag once
+    // the pointer has travelled far enough. Any other press stays a click.
     if (
       press?.kind === 'resource' &&
       Math.hypot(point.x - press.at.x, point.y - press.at.y) > DRAG_THRESHOLD
@@ -483,21 +504,13 @@ export function createSkyView(
       const state = store.getState()
       const pressedId = press.id
       const resource = state.scene.resources.find((candidate) => candidate.id === pressedId)
-      const movable =
-        resource !== undefined &&
-        state.phase !== 'flying' &&
-        !state.level.lockedIds.includes(resource.id) &&
-        validSubnetsFor(state.scene, resource).length > 0
-      if (resource && movable) {
-        const layout = layoutScene(state.scene, skyExtrasOf(state.level))
-        dragAction = { kind: 'move', resourceId: resource.id }
-        drag = {
-          kind: 'place',
-          resourceKind: resource.kind,
-          point,
-          zones: dropZones(layout, resource.kind, validSubnetsFor(state.scene, resource)),
-        }
+      const layout = layoutScene(state.scene, skyExtrasOf(state.level))
+      const plan = cloudDragFor(state.level, state.scene, layout, state.phase, pressedId)
+      if (resource && plan) {
+        dragAction = { kind: 'move', resourceId: resource.id, plan }
+        drag = { kind: 'place', resourceKind: resource.kind, point, zones: plan.zones }
         press = null
+        showTray(trayDragAt(plan, point), resource.id)
       }
     }
   }
@@ -508,6 +521,7 @@ export function createSkyView(
     const action = dragAction
     drag = null
     dragAction = null
+    showTray('off', null)
     if (!action) return
 
     if (action.kind === 'connect') {
@@ -532,17 +546,16 @@ export function createSkyView(
     }
     const resource = state.scene.resources.find((candidate) => candidate.id === action.resourceId)
     if (!resource) return
-    const zone = zoneAt(
-      dropZones(layout, resource.kind, validSubnetsFor(state.scene, resource)),
-      point,
-    )
-    if (!zone) {
+    const drop = cloudDrop(action.plan, point)
+    if (drop.kind === 'take-out') {
+      // Over the tray: the screen takes it out, or asks first, or says why it can't go yet.
+      callbacks.onTakeOut?.(resource.id)
+    } else if (drop.kind === 'move') {
+      store.applyEdit((scene) => moveToSubnet(scene, resource.id, drop.subnetId))
+    } else {
       // Dropped outside its band: the cloud stays where it belongs, and says why.
       playSound('drift-back')
-      callbacks.onDriftedBack(resource)
-    } else if (zone.subnetId) {
-      const subnetId = zone.subnetId
-      store.applyEdit((scene) => moveToSubnet(scene, resource.id, subnetId))
+      callbacks.onDriftedBack(resource, action.plan.toTray)
     }
   }
 
@@ -641,6 +654,7 @@ export function createSkyView(
         drag = null
         dragAction = null
         press = null
+        showTray('off', null)
         return
       }
       // Carry on where the player left off: a flight resumes rather than jumping ahead.
