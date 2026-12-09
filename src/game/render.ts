@@ -60,6 +60,7 @@ import {
   spriteIdFor,
   shapeFor,
   skyExtrasOf,
+  readoutOnBoard,
   KITE_REST,
   spriteSize,
   STAGE,
@@ -93,6 +94,7 @@ import {
   memberViewAt,
   outageAt,
   SETTLE,
+  STATION_BOARD,
   WEATHER_STATION,
   type CrowdFrame,
   type FleetView,
@@ -783,10 +785,14 @@ function drawConnections(context: CanvasRenderingContext2D, model: SkyViewModel)
     const from = layout.clouds[distribution.id]
     const to = distribution.originBucketId ? layout.clouds[distribution.originBucketId] : undefined
     if (!from || !to) continue
-    // From the top of the distribution up to the bucket's lower left: the edge asks the
-    // origin from below. The caption sits above the distribution, clear of the bucket's.
+    // From the top of the distribution up to the bucket's left side, a little above it:
+    // the edge asks the origin from below. The caption sits above the distribution, clear
+    // of the bucket's.
     const start = { x: from.x + from.width * 0.7, y: from.y + 6 }
-    const end = { x: to.x + 16, y: to.y + to.height - 14 }
+    const end = {
+      x: to.x + 16,
+      y: Math.min(to.y + to.height - 14, Math.max(to.y + 20, from.y - 30)),
+    }
     context.lineWidth = distribution.originAccessControl ? 1.6 : 1.2
     context.strokeStyle = distribution.originAccessControl
       ? 'rgba(63, 111, 181, 0.7)'
@@ -2813,13 +2819,29 @@ function drawWeatherStation(
     context.restore()
   }
   context.restore()
-  if (ringing) caption(context, 'ding!', x + 30, y - 112, 12, 'left', '#7a5a12')
+  // Where a bucket fills the S3 column above (Levels 4 and 12), the readout goes on a
+  // board beside the post, and the bell's "ding!" moves to the post's other side.
+  const onBoard = readoutOnBoard(model.scene, skyExtrasOf(model.level))
+  if (ringing)
+    caption(
+      context,
+      'ding!',
+      onBoard ? x - 22 : x + 30,
+      y - 112,
+      12,
+      onBoard ? 'right' : 'left',
+      '#7a5a12',
+    )
+  const bookings = model.level.crowd?.address !== undefined
+  if (onBoard) {
+    drawReadoutBoard(context, model, frame, { cpu, alarm, target, policyIdle, bookings })
+    return
+  }
 
   // The readout, in the open sky above: minute, CPU against the target, alarm, room. A
   // crowd at an address (Level 12) adds the seats sold so far and the back-soon page,
   // above the rest.
   const left = x - 28
-  const bookings = model.level.crowd?.address !== undefined
   const top = y - 216 - (bookings ? 18 : 0)
   // A night with a clock gives the time beside the name; a day gives the minute below it.
   const clock = tick && record?.startsAt ? ` · ${clockAt(record.startsAt, frame.index)}` : ''
@@ -2908,6 +2930,88 @@ function drawWeatherStation(
     y - 127,
     12,
     'left',
+    tick.targetsInService === 0 ? '#9b2c22' : '#57536a',
+  )
+}
+
+/**
+ * The weather station's readout on its board (STATION_BOARD), beside the post: the same
+ * readings as in the open sky, one short row each, the long ones over two rows. The
+ * board is narrower than the open sky, so the clock joins CloudWatch's name, and the
+ * back-soon page and the alarm are put in fewer words.
+ */
+function drawReadoutBoard(
+  context: CanvasRenderingContext2D,
+  model: SkyViewModel,
+  frame: CrowdFrame | null,
+  reading: {
+    cpu: number
+    alarm: ReturnType<typeof alarmAt>
+    target: number | undefined
+    policyIdle: boolean
+    bookings: boolean
+  },
+): void {
+  const { cpu, alarm, target, policyIdle, bookings } = reading
+  const tick = frame?.tick
+  const record = model.crowd
+  const { x: left, width } = STATION_BOARD
+  let row = STATION_BOARD.y + 10
+  const line = (text: string, size = 11, colour = '#57536a') => {
+    caption(context, text, left, row, size, 'left', colour, width)
+    row += 15
+  }
+  // A filled badge with words, so an alarm or an event never depends on colour alone.
+  const badge = (lines: string[], colour: string) => {
+    context.save()
+    context.font = `11px ${CAPTION_FONT}`
+    const widest = Math.max(...lines.map((text) => context.measureText(text).width))
+    context.fillStyle = colour
+    context.fillRect(left, row - 8, Math.min(width, widest + 12), lines.length * 15 + 1)
+    context.fillStyle = '#ffffff'
+    context.textBaseline = 'middle'
+    lines.forEach((text, index) => context.fillText(text, left + 6, row + index * 15, width - 12))
+    context.restore()
+    row += lines.length * 15
+  }
+
+  const clock = tick && record?.startsAt ? ` · ${clockAt(record.startsAt, frame.index)}` : ''
+  line(`CloudWatch${clock}`, clock ? 12 : 13, '#3d3a48')
+  if (!tick || !frame) {
+    line('CPU of the targets')
+    return
+  }
+  if (bookings && record) {
+    const sofar = record.ticks.slice(0, frame.index + 1)
+    const sold = sofar.reduce((sum, each) => sum + each.delivered, 0)
+    const backSoon = sofar.reduce((sum, each) => sum + each.backSoon, 0)
+    line(`Seats sold: ${sold.toLocaleString('en-GB')}`, 11, '#3d3a48')
+    line(backSoon > 0 ? `Back-soon: ${backSoon.toLocaleString('en-GB')}` : ' ')
+  } else line(record?.startsAt ? clockAt(record.startsAt, frame.index) : `Minute ${frame.index}`)
+  line(`CPU ${Math.round(cpu)}%`, 14, '#3d3a48')
+  if (target !== undefined) line(`target ${target}%`)
+  const policyGroup = resourcesOfKind(model.scene, 'auto-scaling-group').find(
+    (group) => group.scaling !== null,
+  )
+  if (tick.appDown) badge(['App failing:', 'Route 53 fails over'], '#7a3b12')
+  else if (tick.spotUnavailable) badge(['Spot reclaimed:', 'none to be had'], '#7a3b12')
+  else if (alarm !== 'ok')
+    badge(
+      alarm === 'high-cpu' ? ['ALARM: CPU high', 'scaling out'] : ['ALARM: CPU low', 'scaling in'],
+      '#9b2c22',
+    )
+  else if (target === undefined) {
+    // No scaling policy, so no alarm: CloudWatch measures, but nothing acts on it.
+    line('No alarm:')
+    line('no scaling policy')
+  } else if (policyIdle && policyGroup) {
+    line(`${policyGroup.name}: 0%`, 11, '#8a4b12')
+    line('gets no kites', 11, '#8a4b12')
+  } else line('OK', 12, '#2f5f34')
+  line(`${tick.demand} kites · room for ${tick.capacity}`, 11, '#3d3a48')
+  line(
+    `${tick.targetsInService} healthy host${tick.targetsInService === 1 ? '' : 's'}`,
+    11,
     tick.targetsInService === 0 ? '#9b2c22' : '#57536a',
   )
 }

@@ -18,7 +18,8 @@
 import { describe, expect, it } from 'vitest'
 import { costOfScene, failingStep, type Scene } from '../../src/engine'
 import { moveToSubnet, removeResource, setInstanceSize, setRoute } from '../../src/game/edits'
-import { layoutScene, skyExtrasOf } from '../../src/game/layout'
+import { STATION_BOARD } from '../../src/game/crowdPlayback'
+import { layoutScene, readoutOnBoard, skyExtrasOf } from '../../src/game/layout'
 import { wellArchitectedShortfalls } from '../../src/game/starShortfalls'
 import { createStore, narrationTextFor, type Store } from '../../src/game/store'
 import { LEVELS, runLevel } from '../../src/levels'
@@ -164,10 +165,14 @@ describe('Level 4 played through', () => {
     ])
   })
 
-  it('draws the bucket short, so the weather station’s readout stays clear of it', () => {
-    const layout = layoutScene(level.initialScene, skyExtrasOf(level))
-    const bucket = layout.clouds.photos!
-    // Its caption runs about 34 pixels below it; CloudWatch's heading starts at 390.
-    expect(bucket.y + bucket.height + 34).toBeLessThan(390)
+  it('draws the bucket the full height of its column, and CloudWatch’s readout on its board', () => {
+    // Simon, 9 December 2026: "It needs to span the full height of the sky, like its
+    // namesake cloud" (tests/game/s3Column.test.ts).
+    const extras = skyExtrasOf(level)
+    const bucket = layoutScene(level.initialScene, extras).clouds.photos!
+    expect(bucket.height).toBe(380)
+    expect(readoutOnBoard(level.initialScene, extras)).toBe(true)
+    // Its caption runs about 34 pixels below it, and the board starts below that.
+    expect(bucket.y + bucket.height + 34).toBeLessThan(STATION_BOARD.y)
   })
 })

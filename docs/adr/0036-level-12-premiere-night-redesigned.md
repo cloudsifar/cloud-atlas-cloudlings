@@ -163,3 +163,6 @@ the rest. The engine is `docs/ENGINE.md` section 22; the authoring fields are in
 Sources added for these: [target tracking can't scale on missing data](https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-scaling-target-tracking.html);
 [Auto Scaling health checks](https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-health-checks.html);
 [Route 53 alias targets](https://docs.aws.amazon.com/Route53/latest/APIReference/API_AliasTarget.html).
+
+**Superseded in part by ADR 0042 (9 December 2026).** The bucket spans the full height of
+its column, and CloudWatch's readout stands on a board beside the station's post.

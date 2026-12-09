@@ -307,6 +307,18 @@ export function fateOf(member: number, tick: TickRecord): CrowdFate | null {
 export const WEATHER_STATION: Point = { x: 940, y: SKY.groundY }
 
 /**
+ * The weather station's readout board, where a bucket fills the S3 column above the
+ * station (layout.ts, readoutOnBoard): right of the bell, below the bucket's caption,
+ * down to the foot of the sky. Nine rows, 15 pixels apart.
+ */
+export const STATION_BOARD: Rect = {
+  x: WEATHER_STATION.x + 28,
+  y: WEATHER_STATION.y - 118,
+  width: SKY.right - 2 - (WEATHER_STATION.x + 28),
+  height: 138,
+}
+
+/**
  * Where a click opens the weather station's log: the post, its anemometer and bell, and
  * the readout beside them, up to CloudWatch's heading (render.ts, drawWeatherStation).
  */

@@ -12,6 +12,7 @@ import {
   HELD_MINUTE_DURATION,
   isLongNight,
   playedTicks,
+  STATION_BOARD,
   TICK_DURATION,
 } from '../../src/game/crowdPlayback'
 import {
@@ -29,7 +30,9 @@ import {
   EDGE_COLUMN,
   hasEdge,
   layoutScene,
+  readoutOnBoard,
   SKY,
+  skyExtrasOf,
   spriteIdFor,
   zoneAt,
 } from '../../src/game/layout'
@@ -171,13 +174,18 @@ describe('where the edge is drawn', () => {
     expect(zoneAt(zones, { x: 400, y: (SKY.low.top + SKY.low.bottom) / 2 })).toBeUndefined()
   })
 
-  it('draws the bucket short, at the top of its column, leaving room for the weather station', () => {
+  it('draws the bucket the full height of its column beside the edge, and the readout on its board', () => {
+    // Simon, 9 December 2026: only the level with two buckets draws them shorter
+    // (tests/game/s3Column.test.ts).
     expect(hasEdge(level.initialScene)).toBe(true)
+    const extras = skyExtrasOf(level)
     const bucket = find(reference, 'preview-bucket')!
-    expect(spriteIdFor(bucket, reference)).toBe('cloud.cumulonimbus.s3-bucket-pair')
-    const rect = layoutScene(reference).clouds['preview-bucket']!
-    // The readout's top line, with the seats sold, is 234 px above the ground, 14 px tall.
-    expect(rect.y + rect.height).toBeLessThan(SKY.groundY - 234 - 14)
+    expect(spriteIdFor(bucket, reference, extras)).toBe('cloud.cumulonimbus.s3-bucket')
+    const rect = layoutScene(reference, extras).clouds['preview-bucket']!
+    expect(rect.height).toBe(380)
+    expect(readoutOnBoard(reference, extras)).toBe(true)
+    // Its caption runs about 34 pixels below it, and the board starts below that.
+    expect(rect.y + rect.height + 34).toBeLessThan(STATION_BOARD.y)
   })
 })
 

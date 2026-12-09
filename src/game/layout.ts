@@ -190,11 +190,7 @@ export function spriteIdOf(kind: ResourceKind): keyof typeof manifest.sprites {
   return `cloud.${GENUS_OF[kind]}.${kind}` as keyof typeof manifest.sprites
 }
 
-/**
- * A scene with the edge in it (Level 12): a hosted zone or a distribution. Its bucket is
- * drawn short, at the top of the S3 column, leaving the lower part of the column for the
- * weather station's readout.
- */
+/** A scene with the edge in it (Level 12): a hosted zone or a distribution. */
 export function hasEdge(scene: Scene): boolean {
   return scene.resources.some(
     (resource) => resource.kind === 'route53-zone' || resource.kind === 'cloudfront-distribution',
@@ -202,25 +198,56 @@ export function hasEdge(scene: Scene): boolean {
 }
 
 /**
- * What a level adds to its sky that the scene doesn't say: a weather station, whose
- * readout stands at the foot of the S3 column (a crowd's, or Level 11's night).
+ * What a level adds to its sky that the scene doesn't say: a weather station (a crowd's,
+ * or Level 11's night), and whether the level ends with two buckets sharing the S3
+ * column (Level 11).
  */
-export type SkyExtras = { station: boolean }
+export type SkyExtras = { station: boolean; pairedBuckets: boolean }
 
-export const NO_EXTRAS: SkyExtras = { station: false }
+export const NO_EXTRAS: SkyExtras = { station: false, pairedBuckets: false }
 
-/** A level's extras: it has a weather station if it has a crowd or a night's pipeline. */
-export function skyExtrasOf(level: { crowd?: unknown; pipeline?: unknown }): SkyExtras {
-  return { station: level.crowd !== undefined || level.pipeline !== undefined }
+const extrasOfLevel = new WeakMap<object, SkyExtras>()
+
+/**
+ * A level's extras: a weather station if it has a crowd or a night's pipeline, and paired
+ * buckets if its reference solution has two, so they keep one size from the start.
+ */
+export function skyExtrasOf(level: {
+  crowd?: unknown
+  pipeline?: unknown
+  referenceSolution?: Scene
+}): SkyExtras {
+  // Asked for every cloud on every frame: a level's answer is worked out once.
+  const known = extrasOfLevel.get(level)
+  if (known) return known
+  const extras = {
+    station: level.crowd !== undefined || level.pipeline !== undefined,
+    pairedBuckets:
+      level.referenceSolution !== undefined &&
+      resourcesOfKind(level.referenceSolution, 's3-bucket').length >= 2,
+  }
+  extrasOfLevel.set(level, extras)
+  return extras
 }
 
 /**
- * Whether the S3 column's buckets are drawn short, at the top of the column: two of them
- * stack in it (Level 11); the edge shares the column (Level 12); or a weather station's
- * readout needs its lower part (Level 4).
+ * Whether the S3 column's buckets are drawn short, one above the other: only in the level
+ * with two buckets (Level 11), and in any scene that holds two. A lone bucket otherwise
+ * spans the whole column, every band, as its cumulonimbus does (Simon, 9 December 2026).
  */
 function bucketsShort(scene: Scene, extras: SkyExtras): boolean {
-  return resourcesOfKind(scene, 's3-bucket').length >= 2 || hasEdge(scene) || extras.station
+  return extras.pairedBuckets || resourcesOfKind(scene, 's3-bucket').length >= 2
+}
+
+/**
+ * Whether the weather station's readout goes on a board beside its post: when a bucket
+ * fills the S3 column above the station (Levels 4 and 12). Otherwise it stands in the
+ * open sky at the foot of the column, as it was first drawn (ADR 0012).
+ */
+export function readoutOnBoard(scene: Scene, extras: SkyExtras): boolean {
+  return (
+    extras.station && resourcesOfKind(scene, 's3-bucket').length > 0 && !bucketsShort(scene, extras)
+  )
 }
 
 /**
@@ -312,10 +339,11 @@ export function captionRoom(scene: Scene, layout: SceneLayout, resourceId: strin
  * makes a new one), so each scene's layout is worked out once and kept: the sky asks for
  * it every frame (ADR 0035).
  */
-const layouts = new WeakMap<Scene, SceneLayout>()
-const layoutsWithStation = new WeakMap<Scene, SceneLayout>()
+const layoutsByExtras = new Map<string, WeakMap<Scene, SceneLayout>>()
 export function layoutScene(scene: Scene, extras: SkyExtras = NO_EXTRAS): SceneLayout {
-  const kept = extras.station ? layoutsWithStation : layouts
+  const key = `${extras.station}/${extras.pairedBuckets}`
+  const kept = layoutsByExtras.get(key) ?? new WeakMap<Scene, SceneLayout>()
+  layoutsByExtras.set(key, kept)
   const known = kept.get(scene)
   if (known) return known
   const layout = computeLayout(scene, extras)
@@ -439,11 +467,12 @@ function computeLayout(scene: Scene, extras: SkyExtras): SceneLayout {
             width: sprite.width,
             height: sprite.height,
           }
-        } else
-          clouds[resource.id] = centred(
-            { x: centreX, y: SKY.s3Column.y + SKY.s3Column.height / 2 },
-            resource.kind,
-          )
+        } else {
+          // A lone bucket spans the column, at its top, so its caption ends above a weather
+          // station's anemometer (Levels 4 and 12), whose readout is on its board beside it.
+          const { width, height } = spriteSize(resource.kind)
+          clouds[resource.id] = { x: centreX - width / 2, y: SKY.s3Column.y + 2, width, height }
+        }
         break
       }
       case 'iam-role': {

@@ -188,7 +188,7 @@ Running log. Newest state first; updated at the end of every milestone.
 1. **The toolchain on Windows after each milestone.** It last ran on Level 12 (5
    December 2026, above): all 769 tests, the build and lint passed. After the next
    change, on Windows, after `git pull`: `npm ci --ignore-scripts` (expect no audit
-   findings), then `npm test` (54 test files and **891 passed** today, including the 40
+   findings), then `npm test` (55 test files and **896 passed** today, including the 40
    cases in `tests/tooling/vitest-shim.test.ts`), `npm run build` (writes `dist/`,
    including `dist/sounds/README.md`, and should no longer warn about chunk size) and
    `npm run lint`. Read each output, not only the exit code.
@@ -236,7 +236,8 @@ Running log. Newest state first; updated at the end of every milestone.
    - whether 30 steps feel long, and whether the familiar services' requirements-only
      steps give enough to go on;
    - the edge column beside the VPC: Route 53's fog at its foot, CloudFront just above it
-     in the public band, the origin link climbing to the bucket, and the bucket drawn short;
+     in the public band, the origin link climbing to the bucket, which now spans its
+     column, with CloudWatch's readout on a board beside the station (ADR 0042);
    - the anonymous Cloudling: whether each try and its lesson read clearly (403 not 404,
      the list, SSH), and his reveal at the night: hood down, green kite, his name, Kenji
      (a placeholder look, `cloudling.hood-down.*`, until there is art);
@@ -264,7 +265,9 @@ Running log. Newest state first; updated at the end of every milestone.
    - Trusted Advisor's section and its report: the marks, the wording, and whether
      "every check green" beside the cost star is clear;
    - the instance size dropdown and dragging a server into Private subnet B;
-   - the short bucket at the top of the S3 column, with CloudWatch's readout below it.
+   - the bucket the full height of the S3 column, and CloudWatch's readout on its board
+     beside the station's post (ADR 0042): whether the board reads as part of the station,
+     and whether its two-row alarms read as well as the open sky's.
      **Levels 5 and 6** (ADR 0040): whether Hannah, Jonas and Lena read as the same
      people from level to level, and whether Level 6's two goal steps (spread the fleet;
      admit the app tier wherever it runs) are clear without the pulse.
@@ -323,6 +326,8 @@ Running log. Newest state first; updated at the end of every milestone.
   drawn in code.
 - **Label overlaps** in the low band: the load balancer's caption runs into the
   "public: routes to the Internet Gateway" notes and sits close to the gateway cloud.
+  In Level 12's rush the crowd stands over "Ground – the internet", at the left margin
+  since 8 December.
 - New security group rules default to HTTPS 443 in the port dropdown; Level 2 needs
   HTTP 80, which is easy to miss. The narrator names the port, and the step does not
   advance until the right rule exists.
@@ -1357,3 +1362,14 @@ Two places where the brief's wording was made more exact:
     "region", so it does not blur with an AWS Region.
   - Which services may have cards in the guide, and which may not, is recorded in
     `docs/LEVEL_PLANS.md` ("Part 3"); the guide's name is still open.
+- **Session 3, continued: the bucket spans its column (9 December 2026, ADR 0042).**
+  - Simon: Level 4's bucket "needs to span the full height of the sky, like its namesake
+    cloud. Only in the level with 2 buckets does the pixel size of the cloud need to
+    change." A lone bucket is now the tall cumulonimbus in every level (Levels 3, 4, 8, 9
+    and 12), at the top of its column; Level 11 alone uses the paired art, from the start.
+  - Where a bucket stands above a weather station (Levels 4 and 12), CloudWatch's readout
+    moved onto a board beside the post; Levels 5 and 6 keep it in the open sky. Level 12's
+    origin link now rises to the bucket's side.
+  - Checked by drawing each sky at chosen minutes of its crowd in headless Chromium
+    (Level 4's first flight; Level 12's alarm, Spot shortage and app failure; Levels 5, 9
+    and 11 for comparison), and in `tests/game/s3Column.test.ts`.

@@ -115,3 +115,7 @@ restructuring of levels 4 -6 with the new identity."
 - To verify by a person: whether twelve steps read well, the coins and the road in the
   sky, the report's wording, and whether "every check green" with the cost star beside
   it is clear (PROGRESS, "Not verified").
+
+**Superseded in part by ADR 0042 (9 December 2026).** Level 4's bucket spans the full
+height of its column again, and CloudWatch's readout moved onto a board beside the
+station's post.
