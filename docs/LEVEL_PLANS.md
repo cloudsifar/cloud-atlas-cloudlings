@@ -683,34 +683,40 @@ requirements, 27 November 2026:
 - **A suggestion, not yet agreed:** each card could show where it comes up ("Met in
   Level 8") as a link to play that level, which joins the two ways of reading it.
 
-**Part 3, proposed 8 December 2026: cards beyond the levels.** Simon: "things like
-transit gateways and vpc peering connections don't feature in the game, but an
-alphabetical card list in the cloud spotter's guide accessed from the main menu could
-include additional cards for things which don't feature in the 12 levels." Not agreed
-yet; awaiting his choice of cards and of name (Field Guide to the Sky, or Cloud Spotter's
-Guide).
+**Part 3: cards beyond the levels (name still to be decided).** Simon, 8 December 2026:
+"things like transit gateways and vpc peering connections don't feature in the game, but
+an alphabetical card list in the cloud spotter's guide accessed from the main menu could
+include additional cards for things which don't feature in the 12 levels." The guide's
+name is open: Field Guide to the Sky, Cloud Spotter's Guide, or another (_The
+Cloudspotter's Guide_ is already the title of Gavin Pretor-Pinney's 2006 book).
 
-- **Where the deck stands against the features on the first page of the Amazon VPC
-  docs** (8 December):
-  - with cards of their own: the VPC (thin: three sentences), routing (`route-table`)
-    and gateways (`internet-gateway`, `nat-gateway`, `gateway-endpoint`);
-  - in part: subnets (inside `vpc`, `concept-public-subnet` and `concept-cidr`, no card of
-    their own), and IP addressing (CIDR notation only; IPv6 left out; public addresses
-    named in passing); interface endpoints (PrivateLink) are one line of
-    `session-manager-real-world`;
-  - not at all: VPC peering, Traffic Mirroring, transit gateways, VPC Flow Logs,
-    Site-to-Site VPN, and the default VPC.
-- **Cards a level could offer, where its story already touches them:** a Subnet card
-  (Level 1 or 2); public IPv4 addresses and Elastic IPs, with the charge AWS has made for
-  every public IPv4 address since February 2024 (Level 4, where the hooded Cloudling aims
-  at the NAT Gateway's public address; Level 9's bastion host); VPC Flow Logs (Level 7,
-  where the block-listed range would be found); interface endpoints, as the other way
-  out for Session Manager (Level 9).
-- **Definitions to extend:** `vpc` (one Region, across its zones; a default VPC in every
-  Region, ready to launch into); `concept-cidr` (AWS keeps five addresses of every
-  subnet).
-- **Guide-only cards:** VPC peering, AWS Transit Gateway, AWS Site-to-Site VPN, AWS Direct
-  Connect (the exam's other connectivity option), and Traffic Mirroring last.
+- **Which services get a card** (Simon, 9 December). The networking foundation may have
+  cards the levels never use: "networking and content delivery is more fundamental than
+  analytics". Every other family gets a card only when a level features it.
+  - **Guide-only cards to write:** VPC peering, AWS Transit Gateway, AWS Site-to-Site
+    VPN, AWS Direct Connect (the exam's other way in from an office), and Traffic
+    Mirroring last.
+  - **No cards while no level features them:** Amazon Kinesis, Amazon Redshift, Amazon
+    Macie, Amazon Lightsail and Amazon Neptune. Developer tools such as AWS CodePipeline,
+    AWS CodeDeploy and AWS X-Ray are "hugely important, but not quite foundational in the
+    same way that's required for educating cloud practitioner at the early stages".
+  - **An idea for a later level:** CodePipeline, abstracted and gamified ("I am intrigued
+    by the challenge of having such a level later on").
+- **Where the deck stood against the features on the first page of the Amazon VPC docs**
+  (8 December): cards of their own for the VPC, routing (`route-table`) and gateways
+  (`internet-gateway`, `nat-gateway`, `gateway-endpoint`); subnets and IP addressing in
+  part (`concept-cidr` already gave the size limits and the five reserved addresses of a
+  subnet); nothing on VPC peering, Traffic Mirroring, transit gateways, VPC Flow Logs,
+  Site-to-Site VPN or the default VPC. The VPC card could not be opened anywhere.
+- **Built on 9 December** (Simon: "add those new level cards along with the 2 with longer
+  definitions"):
+  - new cards, each offered in a level's results and opened from its narration: Subnet
+    (Level 2, and the subnet card's "What is this?"), Public IP addresses (Level 4, and
+    Level 9's bastion host), VPC Flow Logs (Level 7's wrap) and Interface endpoint (Level
+    9, as the other way out for Session Manager);
+  - longer: the VPC card (one Region across its zones; the default VPC in every Region),
+    now offered in Level 1 and opened from its first step, and `concept-cidr` (the private
+    ranges AWS recommends, and ranges that must not overlap with networks to be joined).
 
 ## Open decisions
 

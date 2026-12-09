@@ -297,10 +297,10 @@ Running log. Newest state first; updated at the end of every milestone.
    priority and gateway endpoints), and for Level 5: target tracking scaling, Auto
    Scaling capacity limits (desired between minimum and maximum), and ALB HTTP 504
    when a busy target does not answer in time. The other links were not each opened:
-   click through them once. The fact cards' 83 links to the AWS docs (ADR 0039) were
-   chosen from those citations and from searches, and none could be opened from the
-   sandbox: run `npm run check:links` where there is network, and replace any page that
-   fails or redirects to a landing page.
+   click through them once. The fact cards' links to the AWS docs (83 with ADR 0039, 99
+   on 9 December 2026, 91 different pages) were chosen from those citations and from
+   searches, and none could be opened from the sandbox: run `npm run check:links` where
+   there is network, and replace any page that fails or redirects to a landing page.
 10. **Overlapping rules, as a player sees them** (ADR 0041, 8 December 2026). Checked in
     tests, and Level 9 played through in headless Chromium with the broad rule at 129
     (three stars, the note in the star panel and on the results card):
@@ -1342,3 +1342,18 @@ Two places where the brief's wording was made more exact:
   - The fact cards were audited against the features on the first page of the Amazon VPC
     docs; the proposal for more cards and a guide is in `docs/LEVEL_PLANS.md` ("Part 3"),
     awaiting Simon.
+- **Session 3, continued: VPC cards (9 December 2026).**
+  - Four new fact cards, each offered in a level's results and linked from its narration:
+    Subnet (Level 2; also the subnet card's "What is this?", which used to open the route
+    table's card, now linked from the route table section instead), Public IP addresses
+    (Level 4, where the hooded Cloudling aims at the NAT Gateway's public address; Level
+    9's bastion host), VPC Flow Logs (Level 7's wrap) and Interface endpoint (Level 9's
+    NAT step, as the way a real account can skip the NAT Gateway).
+  - Two cards longer: the VPC card (one Region across its zones; the default VPC in every
+    Region), offered in Level 1 and linked from its first step (no level offered it
+    before, and nothing opened it); and `concept-cidr` (the private ranges AWS
+    recommends; ranges that must not overlap with networks to be joined).
+  - Level 1's first step now says the VPC is "your own part of the AWS network", not
+    "region", so it does not blur with an AWS Region.
+  - Which services may have cards in the guide, and which may not, is recorded in
+    `docs/LEVEL_PLANS.md` ("Part 3"); the guide's name is still open.

@@ -436,6 +436,12 @@ function subnetCard(state: GameState, subnetId: string, actions: CardActions): H
               `${table.id}-add-route`,
             ),
           ),
+    button(
+      'What is a route table?',
+      () => actions.openFactCard('route-table'),
+      'fact-route-table',
+      'link',
+    ),
   )
 
   const nacl = networkAclSection(state, subnet.id, acl, actions)
@@ -444,7 +450,7 @@ function subnetCard(state: GameState, subnetId: string, actions: CardActions): H
   const header = cardHeader(
     subnet.name,
     `${isPublicSubnet(scene, subnet) ? 'Public' : 'Private'} subnet · Availability Zone ${subnet.availabilityZone} · ${subnet.cidr}`,
-    'route-table',
+    'subnet',
     actions,
   )
   header.classList.add(isPublicSubnet(scene, subnet) ? 'subnet-public' : 'subnet-private')

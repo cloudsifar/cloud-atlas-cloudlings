@@ -88,7 +88,7 @@
     },
     {
       "id": "bastion",
-      "text": "A bastion host is a small instance with a public address, in a public subnet: the admin connects to it by SSH, then on to the private server. Drag the bastion host from the tray into Public subnet A, then fly.",
+      "text": "A bastion host is a small instance with [a public address](card:public-ip-addresses), in a public subnet: the admin connects to it by SSH, then on to the private server. Drag the bastion host from the tray into Public subnet A, then fly.",
       "highlight": ["palette:bastion", "subnet:public-a"],
       "advanceWhen": {
         "kind": "run-finished",
@@ -223,7 +223,7 @@
     },
     {
       "id": "nat",
-      "text": "The agent still needs a way out: the private route table reaches only S3. Drag a NAT Gateway into Public subnet B, then on a private subnet's card add the route Internet (0.0.0.0/0) to the NAT Gateway. Then fly.",
+      "text": "The agent still needs a way out: the private route table reaches only S3. Drag a NAT Gateway into Public subnet B, then on a private subnet's card add the route Internet (0.0.0.0/0) to the NAT Gateway. Then fly. (A real account could use [interface endpoints](card:interface-endpoint) instead, with no internet at all.)",
       "highlight": ["palette:nat", "subnet:public-b"],
       "pulse": ["route-table:rt-private"],
       "advanceWhen": {
@@ -2574,6 +2574,7 @@
     "session-manager-real-world",
     "concept-bastion-host",
     "nat-gateway",
+    "interface-endpoint",
     "cloudtrail",
     "network-acl"
   ],

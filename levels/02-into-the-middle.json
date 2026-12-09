@@ -9,7 +9,7 @@
   "narration": [
     {
       "id": "welcome",
-      "text": "Altitude means distance from the internet. Kitepost's EC2 instances sit in the mid band, in private subnets. They have only private addresses, so nothing on the internet can reach them directly: the only way in is through the load balancer. Let us prove it.",
+      "text": "Altitude means distance from the internet. Kitepost's EC2 instances sit in the mid band, in [private subnets](card:subnet). They have only private addresses, so nothing on the internet can reach them directly: the only way in is through the load balancer. Let us prove it.",
       "advanceWhen": {
         "kind": "acknowledged"
       }
@@ -365,7 +365,7 @@
       "nearAnswer": "In \"ec2-app-sg\", remove HTTP 80 from Anywhere and add HTTP 80 from security group \"alb-sg\"."
     }
   ],
-  "factCards": ["concept-security-group-chaining", "ec2-instance", "security-group"],
+  "factCards": ["subnet", "concept-security-group-chaining", "ec2-instance", "security-group"],
   "referenceSolution": {
     "vpc": {
       "cidr": "10.0.0.0/16"

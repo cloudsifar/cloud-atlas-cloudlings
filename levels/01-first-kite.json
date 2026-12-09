@@ -9,7 +9,7 @@
   "narration": [
     {
       "id": "welcome",
-      "text": "Welcome to the sky above N. Virginia, where Kitepost, a new photo-sharing app, is about to go live. The dashed border is your VPC: your own region of the AWS network. The Cloudlings on the ground are the internet, and their kites are requests. Right now there is no way in. Click any Cloudling to hear what it wants.",
+      "text": "Welcome to the sky above N. Virginia, where Kitepost, a new photo-sharing app, is about to go live. The dashed border is [your VPC](card:vpc): your own part of the AWS network. The Cloudlings on the ground are the internet, and their kites are requests. Right now there is no way in. Click any Cloudling to hear what it wants.",
       "advanceWhen": {
         "kind": "acknowledged"
       }
@@ -391,7 +391,13 @@
       "nearAnswer": "The load balancer's security group should have exactly one inbound rule: HTTPS 443 from Anywhere. Remove any rule for SSH 22 or All traffic."
     }
   ],
-  "factCards": ["concept-public-subnet", "internet-gateway", "load-balancer", "security-group"],
+  "factCards": [
+    "vpc",
+    "concept-public-subnet",
+    "internet-gateway",
+    "load-balancer",
+    "security-group"
+  ],
   "referenceSolution": {
     "vpc": {
       "cidr": "10.0.0.0/16"

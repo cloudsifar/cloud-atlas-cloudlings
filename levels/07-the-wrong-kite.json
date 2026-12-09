@@ -135,7 +135,7 @@
     },
     {
       "id": "wrap",
-      "text": "Each attack stopped at the [layer that can see it](card:concept-defence-in-depth): the range at the subnet edge, the script and the flood in WAF. No third star yet? Leave room between rule numbers, at least 10 apart like 90, 100, 110, so a rule can go between any two later without renumbering.",
+      "text": "Each attack stopped at the [layer that can see it](card:concept-defence-in-depth): the range at the subnet edge, the script and the flood in WAF. [VPC Flow Logs](card:vpc-flow-logs) would show the next range to block. No third star yet? Leave room between rule numbers, at least 10 apart like 90, 100, 110, so a rule can go between any two later without renumbering.",
       "pulse": ["network-acl:edge-acl"],
       "advanceWhen": {
         "kind": "level-complete"
@@ -505,7 +505,13 @@
       "nearAnswer": "On edge-acl: inbound, allow HTTPS 443 from anywhere; outbound, allow Ephemeral 1024–65535 to anywhere. Keep the two rules numbered 200 for the web servers."
     }
   ],
-  "factCards": ["network-acl", "waf-web-acl", "concept-defence-in-depth", "security-group"],
+  "factCards": [
+    "network-acl",
+    "waf-web-acl",
+    "concept-defence-in-depth",
+    "vpc-flow-logs",
+    "security-group"
+  ],
   "referenceSolution": {
     "vpc": {
       "cidr": "10.0.0.0/16"

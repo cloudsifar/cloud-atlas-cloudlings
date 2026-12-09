@@ -47,7 +47,7 @@
     },
     {
       "id": "one-way",
-      "text": "The hooded Cloudling aimed at the NAT Gateway's public address: if the servers get out through it, he thought, he could get in. But a NAT Gateway carries only connections that start inside the VPC, and their replies. It's a way out, never a way in. Click him to read his journey.",
+      "text": "The hooded Cloudling aimed at the NAT Gateway's [public address](card:public-ip-addresses): if the servers get out through it, he thought, he could get in. But a NAT Gateway carries only connections that start inside the VPC, and their replies. It's a way out, never a way in. Click him to read his journey.",
       "advanceWhen": {
         "kind": "acknowledged"
       }
@@ -529,6 +529,7 @@
     "cloudwatch",
     "gateway-endpoint",
     "nat-gateway",
+    "public-ip-addresses",
     "trusted-advisor",
     "concept-cost"
   ],
