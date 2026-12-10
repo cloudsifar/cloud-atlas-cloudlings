@@ -257,8 +257,8 @@ Running log. Newest state first; updated at the end of every milestone.
    - whether Germany's warm grey fill reads as a region of its own beside the neutral
      menu.
      **Simon's first clouds** (ADR 0045, ADR 0016 addendum): the Internet Gateway, the load
-     balancer and the EC2 instances (and fleet cloudlets) in Levels 1, 4, 5 and 12, at full
-     size in a real browser: how the band's blue tints them, whether they read flatter than
+     balancer, the EC2 instances (and fleet cloudlets) and the S3 bucket (Level 11's pair
+     too) in Levels 1, 4, 5, 8, 11 and 12, at full size in a real browser: how the band's blue tints them, whether they read flatter than
      the boxes around them (security-group outlines, captions), and the gold and white
      flashes cut to their shapes.
      **Level 4 rebuilt** (ADR 0040), played from the start:
@@ -1432,3 +1432,8 @@ Two places where the brief's wording was made more exact:
   S3 column (its own shape fills half the column; stretched, the whole). The About text
   now says the start screen and the first few clouds are final art. Seen in headless
   Chromium in Levels 1, 4, 5, 9 and 12.
+- **Session 3, continued: Simon's S3 bucket (10 December 2026).** Its PNG had a painted
+  checkerboard; it was cut out along the drawing's dark outline, and every effect (the
+  bands' blue, gold sunlight, the white burst, red with smoke, grey) then followed the
+  cloud, checked in headless Chromium. Simon chose to let it stretch to fill its column;
+  Level 11's two buckets name the same picture.

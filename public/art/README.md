@@ -40,14 +40,19 @@ Simon's first clouds (10 December 2026), each named for the genus he drew it as 
 - `stratocumulus-load-balancer.webp`: the load balancer, a balance in a broad sheet.
 - `altocumulus-ec2-instance.webp`: an EC2 instance, a server rack in its cloud. Auto
   Scaling fleet cloudlets (`cloud.altocumulus.fleet-instance`) name the same file.
+- `cumulonimbus-s3-bucket.webp`: the S3 bucket, a storm tower with "S3" in its cloud.
+  Level 11's two stacked buckets (`cloud.cumulonimbus.s3-bucket-pair`) name the same file.
 
-All three were drawn wider than their boxes. The game stretches a picture to fill its
-box, so each was trimmed to its cloud and fitted inside the box without stretching (at
-twice the size, centred, the spare height left transparent): they read a little flatter
-than the placeholders. **Draw a new cloud at its box's proportions** (the sizes in
+The gateway, load balancer and instance were drawn wider than their boxes. The game
+stretches a picture to fill its box, so each was trimmed to its cloud and fitted inside
+the box without stretching (at twice the size, centred, the spare height left
+transparent): they read a little flatter than the placeholders. The S3 bucket was drawn
+wider too, and Simon chose to let it stretch: it fills its column, as a lone bucket
+must (ADR 0042), and squats a little as one of Level 11's pair. **Draw a new cloud at its box's proportions** (the sizes in
 `docs/ASSET_LIST.md`) and it fills the box as drawn.
 
 A cloud's colours are multiplied by its band's blue, grey when it fails and red when it
 is compromised, so near-neutral pencil work keeps its look. A PNG that shows a
 checkerboard where it should be transparent has the checkerboard painted in: it needs
-cutting out first.
+cutting out first, or every cloud effect (the tint, the gold and white flashes, the red
+and smoke) fills its rectangle. The S3 bucket's was cut out along its dark outline.

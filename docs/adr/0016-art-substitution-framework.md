@@ -114,5 +114,8 @@ balancer and EC2 instance (`public/art/README.md`). All three were drawn wider t
 their boxes; since a picture is stretched to fill its box, each was trimmed to its cloud
 and fitted inside without stretching, the spare height left transparent, rather than
 changing the boxes and the layout around them. Auto Scaling fleet cloudlets name the EC2
-picture (squashed about 4% to 64 × 40). His S3 bucket waits on a choice: its painted
-checkerboard is cut out, but it is far wider than the column it should fill (ADR 0042).
+picture (squashed about 4% to 64 × 40). His S3 bucket's PNG had its checkerboard painted
+in, which every cloud effect would have filled; it was cut out along the drawing's dark
+outline, and the effects then follow the cloud. It was drawn far wider than its column,
+and Simon chose to let it stretch to fill it (ADR 0042); Level 11's two buckets name
+the same picture.
