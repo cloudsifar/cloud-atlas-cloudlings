@@ -51,9 +51,12 @@ export type CloudGenus =
   | 'stratus'
 
 export const GENUS_OF: Record<ResourceKind, CloudGenus> = {
-  'internet-gateway': 'stratocumulus',
+  // Simon's correspondence for his art (10 December 2026, ADR 0045): the Internet Gateway
+  // is stratus, the low cloud where kites come in from the ground; the load balancer is
+  // stratocumulus, a broad sheet across both public subnets.
+  'internet-gateway': 'stratus',
   'nat-gateway': 'stratocumulus',
-  'load-balancer': 'cumulus',
+  'load-balancer': 'stratocumulus',
   'ec2-instance': 'altocumulus',
   'auto-scaling-group': 'altocumulus',
   's3-bucket': 'cumulonimbus',
@@ -448,7 +451,7 @@ function computeLayout(scene: Scene, extras: SkyExtras): SceneLayout {
         clouds[resource.id] = centred({ x: vpcCentreX, y: vpc.y + vpc.height }, resource.kind)
         break
       case 'load-balancer':
-        // One cumulus spanning both Availability Zone columns.
+        // One stratocumulus spanning both Availability Zone columns.
         clouds[resource.id] = centred({ x: vpcCentreX, y: lowCentreY + 4 }, resource.kind)
         break
       case 's3-bucket': {

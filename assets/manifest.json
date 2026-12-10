@@ -1,7 +1,7 @@
 {
   "note": "Maps each sprite id to its picture, size and anchor. `file: null` means the game draws a placeholder in code (src/game/placeholderArt.ts and src/game/render.ts) at this size. To swap in final art: put the WebP in public/art/, set `file` to its name (and `highlight` for a cloud's highlight layer), keep or adjust the size and anchor. No code changes. `frames`: a strip of frames side by side, played at `fps`. `points`: named places on the sprite as fractions (a Cloudling's hand). `repeat`: stretched or tiled between two points. Entries with `status: planned` are not drawn yet. docs/ASSET_LIST.md is generated from this file: `npm run assets:list`.",
   "sprites": {
-    "cloud.stratocumulus.internet-gateway": {
+    "cloud.stratus.internet-gateway": {
       "file": null,
       "width": 120,
       "height": 46,
@@ -9,7 +9,7 @@
       "highlight": null,
       "group": "Clouds",
       "priority": 1,
-      "description": "Internet Gateway: a low stratocumulus on the VPC's lower edge, where kites come in from the ground."
+      "description": "Internet Gateway: a low stratus on the VPC's lower edge, where kites come in from the ground."
     },
     "cloud.stratocumulus.nat-gateway": {
       "file": null,
@@ -21,7 +21,7 @@
       "priority": 1,
       "description": "NAT Gateway: a smaller stratocumulus in a public subnet; private clouds reach the internet through it."
     },
-    "cloud.cumulus.load-balancer": {
+    "cloud.stratocumulus.load-balancer": {
       "file": null,
       "width": 300,
       "height": 78,
@@ -29,7 +29,7 @@
       "highlight": null,
       "group": "Clouds",
       "priority": 1,
-      "description": "Application Load Balancer: a broad cumulus across both public subnets; every kite string meets it."
+      "description": "Application Load Balancer: a broad stratocumulus across both public subnets; every kite string meets it."
     },
     "cloud.altocumulus.ec2-instance": {
       "file": null,

@@ -1411,3 +1411,10 @@ Two places where the brief's wording was made more exact:
   - New `src/levels/tray.ts` and `src/game/trayDrag.ts`; validation of `removableIds`;
     Level 4's last hint mentions the drag. Three new test files; the drags played in
     headless Chromium in Levels 1 and 4. 928 tests pass offline.
+- **Session 3, continued: Simon's cloud correspondence (10 December 2026, ADR 0045).**
+  Ahead of his first cloud pictures: the Internet Gateway is now stratus and the load
+  balancer stratocumulus (`GENUS_OF`; manifest entries `cloud.stratus.internet-gateway`
+  and `cloud.stratocumulus.load-balancer`; asset list regenerated). The S3 bucket stays
+  cumulonimbus and an EC2 instance altocumulus; Auto Scaling fleet cloudlets will name
+  his EC2 picture once it is in `public/art/`. The NAT Gateway stays stratocumulus, and
+  cumulus now carries no service: Simon to decide.
