@@ -11,7 +11,7 @@
       "priority": 1,
       "description": "Internet Gateway: a low stratus on the VPC's lower edge, where kites come in from the ground."
     },
-    "cloud.stratocumulus.nat-gateway": {
+    "cloud.cumulus.nat-gateway": {
       "file": null,
       "width": 104,
       "height": 50,
@@ -19,7 +19,7 @@
       "highlight": null,
       "group": "Clouds",
       "priority": 1,
-      "description": "NAT Gateway: a smaller stratocumulus in a public subnet; private clouds reach the internet through it."
+      "description": "NAT Gateway: a small fair-weather cumulus in a public subnet; private clouds reach the internet through it, and replies come back, but nothing outside can start a conversation with them (ADR 0045, addendum)."
     },
     "cloud.stratocumulus.load-balancer": {
       "file": "stratocumulus-load-balancer.webp",

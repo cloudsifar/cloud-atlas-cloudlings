@@ -1531,3 +1531,8 @@ Two places where the brief's wording was made more exact:
   - Level 11's queue moves from the bar beside the post onto the dial. The readout in
     the open sky stands 12 pixels higher, clear of the taller anemometer. 972 tests pass
     offline.
+- **Session 3, continued: cloud types (10 December 2026, ADR 0045 addendum).** Simon:
+  "cumulus for the nat gateway is a good idea. cirrus for roles and cognito is good." The
+  NAT Gateway is now `cloud.cumulus.nat-gateway`, so each of the ten genera has a
+  service. Simon is generating the remaining cloud pictures in groups of five, from
+  prompts given in the chat, and has his own Cognito picture.

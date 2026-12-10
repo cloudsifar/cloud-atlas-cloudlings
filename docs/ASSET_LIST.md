@@ -32,7 +32,7 @@ No code changes. If a picture fails to load, its placeholder is drawn instead.
 | Id | Size (px) | Anchor | Frames | Notes | Description | File |
 | --- | --- | --- | --- | --- | --- | --- |
 | `cloud.stratus.internet-gateway` | 120 × 46 | 0.5, 0.5 | 1 | base + highlight layers | Internet Gateway: a low stratus on the VPC's lower edge, where kites come in from the ground. | `stratus-internet-gateway.webp` |
-| `cloud.stratocumulus.nat-gateway` | 104 × 50 | 0.5, 0.5 | 1 | base + highlight layers | NAT Gateway: a smaller stratocumulus in a public subnet; private clouds reach the internet through it. | placeholder |
+| `cloud.cumulus.nat-gateway` | 104 × 50 | 0.5, 0.5 | 1 | base + highlight layers | NAT Gateway: a small fair-weather cumulus in a public subnet; private clouds reach the internet through it, and replies come back, but nothing outside can start a conversation with them (ADR 0045, addendum). | placeholder |
 | `cloud.stratocumulus.load-balancer` | 300 × 78 | 0.5, 0.5 | 1 | base + highlight layers | Application Load Balancer: a broad stratocumulus across both public subnets; every kite string meets it. | `stratocumulus-load-balancer.webp` |
 | `cloud.altocumulus.ec2-instance` | 110 × 66 | 0.5, 0.5 | 1 | base + highlight layers | One EC2 instance: a patch of altocumulus. One instance is one graphic. | `altocumulus-ec2-instance.webp` |
 | `cloud.altocumulus.auto-scaling-group` | 150 × 76 | 0.5, 0.5 | 1 | base + highlight layers | An Auto Scaling group, as its palette icon and while it is dragged into place. In the sky, a group is drawn as one fleet-instance cloudlet per instance. | placeholder |

@@ -55,7 +55,9 @@ export const GENUS_OF: Record<ResourceKind, CloudGenus> = {
   // is stratus, the low cloud where kites come in from the ground; the load balancer is
   // stratocumulus, a broad sheet across both public subnets.
   'internet-gateway': 'stratus',
-  'nat-gateway': 'stratocumulus',
+  // A small fair-weather cumulus: Simon, the same evening, "cumulus for the nat gateway
+  // is a good idea", so every one of the ten genera has a service (ADR 0045, addendum).
+  'nat-gateway': 'cumulus',
   'load-balancer': 'stratocumulus',
   'ec2-instance': 'altocumulus',
   'auto-scaling-group': 'altocumulus',

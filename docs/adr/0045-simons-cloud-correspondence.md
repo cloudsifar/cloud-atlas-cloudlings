@@ -34,3 +34,10 @@ silhouette until the pictures arrive.
   Simon's call (the NAT Gateway is one candidate).
 - The Field Guide to the Sky, still to be written, should list these.
 - No player-facing text names a genus, so nothing in the levels changed.
+
+**Addendum (10 December 2026).** Simon: "I think we should think about cloud types so
+there is interesting variety. cumulus for the nat gateway is a good idea. cirrus for
+roles and cognito is good." The NAT Gateway moves from stratocumulus to a small
+fair-weather cumulus (`cloud.cumulus.nat-gateway`), so it no longer reads as a smaller
+load balancer, and each of the ten genera now has a service. Where two services share a
+genus, their pictures differ by species and by the object each carries.
