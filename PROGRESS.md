@@ -339,8 +339,8 @@ Running log. Newest state first; updated at the end of every milestone.
       well.
 12. **Professor Oktas** (ADR 0047, 10 December 2026). Checked in tests, and in headless
     Chromium on Level 1's third step: his picture in the window, the "?", hovering, the
-    bubble and its tail, closing by click, ×, Escape and Enter. Still to see on Simon's
-    screen, in Segoe UI rather than the test machine's font:
+    bubble and its tail, closing by a click on it or on him, Escape and Enter. Still to
+    see on Simon's screen, in Segoe UI rather than the test machine's font:
     - his picture at 68 × 54 beside the words, and the placeholder circle never showing
       once the picture has loaded;
     - his bubble in a level where he tells (1–3), points (4–9) and asks (10–12): Level
@@ -1489,3 +1489,6 @@ Two places where the brief's wording was made more exact:
   - Level 11's function step and Level 12's distribution step now write their goals as
     their parts, so he can say which settings are done; a test shows each is the same
     test as before. 962 tests pass offline.
+  - Then, Simon: "get rid of the X to close to speech bubble. instead it closes if you
+    click anywhere on the bubble or on the professor himself". The bubble has no close
+    button now; Escape still closes it.

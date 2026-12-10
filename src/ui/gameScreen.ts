@@ -603,7 +603,8 @@ export function mountGameScreen(
     }
     if (message)
       floating.push(h('div', { class: 'toast', textContent: message, attrs: { role: 'status' } }))
-    // What he says follows the sky: build a part while it's open and it's in his list.
+    // What he says follows the sky: build a part while it's open and it's in his list. A
+    // click on the bubble closes it, and focus goes back to him.
     const professorWords = professorOpen ? professorSays(state) : null
     if (professorWords)
       floating.push(

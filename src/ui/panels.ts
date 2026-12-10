@@ -1057,23 +1057,17 @@ function professorPortrait(professor: ProfessorControl | null): HTMLElement {
 /** Whether Professor Oktas can be asked on this step, and whether his bubble is open. */
 export type ProfessorControl = { open: boolean; toggle: () => void }
 
-/** What Professor Oktas says, in a speech bubble above him (ADR 0047). */
+/**
+ * What Professor Oktas says, in a speech bubble above him (ADR 0047). It has no close
+ * button: a click anywhere on it closes it, as a click on him does (Simon, 10 December
+ * 2026), and so does Escape.
+ */
 export function renderProfessorBubble(words: string, close: () => void): HTMLElement {
   return h(
     'div',
-    { class: 'professor-bubble', attrs: { role: 'status' } },
+    { class: 'professor-bubble', onclick: close, attrs: { role: 'status' } },
     h('p', { class: 'professor-name', textContent: PROFESSOR_NAME }),
     h('p', { class: 'professor-words', textContent: words }),
-    h('button', {
-      type: 'button',
-      class: 'close',
-      textContent: '×',
-      onclick: close,
-      attrs: {
-        'aria-label': `Close what ${PROFESSOR_NAME} says`,
-        'data-focus-key': 'professor-close',
-      },
-    }),
   )
 }
 

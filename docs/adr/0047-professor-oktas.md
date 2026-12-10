@@ -49,8 +49,11 @@ steps banner. Speech bubble when you click on him. I agree with the nudges fade 
      does it ask you to do?".
 
    The bubble follows the sky while it is open: build a part and it joins his list; build
-   the last and the step moves on, and the bubble closes with it. Clicking him again, its
-   ×, or Escape closes it, and keyboard focus comes back to him.
+   the last and the step moves on, and the bubble closes with it. A click anywhere on the
+   bubble, a click on him again, or Escape closes it, and keyboard focus comes back to
+   him. It has no close button: Simon, the same day, after seeing the first one, "get rid
+   of the X to close to speech bubble. instead it closes if you click anywhere on the
+   bubble or on the professor himself".
 
 4. **The data.** A level states how he answers (`professor`: `"tells"`, `"points"` or
    `"asks"`). A scene step carries his lines, one for each part of its goal, in order (the
