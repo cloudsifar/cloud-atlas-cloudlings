@@ -226,10 +226,23 @@ export type ZoneCount = {
   terminated: number
 }
 
+/**
+ * A named kite that flies at one minute of the crowd's run (`tick`), through the sky as it
+ * stands then: a failed zone's instances gone, a database failing over or failed over
+ * (Level 6's Felix, just after the storm; ADR 0046). `fly` makes its journey through that
+ * minute's scene, so the caller supplies what the journey needs besides the scene.
+ */
+export type CrowdFlight = { tick: number; fly: (live: Scene) => FlowResult }
+
 export type CrowdRecord = {
   /** The clock time of the first tick, "18:00" (Level 12): for saying when things happened. */
   startsAt?: string
   ticks: TickRecord[]
+  /**
+   * Each `CrowdFlight`'s journey, in the order asked, or null for one whose minute the run
+   * never reached. Absent when none was asked for.
+   */
+  flights?: (FlowResult | null)[]
   demand: number
   delivered: number
   /** Whole-number percentage of all kites delivered; 100 when there were none. */
@@ -345,7 +358,10 @@ export function simulateCrowd(
   scene: Scene,
   crowd: Pick<Crowd, 'loadBalancerId' | 'ip' | 'backendCall' | 'address' | 'startsAt'>,
   timeline: CrowdMoment[],
+  /** Named kites that fly at a minute of the run, through the sky as it stands then. */
+  flights: readonly CrowdFlight[] = [],
 ): CrowdRecord {
+  const flown: (FlowResult | null)[] = flights.map(() => null)
   const groups: GroupState[] = resourcesOfKind(scene, 'auto-scaling-group').map((group) => ({
     group,
     serving: groupInstances(group).map((instance, index) => ({
@@ -432,8 +448,11 @@ export function simulateCrowd(
     }
 
     // 2. The scene as it stands this tick: each group's instances where they are, the
-    //    outage, and each database's state.
+    //    outage, and each database's state. A named kite due this minute flies through it.
     const live = liveScene(scene, groups, databases, down, appDown)
+    flights.forEach((flight, index) => {
+      if (flight.tick === tick) flown[index] = flight.fly(live)
+    })
     const zonesAtStart = groups.map((state) => {
       const zones = emptyZones()
       for (const placed of state.serving) zones[placed.zone].serving += 1
@@ -732,6 +751,7 @@ export function simulateCrowd(
     deliveredPercent: whole.percent,
     peakTargetsInService: Math.max(0, ...ticks.map((record) => record.targetsInService)),
     finalTargetsInService: ticks.at(-1)?.targetsInService ?? 0,
+    ...(flights.length > 0 ? { flights: flown } : {}),
   }
 }
 

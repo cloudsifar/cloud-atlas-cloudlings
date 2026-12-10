@@ -12,7 +12,7 @@
   "narration": [
     {
       "id": "brief",
-      "text": "Day three of the fair. Lena is checking the bookings for her signing, and Hannah and Jonas theirs, through the load balancer to the web fleet, which reads from the bookings database. Both live only in AZ a, the left-hand column, and part-way through the day AZ a will fail. Fly the kites and watch the storm.",
+      "text": "Day three of the fair. Lena, Hannah and Jonas check their bookings through the load balancer and the web fleet, which reads from the bookings database. Both live only in AZ a, the left-hand column, and part-way through the day AZ a will fail. Felix checks his reading just after it does. Fly the kites and watch the storm.",
       "highlight": "button:fly",
       "advanceWhen": {
         "kind": "run-finished"
@@ -20,7 +20,7 @@
     },
     {
       "id": "what-happened",
-      "text": "When AZ a failed, everything in it went down: the fleet's two instances, and the only copy of the database. The load balancer had nothing healthy to send kites to, and the fleet had nowhere else to launch. Three changes let the application ride out a storm like this, and the next steps take them one at a time.",
+      "text": "When AZ a failed, everything in it went down: the fleet's two instances and the only copy of the database. The load balancer had nothing healthy to send kites to, and the fleet nowhere else to launch. Click Felix to follow his kite, two minutes later. Three changes let the application ride out a storm, one per step.",
       "advanceWhen": {
         "kind": "acknowledged"
       }
@@ -67,7 +67,7 @@
     },
     {
       "id": "second-run",
-      "text": "Fly the kites again. Watch the lightning over AZ a, the database fail over to its standby in AZ b, and the fleet carry on from AZ b. CloudWatch's log on the right says what happens, minute by minute.",
+      "text": "Fly the kites again. Watch the lightning over AZ a, the database fail over to its standby in AZ b, and the fleet carry on from AZ b. CloudWatch's log on the right says what happens, minute by minute. Then click Felix: two minutes after the storm, his kite should reach the database in AZ b.",
       "highlight": "button:fly",
       "advanceWhen": {
         "kind": "run-finished"
@@ -75,7 +75,7 @@
     },
     {
       "id": "wrap",
-      "text": "AZ a went down and the application stayed up: the fleet carried on in AZ b, the database failed over, and its security group still knew the app tier. No third star yet? It is for being [statically stable](card:concept-static-stability): on the web fleet's card, raise the minimum to 4, two instances per zone, so AZ b alone can carry the crowd. Then fly again.",
+      "text": "AZ a went down, and Felix's reading is still on: the fleet carried on in AZ b, the database failed over, and its security group still knew the app tier. No third star yet? It is for being [statically stable](card:concept-static-stability): on the web fleet's card, raise the minimum to 4, two per zone, so AZ b alone can carry the crowd. Then fly again.",
       "pulse": ["group-size:asg"],
       "advanceWhen": {
         "kind": "level-complete"
@@ -290,7 +290,8 @@
       "destinationId": "alb",
       "port": 443,
       "payload": "clean",
-      "label": "checks the bookings for her signing",
+      "atMinute": 2,
+      "label": "checks the bookings for her signing, before the storm",
       "says": "How many have booked for my signing in Hall 3?",
       "backendCall": {
         "destinationId": "db"
@@ -305,7 +306,8 @@
       "destinationId": "alb",
       "port": 443,
       "payload": "clean",
-      "label": "checks her booking for the signing",
+      "atMinute": 4,
+      "label": "checks her booking for the signing, before the storm",
       "says": "Are our two seats at Lena's signing still booked?",
       "backendCall": {
         "destinationId": "db"
@@ -320,7 +322,8 @@
       "destinationId": "alb",
       "port": 443,
       "payload": "clean",
-      "label": "checks his day pass",
+      "atMinute": 6,
+      "label": "checks his day pass, before the storm",
       "says": "Did my student pass for Saturday go through?",
       "backendCall": {
         "destinationId": "db"
@@ -328,14 +331,24 @@
     },
     {
       "id": "green-4",
+      "name": "Felix, poet with a small press in Hamburg",
       "kind": "friendly",
       "groundPosition": 3,
-      "ip": "203.0.113.13",
+      "ip": "203.0.113.24",
       "destinationId": "alb",
       "port": 443,
       "payload": "clean",
-      "label": "checks a booking",
-      "says": "Which hall is our stand in?",
+      "atMinute": 10,
+      "label": "checks his reading at four is still booked, just after the storm",
+      "labelAfter": {
+        "delivered": "finds his reading still booked, just after the storm",
+        "failed": "can't reach the bookings, just after the storm"
+      },
+      "says": "Meine Lesung um vier: my reading's at four. I'll check it's still booked once the storm hits.",
+      "saysAfter": {
+        "delivered": "Still booked for four, though AZ a went down: the standby had every booking.",
+        "failed": "Two minutes after the storm hit, the bookings won't load. Is my reading still on?"
+      },
       "backendCall": {
         "destinationId": "db"
       }
@@ -387,7 +400,7 @@
   "hints": [
     {
       "objectiveId": "through-the-storm",
-      "nudge": "Watch where the kites stop after AZ a fails. Follow one in the trace: is it the fleet that cannot answer, or the database?",
+      "nudge": "Click Felix: his kite flies two minutes after AZ a fails. Follow it in the trace: is it the fleet that cannot answer, or the database?",
       "pointer": {
         "text": "The web fleet runs only in AZ a, and so does the database. Their cards can spread each of them into AZ b.",
         "highlight": "resource:asg"
@@ -396,7 +409,7 @@
     },
     {
       "objectiveId": "reads-after-failover",
-      "nudge": "After the storm every instance runs in AZ b. Can they all reach the database?",
+      "nudge": "After the storm every instance runs in AZ b. Follow Felix's kite: can the app tier reach the database from there?",
       "pointer": {
         "text": "The database's security group lists who may connect. An address range belongs to one subnet, in one zone.",
         "highlight": "resource:db"

@@ -57,6 +57,7 @@ export {
   HEALTH_CHECK_TICKS,
   FAILOVER_TICKS,
   type AlarmState,
+  type CrowdFlight,
   type CrowdRecord,
   type TickRecord,
   type ZoneCount,

@@ -315,6 +315,41 @@ describe('the crowd through the storm', () => {
   })
 })
 
+describe('a named kite flying at a minute of the storm (ADR 0046)', () => {
+  // Level 6's Felix flies two minutes after AZ a fails, through the sky as it is then.
+  const flyAt = (scene: Scene, ticks: number[]) =>
+    simulateCrowd(
+      scene,
+      CROWD,
+      stormDay(10, 4),
+      ticks.map((tick) => ({ tick, fly: (live: Scene) => evaluateFlow(live, withDatabaseCall) })),
+    ).flights ?? []
+
+  it('sees the database fail over: failing over for FAILOVER_TICKS, then answered from AZ b', () => {
+    const [before, during, after] = flyAt(stormScene({ database: { multiAz: true } }), [
+      FAIL_AT - 1,
+      FAIL_AT,
+      FAIL_AT + FAILOVER_TICKS,
+    ])
+    expect(before?.outcome).toBe('delivered')
+    expect(failingStep(during!)?.explanation).toMatch(/is failing over/)
+    expect(during?.outcome).not.toBe('delivered')
+    expect(after?.outcome).toBe('delivered')
+    expect(after?.trace.at(-1)?.explanation).toMatch(/from its primary in AZ b/)
+  })
+
+  it('sees a single-AZ database down, where the same flight before the storm is answered', () => {
+    const [before, later] = flyAt(stormScene(), [FAIL_AT - 1, FAIL_AT + 3])
+    expect(before?.outcome).toBe('delivered')
+    expect(failingStep(later!)?.explanation).toMatch(/is down: it ran only in AZ a/)
+  })
+
+  it('gives null for a minute the run never reaches, and nothing when none is asked for', () => {
+    expect(flyAt(stormScene(), [10])).toEqual([null])
+    expect(simulateCrowd(stormScene(), CROWD, stormDay(2, 4)).flights).toBeUndefined()
+  })
+})
+
 describe('predicates for the storm', () => {
   const day = (scene: Scene) => simulateCrowd(scene, CROWD, stormDay(16, 8))
   const holds = (scene: Scene, predicate: Parameters<typeof evaluatePredicate>[2]) =>

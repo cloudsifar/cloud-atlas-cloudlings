@@ -315,7 +315,8 @@ only the S3 access decision applies.
 - **Tests.** `tests/engine/auto-scaling.test.ts`: "capacity", "timed-out kites",
   "target tracking scaling", "what each tick records", "crowd predicates";
   `tests/engine/storm.test.ts`: "the crowd through the storm", "predicates for the
-  storm".
+  storm", "a named kite flying at a minute of the storm"; Level 6's four Cloudlings in
+  `tests/levels/felixInTheStorm.test.ts`.
 - **Since Level 6** (ADR 0014), each tick also:
   - builds a live scene for that minute (`liveScene`): the group's instances by zone,
     those in a failed zone unhealthy, the databases' status and primary;
@@ -331,6 +332,17 @@ only the S3 access decision applies.
   The record keeps the failed zones, each database's status and zones, each serving
   target's zone and outcome, each group's instances by zone and its replacements, and
   `stopped`: the first journey that reached a target but failed after it.
+
+- **Flights at a minute** (ADR 0046). `simulateCrowd` takes an optional fourth
+  argument, a list of `CrowdFlight`s: `{ tick, fly }`, where `fly` is called with the
+  live scene of that tick and returns a `FlowResult`. The record's `flights` holds each
+  result, in order, or `null` for a tick the run never reaches; with no flights asked,
+  the record has no `flights`. The engine stays pure: `fly` is the caller's evaluation
+  (`runLevel` in `src/levels/run.ts` passes `evaluateFlow` on the kite's flow), and a
+  flight changes nothing in the crowd's run. This is how Level 6's Felix checks his
+  reading two minutes after AZ a fails: his journey meets the zone as it is then (a
+  fleet instance there down, the database failing over or answering from AZ b), where a
+  kite with no minute meets the sky as built.
 
 - **Not modelled yet.** Instance failure outside an AZ failure; the cost of
   instance-hours over the run; the load balancer's own capacity.

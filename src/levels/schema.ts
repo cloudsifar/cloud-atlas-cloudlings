@@ -149,6 +149,14 @@ export type Kite = {
    */
   signedIn?: boolean
   /**
+   * In a level with a crowd, the kite flies at this minute of the crowd's run (0 is the
+   * first), through the sky as the run has left it: a failed zone's instances gone, a
+   * database failing over or failed over (Level 6's Felix, just after the storm; ADR
+   * 0046). Left out, it flies through the sky as built, before anything happens. Its trace
+   * says the minute.
+   */
+  atMinute?: number
+  /**
    * The Cloudling is not in the sky until the narrator reaches step `appearsAt` (Level
    * 10's stranger, who turns up in the evening). Reaching that step makes the last flight
    * out of date, as a move does.

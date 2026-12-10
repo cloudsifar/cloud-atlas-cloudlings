@@ -242,16 +242,44 @@ export function runLevel(
   // with what the Cloudlings' earlier jobs saved, and the copies the servers make.
   const files = filesSavedBefore(level, narrationIndex)
   copyDisksAcross(scene, files)
-  const kiteRuns = populationAt(level, narrationIndex).map((kite, index) => {
-    const flow = kiteToFlow(kite, index)
-    return { kite, flow, result: evaluateFlow(scene, flow, files, routeOffers(level)) }
-  })
-  // The crowd steps through the level's timeline: its usual size, changed by its events.
+  const population = populationAt(level, narrationIndex)
   const playsCrowd = crowdInForce(level, narrationIndex)
+  // A kite with a minute flies then, through the sky as the crowd's run has left it
+  // (Level 6's Felix, just after the storm; ADR 0046). The rest fly through the sky as
+  // built, before anything happens.
+  const timed = (kite: Kite) =>
+    level.crowd !== undefined && playsCrowd && kite.atMinute !== undefined
+  const staticRuns = population.map((kite, index) => {
+    const flow = kiteToFlow(kite, index)
+    return timed(kite)
+      ? null
+      : { kite, flow, result: evaluateFlow(scene, flow, files, routeOffers(level)) }
+  })
+  const flights = population.flatMap((kite, index) =>
+    timed(kite)
+      ? [
+          {
+            index,
+            tick: kite.atMinute ?? 0,
+            fly: (live: Scene) =>
+              evaluateFlow(live, kiteToFlow(kite, index), files, routeOffers(level)),
+          },
+        ]
+      : [],
+  )
+  // The crowd steps through the level's timeline: its usual size, changed by its events.
   const crowd =
     level.crowd && playsCrowd
-      ? simulateCrowd(scene, level.crowd, crowdTimeline(level.crowd, level.events))
+      ? simulateCrowd(scene, level.crowd, crowdTimeline(level.crowd, level.events), flights)
       : null
+  const kiteRuns = population.map((kite, index) => {
+    const known = staticRuns[index]
+    if (known) return known
+    const flow = kiteToFlow(kite, index)
+    // A minute the run never reached: the sky as built, as for any other kite.
+    const flown = crowd?.flights?.[flights.findIndex((flight) => flight.index === index)]
+    return { kite, flow, result: flown ?? evaluateFlow(scene, flow, files, routeOffers(level)) }
+  })
   const pipeline = runPipeline(level, scene, narrationIndex, files)
   // The viewers watch over the same minutes as the crowd (or one minute, with no crowd).
   const audience =

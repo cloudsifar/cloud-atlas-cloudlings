@@ -59,7 +59,8 @@ const KIND_NAMES: Record<Kite['kind'], string> = {
  */
 export function traceTitles(kite: Kite, landed: string): { heading: string; subtitle: string } {
   const kind = KIND_NAMES[kite.kind]
-  const where = `${kite.ip} · port ${kite.port}${kite.payload === 'malicious' ? ' · malicious payload' : ''}`
+  // A kite that flies at a minute of the crowd's run says which (ADR 0046).
+  const where = `${kite.ip} · port ${kite.port}${kite.payload === 'malicious' ? ' · malicious payload' : ''}${kite.atMinute !== undefined ? ` · minute ${kite.atMinute}` : ''}`
   if (!kite.name) return { heading: `${kind}: ${landed}`, subtitle: `From ${where}` }
   const { first, role } = splitName(kite.name)
   const lead = role

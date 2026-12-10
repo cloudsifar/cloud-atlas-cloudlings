@@ -20,6 +20,7 @@ import {
   type CheckKind,
   type CrowdRecord,
   type EfsFileSystem,
+  type FlowOutcome,
   type PipelineRecord,
   type RdsDatabase,
   type Resource,
@@ -283,6 +284,12 @@ export type SkyViewModel = {
   drag: DragView | null
   /** The Cloudling saying what it wants, and for how long it has been saying it. */
   speech: { kiteId: string; age: number } | null
+  /**
+   * Each named kite's outcome in the run on show. A regular whose kite flew with the crowd
+   * has no script of its own, so its words once landed come from here (Level 6's Felix;
+   * ADR 0046).
+   */
+  outcomes?: Readonly<Record<string, FlowOutcome>>
   reducedMotion: boolean
 }
 
@@ -3056,10 +3063,18 @@ function drawSpeech(
   // "Got frame 12" rather than "Is frame 12 in yet?").
   const script = model.scripts.find((each) => each.kiteRun.kite.id === kite.id)
   const phase = script ? frameAt(script, model.runTime).phase : undefined
-  const landed = phase === 'ending' || phase === 'done'
+  // A regular whose kite flew with the crowd has no script: it has landed once the whole
+  // run has (Level 6's Felix, whose kite flew at minute 10; ADR 0046).
+  const outcome = script
+    ? phase === 'ending' || phase === 'done'
+      ? script.kiteRun.result.outcome
+      : undefined
+    : model.crowd && model.runTime === Infinity
+      ? model.outcomes?.[kite.id]
+      : undefined
   const words =
-    landed && script && kite.saysAfter
-      ? gotThrough(script.kiteRun.result.outcome)
+    outcome !== undefined && kite.saysAfter
+      ? gotThrough(outcome)
         ? kite.saysAfter.delivered
         : kite.saysAfter.failed
       : kite.says

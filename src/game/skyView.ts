@@ -383,6 +383,12 @@ export function createSkyView(
         speech && timestamp - speech.startedAt < SPEECH_DURATION
           ? { kiteId: speech.kiteId, age: timestamp - speech.startedAt }
           : null,
+      outcomes:
+        showRun && state.lastRun
+          ? Object.fromEntries(
+              state.lastRun.kiteRuns.map((each) => [each.kite.id, each.result.outcome]),
+            )
+          : {},
       reducedMotion,
     })
     frameRequest = requestAnimationFrame(frame)

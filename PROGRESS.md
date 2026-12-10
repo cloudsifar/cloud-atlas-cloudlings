@@ -188,7 +188,7 @@ Running log. Newest state first; updated at the end of every milestone.
 1. **The toolchain on Windows after each milestone.** It last ran on Level 12 (5
    December 2026, above): all 769 tests, the build and lint passed. After the next
    change, on Windows, after `git pull`: `npm ci --ignore-scripts` (expect no audit
-   findings), then `npm test` (59 test files and **928 passed** today, including the 40
+   findings), then `npm test` (60 test files and **942 passed** today, including the 40
    cases in `tests/tooling/vitest-shim.test.ts`), `npm run build` (writes `dist/`,
    including `dist/sounds/README.md`, and should no longer warn about chunk size) and
    `npm run lint`. Read each output, not only the exit code.
@@ -325,6 +325,18 @@ Running log. Newest state first; updated at the end of every milestone.
     - whether the finding texts, which now quote the rule, read well in the star panel
       and on the results card, and whether the dashed tidy-up list reads as costing
       nothing.
+11. **Level 6 with Felix** (ADR 0046, 10 December 2026). Checked in tests, and in
+    headless Chromium: the first flight's narration and Felix's trace header, and his
+    bubble after the first flight and in the finished sky. Still to see in a real
+    browser:
+    - his trace at each fix: a fleet instance in AZ a that is down; then rds-db-sg's
+      address range; then the database down without Multi-AZ; then answered in AZ b;
+    - his bubble before a flight, after each flight, and back to his first words after
+      a change to the sky;
+    - "· minute 10" in his trace's small print, and minutes 2, 4 and 6 in Lena's,
+      Hannah's and Jonas's, beside the weather station's minutes;
+    - whether the narrator's pointers to him (steps 1, 2, 6 and 7, and both hints) read
+      well.
 
 ## Known issues
 
@@ -1437,3 +1449,18 @@ Two places where the brief's wording was made more exact:
   bands' blue, gold sunlight, the white burst, red with smoke, grey) then followed the
   cloud, checked in headless Chromium. Simon chose to let it stretch to fill its column;
   Level 11's two buckets name the same picture.
+- **Session 3, continued: Felix in the storm (10 December 2026, ADR 0046).**
+  - Simon: "I want to give Felix something to do on level 6, that is more interesting
+    than the anonymous cloudling. that way the couple we introduce on level 4 join the
+    couple from level 5 and all 4 German cloudling characters are present in level 6."
+  - Felix, the Hamburg poet from Level 4, takes the anonymous regular's place. He checks
+    his reading at minute 10, two minutes after AZ a fails, through the sky as the storm
+    has left it: a new `atMinute` on a population kite, flown by `simulateCrowd` on that
+    minute's live scene. His trace meets each of the three fixes in turn, and his words
+    after a flight follow his kite (a regular's `saysAfter` now works once a crowd run
+    has landed). Lena, Hannah and Jonas fly at minutes 2, 4 and 6, before the storm:
+    their traces are unchanged, but no longer say the database answered in AZ a in a run
+    where AZ a went down without saying when.
+  - Minute 11 was tried first; the first run stops after minute 10 (ADR 0015), so a test
+    now holds every timed kite inside the minutes each run plays. Narration steps 1, 2, 6
+    and 7 and both hints point at Felix; Level 5 is unchanged. 942 tests pass offline.

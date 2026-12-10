@@ -119,3 +119,7 @@ restructuring of levels 4 -6 with the new identity."
 **Superseded in part by ADR 0042 (9 December 2026).** Level 4's bucket spans the full
 height of its column again, and CloudWatch's readout moved onto a board beside the
 station's post.
+
+**Extended by ADR 0046 (10 December 2026).** Felix comes back in Level 6 in the anonymous
+regular's place, so all four of the chapter's Cloudlings are there. He checks his reading
+two minutes after AZ a fails, and Lena, Hannah and Jonas fly before the storm.

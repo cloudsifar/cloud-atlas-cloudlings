@@ -329,6 +329,14 @@ export function validateLevel(value: unknown, knownFactCardIds: string[]): strin
       errors.push(`${path}.changes.labelAfter: expected { delivered, failed? } labels`)
     if (kite.appearsAt !== undefined && !stepIds.has(kite.appearsAt))
       errors.push(`${path}.appearsAt: there is no narrator step "${kite.appearsAt}"`)
+    // A minute of the crowd's run (ADR 0046): there must be a crowd, and the minute in it.
+    if (kite.atMinute !== undefined) {
+      const ticks = level.crowd?.ticks
+      if (ticks === undefined)
+        errors.push(`${path}.atMinute: the level has no crowd whose run it could fly in`)
+      else if (!(Number.isInteger(kite.atMinute) && kite.atMinute >= 0 && kite.atMinute < ticks))
+        errors.push(`${path}.atMinute: expected a whole minute from 0 to ${ticks - 1}`)
+    }
     if (kite.name !== undefined && (typeof kite.name !== 'string' || kite.name === ''))
       errors.push(`${path}.name: expected who the Cloudling is`)
     if (kite.signedIn !== undefined && typeof kite.signedIn !== 'boolean')

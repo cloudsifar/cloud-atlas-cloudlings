@@ -263,6 +263,19 @@ frame 12." }`. What the Cloudling says when clicked once its kite has landed, if
   balancer signs visitors in with.
 - `appearsAt` (optional, Level 10): the Cloudling is not in the sky until that narrator
   step (the evening's stranger). Reaching it marks the last flight out of date.
+- `atMinute` (optional, Level 6): in a level with a `crowd`, the kite flies at that
+  minute of the crowd's run (0 is the first, `ticks` − 1 the last), through the sky as
+  the run has left it then: a failed zone's instances down, a database failing over or
+  answering from its standby, the load balancer's targets as their health checks have
+  them. Left out, a regular's journey meets the sky as built, before any event, even
+  after a storm: give a minute to any regular whose trace the story asks the player to
+  read once an event has happened, and to those beside it. Its trace's small print ends
+  "· minute 10". Pick a minute every run shows: a run that
+  settles with nothing answered plays only two minutes past the minute it settled in
+  (Level 6's first run plays minutes 0 to 10; `playedTicks` in
+  `src/game/crowdPlayback.ts`). Once the run has landed, the Cloudling's `saysAfter`
+  follows its own kite. Level 6: Lena, Hannah and Jonas at minutes 2, 4 and 6, before
+  the storm; Felix at minute 10, two minutes after it (ADR 0046).
 - `address` and `object` (optional, Level 12): a kite aimed at a Route 53 hosted zone
   (`destinationId`) asks for one of its records by name (`"seats"`), and Route 53 answers
   first, as the first step of its journey. `object` is the file it asks a CloudFront

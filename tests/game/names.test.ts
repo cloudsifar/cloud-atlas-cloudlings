@@ -39,6 +39,25 @@ describe('traceTitles', () => {
     expect(titles.subtitle).toBe('Key animator · green kite from 198.51.100.10 · port 443')
   })
 
+  it('says the minute of the crowd’s run a kite flies at (ADR 0046)', () => {
+    const felix: Kite = {
+      id: 'green-4',
+      kind: 'friendly',
+      name: 'Felix, poet with a small press in Hamburg',
+      groundPosition: 3,
+      ip: '203.0.113.24',
+      destinationId: 'alb',
+      port: 443,
+      payload: 'clean',
+      atMinute: 10,
+      label: 'checks his reading',
+      says: 'Still booked?',
+    }
+    expect(traceTitles(felix, 'checks his reading').subtitle).toBe(
+      'Poet with a small press in Hamburg · green kite from 203.0.113.24 · port 443 · minute 10',
+    )
+  })
+
   it('keeps the kite colour as the heading when the Cloudling has no name', () => {
     const titles = traceTitles(base, 'uploads key frame 12')
     expect(titles.heading).toBe('Green kite: uploads key frame 12')
@@ -78,7 +97,17 @@ describe('each chapter’s cast', () => {
   it('brings Frankfurt’s cast back through its chapter (ADR 0040)', () => {
     expect(firstNames('skyway')).toEqual(['Lena', 'Felix'])
     expect(firstNames('crowd-day')).toEqual(['Hannah', 'Jonas'])
-    expect(firstNames('storm-front')).toEqual(['Lena', 'Hannah', 'Jonas'])
+    expect(firstNames('storm-front')).toEqual(['Lena', 'Hannah', 'Jonas', 'Felix'])
+  })
+
+  it('gathers all four in Level 6: the couple from Level 4 joins the couple from Level 5 (ADR 0046)', () => {
+    // Simon: "all 4 German cloudling characters are present in level 6".
+    const finale = firstNames('storm-front')
+    for (const name of [...firstNames('skyway'), ...firstNames('crowd-day')])
+      expect(finale, name).toContain(name)
+    // And none of Level 6's regulars is left anonymous.
+    const level = LEVELS.find((candidate) => candidate.slug === 'storm-front')
+    expect(level?.population.every((kite) => kite.name !== undefined)).toBe(true)
   })
 
   it('names São Paulo’s Cloudlings, and leaves N. Virginia’s unnamed (ADR 0039)', () => {
