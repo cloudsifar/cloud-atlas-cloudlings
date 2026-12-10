@@ -294,6 +294,42 @@ export const FLEET_INSTANCE_SIZE = {
   height: manifest.sprites['cloud.altocumulus.fleet-instance'].height,
 }
 
+/** How far apart filing cabinets stand along a long, unlabelled stretch of EFS mist. */
+const CABINET_SPACING = 110
+
+/**
+ * Where an EFS file system's filing cabinets stand along its mist (ADR 0051): in each
+ * stretch its labels (`taken`, from and to) leave free, one in the middle if one fits
+ * with a few pixels to spare either side, or one every 110 pixels in a long stretch;
+ * none on the mist's thin, rounded ends. The centres, left to right.
+ */
+export function cabinetSpots(
+  mist: { x: number; width: number },
+  taken: ReadonlyArray<readonly [number, number]>,
+  cabinetWidth: number,
+): number[] {
+  const margin = 4
+  const end = 14
+  const from = mist.x + end
+  const to = mist.x + mist.width - end
+  const spans = taken
+    .map(([a, b]) => [Math.min(a, b), Math.max(a, b)] as const)
+    .sort((first, second) => first[0] - second[0])
+  const spots: number[] = []
+  let cursor = from
+  for (const [start, stop] of [...spans, [to, Infinity] as const]) {
+    const room = Math.min(start, to) - cursor
+    if (room >= cabinetWidth + margin * 2) {
+      const count = Math.max(1, Math.floor(room / CABINET_SPACING))
+      for (let index = 0; index < count; index += 1)
+        spots.push(Math.round(cursor + (room * (index + 0.5)) / count))
+    }
+    cursor = Math.max(cursor, stop)
+    if (cursor >= to) break
+  }
+  return spots
+}
+
 function centred(centre: Point, kind: ResourceKind): Rect {
   const { width, height } = spriteSize(kind)
   return { x: centre.x - width / 2, y: centre.y - height / 2, width, height }
@@ -423,12 +459,14 @@ function computeLayout(scene: Scene, extras: SkyExtras): SceneLayout {
   placeInSubnet('nat-gateway')
 
   // An EBS volume hangs off the lower right of its instance: tied to it, in its zone.
+  // Centred 18 pixels past the instance's edge, where the 64-wide placeholder was, so its
+  // caption stays clear of the instance's own (ADR 0051).
   for (const volume of resourcesOfKind(scene, 'ebs-volume')) {
     const instance = clouds[volume.instanceId]
     if (!instance) continue
     const { width, height } = spriteSize('ebs-volume')
     clouds[volume.id] = {
-      x: instance.x + instance.width - 14,
+      x: instance.x + instance.width + 18 - width / 2,
       y: instance.y + instance.height - height + 4,
       width,
       height,

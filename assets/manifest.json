@@ -122,14 +122,14 @@
       "description": "KMS key (customer managed): Simon's thin cirrostratus veil with a brass key lying in it (10 December 2026), in the high band, with a faint halo in the key's colour. Every cloud encrypted with this key wears the same halo."
     },
     "cloud.cirrocumulus.session-manager": {
-      "file": null,
+      "file": "cirrocumulus-session-manager.webp",
       "width": 120,
       "height": 44,
       "anchor": [0.5, 0.5],
       "highlight": null,
       "group": "Clouds",
       "priority": 1,
-      "description": "Session Manager (AWS Systems Manager): a high rippled cirrocumulus, the \"mackerel sky\", in the high band: the control layer above everything (Level 9). An operator's session comes down from it to the instance."
+      "description": "Session Manager (AWS Systems Manager): Simon's high, rippled cirrocumulus, the \"mackerel sky\", with a blank terminal window set into it, its cursor waiting (10 December 2026). In the high band: the control layer above everything (Level 9). An operator's session comes down from it to the instance."
     },
     "construct.waf-net": {
       "file": "waf-net.webp",
@@ -759,22 +759,31 @@
       "repeat": "stretch"
     },
     "construct.efs-mist": {
-      "file": null,
+      "file": "efs-mist.webp",
       "width": 300,
       "height": 26,
       "anchor": [0.5, 0.5],
       "group": "Clouds",
       "priority": 1,
-      "description": "EFS file system: a long low mist across the private subnets of both zones, which the instances dip into (Level 10). Drawn across the zones that have a mount target."
+      "description": "EFS file system: a long low mist across the private subnets of both zones, which the instances dip into (Level 10). Simon's mist (10 December 2026), with his filing cabinets painted out: the game stretches the mist to the zones' length and stands the cabinets (construct.efs-cabinet) in it where its labels leave room (ADR 0051)."
+    },
+    "construct.efs-cabinet": {
+      "file": "efs-cabinet.webp",
+      "width": 13,
+      "height": 26,
+      "anchor": [0.5, 1],
+      "group": "Clouds",
+      "priority": 1,
+      "description": "One of Simon's filing cabinets from his EFS mist (10 December 2026), its open drawer full of folders, cut out with the mist in front of its foot. Drawn standing in an EFS file system's mist, at its own proportions, in each stretch the mist's labels leave free (ADR 0051), and on the file system's tray card."
     },
     "construct.ebs-wisp": {
-      "file": null,
-      "width": 64,
-      "height": 22,
+      "file": "ebs-wisp.webp",
+      "width": 40,
+      "height": 26,
       "anchor": [0.5, 0.5],
       "group": "Clouds",
       "priority": 1,
-      "description": "EBS volume: a small dense wisp tied beneath its instance (Level 10). It belongs to one instance in one zone: only that instance can see it."
+      "description": "EBS volume: Simon's small dense wisp, curled at one end, holding a silver disc (10 December 2026), tied beneath its instance (Level 10). It belongs to one instance in one zone: only that instance can see it."
     },
     "effect.wind-lines": {
       "file": null,
@@ -874,24 +883,24 @@
       "description": "The Field Guide to the Sky's book icon."
     },
     "cloud.nimbostratus.sns-topic": {
-      "file": null,
+      "file": "nimbostratus-sns-topic.webp",
       "width": 104,
       "height": 40,
       "anchor": [0.5, 0.5],
       "highlight": null,
       "group": "Clouds",
       "priority": 1,
-      "description": "SNS topic: a nimbostratus, the cloud of steady rain, in the Regional column outside the VPC (Level 11). A message published to it rains down to every subscriber at once: the fan-out."
+      "description": "SNS topic: Simon's nimbostratus, the cloud of steady rain, its rain falling in four separate streams (10 December 2026), in the Regional column outside the VPC (Level 11). A message published to it rains down to every subscriber at once: the fan-out."
     },
     "cloud.nimbostratus.sqs-queue": {
-      "file": null,
+      "file": "nimbostratus-sqs-queue.webp",
       "width": 96,
       "height": 38,
       "anchor": [0.5, 0.5],
       "highlight": null,
       "group": "Clouds",
       "priority": 1,
-      "description": "SQS queue: a nimbostratus in the Regional column. It holds its rain until something receives it; during a backlog it is drawn darker and heavier, with the number of waiting messages beside it."
+      "description": "SQS queue: Simon's heavier nimbostratus, its rain hanging beneath it in soft curtains that fade before they land (10 December 2026), in the Regional column. It holds its rain until something receives it; during a backlog, the number of waiting messages is shown beside it."
     },
     "cloud.altocumulus.lambda-function": {
       "file": null,

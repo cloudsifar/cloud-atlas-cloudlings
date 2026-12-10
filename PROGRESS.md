@@ -188,7 +188,7 @@ Running log. Newest state first; updated at the end of every milestone.
 1. **The toolchain on Windows after each milestone.** It last ran on Level 12 (5
    December 2026, above): all 769 tests, the build and lint passed. After the next
    change, on Windows, after `git pull`: `npm ci --ignore-scripts` (expect no audit
-   findings), then `npm test` (64 test files and **976 passed** today, including the 40
+   findings), then `npm test` (65 test files and **981 passed** today, including the 40
    cases in `tests/tooling/vitest-shim.test.ts`), `npm run build` (writes `dist/`,
    including `dist/sounds/README.md`, and should no longer warn about chunk size) and
    `npm run lint`. Read each output, not only the exit code.
@@ -372,6 +372,13 @@ Running log. Newest state first; updated at the end of every milestone.
     - whether the hard hat, the key and the Cognito figure read at the game's size;
     - the brass key, bronze-olive under the high band's blue;
     - the tray, where flat clouds (the load balancer, the database) are now thin strips.
+16. **The second service clouds** (ADR 0051, 10 December 2026): Session Manager, the
+    EFS mist and its filing cabinets, the EBS wisp, and the SNS and SQS rain clouds.
+    Checked in tests, and in headless Chromium in Levels 9, 10 and 11, in the tray and
+    dragged. Still to see on Simon's screen:
+    - the cabinets in Level 10's mist (four) and Level 11's (two), between its labels;
+    - the EBS wisp, now 40 × 26, at its instance's lower right, and its disc;
+    - whether the SNS topics and SQS queues read as different kinds of rain cloud.
 
 ## Known issues
 
@@ -1556,3 +1563,12 @@ Two places where the brief's wording was made more exact:
   - The art README now says the sky is drawn at 1280 × 720 and enlarged to the window,
     so pictures drawn at twice their size don't show the extra detail yet. 976 tests
     pass offline.
+- **Session 3, continued: the second service clouds (10 December 2026, ADR 0051).**
+  - Simon's Session Manager (a blank terminal window in a mackerel sky), EFS mist, EBS
+    wisp, and SNS and SQS rain clouds replace their placeholders.
+  - He gave the EFS mist filing cabinets instead of the prompt's sheets of paper. The
+    mist is drawn as long as both zones, so the cabinets were painted out of it and one
+    cut out: the mist stretches, and cabinets stand in it at their own proportions
+    wherever its labels leave room, four in Level 10 and two in Level 11.
+  - The EBS wisp's box is 40 × 26, the picture's shape, centred where the old box was,
+    so its caption stays clear of its instance's. 981 tests pass offline.

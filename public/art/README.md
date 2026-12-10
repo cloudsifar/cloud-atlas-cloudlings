@@ -99,6 +99,24 @@ off the sides of their pictures, so their last 4% at each side fades out.
 its cloudlets, for the Auto Scaling group in the tray and while it is dragged. In the
 sky a group is one fleet cloudlet per instance.
 
+Then five more (10 December 2026), to prompts:
+
+- `cirrocumulus-session-manager.webp`: Session Manager, a blank terminal window set into a
+  rippled mackerel sky.
+- `efs-mist.webp` and `efs-cabinet.webp`: an EFS file system, a long mist with filing
+  cabinets standing in it.
+- `ebs-wisp.webp`: an EBS volume, a curled wisp holding a silver disc.
+- `nimbostratus-sns-topic.webp`: an SNS topic, a rain cloud whose rain falls in four
+  separate streams.
+- `nimbostratus-sqs-queue.webp`: an SQS queue, a heavier rain cloud whose rain hangs in
+  curtains that fade before they land.
+
+The EFS mist is drawn as long as both zones (580 pixels in Level 10, 360 in Level 11), so
+its picture was split (ADR 0051): the mist, with the cabinets painted out, stretches to
+that length, and one cabinet, cut out, is stood in it at its own proportions wherever the
+mist's labels leave room. The EBS wisp was drawn rounder than its 64 × 22 box, so the box
+became 40 × 26.
+
 The tray draws each cloud's box scaled down without stretching (a box flatter than 4:1
 at 4:1), so a long, flat cloud is a thin strip there. A cloud being dragged is its
 picture, pale.

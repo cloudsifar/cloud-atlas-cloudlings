@@ -26,6 +26,8 @@ import {
   type TraceStep,
 } from '../engine'
 import {
+  ART,
+  artPicture,
   frameLabels,
   wellArchitectedShortfalls,
   bandOf,
@@ -119,14 +121,19 @@ function familyIcon(kind: ResourceKind): HTMLCanvasElement {
   const context = icon.getContext('2d')
   const { width, height } = trayIconSize(spriteSize(kind))
   const [x, y] = [Math.round((72 - width) / 2), Math.round((40 - height) / 2)]
+  const look = { tint: ['#aecfeb'], sunlight: 0, burst: 0, opacity: 1 }
   if (context)
-    drawCloud(context, GENUS_OF[kind], x, y, width, height, {
-      tint: ['#aecfeb'],
-      sunlight: 0,
-      burst: 0,
-      opacity: 1,
-      art: spriteIdOf(kind),
+    drawCloud(context, GENUS_OF[kind], x, y, width, height, { ...look, art: spriteIdOf(kind) })
+  // The EFS mist's filing cabinet stands in the middle of it, as in the sky (ADR 0051).
+  if (context && kind === 'efs-file-system' && artPicture('construct.efs-cabinet')) {
+    const cabinet = ART['construct.efs-cabinet']
+    const scale = height / spriteSize(kind).height
+    const [w, ht] = [Math.round(cabinet.width * scale), Math.round(cabinet.height * scale)]
+    drawCloud(context, 'mist', Math.round(36 - w / 2), y + height - ht, w, ht, {
+      ...look,
+      art: 'construct.efs-cabinet',
     })
+  }
   return icon
 }
 

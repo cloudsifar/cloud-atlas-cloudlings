@@ -38,6 +38,7 @@ import {
   type RegionCode,
 } from '../levels'
 import {
+  ART,
   artPicture,
   artPoint,
   drawArt,
@@ -51,6 +52,7 @@ import { canStartConnection } from './edits'
 import { CHECK_LABELS, splitName } from './labels'
 import { HALFTONE_OPACITY, INK, PAPER as UI_PAPER, REGION_UI, withOpacity } from './uiTheme'
 import {
+  cabinetSpots,
   captionRoom,
   bandOf,
   centreOf,
@@ -87,6 +89,7 @@ import {
   drawKite,
   drawString,
   PENCIL,
+  type CloudLook,
   type KiteState,
   type Mood,
 } from './placeholderArt'
@@ -367,6 +370,18 @@ function caption(
     }
   }
   context.restore()
+}
+
+/** How wide caption() writes `text` at `size`, zone and subnet letters in bold. */
+function captionWidth(context: CanvasRenderingContext2D, text: string, size: number): number {
+  context.save()
+  let total = 0
+  for (const segment of letterSegments(text)) {
+    context.font = `${segment.bold ? 'bold ' : ''}${size}px ${CAPTION_FONT}`
+    total += context.measureText(segment.text).width
+  }
+  context.restore()
+  return total
 }
 
 /** A group's instances by zone when it is not flying: spread evenly across its subnets. */
@@ -1534,6 +1549,8 @@ function drawClouds(
         rect.height,
         look,
       )
+      if (resource.kind === 'efs-file-system')
+        drawFilingCabinets(context, scene, layout, resource, { ...rect, y }, look)
     }
     context.restore()
     if (resource.kind === 'efs-file-system')
@@ -1996,8 +2013,46 @@ function drawMountTargets(
     context.fill()
     context.stroke()
     context.restore()
-    caption(context, `mount target · AZ ${subnet.availabilityZone}`, x + 11, middle + 1, 10, 'left')
+    caption(context, mountTargetCaption(subnet), x + 11, middle + 1, 10, 'left')
   }
+}
+
+const mountTargetCaption = (subnet: { availabilityZone: string }) =>
+  `mount target · AZ ${subnet.availabilityZone}`
+
+/**
+ * Simon's filing cabinets, standing in an EFS file system's mist where its labels leave
+ * room (ADR 0051). The mist is stretched to the zones' length, the cabinets drawn at their
+ * own proportions, so they never are. None until their picture has arrived.
+ */
+function drawFilingCabinets(
+  context: CanvasRenderingContext2D,
+  scene: Scene,
+  layout: SceneLayout,
+  fileSystem: EfsFileSystem,
+  mist: Rect,
+  look: CloudLook,
+): void {
+  if (!artPicture('construct.efs-cabinet')) return
+  // The labels on the mist: each mount target's marker and caption, and the file system's
+  // own caption in the middle (drawCaptions).
+  const taken: [number, number][] = []
+  for (const target of fileSystem.mountTargets) {
+    const subnet = scene.subnets.find((each) => each.id === target.subnetId)
+    const cell = layout.subnets[target.subnetId]
+    if (!subnet || !cell) continue
+    const x = mountTargetX(cell)
+    taken.push([x - 7, x + 11 + captionWidth(context, mountTargetCaption(subnet), 10)])
+  }
+  const name = captionWidth(context, `${fileSystem.name} · EFS`, 12)
+  const middle = centreOf(mist).x
+  taken.push([middle - name / 2, middle + name / 2])
+  const { width, height } = ART['construct.efs-cabinet']
+  for (const x of cabinetSpots(mist, taken, width))
+    drawCloud(context, 'mist', x - width / 2, mist.y + mist.height - height, width, height, {
+      ...look,
+      art: 'construct.efs-cabinet',
+    })
 }
 
 /** Where a session's kite hangs from: Session Manager's cloud, if this is a session. */
