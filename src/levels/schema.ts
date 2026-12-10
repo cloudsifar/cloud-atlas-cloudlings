@@ -238,6 +238,37 @@ export type NarrationStep = {
    * Simon, Level 11 step 5, 3 December 2026 (ADR 0031).
    */
   notYet?: string
+  /**
+   * Only on a step that waits for the scene (`advanceWhen` kind "scene"): what Professor
+   * Oktas, the narrator, says when the player clicks him, one line for each part of the
+   * step's goal, in order (the parts of an `all-of`, or the goal itself). He lists the
+   * parts that are done and nudges at the first that isn't, in the level's way of
+   * answering (`Level.professor`; ADR 0047).
+   */
+  professor?: ProfessorLine[]
+}
+
+/**
+ * How Professor Oktas answers the player who clicks him, as the levels go on (ADR 0047).
+ * tells: Levels 1 to 3, the whole instruction ("Click the load balancer and …").
+ * points: Levels 4 to 9, where to look ("Check the web fleet's subnets.").
+ * asks: Levels 10 to 12, what's done, and what else the step needs, as a question.
+ */
+export const PROFESSOR_TONES = ['tells', 'points', 'asks'] as const
+export type ProfessorTone = (typeof PROFESSOR_TONES)[number]
+
+/** What Professor Oktas says about one part of a step's goal (ADR 0047). */
+export type ProfessorLine = {
+  /**
+   * Once the part is done, after "So you've": "added the public route to the Internet
+   * Gateway". Needed when the goal has more than one part.
+   */
+  done?: string
+  /**
+   * While the part isn't done, in a level where he tells (the whole instruction) or points
+   * ("Check …"). Left out where he asks.
+   */
+  nudge?: string
 }
 
 /**
@@ -334,6 +365,8 @@ export type Level = {
   /** One line: what the level teaches. */
   concept: string
   guidance: 'full' | 'hints' | 'minimal'
+  /** How Professor Oktas answers when the player clicks him on a step (ADR 0047). */
+  professor: ProfessorTone
   /**
    * The least-privilege star judges security groups' outbound rules as well as inbound
    * (ADR 0024: Levels 10 on). Left out, only inbound rules are judged.

@@ -4,6 +4,7 @@
   "title": "Rain on Demand",
   "concept": "An S3 bucket sends an event for each new object to one destination; an SNS topic fans it out, one SQS queue per job. A Lambda function polling its queue loses nothing when it fails: the message is tried again. A message that can never succeed is set aside in a dead-letter queue after maxReceiveCount tries (at least 5), for a person to fix and redrive.",
   "guidance": "hints",
+  "professor": "asks",
   "judgeOutboundRules": true,
   "region": "ap-northeast-1",
   "azs": 2,
@@ -212,6 +213,17 @@
         "palette:thumbnails-bucket",
         "palette:thumbnail-queue",
         "palette:thumbnail-function"
+      ],
+      "professor": [
+        {
+          "done": "dragged in thumbnails-bucket"
+        },
+        {
+          "done": "dragged in thumbnail-queue"
+        },
+        {
+          "done": "dragged in thumbnail-function"
+        }
       ]
     },
     {
@@ -234,14 +246,31 @@
       "advanceWhen": {
         "kind": "scene",
         "predicate": {
-          "kind": "function-set-up",
-          "functionId": "thumbnail-function",
-          "triggerQueueId": "thumbnail-queue",
-          "outputBucketId": "thumbnails-bucket"
+          "kind": "all-of",
+          "predicates": [
+            {
+              "kind": "function-set-up",
+              "functionId": "thumbnail-function",
+              "triggerQueueId": "thumbnail-queue"
+            },
+            {
+              "kind": "function-set-up",
+              "functionId": "thumbnail-function",
+              "outputBucketId": "thumbnails-bucket"
+            }
+          ]
         }
       },
       "highlight": "resource:thumbnail-function",
-      "pulse": ["function-trigger:thumbnail-function", "function-output:thumbnail-function"]
+      "pulse": ["function-trigger:thumbnail-function", "function-output:thumbnail-function"],
+      "professor": [
+        {
+          "done": "set thumbnail-function to poll thumbnail-queue"
+        },
+        {
+          "done": "set thumbnail-function to save to thumbnails-bucket"
+        }
+      ]
     },
     {
       "id": "thumbnail-role",
@@ -278,7 +307,21 @@
         }
       },
       "highlight": ["palette:thumbnail-role", "resource:thumbnail-function"],
-      "pulse": ["function-role:thumbnail-function", "role-statements:thumbnail-role"]
+      "pulse": ["function-role:thumbnail-function", "role-statements:thumbnail-role"],
+      "professor": [
+        {
+          "done": "made thumbnail-role the function's execution role"
+        },
+        {
+          "done": "allowed sqs:Receive on thumbnail-queue"
+        },
+        {
+          "done": "allowed s3:Read on animation-frames-bucket"
+        },
+        {
+          "done": "allowed s3:Write on thumbnails-bucket"
+        }
+      ]
     },
     {
       "id": "thumbnails",

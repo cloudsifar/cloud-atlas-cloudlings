@@ -4,6 +4,7 @@
   "title": "Skyway",
   "concept": "A new Region, measured. CloudWatch showed two large upload servers almost idle. A gateway endpoint gave S3 a private road, so the NAT Gateway had nothing left to carry. Trusted Advisor then found what cost money for nothing, and what one zone's failure would take down.",
   "guidance": "hints",
+  "professor": "points",
   "region": "eu-central-1",
   "azs": 2,
   "narration": [

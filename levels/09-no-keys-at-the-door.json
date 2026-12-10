@@ -4,6 +4,7 @@
   "title": "No Keys at the Door",
   "concept": "Session Manager reaches a managed instance over the connection its own SSM Agent opens, so the instance needs no inbound port, no public address, no bastion host and no SSH key, and nothing has to change when an administrator's address does.",
   "guidance": "hints",
+  "professor": "points",
   "region": "sa-east-1",
   "azs": 2,
   "lockedIds": [
@@ -204,7 +205,12 @@
           "kind": "resource-exists",
           "resourceId": "ssm"
         }
-      }
+      },
+      "professor": [
+        {
+          "nudge": "Check the tray: Session Manager goes in the high band."
+        }
+      ]
     },
     {
       "id": "role",
@@ -219,7 +225,12 @@
           "action": "ssm:ManagedInstance",
           "resourceId": "ssm"
         }
-      }
+      },
+      "professor": [
+        {
+          "nudge": "Check app-role's permissions."
+        }
+      ]
     },
     {
       "id": "nat",

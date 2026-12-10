@@ -188,7 +188,7 @@ Running log. Newest state first; updated at the end of every milestone.
 1. **The toolchain on Windows after each milestone.** It last ran on Level 12 (5
    December 2026, above): all 769 tests, the build and lint passed. After the next
    change, on Windows, after `git pull`: `npm ci --ignore-scripts` (expect no audit
-   findings), then `npm test` (60 test files and **942 passed** today, including the 40
+   findings), then `npm test` (62 test files and **962 passed** today, including the 40
    cases in `tests/tooling/vitest-shim.test.ts`), `npm run build` (writes `dist/`,
    including `dist/sounds/README.md`, and should no longer warn about chunk size) and
    `npm run lint`. Read each output, not only the exit code.
@@ -337,6 +337,17 @@ Running log. Newest state first; updated at the end of every milestone.
       Hannah's and Jonas's, beside the weather station's minutes;
     - whether the narrator's pointers to him (steps 1, 2, 6 and 7, and both hints) read
       well.
+12. **Professor Oktas** (ADR 0047, 10 December 2026). Checked in tests, and in headless
+    Chromium on Level 1's third step: his picture in the window, the "?", hovering, the
+    bubble and its tail, closing by click, ×, Escape and Enter. Still to see on Simon's
+    screen, in Segoe UI rather than the test machine's font:
+    - his picture at 68 × 54 beside the words, and the placeholder circle never showing
+      once the picture has loaded;
+    - his bubble in a level where he tells (1–3), points (4–9) and asks (10–12): Level
+      12's front door and fleet are the steps of several parts he was asked for;
+    - the bubble keeping up while it is open (build a part and it joins his list), and
+      closing when the step moves on;
+    - whether his lines read well, and whether the pointers say less than the hints.
 
 ## Known issues
 
@@ -1464,3 +1475,17 @@ Two places where the brief's wording was made more exact:
   - Minute 11 was tried first; the first run stops after minute 10 (ADR 0015), so a test
     now holds every timed kite inside the minutes each run plays. Narration steps 1, 2, 6
     and 7 and both hints point at Felix; Level 5 is unchanged. 942 tests pass offline.
+- **Session 3, continued: Professor Oktas (10 December 2026, ADR 0047).**
+  - Simon: "He is called Professor Oktas. I have put an image in verify logs. Just one
+    image for now. Please implement. There should be a small icon next to the text in the
+    steps banner. Speech bubble when you click on him. I agree with the nudges fade plan".
+  - His picture replaces the narrator's placeholder circle, whole, at 68 × 54: the widest
+    that leaves every step's words as they were in the window.
+  - On the 35 steps that wait for the sky he can be clicked. His bubble says what's done
+    ("So you've a, b and c.") and then, as the levels go on, tells (Levels 1–3), points
+    ("Check the web fleet's subnets.", 4–9) or asks "What else do you need to do?"
+    (10–12). Every level states how he answers, every such step has his lines, and the
+    validator and level tests hold them to it.
+  - Level 11's function step and Level 12's distribution step now write their goals as
+    their parts, so he can say which settings are done; a test shows each is the same
+    test as before. 962 tests pass offline.

@@ -4,6 +4,7 @@
 
 import { HTTPS_PORT, type CrowdRecord, type Resource } from '../engine'
 import {
+  canAskProfessor,
   centreOf,
   createSkyView,
   createStore,
@@ -12,6 +13,7 @@ import {
   placeFromPalette,
   objectiveTickTimes,
   playSound,
+  professorSays,
   readyToFly,
   recordLevelResult,
   removeResource,
@@ -37,6 +39,7 @@ import {
   renderNarrator,
   renderObjectives,
   renderPalette,
+  renderProfessorBubble,
   renderResults,
   renderStationLog,
   renderAdvisorReport,
@@ -81,6 +84,11 @@ export function mountGameScreen(
   /** A kite from the crowd whose journey is open, chosen on the weather station. */
   let selectedCrowdKite: CrowdKiteChoice | null = null
   let factCardId: string | null = null
+  /**
+   * The narrator step whose Professor Oktas bubble is open (ADR 0047). It closes when the
+   * step changes, whichever way: done, read past, or gone back to.
+   */
+  let professorOpenAt: string | null = null
   let explanation: { resourceId: string; text: string } | null = null
   let message: string | null = null
   let messageTimer = 0
@@ -406,6 +414,7 @@ export function mountGameScreen(
         button(
           'Reset level',
           () => {
+            professorOpenAt = null
             openCard = null
             selectedKiteId = null
             selectedCrowdKite = null
@@ -422,6 +431,11 @@ export function mountGameScreen(
 
     drawPalette(state, highlight)
     drawSidePanel(state)
+    // Professor Oktas can be asked on a step that waits for the sky to change; while the
+    // kites fly, like the cards, he waits.
+    if (professorOpenAt !== null && professorOpenAt !== step?.id) professorOpenAt = null
+    const askable = step !== undefined && canAskProfessor(level, state.narrationIndex) && !flying
+    const professorOpen = askable && professorOpenAt === step.id
     redraw(
       narrator,
       ...renderNarrator(
@@ -435,6 +449,16 @@ export function mountGameScreen(
           playSound('card-open')
           draw()
         },
+        askable
+          ? {
+              open: professorOpen,
+              toggle: () => {
+                professorOpenAt = professorOpen ? null : step.id
+                playSound('click')
+                draw()
+              },
+            }
+          : null,
       ),
     )
 
@@ -579,6 +603,16 @@ export function mountGameScreen(
     }
     if (message)
       floating.push(h('div', { class: 'toast', textContent: message, attrs: { role: 'status' } }))
+    // What he says follows the sky: build a part while it's open and it's in his list.
+    const professorWords = professorOpen ? professorSays(state) : null
+    if (professorWords)
+      floating.push(
+        renderProfessorBubble(professorWords, () => {
+          professorOpenAt = null
+          draw()
+          narrator.querySelector<HTMLElement>('[data-focus-key="professor"]')?.focus()
+        }),
+      )
 
     if (resultsOpen) {
       floating.push(
@@ -664,6 +698,7 @@ export function mountGameScreen(
     if (event.key !== 'Escape' || !active) return
     if (factCardId) factCardId = null
     else if (resultsOpen) resultsOpen = false
+    else if (professorOpenAt) professorOpenAt = null
     else if (openCard || selectedKiteId) {
       openCard = null
       selectedKiteId = null

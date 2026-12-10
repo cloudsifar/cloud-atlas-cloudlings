@@ -4,6 +4,7 @@
   "title": "First Kite",
   "concept": "What makes a subnet public, and how a request reaches an application through a load balancer.",
   "guidance": "full",
+  "professor": "tells",
   "region": "us-east-1",
   "azs": 2,
   "narration": [
@@ -32,7 +33,12 @@
           "kind": "resource-exists",
           "resourceId": "igw"
         }
-      }
+      },
+      "professor": [
+        {
+          "nudge": "Drag the Internet Gateway from the tray to the bottom edge of the VPC, in the Low – public band, and let go once that edge lights up."
+        }
+      ]
     },
     {
       "id": "add-route",
@@ -47,7 +53,12 @@
           "destination": "internet",
           "target": "internet-gateway"
         }
-      }
+      },
+      "professor": [
+        {
+          "nudge": "Click Public subnet A and press Add route: Internet (0.0.0.0/0), to the Internet Gateway. Both public subnets share that route table, so one route serves both."
+        }
+      ]
     },
     {
       "id": "place-alb",
@@ -59,7 +70,12 @@
           "kind": "resource-exists",
           "resourceId": "alb"
         }
-      }
+      },
+      "professor": [
+        {
+          "nudge": "Drag the Application Load Balancer over the two public subnets, in the low band, and let go once both of them light up."
+        }
+      ]
     },
     {
       "id": "open-sg",
@@ -76,7 +92,12 @@
             "kind": "anywhere"
           }
         }
-      }
+      },
+      "professor": [
+        {
+          "nudge": "Click the load balancer. Under its inbound rules, press Add rule and choose HTTPS 443 from Anywhere."
+        }
+      ]
     },
     {
       "id": "listener",
@@ -90,7 +111,12 @@
           "loadBalancerId": "alb",
           "listener": "https"
         }
-      }
+      },
+      "professor": [
+        {
+          "nudge": "On the load balancer's card, set the Listener to HTTPS 443. The green kites fly on 443, and a load balancer only hears the port it listens on."
+        }
+      ]
     },
     {
       "id": "targets",
@@ -104,7 +130,12 @@
           "loadBalancerId": "alb",
           "atLeast": 2
         }
-      }
+      },
+      "professor": [
+        {
+          "nudge": "On the load balancer's card, tick both EC2 instances under Targets: one in each Availability Zone."
+        }
+      ]
     },
     {
       "id": "fly",

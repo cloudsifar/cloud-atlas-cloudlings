@@ -4,6 +4,7 @@
   "title": "Crowd Day",
   "concept": "Elasticity: an Auto Scaling group adds EC2 instances as a crowd arrives and removes them as it leaves, so the crowd is served and the quiet hours cost little.",
   "guidance": "hints",
+  "professor": "points",
   "region": "eu-central-1",
   "azs": 2,
   "narration": [
@@ -32,7 +33,12 @@
           "kind": "resource-exists",
           "resourceId": "asg"
         }
-      }
+      },
+      "professor": [
+        {
+          "nudge": "Check the tray: the Auto Scaling group goes in the Mid – private band."
+        }
+      ]
     },
     {
       "id": "configure",
@@ -45,7 +51,12 @@
           "kind": "group-can-scale",
           "groupId": "asg"
         }
-      }
+      },
+      "professor": [
+        {
+          "nudge": "Check the web fleet's scaling policy, and its maximum."
+        }
+      ]
     },
     {
       "id": "attach",
@@ -59,7 +70,12 @@
           "loadBalancerId": "alb",
           "targetId": "asg"
         }
-      }
+      },
+      "professor": [
+        {
+          "nudge": "Check the load balancer's targets."
+        }
+      ]
     },
     {
       "id": "retire",
@@ -82,7 +98,12 @@
             }
           ]
         }
-      }
+      },
+      "professor": [
+        {
+          "nudge": "Check the load balancer's targets: the fixed instances are still there."
+        }
+      ]
     },
     {
       "id": "second-run",

@@ -52,6 +52,7 @@ export {
   type LogStretch,
 } from './crowdPlayback'
 export { pipelineLog, type PipelineLogEntry } from './pipelinePlayback'
+export { canAskProfessor, PROFESSOR_NAME, professorSays } from './professor'
 export { CAPTION_FONT, drawCloud, drawCloudling, drawKite, drawString } from './placeholderArt'
 export { ART, loadArt, type ArtId } from './art'
 export {

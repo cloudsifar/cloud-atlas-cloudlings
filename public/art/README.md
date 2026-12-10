@@ -31,6 +31,15 @@ What to make, at what size, with which anchor, frames and layers, is listed in
   presses it; its place follows this painting (`.start-overlay.with-key-art` in
   `src/ui/styles.css`), so a new painting with a different layout may want it moved.
 
+## The narrator
+
+- `professor-oktas.webp`: Professor Oktas (`ui.narrator.idle`), Simon's picture of 10
+  December 2026, rising from his cloud with a finger raised, in the narrator's window
+  beside each step's words. It was drawn large (2208 × 1743) and is kept whole: trimmed
+  to the painting and fitted, without stretching, into twice its 68 × 54 box. 68 is the
+  widest that left every step's words as they were in the window (ADR 0047). Two more
+  poses are listed for later, `ui.narrator.pointing` and `ui.narrator.pleased`.
+
 ## The clouds
 
 Simon's first clouds (10 December 2026), each named for the genus he drew it as (ADR

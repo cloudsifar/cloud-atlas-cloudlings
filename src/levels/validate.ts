@@ -15,7 +15,15 @@ import {
   type Scene,
 } from '../engine'
 import { textSegments } from './markup'
-import { MAX_CROWD, NARRATION_FIGURES, PULSE_SECTIONS, REGION_CODES, type Level } from './schema'
+import { goalParts, MAX_DONE_LENGTH, MAX_POINTER_LENGTH } from './professor'
+import {
+  MAX_CROWD,
+  NARRATION_FIGURES,
+  PROFESSOR_TONES,
+  PULSE_SECTIONS,
+  REGION_CODES,
+  type Level,
+} from './schema'
 
 type JsonObject = Record<string, unknown>
 
@@ -133,6 +141,9 @@ export function validateLevel(value: unknown, knownFactCardIds: string[]): strin
     errors.push('judgeOutboundRules: expected true or false')
   if (!['full', 'hints', 'minimal'].includes(value.guidance as string)) {
     errors.push('guidance: expected "full", "hints" or "minimal"')
+  }
+  if (!(PROFESSOR_TONES as readonly string[]).includes(value.professor as string)) {
+    errors.push('professor: expected "tells", "points" or "asks"')
   }
   if (!(REGION_CODES as readonly string[]).includes(value.region as string)) {
     errors.push(`region: expected one of ${REGION_CODES.join(', ')}`)
@@ -530,6 +541,8 @@ export function validateLevel(value: unknown, knownFactCardIds: string[]): strin
         `narration[${index}].notYet: only a step that waits for a flight with a predicate can say "not yet"`,
       )
   })
+
+  checkProfessor(level, errors)
 
   level.factCards.forEach((id, index) => {
     if (!knownFactCardIds.includes(id))
@@ -956,4 +969,70 @@ function safeContains(range: string, ip: string): boolean {
   } catch {
     return false
   }
+}
+
+/**
+ * Professor Oktas's lines (ADR 0047). He can be asked on every step that waits for the
+ * scene, and only there: one line for each part of the step's goal. Where he tells or
+ * points, every part has a nudge; where he asks, none does. A goal of several parts says
+ * what each part is once it's done, to follow "So you've".
+ */
+function checkProfessor(level: Level, errors: string[]): void {
+  const tone = level.professor
+  level.narration.forEach((step, index) => {
+    const path = `narration[${index}].professor`
+    const lines: unknown = step.professor
+    if (step.advanceWhen.kind !== 'scene') {
+      if (lines !== undefined)
+        errors.push(`${path}: only a step that waits for the scene has the professor's lines`)
+      return
+    }
+    const parts = goalParts(step.advanceWhen.predicate).length
+    if (lines === undefined) {
+      if (tone !== 'asks')
+        errors.push(`${path}: where he ${tone}, a step needs a line for each part of its goal`)
+      else if (parts > 1)
+        errors.push(`${path}: a goal in ${parts} parts needs a line for each, to say what's done`)
+      return
+    }
+    if (!Array.isArray(lines) || lines.length !== parts) {
+      errors.push(`${path}: expected ${parts} line(s), one for each part of the goal`)
+      return
+    }
+    lines.forEach((line: unknown, part) => {
+      const at = `${path}[${part}]`
+      if (!isObject(line)) {
+        errors.push(`${at}: expected an object`)
+        return
+      }
+      const done = line.done
+      if (parts > 1 || done !== undefined) {
+        // No commas inside a line: his list of what's done is joined with commas.
+        if (
+          typeof done !== 'string' ||
+          !/^[a-z]/.test(done) ||
+          done.includes(',') ||
+          /[.!?]$/.test(done) ||
+          done.length > MAX_DONE_LENGTH
+        )
+          errors.push(
+            `${at}.done: expected what's done, to follow "So you've": lower case, no commas or full stop, at most ${MAX_DONE_LENGTH} characters`,
+          )
+      }
+      const nudge = line.nudge
+      if (tone === 'asks') {
+        if (nudge !== undefined) errors.push(`${at}.nudge: where he asks, he doesn't nudge`)
+        return
+      }
+      if (typeof nudge !== 'string' || !/^[A-Z]/.test(nudge) || !/[.?]$/.test(nudge))
+        errors.push(`${at}.nudge: expected a sentence`)
+      else if (
+        tone === 'points' &&
+        (!nudge.startsWith('Check ') || nudge.length > MAX_POINTER_LENGTH)
+      )
+        errors.push(
+          `${at}.nudge: where he points, a nudge starts "Check" and is at most ${MAX_POINTER_LENGTH} characters`,
+        )
+    })
+  })
 }

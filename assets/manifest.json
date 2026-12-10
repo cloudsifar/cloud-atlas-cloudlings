@@ -722,13 +722,13 @@
       "description": "Tokyo: the grassy ground strip, muted sage, from the horizon to the bottom of the stage."
     },
     "ui.narrator.idle": {
-      "file": null,
-      "width": 56,
-      "height": 56,
+      "file": "professor-oktas.webp",
+      "width": 68,
+      "height": 54,
       "anchor": [0.5, 0.5],
       "group": "Narrator and interface",
       "priority": 2,
-      "description": "The narrator in the bottom box, idling."
+      "description": "Professor Oktas, the narrator, beside the words in the bottom window: Simon's picture of 10 December 2026, rising from his cloud with a finger raised. Fitted inside the box without stretching. On a step that waits for the sky to change, he can be clicked (ADR 0047)."
     },
     "kite.hostile.stolen": {
       "file": null,
@@ -800,23 +800,23 @@
     },
     "ui.narrator.pointing": {
       "file": null,
-      "width": 56,
-      "height": 56,
+      "width": 68,
+      "height": 54,
       "anchor": [0.5, 0.5],
       "status": "planned",
       "group": "Planned: not drawn yet",
       "priority": 3,
-      "description": "The narrator pointing at something in the sky."
+      "description": "Professor Oktas, the narrator, pointing at something in the sky. The same box as ui.narrator.idle."
     },
     "ui.narrator.pleased": {
       "file": null,
-      "width": 56,
-      "height": 56,
+      "width": 68,
+      "height": 54,
       "anchor": [0.5, 0.5],
       "status": "planned",
       "group": "Planned: not drawn yet",
       "priority": 3,
-      "description": "The narrator pleased, for a finished level."
+      "description": "Professor Oktas, the narrator, pleased, for a finished level. The same box as ui.narrator.idle."
     },
     "ui.start-key-art": {
       "file": "start-key-art.webp",

@@ -40,6 +40,7 @@ import {
   narrationTextFor,
   OUTCOME_LABELS,
   playedTicks,
+  PROFESSOR_NAME,
   spriteIdOf,
   settledFrom,
   traceTitles,
@@ -1033,14 +1034,58 @@ function narrationText(text: string, onOpenCard: (factCardId: string) => void): 
   return paragraph
 }
 
+/**
+ * Professor Oktas beside the narrator's words. On a step that waits for the player to
+ * change the sky he is a button: clicking him opens what he says about the step, and
+ * clicking again closes it (ADR 0047). Elsewhere he is only his picture.
+ */
+function professorPortrait(professor: ProfessorControl | null): HTMLElement {
+  if (!professor) return h('div', { class: 'narrator-portrait', attrs: { 'aria-hidden': 'true' } })
+  return h('button', {
+    type: 'button',
+    class: `narrator-portrait askable${professor.open ? ' open' : ''}`,
+    onclick: professor.toggle,
+    title: professor.open ? `Close what ${PROFESSOR_NAME} says` : `Ask ${PROFESSOR_NAME}`,
+    attrs: {
+      'aria-label': `Ask ${PROFESSOR_NAME} what is left to do in this step`,
+      'aria-expanded': String(professor.open),
+      'data-focus-key': 'professor',
+    },
+  })
+}
+
+/** Whether Professor Oktas can be asked on this step, and whether his bubble is open. */
+export type ProfessorControl = { open: boolean; toggle: () => void }
+
+/** What Professor Oktas says, in a speech bubble above him (ADR 0047). */
+export function renderProfessorBubble(words: string, close: () => void): HTMLElement {
+  return h(
+    'div',
+    { class: 'professor-bubble', attrs: { role: 'status' } },
+    h('p', { class: 'professor-name', textContent: PROFESSOR_NAME }),
+    h('p', { class: 'professor-words', textContent: words }),
+    h('button', {
+      type: 'button',
+      class: 'close',
+      textContent: '×',
+      onclick: close,
+      attrs: {
+        'aria-label': `Close what ${PROFESSOR_NAME} says`,
+        'data-focus-key': 'professor-close',
+      },
+    }),
+  )
+}
+
 export function renderNarrator(
   state: GameState,
   onNext: () => void,
   onOpenCard: (factCardId: string) => void,
+  professor: ProfessorControl | null = null,
 ): HTMLElement[] {
   const { level, narrationIndex } = state
   const step = level.narration[narrationIndex]
-  const portrait = h('div', { class: 'narrator-portrait', attrs: { 'aria-hidden': 'true' } })
+  const portrait = professorPortrait(step ? professor : null)
   if (!step) {
     // Past the last step: the level's summary, labelled so it isn't read as another step.
     return [

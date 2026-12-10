@@ -4,6 +4,7 @@
   "title": "The Rain Store",
   "concept": "Storing data in S3, and giving an application permission to use it with an IAM role.",
   "guidance": "full",
+  "professor": "tells",
   "region": "us-east-1",
   "azs": 2,
   "narration": [
@@ -25,7 +26,12 @@
           "kind": "resource-exists",
           "resourceId": "photos"
         }
-      }
+      },
+      "professor": [
+        {
+          "nudge": "Drag the S3 bucket to the tall strip on the right of the sky, outside the VPC, and let go once the strip lights up."
+        }
+      ]
     },
     {
       "id": "first-run",
@@ -52,7 +58,12 @@
           "kind": "resource-exists",
           "resourceId": "app-role"
         }
-      }
+      },
+      "professor": [
+        {
+          "nudge": "Drag the IAM role up into the High – account band, above the VPC, and let go once the band lights up."
+        }
+      ]
     },
     {
       "id": "allow-write",
@@ -67,7 +78,12 @@
           "action": "s3:Write",
           "resourceId": "photos"
         }
-      }
+      },
+      "professor": [
+        {
+          "nudge": "Click app-role and press Add statement: Allow, s3:Write, on photo-bucket. Nothing more: the application only uploads."
+        }
+      ]
     },
     {
       "id": "attach",
@@ -80,7 +96,12 @@
           "kind": "role-attached",
           "instanceIds": ["app-a", "app-b"]
         }
-      }
+      },
+      "professor": [
+        {
+          "nudge": "Click each EC2 instance and choose app-role as its IAM role. Both need it, or one of them can't upload."
+        }
+      ]
     },
     {
       "id": "second-run",

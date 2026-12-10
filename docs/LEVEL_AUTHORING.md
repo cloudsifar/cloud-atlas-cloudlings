@@ -53,6 +53,7 @@ In practice:
 | -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `id`, `slug`, `title`, `concept` | Number, file-name slug, display title, one line on what the level teaches                                                                                                                                 |
 | `guidance`                       | `"full"`, `"hints"` or `"minimal"`                                                                                                                                                                        |
+| `professor`                      | `"tells"`, `"points"` or `"asks"`: how Professor Oktas answers when the player clicks him on a step (Levels 1–3 tell, 4–9 point, 10–12 ask; ADR 0047)                                                     |
 | `judgeOutboundRules` (optional)  | `true` from Level 10 on: the least-privilege star judges security groups' outbound rules as well as inbound (ADR 0024). Leave out for earlier levels, which keep AWS's default outbound rule              |
 | `region`                         | `"us-east-1"`, `"eu-central-1"`, `"sa-east-1"` or `"ap-northeast-1"`: scenery only                                                                                                                        |
 | `azs`                            | `1` or `2`                                                                                                                                                                                                |
@@ -605,6 +606,34 @@ have flown in that step without satisfying it, the narrator shows `notYet` inste
 is still in the way and where to look (the kite whose log names the stop), not the
 answer. It must also tell the player to fly (the same level test checks it) and fit the
 narrator's box. The validator rejects it on any other step (ADR 0031).
+
+`professor` is on every step that waits for the scene (kind `"scene"`), and on no other:
+what Professor Oktas, the narrator, says when the player clicks him (ADR 0047). It is one
+line for each part of the step's goal, in order: the parts of an `all-of`, or the goal
+itself. So a step that asks for several things writes its goal as an `all-of` of them,
+and he can say which are done:
+
+```json
+"professor": [
+  { "done": "added the public route to the Internet Gateway" },
+  { "done": "set bookings-load-balancer to listen on HTTPS" }
+]
+```
+
+- `done`, needed when the goal has more than one part: what he says once that part is
+  there, after "So you've" (lower case, no commas, no full stop, at most 72
+  characters). His list joins them: "So you've a, b and c."
+- `nudge`, needed where the level's `professor` is `"tells"` or `"points"`, and not
+  allowed where it is `"asks"`: what he says while the part isn't there. Where he tells
+  (Levels 1–3) it is the whole instruction, on the cards' own words ("Click app-role and
+  press Add statement: …"). Where he points (4–9) it starts "Check" and is at most 72
+  characters ("Check the web fleet's subnets."): less than a hint says.
+- Where he asks (10–12), he lists what's done and asks "What else do you need to do?"
+  (or, with nothing done, to read the step again). A step with one part needs no lines
+  there.
+
+His longest answer on a step, whatever is done, must fit the narrator's 330 characters
+(a level test tries every combination).
 
 `highlight` is optional: `palette:<id>`, `resource:<id>`, `subnet:<id>` or `button:fly`,
 or a list of them to point at several things at once (both EC2 instances that share a

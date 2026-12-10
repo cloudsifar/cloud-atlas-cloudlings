@@ -4,6 +4,7 @@
   "title": "Opening Night",
   "concept": "CloudFront serves files over HTTPS from edge locations near the viewers; origin access control keeps the bucket private. Route 53 answers each address, and fails over to a secondary when the load balancer has no healthy targets. Spot Instances above an On-Demand base cut the bill, and the base carries on when Spot is taken back.",
   "guidance": "hints",
+  "professor": "asks",
   "judgeOutboundRules": true,
   "offersSpot": true,
   "region": "ap-northeast-1",
@@ -171,11 +172,27 @@
       "advanceWhen": {
         "kind": "scene",
         "predicate": {
-          "kind": "distribution-serves",
-          "distributionId": "yukidako-preview-distribution",
-          "bucketId": "preview-bucket",
-          "originAccessControl": true,
-          "defaultRootObject": "index.html"
+          "kind": "all-of",
+          "predicates": [
+            { "kind": "resource-exists", "resourceId": "yukidako-preview-distribution" },
+            {
+              "kind": "distribution-serves",
+              "distributionId": "yukidako-preview-distribution",
+              "bucketId": "preview-bucket"
+            },
+            {
+              "kind": "distribution-serves",
+              "distributionId": "yukidako-preview-distribution",
+              "bucketId": "preview-bucket",
+              "originAccessControl": true
+            },
+            {
+              "kind": "distribution-serves",
+              "distributionId": "yukidako-preview-distribution",
+              "bucketId": "preview-bucket",
+              "defaultRootObject": "index.html"
+            }
+          ]
         }
       },
       "highlight": "palette:yukidako-preview-distribution",
@@ -183,6 +200,20 @@
         "distribution-origin:yukidako-preview-distribution",
         "distribution-access:yukidako-preview-distribution",
         "distribution-root:yukidako-preview-distribution"
+      ],
+      "professor": [
+        {
+          "done": "dragged in yukidako-preview-distribution"
+        },
+        {
+          "done": "chosen preview-bucket as the origin"
+        },
+        {
+          "done": "turned on origin access control"
+        },
+        {
+          "done": "set the default root object to index.html"
+        }
       ]
     },
     {
@@ -305,7 +336,21 @@
           ]
         }
       },
-      "highlight": ["palette:igw", "palette:bookings-alb", "palette:bookings-waf"]
+      "highlight": ["palette:igw", "palette:bookings-alb", "palette:bookings-waf"],
+      "professor": [
+        {
+          "done": "added the public route to the Internet Gateway"
+        },
+        {
+          "done": "set bookings-load-balancer to listen on HTTPS"
+        },
+        {
+          "done": "put bookings-web-acl on the load balancer with both rules"
+        },
+        {
+          "done": "let HTTPS in to the load balancer from anywhere"
+        }
+      ]
     },
     {
       "id": "fleet",
@@ -338,7 +383,21 @@
           ]
         }
       },
-      "highlight": "palette:bookings-fleet"
+      "highlight": "palette:bookings-fleet",
+      "professor": [
+        {
+          "done": "made bookings-fleet the load balancer's target"
+        },
+        {
+          "done": "given the fleet a scaling policy with room to grow"
+        },
+        {
+          "done": "put the fleet in both private subnets"
+        },
+        {
+          "done": "let HTTP in to the fleet from the load balancer's group only"
+        }
+      ]
     },
     {
       "id": "database",
@@ -365,7 +424,18 @@
           ]
         }
       },
-      "highlight": "palette:bookings-db"
+      "highlight": "palette:bookings-db",
+      "professor": [
+        {
+          "done": "dragged in bookings-database"
+        },
+        {
+          "done": "made bookings-database Multi-AZ"
+        },
+        {
+          "done": "let MySQL in from the fleet's group"
+        }
+      ]
     },
     {
       "id": "seats-record",

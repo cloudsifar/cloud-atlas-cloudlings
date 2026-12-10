@@ -16,6 +16,7 @@ export {
   type Stars,
 } from './run'
 export { validateLevel } from './validate'
+export { goalParts, MAX_DONE_LENGTH, MAX_POINTER_LENGTH } from './professor'
 export { canTakeOut, inTray, trayEntries } from './tray'
 export { LEVELS, FACT_CARDS, cloudAtlasPage, parseLevel, type FactCard } from './loader'
 export {

@@ -4,6 +4,7 @@
   "title": "Shared Ground",
   "concept": "An EBS volume belongs to one instance in one zone, so servers behind a load balancer cannot share it. An EFS file system can be mounted by servers in every zone at once, each through a mount target in its own zone, over NFS (TCP 2049): out through the servers' security group, in through the mount target's. Files already on the servers' own disks stay there until each server copies them across. And an app only the studio should see signs people in first: the load balancer checks an Amazon Cognito user pool before it forwards.",
   "guidance": "hints",
+  "professor": "asks",
   "judgeOutboundRules": true,
   "region": "ap-northeast-1",
   "azs": 2,

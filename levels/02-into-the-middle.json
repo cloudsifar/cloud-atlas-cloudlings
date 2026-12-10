@@ -4,6 +4,7 @@
   "title": "Into the Middle",
   "concept": "Why application servers sit in private subnets, and how security groups chain one tier to the next.",
   "guidance": "full",
+  "professor": "tells",
   "region": "us-east-1",
   "azs": 2,
   "narration": [
@@ -41,7 +42,12 @@
           "loadBalancerId": "alb",
           "atLeast": 2
         }
-      }
+      },
+      "professor": [
+        {
+          "nudge": "Click the load balancer and tick both EC2 instances under Targets, one in each Availability Zone."
+        }
+      ]
     },
     {
       "id": "chain",
@@ -59,7 +65,12 @@
             "securityGroupId": "sg-alb"
           }
         }
-      }
+      },
+      "professor": [
+        {
+          "nudge": "Don't forget the instances' security group, ec2-app-sg: add HTTP 80 with the source set to alb-sg, the load balancer's group, and remove HTTP 80 from Anywhere."
+        }
+      ]
     },
     {
       "id": "second-run",

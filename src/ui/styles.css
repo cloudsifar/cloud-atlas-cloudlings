@@ -499,16 +499,128 @@ canvas.sky {
   /* The window's border: a band of the region's fill along its top edge (ADR 0038). */
   box-shadow: inset 0 5px 0 var(--fill);
 }
-.narrator-portrait {
+/*
+ * Professor Oktas, the narrator (ui.narrator.idle in assets/manifest.json: Simon's
+ * picture), fitted whole into 68 × 54, the widest that keeps every step's words as they
+ * were in the window. On a step that waits for the sky he is a button (ADR 0047).
+ */
+.narrator-portrait,
+button.narrator-portrait:hover:not(:disabled) {
   flex: none;
+  width: 68px;
+  height: 54px;
+  padding: 0;
+  border: none;
+  border-radius: 8px;
+  background: var(--art-ui-narrator-idle, none) center / contain no-repeat;
+}
+/* Until his picture has loaded, or if it can't: the placeholder, a face in a circle. */
+:root:not(.has-art-ui-narrator-idle) .narrator-portrait,
+:root:not(.has-art-ui-narrator-idle) button.narrator-portrait:hover:not(:disabled) {
   width: 44px;
   height: 44px;
+  margin: 0 12px;
   border-radius: 50%;
   border: 1.5px solid var(--ink);
-  /* The final art (ui.narrator.idle in assets/manifest.json) once it has loaded. */
-  background:
-    var(--art-ui-narrator-idle, none) center / cover no-repeat,
-    radial-gradient(circle at 50% 42%, #bdb6d0 0 34%, #5b5470 35% 46%, #e8e0cb 47%);
+  background: radial-gradient(circle at 50% 42%, #bdb6d0 0 34%, #5b5470 35% 46%, #e8e0cb 47%);
+}
+button.narrator-portrait.askable {
+  position: relative;
+  cursor: pointer;
+  transition: translate 120ms ease-out;
+}
+button.narrator-portrait.askable:hover,
+button.narrator-portrait.askable:focus-visible {
+  translate: 0 -2px;
+}
+button.narrator-portrait.askable:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+/* A "?" at his shoulder says he can be asked; it fills in while his bubble is open. */
+button.narrator-portrait.askable::after {
+  content: '?';
+  position: absolute;
+  top: -5px;
+  right: -7px;
+  width: 17px;
+  height: 17px;
+  border: 1.5px solid var(--ink);
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--ink);
+  font: 700 11px/14px var(--body-font);
+  text-align: center;
+}
+button.narrator-portrait.askable.open::after {
+  background: var(--fill);
+}
+@media (prefers-reduced-motion: reduce) {
+  button.narrator-portrait.askable {
+    transition: none;
+  }
+}
+
+/*
+ * What he says, in a speech bubble like the Cloudlings' (render.ts, drawSpeech): paper,
+ * ink, his name on a plate of the region's fill, the halftone behind, and a tail down to
+ * him. It sits above the narrator's window, so the step's words stay in view to reread.
+ */
+.professor-bubble {
+  position: absolute;
+  left: 204px;
+  bottom: 98px;
+  /* As wide as his words, up to 300px: a short pointer covers less of the ground. */
+  width: fit-content;
+  min-width: 180px;
+  max-width: 300px;
+  background: var(--paper);
+  border: 1.6px solid var(--ink);
+  border-radius: 10px;
+  box-shadow: 4px 4px 0 var(--shade);
+  font-family: var(--caption-font);
+}
+.professor-bubble .professor-name {
+  margin: 0;
+  padding: 4px 34px 4px 11px;
+  background: var(--fill);
+  border-bottom: 1px solid var(--ink);
+  border-radius: 8.4px 8.4px 0 0;
+  font-size: 12px;
+  font-weight: 700;
+}
+.professor-bubble .professor-words {
+  margin: 0;
+  padding: 7px 11px 9px;
+  font-size: 13px;
+  line-height: 17px;
+}
+.professor-bubble .close {
+  position: absolute;
+  top: 1px;
+  right: 3px;
+  width: 20px;
+  height: 20px;
+  font-size: 14px;
+}
+/* The tail: an ink triangle, and a paper one inside it. */
+.professor-bubble::before,
+.professor-bubble::after {
+  content: '';
+  position: absolute;
+  left: 32px;
+  border-style: solid;
+  border-color: var(--ink) transparent transparent;
+  border-width: 14px 8px 0;
+}
+.professor-bubble::before {
+  bottom: -14px;
+}
+.professor-bubble::after {
+  left: 34px;
+  bottom: -10px;
+  border-color: var(--paper) transparent transparent;
+  border-width: 11px 6px 0;
 }
 .narrator-text {
   flex: 1;

@@ -4,6 +4,7 @@
   "title": "The Wrong Kite",
   "concept": "Layers of defence at the edge: a custom network ACL that denies a block-listed range before it allows HTTPS, with replies allowed out because network ACLs are stateless, and AWS WAF in front of the load balancer reading each request, to catch an attack hidden in it and a flood from one address.",
   "guidance": "hints",
+  "professor": "points",
   "region": "sa-east-1",
   "azs": 2,
   "lockedIds": [
@@ -123,7 +124,12 @@
           "loadBalancerId": "alb",
           "rules": ["core-rule-set", "rate-based"]
         }
-      }
+      },
+      "professor": [
+        {
+          "nudge": "Check the tray for a WAF web ACL, and which rules it needs."
+        }
+      ]
     },
     {
       "id": "second-run",

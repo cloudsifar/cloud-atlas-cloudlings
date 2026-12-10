@@ -144,7 +144,7 @@ No code changes. If a picture fails to load, its placeholder is drawn instead.
 
 | Id | Size (px) | Anchor | Frames | Notes | Description | File |
 | --- | --- | --- | --- | --- | --- | --- |
-| `ui.narrator.idle` | 56 × 56 | 0.5, 0.5 | 1 |  | The narrator in the bottom box, idling. | placeholder |
+| `ui.narrator.idle` | 68 × 54 | 0.5, 0.5 | 1 |  | Professor Oktas, the narrator, beside the words in the bottom window: Simon's picture of 10 December 2026, rising from his cloud with a finger raised. Fitted inside the box without stretching. On a step that waits for the sky to change, he can be clicked (ADR 0047). | `professor-oktas.webp` |
 
 ### Between Regions
 
@@ -184,7 +184,7 @@ hooked up, with its entry checked by the tests, when the feature that shows it i
 | `effect.wind-lines` | 120 × 20 | Forwarded: a breeze along visible wind lines to the next cloud. |
 | `construct.vpc-border` | 660 × 320 | The VPC's atlas-style dashed border (drawn in code for now). |
 | `construct.az-divider` | 4 × 300 | The faint dotted line between Availability Zones (drawn in code for now). |
-| `ui.narrator.pointing` | 56 × 56 | The narrator pointing at something in the sky. |
-| `ui.narrator.pleased` | 56 × 56 | The narrator pleased, for a finished level. |
+| `ui.narrator.pointing` | 68 × 54 | Professor Oktas, the narrator, pointing at something in the sky. The same box as ui.narrator.idle. |
+| `ui.narrator.pleased` | 68 × 54 | Professor Oktas, the narrator, pleased, for a finished level. The same box as ui.narrator.idle. |
 | `ui.link-preview` | 1200 × 630 | The link-preview crop of the key art. |
 | `ui.field-guide-book` | 48 × 48 | The Field Guide to the Sky's book icon. |

@@ -4,6 +4,7 @@
   "title": "Storm Front",
   "concept": "Surviving the loss of an Availability Zone: a fleet across two zones, a Multi-AZ RDS database that fails over to its standby, and a database security group that names the application tier rather than one zone's addresses.",
   "guidance": "hints",
+  "professor": "points",
   "region": "eu-central-1",
   "azs": 2,
   "lockedIds": ["igw", "alb", "rt-public", "rt-private", "nacl-default", "sg-alb"],
@@ -36,7 +37,12 @@
           "groupId": "asg",
           "zones": 2
         }
-      }
+      },
+      "professor": [
+        {
+          "nudge": "Check the web fleet's subnets."
+        }
+      ]
     },
     {
       "id": "multi-az",
@@ -49,7 +55,12 @@
           "kind": "database-multi-az",
           "databaseId": "db"
         }
-      }
+      },
+      "professor": [
+        {
+          "nudge": "Check the database's card."
+        }
+      ]
     },
     {
       "id": "chain",
@@ -63,7 +74,12 @@
           "ports": "mysql",
           "fromSecurityGroupId": "sg-app"
         }
-      }
+      },
+      "professor": [
+        {
+          "nudge": "Check where rds-db-sg lets MySQL in from."
+        }
+      ]
     },
     {
       "id": "second-run",
