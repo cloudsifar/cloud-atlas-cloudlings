@@ -63,3 +63,10 @@ meant, and what pointed at a cloud stays gone when it is put back.
   `tests/game/trayDrag.test.ts` (what a press and a drop do, on Level 4's and Level 1's
   layouts), `tests/ui/tray.test.ts` (the tray's note and what the player is told),
   `tests/levels/levels.test.ts` (validation).
+
+**Note (10 December 2026, ADR 0048).** A security group the cloud wore stays in the sky,
+with its rules, when a rule in another group names it, as on AWS, which refuses to
+delete a referenced group: Level 1's `alb-sg`, which `ec2-app-sg` names, and Level 12's
+`bookings-alb-sg`, which the fleet's group names. The message says so after its usual
+words: "Its security group, alb-sg, stays in the sky with its rules: a rule in
+ec2-app-sg names it." Put back, the cloud wears that group again.

@@ -14,6 +14,7 @@ import {
   type CrowdExcuse,
   type CrowdRecord,
   resourcesOfKind,
+  securityGroupIdsOf,
   type TickRecord,
   expandAutoScalingGroups,
   failingStep,
@@ -38,6 +39,7 @@ import {
   membersTimedOut,
   minuteLabel,
   narrationTextFor,
+  listOf,
   OUTCOME_LABELS,
   playedTicks,
   PROFESSOR_NAME,
@@ -116,9 +118,32 @@ export function cloudName(resource: Resource): string {
 }
 
 /** Said when a cloud has gone back to the tray (ADR 0044). */
-export function backInTray(resource: Resource): string {
+export function backInTray(resource: Resource, after?: Scene): string {
   const name = cloudName(resource)
-  return `${name[0]?.toUpperCase() ?? ''}${name.slice(1)} is back in the tray, with its settings from the start of the level.`
+  const back = `${name[0]?.toUpperCase() ?? ''}${name.slice(1)} is back in the tray, with its settings from the start of the level.`
+  // A group it wore that another group's rule names stays in the sky, rules and all, as on
+  // AWS, which refuses to delete a referenced group (Level 1's alb-sg, which ec2-app-sg
+  // names: ADR 0048).
+  const kept = securityGroupIdsOf(resource).flatMap((id) => {
+    const group = after?.securityGroups.find((each) => each.id === id)
+    const naming = (after?.securityGroups ?? []).filter((each) =>
+      [...each.inbound, ...each.outbound].some(
+        (rule) => rule.peer.kind === 'security-group' && rule.peer.securityGroupId === id,
+      ),
+    )
+    return group && naming.length > 0 ? [{ group, naming }] : []
+  })
+  return [
+    back,
+    ...kept.map(
+      ({ group, naming }) =>
+        `Its security group, ${group.name}, stays in the sky with its rules: ${
+          naming.length === 1
+            ? `a rule in ${naming[0]?.name ?? ''} names it`
+            : `rules in ${listOf(naming.map((each) => each.name))} name it`
+        }.`,
+    ),
+  ].join(' ')
 }
 
 /** Added to a cloud's placement note when it drifts back from a drag the tray would have taken. */

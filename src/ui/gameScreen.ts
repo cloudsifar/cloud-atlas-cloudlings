@@ -269,7 +269,7 @@ export function mountGameScreen(
     store.applyEdit((scene) => removeResource(scene, resourceId))
     // It goes back to the tray as it was at the start of the level (ADR 0044).
     const gone = !store.getState().scene.resources.some((each) => each.id === resourceId)
-    if (removed && gone) showMessage(backInTray(removed))
+    if (removed && gone) showMessage(backInTray(removed, store.getState().scene))
     else draw()
   }
 

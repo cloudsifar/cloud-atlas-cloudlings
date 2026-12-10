@@ -188,7 +188,7 @@ Running log. Newest state first; updated at the end of every milestone.
 1. **The toolchain on Windows after each milestone.** It last ran on Level 12 (5
    December 2026, above): all 769 tests, the build and lint passed. After the next
    change, on Windows, after `git pull`: `npm ci --ignore-scripts` (expect no audit
-   findings), then `npm test` (62 test files and **962 passed** today, including the 40
+   findings), then `npm test` (63 test files and **970 passed** today, including the 40
    cases in `tests/tooling/vitest-shim.test.ts`), `npm run build` (writes `dist/`,
    including `dist/sounds/README.md`, and should no longer warn about chunk size) and
    `npm run lint`. Read each output, not only the exit code.
@@ -348,6 +348,13 @@ Running log. Newest state first; updated at the end of every milestone.
     - the bubble keeping up while it is open (build a part and it joins his list), and
       closing when the step moves on;
     - whether his lines read well, and whether the pointers say less than the hints.
+13. **Level 1's instances let in the load balancer alone** (ADR 0048, 10 December 2026).
+    Checked in tests, and in headless Chromium: step 2's new words fit the window,
+    EC2 instance A's card reads
+    `HTTP 80 from security group "alb-sg" (worn by nothing yet)` before the load
+    balancer and `(worn by Application Load Balancer)` after, and taking the load
+    balancer out says alb-sg stays. Still to see on Simon's screen: step 2, the card,
+    and that message.
 
 ## Known issues
 
@@ -1492,3 +1499,15 @@ Two places where the brief's wording was made more exact:
   - Then, Simon: "get rid of the X to close to speech bubble. instead it closes if you
     click anywhere on the bubble or on the professor himself". The bubble has no close
     button now; Escape still closes it.
+- **Session 3, continued: Level 1's instances (10 December 2026, ADR 0048).**
+  - Simon: "It allows port 80 traffic from anywhere, which is a security risk. If any
+    attacked were to compromise anything inside the vpc then it could move laterally and
+    connect with those servers. Using 0.0.0.0/0 is always a red flag in security audits."
+  - `ec2-app-sg` lets in HTTP 80 from `alb-sg` alone, from the start; `alb-sg` is in the
+    starting sky, worn by nothing until the load balancer is placed; step 2 says so, and
+    why. An audit found no other such rule: the rest are internet-facing load balancers
+    on HTTPS, and Level 2's open `ec2-app-sg` is its lesson.
+  - Taken out of the sky, the load balancer leaves `alb-sg` behind with its rules, as
+    AWS keeps a group another group's rule names; the tray's message now says so.
+  - A level test now holds every level to it: only an internet-facing load balancer lets
+    anything in from anywhere, but for Level 2's starting sky. 970 tests pass offline.

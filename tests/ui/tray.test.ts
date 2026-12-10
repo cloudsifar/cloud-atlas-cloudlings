@@ -57,6 +57,25 @@ describe('what the player is told', () => {
     expect(DRIFT_BACK_TIP).toBe('To take it out of the sky, let go over the tray.')
   })
 
+  it('says when a security group it wore stays in the sky, and why (ADR 0048)', () => {
+    // Level 1's ec2-app-sg lets in HTTP 80 from alb-sg, so alb-sg stays when the load
+    // balancer goes: AWS refuses to delete a group another group's rule references.
+    const firstKite = levelCalled('first-kite')
+    const built = firstKite.referenceSolution
+    const after = removeResource(built, 'alb')
+    expect(backInTray(cloud(built, 'alb'), after)).toBe(
+      'The Application Load Balancer is back in the tray, with its settings from the start of' +
+        ' the level. Its security group, alb-sg, stays in the sky with its rules: a rule in' +
+        ' ec2-app-sg names it.',
+    )
+    // A group nothing names goes with its cloud, and the message says no more.
+    const skyway = levelCalled('skyway')
+    const nat = cloud(skyway.initialScene, 'nat')
+    expect(backInTray(nat, removeResource(skyway.initialScene, 'nat'))).toBe(
+      'The NAT Gateway is back in the tray, with its settings from the start of the level.',
+    )
+  })
+
   it('says why a key still encrypting, or a file system still mounted, cannot go yet', () => {
     const underLock = levelCalled('under-lock')
     const key = underLock.referenceSolution.resources.find((each) => each.kind === 'kms-key')

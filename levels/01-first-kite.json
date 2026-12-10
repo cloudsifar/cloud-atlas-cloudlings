@@ -17,7 +17,7 @@
     },
     {
       "id": "instances",
-      "text": "Two EC2 instances are already running Kitepost in the mid band, in private subnets; they are locked for now. They wear their own security group, ec2-app-sg, and the load balancer you are about to add brings its own, alb-sg: each kind of component opens only what it needs. Our job is to let the green kites reach them safely.",
+      "text": "Two EC2 instances already run Kitepost in the mid band, in private subnets; they are locked for now. Their security group, ec2-app-sg, lets in HTTP 80 only from alb-sg, which the load balancer you are about to add will wear, so nothing else in the VPC can reach them. Our job is to let the green kites through to them safely.",
       "highlight": "resource:app-a",
       "advanceWhen": {
         "kind": "acknowledged"
@@ -236,13 +236,27 @@
     ],
     "securityGroups": [
       {
+        "id": "sg-alb",
+        "name": "alb-sg",
+        "inbound": [],
+        "outbound": [
+          {
+            "ports": "all",
+            "peer": {
+              "kind": "anywhere"
+            }
+          }
+        ]
+      },
+      {
         "id": "sg-app",
         "name": "ec2-app-sg",
         "inbound": [
           {
             "ports": "http",
             "peer": {
-              "kind": "anywhere"
+              "kind": "security-group",
+              "securityGroupId": "sg-alb"
             }
           }
         ],
@@ -302,22 +316,7 @@
         "securityGroupIds": ["sg-alb"],
         "listener": "http",
         "targetIds": []
-      },
-      "securityGroups": [
-        {
-          "id": "sg-alb",
-          "name": "alb-sg",
-          "inbound": [],
-          "outbound": [
-            {
-              "ports": "all",
-              "peer": {
-                "kind": "anywhere"
-              }
-            }
-          ]
-        }
-      ]
+      }
     }
   ],
   "population": [
@@ -545,7 +544,8 @@
           {
             "ports": "http",
             "peer": {
-              "kind": "anywhere"
+              "kind": "security-group",
+              "securityGroupId": "sg-alb"
             }
           }
         ],
