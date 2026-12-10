@@ -256,6 +256,11 @@ Running log. Newest state first; updated at the end of every milestone.
      arrive;
    - whether Germany's warm grey fill reads as a region of its own beside the neutral
      menu.
+     **Simon's first clouds** (ADR 0045, ADR 0016 addendum): the Internet Gateway, the load
+     balancer and the EC2 instances (and fleet cloudlets) in Levels 1, 4, 5 and 12, at full
+     size in a real browser: how the band's blue tints them, whether they read flatter than
+     the boxes around them (security-group outlines, captions), and the gold and white
+     flashes cut to their shapes.
      **Level 4 rebuilt** (ADR 0040), played from the start:
    - whether twelve steps read well, and whether the two goal steps (the skyway, the
      report) give enough to go on, with their hints;
@@ -1418,3 +1423,12 @@ Two places where the brief's wording was made more exact:
   cumulonimbus and an EC2 instance altocumulus; Auto Scaling fleet cloudlets will name
   his EC2 picture once it is in `public/art/`. The NAT Gateway stays stratocumulus, and
   cumulus now carries no service: Simon to decide.
+- **Session 3, continued: Simon's first clouds (10 December 2026, ADR 0016 addendum).**
+  His Internet Gateway (a gate in low mist), load balancer (a balance in a broad sheet)
+  and EC2 instance (a server rack in its cloud) are in `public/art/`; Auto Scaling fleet
+  cloudlets name the EC2 picture. All three were drawn wider than their boxes, so each
+  was trimmed and fitted inside its box without stretching. His S3 bucket waits on his
+  choice: its PNG had a painted checkerboard, now cut out, and it is far wider than the
+  S3 column (its own shape fills half the column; stretched, the whole). The About text
+  now says the start screen and the first few clouds are final art. Seen in headless
+  Chromium in Levels 1, 4, 5, 9 and 12.

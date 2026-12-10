@@ -31,12 +31,12 @@ No code changes. If a picture fails to load, its placeholder is drawn instead.
 
 | Id | Size (px) | Anchor | Frames | Notes | Description | File |
 | --- | --- | --- | --- | --- | --- | --- |
-| `cloud.stratus.internet-gateway` | 120 × 46 | 0.5, 0.5 | 1 | base + highlight layers | Internet Gateway: a low stratus on the VPC's lower edge, where kites come in from the ground. | placeholder |
+| `cloud.stratus.internet-gateway` | 120 × 46 | 0.5, 0.5 | 1 | base + highlight layers | Internet Gateway: a low stratus on the VPC's lower edge, where kites come in from the ground. | `stratus-internet-gateway.webp` |
 | `cloud.stratocumulus.nat-gateway` | 104 × 50 | 0.5, 0.5 | 1 | base + highlight layers | NAT Gateway: a smaller stratocumulus in a public subnet; private clouds reach the internet through it. | placeholder |
-| `cloud.stratocumulus.load-balancer` | 300 × 78 | 0.5, 0.5 | 1 | base + highlight layers | Application Load Balancer: a broad stratocumulus across both public subnets; every kite string meets it. | placeholder |
-| `cloud.altocumulus.ec2-instance` | 110 × 66 | 0.5, 0.5 | 1 | base + highlight layers | One EC2 instance: a patch of altocumulus. One instance is one graphic. | placeholder |
+| `cloud.stratocumulus.load-balancer` | 300 × 78 | 0.5, 0.5 | 1 | base + highlight layers | Application Load Balancer: a broad stratocumulus across both public subnets; every kite string meets it. | `stratocumulus-load-balancer.webp` |
+| `cloud.altocumulus.ec2-instance` | 110 × 66 | 0.5, 0.5 | 1 | base + highlight layers | One EC2 instance: a patch of altocumulus. One instance is one graphic. | `altocumulus-ec2-instance.webp` |
 | `cloud.altocumulus.auto-scaling-group` | 150 × 76 | 0.5, 0.5 | 1 | base + highlight layers | An Auto Scaling group, as its palette icon and while it is dragged into place. In the sky, a group is drawn as one fleet-instance cloudlet per instance. | placeholder |
-| `cloud.altocumulus.fleet-instance` | 64 × 40 | 0.5, 0.5 | 1 | base + highlight layers | One instance in an Auto Scaling group's fleet: a single small cloudlet, drawn once per instance, so 4 instances are 4 cloudlets and 8 are 8. This is its largest size; a crowded fleet draws it smaller. | placeholder |
+| `cloud.altocumulus.fleet-instance` | 64 × 40 | 0.5, 0.5 | 1 | base + highlight layers | One instance in an Auto Scaling group's fleet: a single small cloudlet, drawn once per instance, so 4 instances are 4 cloudlets and 8 are 8. This is its largest size; a crowded fleet draws it smaller. | `altocumulus-ec2-instance.webp` |
 | `cloud.cumulonimbus.s3-bucket` | 150 × 380 | 0.5, 0.5 | 1 | base + highlight layers | S3 bucket: a tall cumulonimbus with an anvil top, spanning every band of sky. | placeholder |
 | `cloud.cumulonimbus.s3-bucket-pair` | 150 × 165 | 0.5, 0.5 | 1 | base + highlight layers | S3 bucket, one of two (Level 11): a shorter cumulonimbus with its own anvil, stacked with the other in the S3 column, the animation frames above and the thumbnails below. It should read as two buckets, not one cut in half. | placeholder |
 | `cloud.cirrus.iam-role` | 130 × 50 | 0.5, 0.5 | 1 | base + highlight layers | IAM role: wispy cirrus in the high band; a thread runs down from it to the clouds that wear it. | placeholder |

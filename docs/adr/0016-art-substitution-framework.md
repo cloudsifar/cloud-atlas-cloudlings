@@ -108,3 +108,11 @@ picture while it loads, and places the Start button in the middle, under the Clo
 front shoe, covering its heel, as though his next step presses it. The tagline is gone:
 what the game is about will be on a prologue page between Start and Level 1 (Simon). The menu's About text says
 that, apart from the start screen, art and sound are placeholders.
+
+**Addendum, 10 December 2026: the first clouds.** Simon's Internet Gateway, load
+balancer and EC2 instance (`public/art/README.md`). All three were drawn wider than
+their boxes; since a picture is stretched to fill its box, each was trimmed to its cloud
+and fitted inside without stretching, the spare height left transparent, rather than
+changing the boxes and the layout around them. Auto Scaling fleet cloudlets name the EC2
+picture (squashed about 4% to 64 × 40). His S3 bucket waits on a choice: its painted
+checkerboard is cut out, but it is far wider than the column it should fill (ADR 0042).

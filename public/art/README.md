@@ -30,3 +30,24 @@ What to make, at what size, with which anchor, frames and layers, is listed in
   the middle, under the Cloudling's front shoe, covering its heel, as though his next step
   presses it; its place follows this painting (`.start-overlay.with-key-art` in
   `src/ui/styles.css`), so a new painting with a different layout may want it moved.
+
+## The clouds
+
+Simon's first clouds (10 December 2026), each named for the genus he drew it as (ADR
+0045):
+
+- `stratus-internet-gateway.webp`: the Internet Gateway, a gate in low mist.
+- `stratocumulus-load-balancer.webp`: the load balancer, a balance in a broad sheet.
+- `altocumulus-ec2-instance.webp`: an EC2 instance, a server rack in its cloud. Auto
+  Scaling fleet cloudlets (`cloud.altocumulus.fleet-instance`) name the same file.
+
+All three were drawn wider than their boxes. The game stretches a picture to fill its
+box, so each was trimmed to its cloud and fitted inside the box without stretching (at
+twice the size, centred, the spare height left transparent): they read a little flatter
+than the placeholders. **Draw a new cloud at its box's proportions** (the sizes in
+`docs/ASSET_LIST.md`) and it fills the box as drawn.
+
+A cloud's colours are multiplied by its band's blue, grey when it fails and red when it
+is compromised, so near-neutral pencil work keeps its look. A PNG that shows a
+checkerboard where it should be transparent has the checkerboard painted in: it needs
+cutting out first.

@@ -2,7 +2,7 @@
   "note": "Maps each sprite id to its picture, size and anchor. `file: null` means the game draws a placeholder in code (src/game/placeholderArt.ts and src/game/render.ts) at this size. To swap in final art: put the WebP in public/art/, set `file` to its name (and `highlight` for a cloud's highlight layer), keep or adjust the size and anchor. No code changes. `frames`: a strip of frames side by side, played at `fps`. `points`: named places on the sprite as fractions (a Cloudling's hand). `repeat`: stretched or tiled between two points. Entries with `status: planned` are not drawn yet. docs/ASSET_LIST.md is generated from this file: `npm run assets:list`.",
   "sprites": {
     "cloud.stratus.internet-gateway": {
-      "file": null,
+      "file": "stratus-internet-gateway.webp",
       "width": 120,
       "height": 46,
       "anchor": [0.5, 0.5],
@@ -22,7 +22,7 @@
       "description": "NAT Gateway: a smaller stratocumulus in a public subnet; private clouds reach the internet through it."
     },
     "cloud.stratocumulus.load-balancer": {
-      "file": null,
+      "file": "stratocumulus-load-balancer.webp",
       "width": 300,
       "height": 78,
       "anchor": [0.5, 0.5],
@@ -32,7 +32,7 @@
       "description": "Application Load Balancer: a broad stratocumulus across both public subnets; every kite string meets it."
     },
     "cloud.altocumulus.ec2-instance": {
-      "file": null,
+      "file": "altocumulus-ec2-instance.webp",
       "width": 110,
       "height": 66,
       "anchor": [0.5, 0.5],
@@ -52,7 +52,7 @@
       "description": "An Auto Scaling group, as its palette icon and while it is dragged into place. In the sky, a group is drawn as one fleet-instance cloudlet per instance."
     },
     "cloud.altocumulus.fleet-instance": {
-      "file": null,
+      "file": "altocumulus-ec2-instance.webp",
       "width": 64,
       "height": 40,
       "anchor": [0.5, 0.5],

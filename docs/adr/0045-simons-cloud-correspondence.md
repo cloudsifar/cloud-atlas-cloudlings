@@ -16,9 +16,9 @@ disagree.
 2. **The load balancer is stratocumulus** (`cloud.stratocumulus.load-balancer`): a broad
    sheet across both public subnets.
 3. Unchanged: the S3 bucket is cumulonimbus, an EC2 instance altocumulus. **Auto Scaling
-   fleet cloudlets will use his EC2 instance picture** (`cloud.altocumulus.fleet-instance`
-   names the same file once it is in `public/art/`), squashed about 4% to the cloudlet's
-   64 × 40.
+   fleet cloudlets use his EC2 instance picture** (`cloud.altocumulus.fleet-instance`
+   names the same file, since the pictures arrived the same night), squashed about 4% to
+   the cloudlet's 64 × 40.
 4. The NAT Gateway, which Simon didn't mention, stays stratocumulus, now beside the load
    balancer in the public subnets rather than with the Internet Gateway.
 
