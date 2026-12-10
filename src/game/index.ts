@@ -24,6 +24,7 @@ export {
   bandOf,
   GENUS_OF,
   spriteIdOf,
+  spriteSize,
   type DropZone,
   type Rect,
   type Point,

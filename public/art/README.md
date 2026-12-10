@@ -12,8 +12,9 @@ What to make, at what size, with which anchor, frames and layers, is listed in
 
 1. Save it here, in `public/art/`, as WebP (PNG works too), with a lowercase name and
    hyphens: `start-key-art.webp`. Keep transparency where the entry needs it (clouds,
-   Cloudlings, kites). Drawing at twice the listed size keeps it sharp on high-density
-   screens; the game scales it to the listed size.
+   Cloudlings, kites). Draw at twice the listed size; the game scales it to the listed
+   size. The sky is drawn at 1280 × 720 and the page enlarges it to fit the window, so
+   today the extra detail is lost on a large screen: it is there for a sharper canvas.
 2. In `assets/manifest.json`, find the entry (`"ui.start-key-art"`) and change
    `"file": null` to `"file": "start-key-art.webp"`. Nothing else needs to change.
 3. Run `npm run assets:list` to bring `docs/ASSET_LIST.md` up to date (a test checks it,
@@ -77,8 +78,35 @@ wider too, and Simon chose to let it stretch: it fills its column, as a lone buc
 must (ADR 0042), and squats a little as one of Level 11's pair. **Draw a new cloud at its box's proportions** (the sizes in
 `docs/ASSET_LIST.md`) and it fills the box as drawn.
 
+His next six (10 December 2026), five to prompts and his own Cognito picture, each with
+the genus he gave its service (ADR 0045, addendum):
+
+- `cumulus-nat-gateway.webp`: the NAT Gateway, a red PO box in a fair-weather cumulus, a
+  letter in its slot.
+- `cirrus-iam-role.webp`: an IAM role, cirrus wisps streaming round a hard hat.
+- `altostratus-rds-database.webp`: an RDS database, a silver stack of disks in a flat
+  sheet. A Multi-AZ standby is the same picture, drawn faint.
+- `waf-net.webp`: the AWS WAF web ACL, a rope net tied at each end to a puff of cloud.
+- `cirrostratus-kms-key.webp`: a KMS key, a brass key lying in a thin veil.
+- `cirrus-cognito-user-pool.webp`: a Cognito user pool, a figure of cloud in a hat and
+  turned-up collar, incognito.
+
+They were fitted in the same way (ADR 0050), so the RDS sheet and the KMS veil read
+flatter than their boxes, the Cognito figure narrower, and the net hangs about 262
+pixels wide under the load balancer's 300. The IAM role's and the KMS key's wisps ran
+off the sides of their pictures, so their last 4% at each side fades out.
+`altocumulus-auto-scaling-group.webp` was made from the EC2 instance's picture: three of
+its cloudlets, for the Auto Scaling group in the tray and while it is dragged. In the
+sky a group is one fleet cloudlet per instance.
+
+The tray draws each cloud's box scaled down without stretching (a box flatter than 4:1
+at 4:1), so a long, flat cloud is a thin strip there. A cloud being dragged is its
+picture, pale.
+
 A cloud's colours are multiplied by its band's blue, grey when it fails and red when it
-is compromised, so near-neutral pencil work keeps its look. A PNG that shows a
+is compromised, so near-neutral pencil work keeps its look. Strong colours shift: the
+NAT Gateway's red PO box stays red under the palest blue, but the KMS key's brass, under
+the high band's, turns a bronze-olive. A PNG that shows a
 checkerboard where it should be transparent has the checkerboard painted in: it needs
 cutting out first, or every cloud effect (the tint, the gold and white flashes, the red
 and smoke) fills its rectangle. The S3 bucket's was cut out along its dark outline.

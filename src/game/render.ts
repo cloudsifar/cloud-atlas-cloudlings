@@ -38,6 +38,7 @@ import {
   type RegionCode,
 } from '../levels'
 import {
+  artPicture,
   artPoint,
   drawArt,
   drawArtAt,
@@ -66,6 +67,7 @@ import {
   hasEdge,
   hasRegionColumn,
   spriteIdFor,
+  spriteIdOf,
   shapeFor,
   skyExtrasOf,
   readoutOnBoard,
@@ -1536,7 +1538,8 @@ function drawClouds(
     context.restore()
     if (resource.kind === 'efs-file-system')
       drawMountTargets(context, scene, layout, resource, y, rect.height)
-    if (resource.kind === 'kms-key' && protection)
+    // Until the final art arrives: its key is painted on the veil (ADR 0050).
+    if (resource.kind === 'kms-key' && protection && !artPicture(look.art))
       drawKeyGlyph(context, { x: centreOf(rect).x, y: y + rect.height / 2 }, protection.colour)
 
     // Security groups: a pencilled outline traced around each cloud that wears one.
@@ -3300,7 +3303,8 @@ function drawDrag(context: CanvasRenderingContext2D, model: SkyViewModel): void 
       context.fill()
       context.stroke()
     }
-    // The ghost follows the pointer. The S3 tower is drawn at half size so it does not hide the sky.
+    // The ghost follows the pointer, in the cloud's final art once it has arrived (ADR 0050).
+    // The S3 tower is drawn at half size so it does not hide the sky.
     const size = spriteSize(drag.resourceKind)
     const scale = drag.resourceKind === 's3-bucket' ? 0.5 : 1
     const width = size.width * scale
@@ -3312,7 +3316,13 @@ function drawDrag(context: CanvasRenderingContext2D, model: SkyViewModel): void 
       drag.point.y - height / 2,
       width,
       height,
-      { tint: ['#dbe9f5'], sunlight: 0, burst: 0, opacity: 0.75 },
+      {
+        tint: ['#dbe9f5'],
+        sunlight: 0,
+        burst: 0,
+        opacity: 0.75,
+        art: spriteIdOf(drag.resourceKind),
+      },
     )
   } else {
     context.strokeStyle = '#6a6578'

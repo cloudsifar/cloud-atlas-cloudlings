@@ -12,14 +12,14 @@
       "description": "Internet Gateway: a low stratus on the VPC's lower edge, where kites come in from the ground."
     },
     "cloud.cumulus.nat-gateway": {
-      "file": null,
+      "file": "cumulus-nat-gateway.webp",
       "width": 104,
       "height": 50,
       "anchor": [0.5, 0.5],
       "highlight": null,
       "group": "Clouds",
       "priority": 1,
-      "description": "NAT Gateway: a small fair-weather cumulus in a public subnet; private clouds reach the internet through it, and replies come back, but nothing outside can start a conversation with them (ADR 0045, addendum)."
+      "description": "NAT Gateway: Simon's small fair-weather cumulus with a red PO box in it, a letter in its slot (10 December 2026), in a public subnet. Private clouds send out through it and the replies come back to the box, but nothing outside can start a conversation with them (ADR 0045, addendum)."
     },
     "cloud.stratocumulus.load-balancer": {
       "file": "stratocumulus-load-balancer.webp",
@@ -42,14 +42,14 @@
       "description": "One EC2 instance: a patch of altocumulus. One instance is one graphic."
     },
     "cloud.altocumulus.auto-scaling-group": {
-      "file": null,
+      "file": "altocumulus-auto-scaling-group.webp",
       "width": 150,
       "height": 76,
       "anchor": [0.5, 0.5],
       "highlight": null,
       "group": "Clouds",
       "priority": 1,
-      "description": "An Auto Scaling group, as its palette icon and while it is dragged into place. In the sky, a group is drawn as one fleet-instance cloudlet per instance."
+      "description": "An Auto Scaling group, as its tray icon and while it is dragged into place: three of Simon's EC2 instance cloudlets, two behind and one in front, made from altocumulus-ec2-instance.webp (ADR 0050). In the sky, a group is drawn as one fleet-instance cloudlet per instance."
     },
     "cloud.altocumulus.fleet-instance": {
       "file": "altocumulus-ec2-instance.webp",
@@ -82,44 +82,44 @@
       "description": "S3 bucket, one of two (Level 11): a shorter cumulonimbus with its own anvil, stacked with the other in the S3 column, the animation frames above and the thumbnails below. It should read as two buckets, not one cut in half."
     },
     "cloud.cirrus.iam-role": {
-      "file": null,
+      "file": "cirrus-iam-role.webp",
       "width": 130,
       "height": 50,
       "anchor": [0.5, 0.5],
       "highlight": null,
       "group": "Clouds",
       "priority": 1,
-      "description": "IAM role: wispy cirrus in the high band; a thread runs down from it to the clouds that wear it."
+      "description": "IAM role: Simon's cirrus, its wisps streaming round a hard hat (10 December 2026), since a role is worn for a job. In the high band; a thread runs down from it to the clouds that wear it."
     },
     "cloud.cirrus.cognito-user-pool": {
-      "file": null,
+      "file": "cirrus-cognito-user-pool.webp",
       "width": 130,
       "height": 50,
       "anchor": [0.5, 0.5],
       "highlight": null,
       "group": "Clouds",
       "priority": 1,
-      "description": "Amazon Cognito user pool: cirrus in the high band, like IAM, because identity lives at the top of the sky. A thread runs down to the load balancer that signs visitors in with it (Level 10)."
+      "description": "Amazon Cognito user pool: Simon's cirrus figure in a hat and turned-up collar, incognito (10 December 2026). In the high band, like IAM, because identity lives at the top of the sky. A thread runs down to the load balancer that signs visitors in with it (Level 10)."
     },
     "cloud.altostratus.rds-database": {
-      "file": null,
+      "file": "altostratus-rds-database.webp",
       "width": 124,
       "height": 34,
       "anchor": [0.5, 0.5],
       "highlight": null,
       "group": "Clouds",
       "priority": 1,
-      "description": "RDS database: a flat, layered altostratus in a private subnet. A Multi-AZ standby is the same graphic, drawn faint in the other zone."
+      "description": "RDS database: Simon's flat altostratus sheet with a silver stack of disks, the database symbol, standing in it (10 December 2026), in a private subnet. A Multi-AZ standby is the same picture, drawn faint in the other zone."
     },
     "cloud.cirrostratus.kms-key": {
-      "file": null,
+      "file": "cirrostratus-kms-key.webp",
       "width": 120,
       "height": 40,
       "anchor": [0.5, 0.5],
       "highlight": null,
       "group": "Clouds",
       "priority": 1,
-      "description": "KMS key (customer managed): a thin cirrostratus veil in the high band, with a faint halo in the key's colour. Every cloud encrypted with this key wears the same halo."
+      "description": "KMS key (customer managed): Simon's thin cirrostratus veil with a brass key lying in it (10 December 2026), in the high band, with a faint halo in the key's colour. Every cloud encrypted with this key wears the same halo."
     },
     "cloud.cirrocumulus.session-manager": {
       "file": null,
@@ -132,7 +132,7 @@
       "description": "Session Manager (AWS Systems Manager): a high rippled cirrocumulus, the \"mackerel sky\", in the high band: the control layer above everything (Level 9). An operator's session comes down from it to the instance."
     },
     "construct.waf-net": {
-      "file": null,
+      "file": "waf-net.webp",
       "width": 300,
       "height": 30,
       "anchor": [0.5, 0.5],
@@ -140,7 +140,7 @@
       "states": "Idle and changed (golden sunlight), tinted in code like a cloud.",
       "group": "Clouds",
       "priority": 1,
-      "description": "AWS WAF web ACL: a woven net slung just beneath the load balancer. Red kites it blocks are caught in it, then fall."
+      "description": "AWS WAF web ACL: Simon's rope net, tied at each end to a puff of cloud (10 December 2026), slung just beneath the load balancer. Red kites it blocks are caught in it, then fall."
     },
     "construct.nacl-ribbon": {
       "file": null,

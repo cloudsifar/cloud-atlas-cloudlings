@@ -44,6 +44,7 @@ import {
   playedTicks,
   PROFESSOR_NAME,
   spriteIdOf,
+  spriteSize,
   settledFrom,
   traceTitles,
   pipelineLog,
@@ -86,7 +87,28 @@ const BAND_HEADINGS = {
   edge: 'Outside the VPC – global',
 }
 
-/** The service-family icon: a small silhouette of the family's cloud genus. */
+/** The part of a tray card's 72 × 40 icon that a cloud is drawn in. */
+const ICON_AREA = { width: 64, height: 34 }
+
+/**
+ * How big a cloud is drawn on its tray card: its box in the sky, scaled to fit the icon
+ * without stretching, so its picture keeps its shape (ADR 0050). The S3 tower stays tall
+ * and thin, the load balancer wide and flat. A box flatter than 4:1 (the WAF net, the EFS
+ * mist) is drawn 4:1, deeper than it is, or it would be a line.
+ */
+export function trayIconSize(box: { width: number; height: number }): {
+  width: number
+  height: number
+} {
+  const scale = Math.min(ICON_AREA.width / box.width, ICON_AREA.height / box.height)
+  const width = box.width * scale
+  return {
+    width: Math.round(width),
+    height: Math.round(Math.max(box.height * scale, width / 4)),
+  }
+}
+
+/** The service-family icon: the family's cloud, small, as the sky draws it. */
 function familyIcon(kind: ResourceKind): HTMLCanvasElement {
   const icon = h('canvas', {
     class: 'family-icon',
@@ -95,10 +117,10 @@ function familyIcon(kind: ResourceKind): HTMLCanvasElement {
     attrs: { 'aria-hidden': 'true' },
   })
   const context = icon.getContext('2d')
-  // The S3 tower is tall and thin; every other genus is wider than it is high.
-  const [width, height] = kind === 's3-bucket' ? [20, 34] : [60, 30]
+  const { width, height } = trayIconSize(spriteSize(kind))
+  const [x, y] = [Math.round((72 - width) / 2), Math.round((40 - height) / 2)]
   if (context)
-    drawCloud(context, GENUS_OF[kind], (72 - width) / 2, (40 - height) / 2, width, height, {
+    drawCloud(context, GENUS_OF[kind], x, y, width, height, {
       tint: ['#aecfeb'],
       sunlight: 0,
       burst: 0,

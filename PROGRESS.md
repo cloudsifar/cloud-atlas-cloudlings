@@ -188,7 +188,7 @@ Running log. Newest state first; updated at the end of every milestone.
 1. **The toolchain on Windows after each milestone.** It last ran on Level 12 (5
    December 2026, above): all 769 tests, the build and lint passed. After the next
    change, on Windows, after `git pull`: `npm ci --ignore-scripts` (expect no audit
-   findings), then `npm test` (63 test files and **972 passed** today, including the 40
+   findings), then `npm test` (64 test files and **976 passed** today, including the 40
    cases in `tests/tooling/vitest-shim.test.ts`), `npm run build` (writes `dist/`,
    including `dist/sounds/README.md`, and should no longer warn about chunk size) and
    `npm run lint`. Read each output, not only the exit code.
@@ -364,6 +364,14 @@ Running log. Newest state first; updated at the end of every milestone.
       flight;
     - the bell swinging (the headless checks ran with reduced motion), and the wind;
     - Level 11's dial in place of the bar beside the post.
+15. **The first service clouds** (ADR 0050, 10 December 2026): the NAT Gateway, IAM
+    role, RDS database, WAF net, KMS key and Cognito user pool, and the Auto Scaling
+    group's tray picture. Checked in tests, and in headless Chromium in Levels 3, 4 and
+    6 to 12: in the sky at rest and in every look (sunlight, burst, compromised,
+    failing), in the tray, and dragged. Still to see on Simon's screen:
+    - whether the hard hat, the key and the Cognito figure read at the game's size;
+    - the brass key, bronze-olive under the high band's blue;
+    - the tray, where flat clouds (the load balancer, the database) are now thin strips.
 
 ## Known issues
 
@@ -1536,3 +1544,15 @@ Two places where the brief's wording was made more exact:
   NAT Gateway is now `cloud.cumulus.nat-gateway`, so each of the ten genera has a
   service. Simon is generating the remaining cloud pictures in groups of five, from
   prompts given in the chat, and has his own Cognito picture.
+- **Session 3, continued: the first service clouds (10 December 2026, ADR 0050).**
+  - Simon: "Ok they are there. Now complete the substitutions". His NAT Gateway (a PO
+    box, his idea, in place of the turnstile), IAM role, RDS database, WAF net, KMS key
+    and Cognito user pool replace their placeholders, fitted inside their boxes without
+    stretching, as the first clouds were. No box or position changed.
+  - The Auto Scaling group's tray picture is three of the EC2 instance's cloudlets.
+  - The tray now keeps each cloud's shape instead of stretching every icon to 60 × 30,
+    the cloud being dragged is its picture, and the key drawn in code on the KMS key's
+    veil goes once its painted key is there.
+  - The art README now says the sky is drawn at 1280 × 720 and enlarged to the window,
+    so pictures drawn at twice their size don't show the extra detail yet. 976 tests
+    pass offline.
