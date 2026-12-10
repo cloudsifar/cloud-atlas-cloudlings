@@ -37,7 +37,14 @@ import {
   type Level,
   type RegionCode,
 } from '../levels'
-import { drawArt, drawArtAt, drawArtBetween, regionArtId, type CloudlingSide } from './art'
+import {
+  artPoint,
+  drawArt,
+  drawArtAt,
+  drawArtBetween,
+  regionArtId,
+  type CloudlingSide,
+} from './art'
 import { lightAt } from './light'
 import { canStartConnection } from './edits'
 import { CHECK_LABELS, splitName } from './labels'
@@ -96,6 +103,8 @@ import {
   outageAt,
   SETTLE,
   STATION_BOARD,
+  READOUT_LAST_ROW,
+  READOUT_RISE,
   WEATHER_STATION,
   type CrowdFrame,
   type FleetView,
@@ -2692,6 +2701,108 @@ function viewersOf(audience: AudienceRecord): string | undefined {
  * that rings when an alarm goes into ALARM; an anemometer that spins faster as more
  * kites fly; and a readout of the minute, the CPU and the room. Shown in crowd levels.
  */
+/**
+ * Where the weather station's parts are: on Simon's picture, from its named points
+ * (assets/manifest.json, station.body: ADR 0049), or the pencil placeholder's.
+ * `dial.r` is the face's radius, `dial.rim` the bezel's outer edge.
+ */
+type StationParts = {
+  painted: boolean
+  dial: Point & { r: number; rim: number }
+  bell: Point
+  cups: Point
+  /** How far the anemometer's cups reach either side of its hub. */
+  cupsReach: number
+}
+
+function stationParts(painted: boolean): StationParts {
+  const { x, y } = WEATHER_STATION
+  const placeholder: StationParts = {
+    painted: false,
+    dial: { x, y: y - 70, r: 24, rim: 24 },
+    bell: { x: x + 18, y: y - 104 },
+    cups: { x, y: y - 120 },
+    cupsReach: 14,
+  }
+  if (!painted) return placeholder
+  const at = (name: string) => artPoint('station.body', name, WEATHER_STATION)
+  const [dial, face, rim, bell, cups, cupsEnd] = [
+    'dial',
+    'dial-face',
+    'dial-rim',
+    'bell',
+    'cups',
+    'cups-end',
+  ].map(at)
+  if (!dial || !face || !rim || !bell || !cups || !cupsEnd) return placeholder
+  return {
+    painted: true,
+    dial: { ...dial, r: face.x - dial.x, rim: rim.x - dial.x },
+    bell,
+    cups,
+    cupsReach: cupsEnd.x - cups.x,
+  }
+}
+
+/**
+ * The painted anemometer's cups can't turn, so while kites fly the wind is drawn round
+ * them, as a manga draws it: one arc for a few kites, up to three for a crowd (ADR 0049).
+ */
+function drawWindAround(context: CanvasRenderingContext2D, parts: StationParts, kites: number) {
+  if (kites <= 0) return
+  const arcs = kites >= 24 ? 3 : kites >= 8 ? 2 : 1
+  context.save()
+  context.strokeStyle = withOpacity(PENCIL, 0.8)
+  context.lineWidth = 1.2
+  context.lineCap = 'round'
+  for (let arc = 0; arc < arcs; arc++) {
+    // The front of the cups' circle, seen from the side: a flat ellipse below the hub.
+    context.beginPath()
+    context.ellipse(
+      parts.cups.x,
+      parts.cups.y + 1,
+      parts.cupsReach + 3 + arc * 2.5,
+      3 + arc * 1.5,
+      0,
+      Math.PI * 0.12,
+      Math.PI * 0.88,
+    )
+    context.stroke()
+  }
+  context.restore()
+}
+
+/** The dial's hand at `angle`: the final art's needle, or one drawn to the dial's size. */
+function drawDialHand(
+  context: CanvasRenderingContext2D,
+  parts: StationParts,
+  angle: number,
+  colour: string,
+): void {
+  const { dial, painted } = parts
+  if (drawArtAt(context, 'station.needle', dial, { angle, scale: dial.r / 24 })) return
+  const length = dial.r - (painted ? 3.2 : 6)
+  context.save()
+  context.beginPath()
+  context.moveTo(dial.x, dial.y)
+  context.lineTo(dial.x + Math.cos(angle) * length, dial.y + Math.sin(angle) * length)
+  context.strokeStyle = colour
+  context.lineWidth = painted ? 1.5 : 2.2
+  context.lineCap = 'round'
+  context.stroke()
+  // Its pivot: a pencil dot, or on the painted dial a brass cap like its bezel.
+  context.beginPath()
+  context.arc(dial.x, dial.y, painted ? 1.9 : 2.5, 0, Math.PI * 2)
+  context.fillStyle = painted ? '#c9a24a' : PENCIL
+  context.fill()
+  if (painted) {
+    context.strokeStyle = INK
+    context.lineWidth = 0.8
+    context.stroke()
+  }
+  context.restore()
+}
+
 function drawWeatherStation(
   context: CanvasRenderingContext2D,
   model: SkyViewModel,
@@ -2724,22 +2835,28 @@ function drawWeatherStation(
     context.lineTo(x + 18, y - 104)
     context.stroke()
   }
+  const parts = stationParts(body)
 
-  // Anemometer at the top: three cups, spinning with the number of kites in the air.
+  // Anemometer at the top: three cups, spinning with the number of kites in the air. The
+  // painted cups stay still, and the wind is drawn round them while kites fly.
+  const flying = tick !== undefined && (frame?.progress ?? 1) < 1
+  if (parts.painted) drawWindAround(context, parts, flying ? tick.demand : 0)
   const spin =
     model.reducedMotion || !tick || (frame?.progress ?? 1) >= 1
       ? 0.4
       : (model.time / 1000) * (0.6 + tick.demand / 10)
   context.lineWidth = 1.4
   const cupFrames = 6 // assets/manifest.json: station.anemometer, one turn
-  const cups = drawArtAt(
-    context,
-    'station.anemometer',
-    { x, y: y - 120 },
-    {
-      frame: Math.floor(((((spin / (Math.PI * 2)) % 1) + 1) % 1) * cupFrames),
-    },
-  )
+  const cups =
+    parts.painted ||
+    drawArtAt(
+      context,
+      'station.anemometer',
+      { x, y: y - 120 },
+      {
+        frame: Math.floor(((((spin / (Math.PI * 2)) % 1) + 1) % 1) * cupFrames),
+      },
+    )
   for (let arm = 0; arm < (cups ? 0 : 3); arm++) {
     const angle = spin + (arm * Math.PI * 2) / 3
     const cup = { x: x + Math.cos(angle) * 14, y: y - 120 + Math.sin(angle) * 4 }
@@ -2754,10 +2871,12 @@ function drawWeatherStation(
     context.stroke()
   }
 
-  // The dial: CPU from 0% (lower left) round to 100% (lower right).
-  const dial = { x, y: y - 70, r: 24 }
+  // The dial: CPU from 0% (lower left) round to 100% (lower right). The painted face is
+  // smaller than the placeholder's, so the bands, tick and needle are drawn to its size.
+  const dial = parts.dial
+  const painted = parts.painted
   const angleOf = (percent: number) => Math.PI * 0.75 + (percent / 100) * Math.PI * 1.5
-  if (!drawArtAt(context, 'station.dial', dial)) {
+  if (!painted && !drawArtAt(context, 'station.dial', dial)) {
     context.beginPath()
     context.arc(dial.x, dial.y, dial.r, 0, Math.PI * 2)
     context.fillStyle = '#fffdf5'
@@ -2768,9 +2887,9 @@ function drawWeatherStation(
   // Scale: green while there is headroom, amber above the target, red near full.
   const band = (from: number, to: number, colour: string) => {
     context.beginPath()
-    context.arc(dial.x, dial.y, dial.r - 4, angleOf(from), angleOf(to))
+    context.arc(dial.x, dial.y, dial.r - (painted ? 2.2 : 4), angleOf(from), angleOf(to))
     context.strokeStyle = colour
-    context.lineWidth = 4
+    context.lineWidth = painted ? 2.6 : 4
     context.stroke()
   }
   band(0, target ?? 70, '#7fb685')
@@ -2779,41 +2898,28 @@ function drawWeatherStation(
   if (target !== undefined) {
     // The policy's target, as a pencil tick across the scale.
     const angle = angleOf(target)
+    const [inner, outer] = painted ? [dial.r - 5.5, dial.r + 1.5] : [dial.r - 9, dial.r + 3]
     context.beginPath()
-    context.moveTo(dial.x + Math.cos(angle) * (dial.r - 9), dial.y + Math.sin(angle) * (dial.r - 9))
-    context.lineTo(dial.x + Math.cos(angle) * (dial.r + 3), dial.y + Math.sin(angle) * (dial.r + 3))
+    context.moveTo(dial.x + Math.cos(angle) * inner, dial.y + Math.sin(angle) * inner)
+    context.lineTo(dial.x + Math.cos(angle) * outer, dial.y + Math.sin(angle) * outer)
     context.strokeStyle = PENCIL
-    context.lineWidth = 2
+    context.lineWidth = painted ? 1.4 : 2
     context.stroke()
   }
   const cpu = record && frame ? dialCpuAt(record, model.runTime) : 0
   const alarm = record && frame ? alarmAt(record, model.runTime) : 'ok'
   const needle = angleOf(cpu)
-  // The hand turns about its pivot: the final art's needle, or a pencil line.
-  if (!drawArtAt(context, 'station.needle', dial, { angle: needle })) {
-    context.beginPath()
-    context.moveTo(dial.x, dial.y)
-    context.lineTo(
-      dial.x + Math.cos(needle) * (dial.r - 6),
-      dial.y + Math.sin(needle) * (dial.r - 6),
-    )
-    context.strokeStyle = alarm !== 'ok' ? '#9b2c22' : PENCIL
-    context.lineWidth = 2.2
-    context.stroke()
-    context.beginPath()
-    context.arc(dial.x, dial.y, 2.5, 0, Math.PI * 2)
-    context.fillStyle = PENCIL
-    context.fill()
-  }
+  // The hand turns about its pivot: the final art's needle, or one drawn here.
+  drawDialHand(context, parts, needle, alarm !== 'ok' ? '#9b2c22' : PENCIL)
 
   // The bell, which swings while it rings.
   const ringing = record !== null && bellRingingAt(record, model.runTime)
   const swing = ringing && !model.reducedMotion ? Math.sin(model.time / 55) * 0.55 : 0
   context.strokeStyle = PENCIL
   context.lineWidth = 2
-  if (!drawArtAt(context, 'station.bell', { x: x + 18, y: y - 104 }, { angle: swing })) {
+  if (!drawArtAt(context, 'station.bell', parts.bell, { angle: swing })) {
     context.save()
-    context.translate(x + 18, y - 104)
+    context.translate(parts.bell.x, parts.bell.y)
     context.rotate(swing)
     context.beginPath()
     context.moveTo(-7, 13)
@@ -2833,8 +2939,8 @@ function drawWeatherStation(
     caption(
       context,
       'ding!',
-      onBoard ? x - 22 : x + 30,
-      y - 112,
+      onBoard ? x - 22 : parts.bell.x + 12,
+      parts.bell.y - 8,
       12,
       onBoard ? 'right' : 'left',
       '#7a5a12',
@@ -2849,7 +2955,7 @@ function drawWeatherStation(
   // crowd at an address (Level 12) adds the seats sold so far and the back-soon page,
   // above the rest.
   const left = x - 28
-  const top = y - 216 - (bookings ? 18 : 0)
+  const top = y - 216 - READOUT_RISE - (bookings ? 18 : 0)
   // A night with a clock gives the time beside the name; a day gives the minute below it.
   const clock = tick && record?.startsAt ? ` · ${clockAt(record.startsAt, frame.index)}` : ''
   caption(context, `CloudWatch${clock}`, left, top, 14, 'left')
@@ -2866,7 +2972,7 @@ function drawWeatherStation(
       context,
       backSoon > 0 ? `Back-soon page: ${backSoon.toLocaleString('en-GB')} visitors` : ' ',
       left,
-      y - 198,
+      y - 198 - READOUT_RISE,
       11,
       'left',
       '#57536a',
@@ -2876,7 +2982,7 @@ function drawWeatherStation(
       context,
       record?.startsAt ? clockAt(record.startsAt, frame.index) : `Minute ${frame.index}`,
       left,
-      y - 198,
+      y - 198 - READOUT_RISE,
       12,
       'left',
       '#57536a',
@@ -2886,7 +2992,7 @@ function drawWeatherStation(
     context,
     `CPU ${Math.round(cpu)}%${target !== undefined ? ` · target ${target}%` : ''}`,
     left,
-    y - 180,
+    y - 180 - READOUT_RISE,
     14,
     'left',
   )
@@ -2903,10 +3009,10 @@ function drawWeatherStation(
     // Kept inside the sky: the readout's column is close to its right edge.
     const badgeX = Math.min(left, SKY.right - 2 - width)
     context.fillStyle = '#7a3b12'
-    context.fillRect(badgeX, y - 170, width, 17)
+    context.fillRect(badgeX, y - 170 - READOUT_RISE, width, 17)
     context.fillStyle = '#ffffff'
     context.textBaseline = 'middle'
-    context.fillText(event, badgeX + 6, y - 161.5)
+    context.fillText(event, badgeX + 6, y - 161.5 - READOUT_RISE)
     context.restore()
   } else if (alarm !== 'ok') {
     // A square red badge with words, so the alarm never depends on colour alone.
@@ -2916,25 +3022,48 @@ function drawWeatherStation(
     context.font = `11px ${CAPTION_FONT}`
     const width = context.measureText(text).width + 12
     context.fillStyle = '#9b2c22'
-    context.fillRect(left, y - 170, width, 17)
+    context.fillRect(left, y - 170 - READOUT_RISE, width, 17)
     context.fillStyle = '#ffffff'
     context.textBaseline = 'middle'
-    context.fillText(text, left + 6, y - 161.5)
+    context.fillText(text, left + 6, y - 161.5 - READOUT_RISE)
     context.restore()
   } else if (target === undefined) {
     // No scaling policy, so no alarm: CloudWatch measures, but nothing acts on it.
-    caption(context, 'No alarm: no scaling policy', left, y - 161, 11, 'left', '#57536a')
+    caption(
+      context,
+      'No alarm: no scaling policy',
+      left,
+      y - 161 - READOUT_RISE,
+      11,
+      'left',
+      '#57536a',
+    )
   } else if (policyIdle) {
-    caption(context, `${policyGroup.name}: 0%, gets no kites`, left, y - 161, 11, 'left', '#8a4b12')
+    caption(
+      context,
+      `${policyGroup.name}: 0%, gets no kites`,
+      left,
+      y - 161 - READOUT_RISE,
+      11,
+      'left',
+      '#8a4b12',
+    )
   } else {
-    caption(context, 'OK', left, y - 161, 12, 'left', '#2f5f34')
+    caption(context, 'OK', left, y - 161 - READOUT_RISE, 12, 'left', '#2f5f34')
   }
-  caption(context, `${tick.demand} kites · room for ${tick.capacity}`, left, y - 143, 12, 'left')
+  caption(
+    context,
+    `${tick.demand} kites · room for ${tick.capacity}`,
+    left,
+    y - 143 - READOUT_RISE,
+    12,
+    'left',
+  )
   caption(
     context,
     `${tick.targetsInService} healthy host${tick.targetsInService === 1 ? '' : 's'}`,
     left,
-    y - 127,
+    y - READOUT_LAST_ROW,
     12,
     'left',
     tick.targetsInService === 0 ? '#9b2c22' : '#57536a',
@@ -3439,7 +3568,7 @@ function drawPipelineStatus(
 /**
  * CloudWatch, as a weather station, in a level with a pipeline: the post, the bell (it
  * swings when an alarm goes into ALARM), and a gauge of the queue the first alarm
- * watches, with its threshold marked.
+ * watches, with its threshold marked: on the painted station, its dial (ADR 0049).
  */
 function drawPipelineStation(
   context: CanvasRenderingContext2D,
@@ -3451,7 +3580,8 @@ function drawPipelineStation(
   context.strokeStyle = PENCIL
   context.lineCap = 'round'
   context.lineWidth = 2
-  if (!drawArtAt(context, 'station.body', { x, y })) {
+  const body = drawArtAt(context, 'station.body', { x, y })
+  if (!body) {
     context.beginPath()
     context.moveTo(x, y)
     context.lineTo(x, y - 116)
@@ -3462,13 +3592,14 @@ function drawPipelineStation(
     context.lineTo(x + 18, y - 104)
     context.stroke()
   }
+  const parts = stationParts(body)
   const alarm = resourcesOfKind(model.scene, 'cloudwatch-alarm')[0]
   const ringing =
     alarm !== undefined && model.pipeline !== null && night !== null && !night.done
       ? bellRinging(model.pipeline, alarm.id, night.minute)
       : false
   const swing = ringing && !model.reducedMotion ? Math.sin(model.time / 70) * 0.5 : 0
-  const bell = { x: x + 18, y: y - 104 }
+  const bell = parts.bell
   if (!drawArtAt(context, 'station.bell', bell, { angle: swing })) {
     context.save()
     context.translate(bell.x, bell.y)
@@ -3491,6 +3622,39 @@ function drawPipelineStation(
       alarm.threshold * 2,
       ...model.pipeline.ticks.map((tick) => tick.depths[alarm.queueId ?? ''] ?? 0),
     )
+    if (parts.painted) {
+      // On the dial: blue up to the alarm's threshold, red above it, the threshold ticked,
+      // and the hand at this minute's depth, with the count beside the bezel.
+      const { dial } = parts
+      const angleOf = (count: number) => Math.PI * 0.75 + Math.min(1, count / most) * Math.PI * 1.5
+      for (const [from, to, colour] of [
+        [0, alarm.threshold, '#6f9bd1'],
+        [alarm.threshold, most, '#c4553f'],
+      ] as const) {
+        context.beginPath()
+        context.arc(dial.x, dial.y, dial.r - 2.2, angleOf(from), angleOf(to))
+        context.strokeStyle = colour
+        context.lineWidth = 2.6
+        context.stroke()
+      }
+      const tick = angleOf(alarm.threshold)
+      context.beginPath()
+      context.moveTo(
+        dial.x + Math.cos(tick) * (dial.r - 5.5),
+        dial.y + Math.sin(tick) * (dial.r - 5.5),
+      )
+      context.lineTo(
+        dial.x + Math.cos(tick) * (dial.r + 1.5),
+        dial.y + Math.sin(tick) * (dial.r + 1.5),
+      )
+      context.strokeStyle = '#9b2c22'
+      context.lineWidth = 1.4
+      context.stroke()
+      drawDialHand(context, parts, angleOf(depth), depth >= alarm.threshold ? '#9b2c22' : PENCIL)
+      caption(context, String(depth), dial.x - dial.rim - 5, dial.y, 10, 'right')
+      context.restore()
+      return
+    }
     const gauge = { x: x - 30, y: y - 96, width: 10, height: 72 }
     context.fillStyle = '#fffdf5'
     context.lineWidth = 1.4

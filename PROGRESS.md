@@ -188,7 +188,7 @@ Running log. Newest state first; updated at the end of every milestone.
 1. **The toolchain on Windows after each milestone.** It last ran on Level 12 (5
    December 2026, above): all 769 tests, the build and lint passed. After the next
    change, on Windows, after `git pull`: `npm ci --ignore-scripts` (expect no audit
-   findings), then `npm test` (63 test files and **970 passed** today, including the 40
+   findings), then `npm test` (63 test files and **972 passed** today, including the 40
    cases in `tests/tooling/vitest-shim.test.ts`), `npm run build` (writes `dist/`,
    including `dist/sounds/README.md`, and should no longer warn about chunk size) and
    `npm run lint`. Read each output, not only the exit code.
@@ -355,6 +355,15 @@ Running log. Newest state first; updated at the end of every milestone.
     balancer and `(worn by Application Load Balancer)` after, and taking the load
     balancer out says alb-sg stays. Still to see on Simon's screen: step 2, the card,
     and that message.
+14. **The weather station's picture** (ADR 0049, 10 December 2026). Checked in tests,
+    and in headless Chromium in Levels 4, 5, 6, 11 and 12: the dial's bands, tick and
+    hand on the painted face, at rest and in an alarm, the bell and "ding!", the wind
+    round the cups, Level 11's queue on the dial, the readout clear of the anemometer,
+    and the station's log opening from a click. Still to see on Simon's screen:
+    - whether the dial, about half the placeholder's size, reads well enough during a
+      flight;
+    - the bell swinging (the headless checks ran with reduced motion), and the wind;
+    - Level 11's dial in place of the bar beside the post.
 
 ## Known issues
 
@@ -1511,3 +1520,14 @@ Two places where the brief's wording was made more exact:
     AWS keeps a group another group's rule names; the tray's message now says so.
   - A level test now holds every level to it: only an internet-facing load balancer lets
     anything in from anywhere, but for Level 2's starting sky. 970 tests pass offline.
+- **Session 3, continued: the weather station's picture (10 December 2026, ADR 0049).**
+  - Simon: "It's not just the design but the fact that the clock is dynamic and
+    fluctuates according to traffic and ec2 health", then, with his picture: "Please
+    substitute for existing art".
+  - His station replaces the pencil one, at 52 × 128, whole but for its bell, which is
+    cut out to keep swinging. The game finds the dial, the bell and the cups by points
+    measured on the painting, and draws the bands, the target's tick and the hand on the
+    blank face, and wind round the still cups while kites fly.
+  - Level 11's queue moves from the bar beside the post onto the dial. The readout in
+    the open sky stands 12 pixels higher, clear of the taller anemometer. 972 tests pass
+    offline.

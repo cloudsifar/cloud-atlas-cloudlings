@@ -9,7 +9,7 @@
 
 import { describe, expect, it } from 'vitest'
 import { resourcesOfKind, type Scene } from '../../src/engine'
-import { STATION_BOARD, WEATHER_STATION } from '../../src/game/crowdPlayback'
+import { READOUT_LAST_ROW, STATION_BOARD, WEATHER_STATION } from '../../src/game/crowdPlayback'
 import {
   cloudlingPosition,
   layoutScene,
@@ -30,14 +30,28 @@ const inside = (a: Rect, b: Rect) =>
 /** A bucket's name and encryption are captioned in about 34 pixels below it. */
 const withCaption = (rect: Rect): Rect => ({ ...rect, height: rect.height + 34 })
 
-/** The station's parts: post and tripod, anemometer, dial and bell (render.ts). */
+/**
+ * The station's parts: the pencil placeholder's post and tripod, anemometer, dial and bell
+ * (render.ts), and Simon's painted station, whose box holds all of it, its bell and the
+ * wind drawn round its cups (ADR 0049).
+ */
 const { x, y } = WEATHER_STATION
+const painted = manifest.sprites['station.body']
+const PAINTED: Rect = {
+  x: x - painted.anchor[0] * painted.width,
+  y: y - painted.anchor[1] * painted.height,
+  width: painted.width,
+  height: painted.height,
+}
 const STATION_PARTS: Rect[] = [
   { x: x - 14, y: y - 116, width: 28, height: 116 },
   { x: x - 18, y: y - 126, width: 36, height: 12 },
   { x: x - 26, y: y - 96, width: 52, height: 52 },
   { x: x + 10, y: y - 106, width: 16, height: 18 },
+  PAINTED,
 ]
+/** The top of the taller of the two stations: the painted anemometer's. */
+const STATION_TOP = Math.min(y - 124, PAINTED.y)
 /** Where the narrator's box starts to cover the sky. */
 const SKY_FOOT = 636
 
@@ -64,7 +78,7 @@ describe('a lone bucket spans the S3 column', () => {
           expect(rect.height, name).toBe(manifest.sprites[tall].height)
           expect(inside(rect, SKY.s3Column), name).toBe(true)
           // At the top of the column, so its caption ends above a station's anemometer.
-          expect(rect.y + rect.height + 34, name).toBeLessThan(WEATHER_STATION.y - 124)
+          expect(rect.y + rect.height + 34, name).toBeLessThan(STATION_TOP)
         }
   })
 
@@ -128,5 +142,35 @@ describe('the level with two buckets', () => {
     expect(LEVELS.filter((each) => skyExtrasOf(each).pairedBuckets).map((each) => each.id)).toEqual(
       [11],
     )
+  })
+})
+
+describe('the painted weather station (ADR 0049)', () => {
+  const bell = manifest.sprites['station.bell']
+  const at = (name: keyof typeof painted.points) => ({
+    x: x + (painted.points[name][0] - painted.anchor[0]) * painted.width,
+    y: y + (painted.points[name][1] - painted.anchor[1]) * painted.height,
+  })
+
+  it('stands on the ground, with its dial, bell and cups inside its picture', () => {
+    expect(PAINTED.y + PAINTED.height).toBe(SKY.groundY)
+    for (const name of ['dial', 'dial-face', 'dial-rim', 'bell', 'cups', 'cups-end'] as const)
+      expect(inside({ ...at(name), width: 0, height: 0 }, PAINTED), name).toBe(true)
+    // The face sits inside the bezel, both centred on the dial's point.
+    expect(at('dial-face').x - at('dial').x).toBeGreaterThan(10)
+    expect(at('dial-rim').x).toBeGreaterThan(at('dial-face').x)
+    // The bell, hung at its point, stays inside the picture's box as it would on its arm.
+    const hung = {
+      x: at('bell').x - bell.anchor[0] * bell.width,
+      y: at('bell').y - bell.anchor[1] * bell.height,
+      width: bell.width,
+      height: bell.height,
+    }
+    expect(inside(hung, PAINTED)).toBe(true)
+  })
+
+  it('leaves room above for the readout in the open sky, and its last row clears the cups', () => {
+    // The last row's middle, less half a 12-pixel line and a pixel, is above the station.
+    expect(y - READOUT_LAST_ROW + 7).toBeLessThan(PAINTED.y)
   })
 })

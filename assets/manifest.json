@@ -577,13 +577,21 @@
       "description": "The operator's box kite, crumpled, falling to the ground."
     },
     "station.body": {
-      "file": null,
-      "width": 60,
-      "height": 130,
+      "file": "weather-station.webp",
+      "width": 52,
+      "height": 128,
       "anchor": [0.5, 1],
+      "points": {
+        "dial": [0.5, 0.3883],
+        "dial-face": [0.7568, 0.3883],
+        "dial-rim": [0.815, 0.3883],
+        "bell": [0.8087, 0.174],
+        "cups": [0.499, 0.0279],
+        "cups-end": [0.7526, 0.0279]
+      },
       "group": "Weather station (CloudWatch)",
       "priority": 2,
-      "description": "The weather station's post, tripod feet and the arm the bell hangs from. Static."
+      "description": "Simon's weather station of 10 December 2026, whole but for its bell: tripod, mast, anemometer, instrument box and the brass-bezelled dial, its face left blank. The game draws the dial's bands, tick and hand on the face (points: dial, its centre; dial-face and dial-rim, the face's and the bezel's edges), hangs the bell at bell and draws wind round the cups (cups, cups-end) while kites fly (ADR 0049)."
     },
     "station.anemometer": {
       "file": null,
@@ -593,7 +601,7 @@
       "frames": 6,
       "group": "Weather station (CloudWatch)",
       "priority": 2,
-      "description": "Three cups at the top of the post, spinning faster with more kites in the air. Frames show one turn."
+      "description": "Three cups at the top of the post, spinning faster with more kites in the air. Frames show one turn. Drawn only without station.body's picture, whose cups are painted in."
     },
     "station.dial": {
       "file": null,
@@ -602,7 +610,7 @@
       "anchor": [0.5, 0.5],
       "group": "Weather station (CloudWatch)",
       "priority": 2,
-      "description": "The CPU dial's face, 0% at lower left round to 100% at lower right. The coloured bands and the scaling target's tick are drawn over it in code."
+      "description": "The CPU dial's face, 0% at lower left round to 100% at lower right. The coloured bands and the scaling target's tick are drawn over it in code. Drawn only without station.body's picture, whose dial is painted in."
     },
     "station.needle": {
       "file": null,
@@ -611,16 +619,16 @@
       "anchor": [0.12, 0.5],
       "group": "Weather station (CloudWatch)",
       "priority": 2,
-      "description": "The dial's hand. Turned about its anchor (the pivot) to show CPU; it swings up during a CPU spike."
+      "description": "The dial's hand. Turned about its anchor (the pivot) to show CPU, or in Level 11 the queue; it swings up during a CPU spike. Scaled to the dial it is drawn on; until it exists, the game draws one."
     },
     "station.bell": {
-      "file": null,
-      "width": 16,
-      "height": 16,
-      "anchor": [0.5, 0.06],
+      "file": "weather-station-bell.webp",
+      "width": 10,
+      "height": 11,
+      "anchor": [0.5027, 0],
       "group": "Weather station (CloudWatch)",
       "priority": 2,
-      "description": "The alarm bell, hanging from its anchor; it swings while CloudWatch's alarm rings."
+      "description": "The alarm bell, hanging from its anchor; it swings while CloudWatch's alarm rings. Cut from Simon's weather station below its steel loop, with its brass link and clapper; hung at station.body's bell point."
     },
     "ui.paper": {
       "file": null,

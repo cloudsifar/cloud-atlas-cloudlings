@@ -40,6 +40,23 @@ What to make, at what size, with which anchor, frames and layers, is listed in
   widest that left every step's words as they were in the window (ADR 0047). Two more
   poses are listed for later, `ui.narrator.pointing` and `ui.narrator.pleased`.
 
+## The weather station
+
+- `weather-station.webp`: CloudWatch's weather station (`station.body`), Simon's picture
+  of 10 December 2026: tripod, mast, anemometer, instrument box and a brass-bezelled
+  dial with its face left blank. Drawn at 1356 × 2421, it is trimmed to the painting and
+  fitted, without stretching, into twice its 52 × 128 box: 128 is as tall as it can stand
+  under a bucket's caption (Levels 4 and 12), and the readout in the open sky above it
+  (Levels 5 and 6) stands 12 pixels higher than it did over the pencil station.
+- `weather-station-bell.webp`: its bell (`station.bell`), cut out below the steel loop it
+  hangs from, with its brass link and clapper, so it can still swing when the alarm
+  rings. It hangs at the station's `bell` point.
+- The game draws on the blank face: the bands, the scaling target's tick and the hand
+  (CPU in Levels 4, 5, 6 and 12; the queue in Level 11), at the `dial` point, out to
+  `dial-face`. The painted cups can't spin, so while kites fly the wind is drawn round
+  them. The points were measured on the painting (ADR 0049); a new picture needs them
+  measured again.
+
 ## The clouds
 
 Simon's first clouds (10 December 2026), each named for the genus he drew it as (ADR

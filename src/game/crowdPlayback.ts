@@ -307,6 +307,15 @@ export function fateOf(member: number, tick: TickRecord): CrowdFate | null {
 export const WEATHER_STATION: Point = { x: 940, y: SKY.groundY }
 
 /**
+ * How much higher the readout in the open sky stands than it did over the pencil
+ * station: clear of Simon's painted one, whose anemometer is taller (ADR 0049).
+ */
+export const READOUT_RISE = 12
+
+/** The open-sky readout's last row (its healthy hosts), the middle of its line, above the ground. */
+export const READOUT_LAST_ROW = 127 + READOUT_RISE
+
+/**
  * The weather station's readout board, where a bucket fills the S3 column above the
  * station (layout.ts, readoutOnBoard): right of the bell, below the bucket's caption,
  * down to the foot of the sky. Nine rows, 15 pixels apart.
@@ -324,9 +333,9 @@ export const STATION_BOARD: Rect = {
  */
 export const WEATHER_STATION_AREA: Rect = {
   x: WEATHER_STATION.x - 40,
-  y: WEATHER_STATION.y - 212,
+  y: WEATHER_STATION.y - 212 - READOUT_RISE,
   width: SKY.right - (WEATHER_STATION.x - 40),
-  height: 218,
+  height: 218 + READOUT_RISE,
 }
 
 /**

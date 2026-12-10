@@ -119,11 +119,11 @@ No code changes. If a picture fails to load, its placeholder is drawn instead.
 
 | Id | Size (px) | Anchor | Frames | Notes | Description | File |
 | --- | --- | --- | --- | --- | --- | --- |
-| `station.body` | 60 × 130 | 0.5, 1 | 1 |  | The weather station's post, tripod feet and the arm the bell hangs from. Static. | placeholder |
-| `station.anemometer` | 36 × 14 | 0.5, 0.5 | 6 at 8 fps |  | Three cups at the top of the post, spinning faster with more kites in the air. Frames show one turn. | placeholder |
-| `station.dial` | 52 × 52 | 0.5, 0.5 | 1 |  | The CPU dial's face, 0% at lower left round to 100% at lower right. The coloured bands and the scaling target's tick are drawn over it in code. | placeholder |
-| `station.needle` | 24 × 6 | 0.12, 0.5 | 1 |  | The dial's hand. Turned about its anchor (the pivot) to show CPU; it swings up during a CPU spike. | placeholder |
-| `station.bell` | 16 × 16 | 0.5, 0.06 | 1 |  | The alarm bell, hanging from its anchor; it swings while CloudWatch's alarm rings. | placeholder |
+| `station.body` | 52 × 128 | 0.5, 1 | 1 | dial at 0.5, 0.3883; dial-face at 0.7568, 0.3883; dial-rim at 0.815, 0.3883; bell at 0.8087, 0.174; cups at 0.499, 0.0279; cups-end at 0.7526, 0.0279 | Simon's weather station of 10 December 2026, whole but for its bell: tripod, mast, anemometer, instrument box and the brass-bezelled dial, its face left blank. The game draws the dial's bands, tick and hand on the face (points: dial, its centre; dial-face and dial-rim, the face's and the bezel's edges), hangs the bell at bell and draws wind round the cups (cups, cups-end) while kites fly (ADR 0049). | `weather-station.webp` |
+| `station.anemometer` | 36 × 14 | 0.5, 0.5 | 6 at 8 fps |  | Three cups at the top of the post, spinning faster with more kites in the air. Frames show one turn. Drawn only without station.body's picture, whose cups are painted in. | placeholder |
+| `station.dial` | 52 × 52 | 0.5, 0.5 | 1 |  | The CPU dial's face, 0% at lower left round to 100% at lower right. The coloured bands and the scaling target's tick are drawn over it in code. Drawn only without station.body's picture, whose dial is painted in. | placeholder |
+| `station.needle` | 24 × 6 | 0.12, 0.5 | 1 |  | The dial's hand. Turned about its anchor (the pivot) to show CPU, or in Level 11 the queue; it swings up during a CPU spike. Scaled to the dial it is drawn on; until it exists, the game draws one. | placeholder |
+| `station.bell` | 10 × 11 | 0.5027, 0 | 1 |  | The alarm bell, hanging from its anchor; it swings while CloudWatch's alarm rings. Cut from Simon's weather station below its steel loop, with its brass link and clapper; hung at station.body's bell point. | `weather-station-bell.webp` |
 
 ### Regional scenes
 
