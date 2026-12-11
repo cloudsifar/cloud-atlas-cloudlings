@@ -69,3 +69,11 @@ Smaller changes from the same playtest:
 **Amended by ADR 0032 (3 December 2026).** The narrator goes back no further than the
 last step the player read or flew past: coming forward again would ask for it a second
 time, and in Level 11 a night begins at a step.
+
+**Amended (11 December 2026).** Simon, dragging Level 10's file system: "If you have an
+object like efs which bestrides both subs then dropping it in the middle should work".
+Its mist spans both zones, so the middle is where a player lets go of it, and there, in
+the gap between the private subnets, no zone lit up. An EFS file system's zones now
+reach halfway across that gap from each side, so it can be dropped anywhere across the
+private subnets; the subnet that lights up, the nearer, gets its first mount target. An
+instance still goes in one subnet or the other.

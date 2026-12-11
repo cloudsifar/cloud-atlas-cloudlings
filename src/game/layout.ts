@@ -896,10 +896,15 @@ export function dropZones(
   validSubnets: Subnet[],
 ): DropZone[] {
   if (validSubnets.length > 0) {
-    return validSubnets.flatMap((subnet) => {
+    const zones = validSubnets.flatMap((subnet) => {
       const rect = layout.subnets[subnet.id]
       return rect ? [{ rect, subnetId: subnet.id }] : []
     })
+    // A file system's mist stretches across both zones, so it may be dropped anywhere
+    // across the private subnets, on the line between them too (Simon, 11 December 2026):
+    // each subnet's zone reaches halfway across the gap to the next, and the first mount
+    // target goes in the subnet nearer the drop.
+    return kind === 'efs-file-system' ? withoutGaps(zones) : zones
   }
   switch (BAND_OF[kind]) {
     case 'low':
@@ -947,6 +952,27 @@ export function dropZones(
     case 'edge':
       return [{ rect: EDGE_COLUMN }]
   }
+}
+
+/**
+ * Side-by-side zones (overlapping in height), each widened to meet its neighbour halfway
+ * across the gap between them, so a point in the gap is in the nearer zone.
+ */
+function withoutGaps(zones: DropZone[]): DropZone[] {
+  const sorted = [...zones].sort((first, second) => first.rect.x - second.rect.x)
+  const rects = sorted.map((zone) => ({ ...zone.rect }))
+  for (let index = 1; index < rects.length; index += 1) {
+    const left = rects[index - 1]!
+    const right = rects[index]!
+    const sideBySide = left.y < right.y + right.height && right.y < left.y + left.height
+    const gap = right.x - (left.x + left.width)
+    if (!sideBySide || gap <= 0) continue
+    const middle = left.x + left.width + gap / 2
+    left.width = middle - left.x
+    right.width = right.x + right.width - middle
+    right.x = middle
+  }
+  return sorted.map((zone, index) => ({ ...zone, rect: rects[index]! }))
 }
 
 /** The zone under the pointer, if any. Only a drop inside a zone places a cloud. */

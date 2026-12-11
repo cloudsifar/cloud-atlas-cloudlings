@@ -64,6 +64,36 @@ describe('drop zones', () => {
     expect(zoneAt(zones, lowBandMiddle)).toBeUndefined()
   })
 
+  it('still ask for an instance to be dropped in one private subnet or the other', () => {
+    const layout = layoutScene(scene())
+    const a = layout.subnets['private-a']
+    const b = layout.subnets['private-b']
+    if (!a || !b) throw new Error('the private subnets are missing')
+    const between = { x: (a.x + a.width + b.x) / 2, y: a.y + a.height / 2 }
+    expect(zoneAt(zonesFor('ec2-instance'), between)).toBeUndefined()
+  })
+
+  // Simon, 11 December 2026: "If you have an object like efs which bestrides both subs then
+  // dropping it in the middle should work".
+  it('accept an EFS file system anywhere across the private subnets, between them too', () => {
+    const zones = zonesFor('efs-file-system')
+    const layout = layoutScene(scene())
+    const a = layout.subnets['private-a']
+    const b = layout.subnets['private-b']
+    if (!a || !b) throw new Error('the private subnets are missing')
+    const y = a.y + a.height / 2
+    const gapStart = a.x + a.width
+    const gapEnd = b.x
+    expect(gapEnd).toBeGreaterThan(gapStart)
+    for (let x = a.x; x <= b.x + b.width; x += 1)
+      expect(zoneAt(zones, { x, y }), `${x}`).toBeDefined()
+    // Its first mount target goes in the subnet nearer the drop.
+    expect(zoneAt(zones, { x: gapStart + 1, y })?.subnetId).toBe('private-a')
+    expect(zoneAt(zones, { x: gapEnd - 1, y })?.subnetId).toBe('private-b')
+    expect(zoneAt(zones, lowBandMiddle)).toBeUndefined()
+    expect(zoneAt(zones, highBandMiddle)).toBeUndefined()
+  })
+
   it('accept an Auto Scaling group over the mid band and nowhere else', () => {
     const zones = zonesFor('auto-scaling-group')
     expect(zoneAt(zones, midBandMiddle)).toBeDefined()

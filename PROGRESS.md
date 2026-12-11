@@ -188,7 +188,7 @@ Running log. Newest state first; updated at the end of every milestone.
 1. **The toolchain on Windows after each milestone.** It last ran on Level 12 (5
    December 2026, above): all 769 tests, the build and lint passed. After the next
    change, on Windows, after `git pull`: `npm ci --ignore-scripts` (expect no audit
-   findings), then `npm test` (65 test files and **981 passed** today, including the 40
+   findings), then `npm test` (65 test files and **983 passed** today, including the 40
    cases in `tests/tooling/vitest-shim.test.ts`), `npm run build` (writes `dist/`,
    including `dist/sounds/README.md`, and should no longer warn about chunk size) and
    `npm run lint`. Read each output, not only the exit code.
@@ -1572,3 +1572,10 @@ Two places where the brief's wording was made more exact:
     wherever its labels leave room, four in Level 10 and two in Level 11.
   - The EBS wisp's box is 40 × 26, the picture's shape, centred where the old box was,
     so its caption stays clear of its instance's. 981 tests pass offline.
+- **Session 3, continued: dropping the file system in the middle (11 December 2026, ADR
+  0007 amendment).** Simon: "If you have an object like efs which bestrides both subs
+  then dropping it in the middle should work". Let go between Level 10's private
+  subnets, the file system went back to the tray. Its zones now meet halfway across the
+  gap, so it can be dropped anywhere across them; the nearer subnet lights up and gets
+  its first mount target. Checked in headless Chromium at nine points across the band,
+  the middle included. 983 tests pass offline.
