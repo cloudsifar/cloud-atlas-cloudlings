@@ -42,7 +42,9 @@ export function renderAssetList(manifest) {
     '  it blue by band, grey when unhealthy and red when compromised; the pencil texture must',
     '  survive the tint. An optional highlight layer (`highlight` in the manifest) carries the',
     "  golden sunlight and the white burst; without one, a soft glow cut to the base's shape is",
-    '  used. Both layers are the same size.',
+    '  used. An optional emblem layer (`emblem`) holds a coloured emblem cut out of the picture',
+    "  (the KMS key's brass), drawn over the tinted cloud in its own colours: only grey and red",
+    '  tint it. All the layers are the same size.',
     '- **The sky itself** is a gradient drawn in code in every region, so it costs no file.',
     '',
   ]
@@ -66,6 +68,7 @@ export function renderAssetList(manifest) {
                 .join('; ')
             : '',
           entry.highlight !== undefined ? 'base + highlight layers' : '',
+          entry.emblem ? `emblem in its own colours: \`${entry.emblem}\`` : '',
           entry.states ?? '',
         ].filter(Boolean)
         lines.push(

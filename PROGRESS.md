@@ -188,7 +188,7 @@ Running log. Newest state first; updated at the end of every milestone.
 1. **The toolchain on Windows after each milestone.** It last ran on Level 12 (5
    December 2026, above): all 769 tests, the build and lint passed. After the next
    change, on Windows, after `git pull`: `npm ci --ignore-scripts` (expect no audit
-   findings), then `npm test` (65 test files and **983 passed** today, including the 40
+   findings), then `npm test` (65 test files and **984 passed** today, including the 40
    cases in `tests/tooling/vitest-shim.test.ts`), `npm run build` (writes `dist/`,
    including `dist/sounds/README.md`, and should no longer warn about chunk size) and
    `npm run lint`. Read each output, not only the exit code.
@@ -379,6 +379,10 @@ Running log. Newest state first; updated at the end of every milestone.
     - the cabinets in Level 10's mist (four) and Level 11's (two), between its labels;
     - the EBS wisp, now 40 × 26, at its instance's lower right, and its disc;
     - whether the SNS topics and SQS queues read as different kinds of rain cloud.
+17. **The KMS key's brass** (ADR 0052, 14 December 2026): cut out as an emblem and drawn
+    over its veil untinted, in Levels 8 and 9. Checked in tests, and in headless Chromium
+    in every look: brass at rest, red when compromised, grey when failing. Still to see
+    on Simon's screen.
 
 ## Known issues
 
@@ -1579,3 +1583,10 @@ Two places where the brief's wording was made more exact:
   gap, so it can be dropped anywhere across them; the nearer subnet lights up and gets
   its first mount target. Checked in headless Chromium at nine points across the band,
   the middle included. 983 tests pass offline.
+- **Session 3, continued: emblems keep their colours (14 December 2026, ADR 0052).**
+  Simon: "Ok good idea to cut things out and preserve colour." A cloud's coloured emblem
+  is cut out of its picture into a layer drawn over the tinted cloud in its own colours;
+  only grey and red tint it. The KMS key is brass again, matching its gold halo. Next:
+  the Lambda function's yellow bolt, in Simon's redesign (a thick lightning bolt in the
+  shape of a lambda), with the rest of the last five clouds and the N. Virginia and
+  Frankfurt backgrounds. 984 tests pass offline.

@@ -22,7 +22,9 @@ No code changes. If a picture fails to load, its placeholder is drawn instead.
   it blue by band, grey when unhealthy and red when compromised; the pencil texture must
   survive the tint. An optional highlight layer (`highlight` in the manifest) carries the
   golden sunlight and the white burst; without one, a soft glow cut to the base's shape is
-  used. Both layers are the same size.
+  used. An optional emblem layer (`emblem`) holds a coloured emblem cut out of the picture
+  (the KMS key's brass), drawn over the tinted cloud in its own colours: only grey and red
+  tint it. All the layers are the same size.
 - **The sky itself** is a gradient drawn in code in every region, so it costs no file.
 
 ## Priority 1: the essentials (ship with these)
@@ -42,7 +44,7 @@ No code changes. If a picture fails to load, its placeholder is drawn instead.
 | `cloud.cirrus.iam-role` | 130 × 50 | 0.5, 0.5 | 1 | base + highlight layers | IAM role: Simon's cirrus, its wisps streaming round a hard hat (10 December 2026), since a role is worn for a job. In the high band; a thread runs down from it to the clouds that wear it. | `cirrus-iam-role.webp` |
 | `cloud.cirrus.cognito-user-pool` | 130 × 50 | 0.5, 0.5 | 1 | base + highlight layers | Amazon Cognito user pool: Simon's cirrus figure in a hat and turned-up collar, incognito (10 December 2026). In the high band, like IAM, because identity lives at the top of the sky. A thread runs down to the load balancer that signs visitors in with it (Level 10). | `cirrus-cognito-user-pool.webp` |
 | `cloud.altostratus.rds-database` | 124 × 34 | 0.5, 0.5 | 1 | base + highlight layers | RDS database: Simon's flat altostratus sheet with a silver stack of disks, the database symbol, standing in it (10 December 2026), in a private subnet. A Multi-AZ standby is the same picture, drawn faint in the other zone. | `altostratus-rds-database.webp` |
-| `cloud.cirrostratus.kms-key` | 120 × 40 | 0.5, 0.5 | 1 | base + highlight layers | KMS key (customer managed): Simon's thin cirrostratus veil with a brass key lying in it (10 December 2026), in the high band, with a faint halo in the key's colour. Every cloud encrypted with this key wears the same halo. | `cirrostratus-kms-key.webp` |
+| `cloud.cirrostratus.kms-key` | 120 × 40 | 0.5, 0.5 | 1 | base + highlight layers. emblem in its own colours: `cirrostratus-kms-key-emblem.webp` | KMS key (customer managed): Simon's thin cirrostratus veil with a brass key lying in it (10 December 2026), in the high band, with a faint halo in the key's colour. Every cloud encrypted with this key wears the same halo. The key is cut out as an emblem, so it keeps its brass under the band's blue (ADR 0052). | `cirrostratus-kms-key.webp` |
 | `cloud.cirrocumulus.session-manager` | 120 × 44 | 0.5, 0.5 | 1 | base + highlight layers | Session Manager (AWS Systems Manager): Simon's high, rippled cirrocumulus, the "mackerel sky", with a blank terminal window set into it, its cursor waiting (10 December 2026). In the high band: the control layer above everything (Level 9). An operator's session comes down from it to the instance. | `cirrocumulus-session-manager.webp` |
 | `construct.waf-net` | 300 × 30 | 0.5, 0.5 | 1 | base + highlight layers. Idle and changed (golden sunlight), tinted in code like a cloud. | AWS WAF web ACL: Simon's rope net, tied at each end to a puff of cloud (10 December 2026), slung just beneath the load balancer. Red kites it blocks are caught in it, then fall. | `waf-net.webp` |
 | `construct.efs-mist` | 300 × 26 | 0.5, 0.5 | 1 |  | EFS file system: a long low mist across the private subnets of both zones, which the instances dip into (Level 10). Simon's mist (10 December 2026), with his filing cabinets painted out: the game stretches the mist to the zones' length and stands the cabinets (construct.efs-cabinet) in it where its labels leave room (ADR 0051). | `efs-mist.webp` |

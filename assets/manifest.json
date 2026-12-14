@@ -113,13 +113,14 @@
     },
     "cloud.cirrostratus.kms-key": {
       "file": "cirrostratus-kms-key.webp",
+      "emblem": "cirrostratus-kms-key-emblem.webp",
       "width": 120,
       "height": 40,
       "anchor": [0.5, 0.5],
       "highlight": null,
       "group": "Clouds",
       "priority": 1,
-      "description": "KMS key (customer managed): Simon's thin cirrostratus veil with a brass key lying in it (10 December 2026), in the high band, with a faint halo in the key's colour. Every cloud encrypted with this key wears the same halo."
+      "description": "KMS key (customer managed): Simon's thin cirrostratus veil with a brass key lying in it (10 December 2026), in the high band, with a faint halo in the key's colour. Every cloud encrypted with this key wears the same halo. The key is cut out as an emblem, so it keeps its brass under the band's blue (ADR 0052)."
     },
     "cloud.cirrocumulus.session-manager": {
       "file": "cirrocumulus-session-manager.webp",

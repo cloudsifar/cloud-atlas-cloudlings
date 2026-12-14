@@ -919,10 +919,21 @@ const OUTLINE_STYLES: { colour: string; dash: number[] }[] = [
   { colour: '#8a4fa0', dash: [1, 3] },
 ]
 
-function tintFor(resource: Resource, compromised: boolean, failing = false): string[] {
+/** A cloud's red when compromised, or grey when failing: these tint its emblem too. */
+function stateTint(
+  resource: Resource,
+  compromised: boolean,
+  failing = false,
+): string[] | undefined {
   if (compromised) return [RED_TINT]
   if (resource.kind === 'ec2-instance' && !resource.healthy) return [GREY_TINT]
   if (failing) return [GREY_TINT]
+  return undefined
+}
+
+function tintFor(resource: Resource, compromised: boolean, failing = false): string[] {
+  const state = stateTint(resource, compromised, failing)
+  if (state) return state
   const band = bandOf(resource)
   // The S3 cloud shades through all three blues, top to bottom.
   if (band === 'vertical') return [BAND_TINT.high, BAND_TINT.mid, BAND_TINT.low]
@@ -1511,6 +1522,7 @@ function drawClouds(
     }
     const look = {
       tint: tintFor(resource, compromised, failingIds.has(resource.id)),
+      emblemTint: stateTint(resource, compromised, failingIds.has(resource.id)),
       sunlight,
       burst: burstFor[resource.id] ?? 0,
       opacity: locked ? 0.62 : 1,

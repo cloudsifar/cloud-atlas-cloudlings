@@ -65,6 +65,18 @@ const built = new Set<string>([
   ...SIDES.flatMap((side) => KITE_STATES.map((state) => kiteArtId(side, state))),
 ])
 
+/** A WebP picture's width and height, read from its header (lossy, lossless or extended). */
+function webpSize(data: Buffer): { width: number; height: number } {
+  const chunk = data.toString('ascii', 12, 16)
+  if (chunk === 'VP8X')
+    return { width: data.readUIntLE(24, 3) + 1, height: data.readUIntLE(27, 3) + 1 }
+  if (chunk === 'VP8L') {
+    const bits = data.readUInt32LE(21)
+    return { width: (bits & 0x3fff) + 1, height: ((bits >> 14) & 0x3fff) + 1 }
+  }
+  return { width: data.readUInt16LE(26) & 0x3fff, height: data.readUInt16LE(28) & 0x3fff }
+}
+
 describe('the manifest covers everything the game draws', () => {
   it('has a picture entry for every kind of cloud, drawn, not planned', () => {
     for (const kind of Object.keys(GENUS_OF)) {
@@ -129,8 +141,21 @@ describe('every entry is complete', () => {
 
   it('names only pictures that are really in public/art/', () => {
     for (const id of ids)
-      for (const file of [ART[id].file, ART[id].highlight])
+      for (const file of [ART[id].file, ART[id].highlight, ART[id].emblem])
         if (file) expect(existsSync(join('public/art', file))).toBe(true)
+  })
+
+  // An emblem is drawn over its cloud's picture in the same box (ADR 0052): it only lines up
+  // if it was cut from that picture at the same size.
+  it('gives an emblem only to a cloud with a picture, the same size as the picture', () => {
+    for (const id of ids) {
+      const { file, emblem } = ART[id]
+      if (!emblem) continue
+      expect(id.startsWith('cloud.'), id).toBe(true)
+      expect(typeof file, id).toBe('string')
+      const size = (name: string) => webpSize(readFileSync(join('public/art', name)))
+      expect(size(emblem), id).toEqual(size(file!))
+    }
   })
 
   it('keeps docs/ASSET_LIST.md in step with the manifest (npm run assets:list)', () => {

@@ -123,8 +123,10 @@ picture, pale.
 
 A cloud's colours are multiplied by its band's blue, grey when it fails and red when it
 is compromised, so near-neutral pencil work keeps its look. Strong colours shift: the
-NAT Gateway's red PO box stays red under the palest blue, but the KMS key's brass, under
-the high band's, turns a bronze-olive. A PNG that shows a
+NAT Gateway's red PO box stays red under the palest blue, but brass or yellow turns
+olive. So a coloured emblem is cut out of its picture into a layer of its own (`emblem`
+in the manifest, ADR 0052), drawn over the tinted cloud in its own colours; only grey and
+red tint it. The KMS key's brass is the first (`cirrostratus-kms-key-emblem.webp`). A PNG that shows a
 checkerboard where it should be transparent has the checkerboard painted in: it needs
 cutting out first, or every cloud effect (the tint, the gold and white flashes, the red
 and smoke) fills its rectangle. The S3 bucket's was cut out along its dark outline.

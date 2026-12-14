@@ -20,6 +20,12 @@ export type ArtEntry = {
   file: string | null
   /** A cloud's highlight layer (sunlight and the white burst), if it has its own picture. */
   highlight?: string | null
+  /**
+   * A cloud's emblem in its own colours (the KMS key's brass, the Lambda bolt's yellow):
+   * cut out of its picture, the same size, and drawn over the tinted cloud without its
+   * band's blue. Grey and red, for failing and compromised, still tint it (ADR 0052).
+   */
+  emblem?: string | null
   width: number
   height: number
   /** The point of the sprite placed on its position, as fractions of its width and height. */
@@ -68,7 +74,7 @@ export function loadArt(onChange?: () => void): void {
   if (typeof Image === 'undefined') return
   const wanted = new Map<string, ArtId[]>()
   for (const id of Object.keys(ART) as ArtId[]) {
-    for (const file of [ART[id].file, ART[id].highlight]) {
+    for (const file of [ART[id].file, ART[id].highlight, ART[id].emblem]) {
       if (file) wanted.set(file, [...(wanted.get(file) ?? []), id])
     }
   }
@@ -102,6 +108,12 @@ export function artPicture(id: ArtId): HTMLImageElement | null {
 /** A cloud's own highlight picture, if it has one and it has loaded. */
 export function artHighlight(id: ArtId): HTMLImageElement | null {
   const file = ART[id].highlight
+  return file ? (pictures.get(file) ?? null) : null
+}
+
+/** A cloud's emblem in its own colours, if it has one and it has loaded (ADR 0052). */
+export function artEmblem(id: ArtId): HTMLImageElement | null {
+  const file = ART[id].emblem
   return file ? (pictures.get(file) ?? null) : null
 }
 

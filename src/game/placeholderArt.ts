@@ -8,6 +8,7 @@
 
 import {
   ART,
+  artEmblem,
   artGeneration,
   artHighlight,
   artPicture,
@@ -323,6 +324,8 @@ export type CloudSprite = {
   base: HTMLCanvasElement
   /** Soft inner glow in white, to be coloured gold (sunlight) or left white (burst). */
   highlight: HTMLCanvasElement
+  /** The picture's emblem in its own colours, drawn over the tinted base (ADR 0052). */
+  emblem?: HTMLCanvasElement
 }
 
 const PADDING = 4
@@ -401,7 +404,15 @@ export function cloudSprite(
     }
   }
 
-  const sprite = { width, height, base: base.canvas, highlight: highlight.canvas }
+  const emblemPicture = art && picture ? artEmblem(art) : null
+  let emblem: HTMLCanvasElement | undefined
+  if (emblemPicture) {
+    const layer = newCanvas(width + PADDING * 2, height + PADDING * 2)
+    layer.context.drawImage(emblemPicture, PADDING, PADDING, width, height)
+    emblem = layer.canvas
+  }
+
+  const sprite = { width, height, base: base.canvas, highlight: highlight.canvas, emblem }
   spriteCache.set(key, sprite)
   return sprite
 }
@@ -444,6 +455,11 @@ export type CloudLook = {
   opacity: number
   /** The final art to draw, once it has arrived (assets/manifest.json); else the placeholder. */
   art?: ArtId
+  /**
+   * The grey or red of a failing or compromised cloud, which tints its emblem too. Without
+   * it the emblem keeps its own colours (ADR 0052).
+   */
+  emblemTint?: string[]
 }
 
 export function drawCloud(
@@ -460,6 +476,12 @@ export function drawCloud(
   context.save()
   context.globalAlpha = look.opacity
   context.drawImage(tinted(sprite.base, key, look.tint, 'multiply'), x - PADDING, y - PADDING)
+  if (sprite.emblem) {
+    const emblem = look.emblemTint
+      ? tinted(sprite.emblem, key + ':emblem', look.emblemTint, 'multiply')
+      : sprite.emblem
+    context.drawImage(emblem, x - PADDING, y - PADDING)
+  }
   if (look.sunlight > 0) {
     context.globalAlpha = look.opacity * look.sunlight * 0.85
     context.drawImage(
