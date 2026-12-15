@@ -383,6 +383,15 @@ Running log. Newest state first; updated at the end of every milestone.
     over its veil untinted, in Levels 8 and 9. Checked in tests, and in headless Chromium
     in every look: brass at rest, red when compromised, grey when failing. Still to see
     on Simon's screen.
+18. **The last service clouds and the first two landscapes** (ADR 0053, 15 December
+    2026): Lambda (its yellow bolt an emblem), DynamoDB, the CloudWatch alarm plate (in
+    its own colours), Route 53's phone booth and CloudFront's lanterns (an emblem); and
+    N. Virginia's and Frankfurt's skylines and ground, with the game's sky for those
+    Regions in the paintings' colours. Checked in headless Chromium in Levels 1, 3, 4, 6,
+    11 and 12, the game screen included. Still to see on Simon's screen:
+    - the seam, if any, where each painted sky fades into the game's;
+    - the alarm plate's two lines of writing, close to its rim;
+    - the phone booth and the lanterns at the game's size.
 
 ## Known issues
 
@@ -528,6 +537,10 @@ ADR 0039, item 5 in ADR 0040 (7 December 2026).
 
 - his play of Level 12 ("Not verified" above), and his dusk and night paintings for it
   (`scene.ap-northeast-1.dusk` and `.night` in `assets/manifest.json`, 1280 × 720);
+- the skies, later (Simon, 14 December 2026): the sky stays painted in code for now, but
+  "A properly rendered starry night will look far better than current game graphics,
+  and even the regular sky may need adjusting once the new landscapes are added".
+  Level 12's night painting is already a whole-stage slot, sky and stars included;
 - which earlier level should teach the ⊕ drag handle (not Level 11);
 - the prologue page between Start and Level 1, with his painting of the cloud professor;
 - open questions from earlier: "not yet" words for Levels 7–10, the art variant lookup,
@@ -1590,3 +1603,11 @@ Two places where the brief's wording was made more exact:
   the Lambda function's yellow bolt, in Simon's redesign (a thick lightning bolt in the
   shape of a lambda), with the rest of the last five clouds and the N. Virginia and
   Frankfurt backgrounds. 984 tests pass offline.
+- **Session 3, continued: the last service clouds and the first landscapes (15 December
+  2026, ADR 0053).** Every service now has Simon's art: Lambda's yellow bolt and
+  CloudFront's lanterns as emblems, DynamoDB's cubes, Route 53 as his New York phone
+  booth at a crossroads, and the alarm plate in cream and brass, untinted like the
+  station. His N. Virginia (spring, cherry blossom) and Frankfurt (deep autumn, from the
+  south bank of the Main) paintings are cut into each Region's skyline and ground, the
+  painted sky fading into the game's, whose colours for those two Regions now come from
+  his paintings. 984 tests pass offline.

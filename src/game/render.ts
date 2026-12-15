@@ -153,6 +153,8 @@ export const BAND_LABELS = {
   low: 'Low – public',
 }
 const RED_TINT = '#eba5a0'
+/** Multiplying by white changes nothing: a picture in its own colours. */
+const UNTINTED = '#ffffff'
 
 type RegionTheme = {
   skyTop: string
@@ -174,9 +176,11 @@ function boxes(
 
 const REGION_THEMES: Record<RegionCode, RegionTheme> = {
   // N. Virginia in spring: data-centre sheds, the Washington Monument and Capitol dome far off.
+  // The sky is Simon's painting's, from pale blue overhead to the warm cream above the
+  // skyline, so it meets his skyline where that fades out (ADR 0053).
   'us-east-1': {
-    skyTop: '#cfe6f7',
-    skyBottom: '#eef6f4',
+    skyTop: '#e7f1f3',
+    skyBottom: '#fcf7e9',
     groundTop: '#a9d18e',
     groundBottom: '#86b96c',
     costume: '#e8bd3f', // raincoat yellow
@@ -201,9 +205,10 @@ const REGION_THEMES: Record<RegionCode, RegionTheme> = {
       context.fillRect(753, baseY - 40, 4, 10)
     },
   },
+  // Frankfurt in deep autumn: Simon's misty grey October sky (ADR 0053).
   'eu-central-1': {
-    skyTop: '#cdd9e4',
-    skyBottom: '#e9eef0',
+    skyTop: '#eaebe6',
+    skyBottom: '#f1f1ec',
     groundTop: '#8fbf7a',
     groundBottom: '#6fa35f',
     costume: '#b5553c',
@@ -939,8 +944,11 @@ function tintFor(resource: Resource, compromised: boolean, failing = false): str
   if (band === 'vertical') return [BAND_TINT.high, BAND_TINT.mid, BAND_TINT.low]
   // Messaging is rain cloud: a slate grey-blue (brief, Section 6: nimbostratus).
   if (resource.kind === 'sns-topic' || resource.kind === 'sqs-queue') return [RAIN_TINT]
-  // The rest of the Regional column, and the alarm on the station: the mid band's blue.
-  if (band === 'regional' || band === 'station') return [BAND_TINT.mid]
+  // The alarm's plate hangs on the weather station's post, so it keeps its own colours,
+  // as the station does: Simon's cream enamel and brass (ADR 0053).
+  if (band === 'station') return [UNTINTED]
+  // The rest of the Regional column: the mid band's blue.
+  if (band === 'regional') return [BAND_TINT.mid]
   // The edge's fog: the palest blue, nearest the ground.
   if (band === 'edge') return [BAND_TINT.low]
   return [BAND_TINT[band]]

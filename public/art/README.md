@@ -117,6 +117,24 @@ that length, and one cabinet, cut out, is stood in it at its own proportions whe
 mist's labels leave room. The EBS wisp was drawn rounder than its 64 × 22 box, so the box
 became 40 × 26.
 
+And the last five (15 December 2026), with Simon's own redesigns of two of them:
+
+- `altocumulus-lambda-function.webp`: a Lambda function, a smooth lens of cloud with a
+  thick yellow lightning bolt in the shape of a lambda flashing through it: "a quick
+  flash process inside the cloud, rather than the catastrophic weather event outage".
+- `altostratus-dynamodb-table.webp`: a DynamoDB table, a wavy sheet with six dark blue
+  cubes in it.
+- `cloudwatch-alarm-plate.webp`: a CloudWatch alarm, a blank cream and brass nameplate
+  for the station's post, which the game writes on.
+- `stratus-route53-zone.webp`: a Route 53 hosted zone, a fog bank with a 1990s New York
+  phone booth and a crossroads street sign rising out of it. Simon's idea: a phone book
+  gives a name's address, where a signpost only points the way.
+- `stratus-cloudfront-distribution.webp`: a CloudFront distribution, ragged fog with
+  glowing paper lanterns.
+
+The Lambda bolt and the CloudFront lanterns are cut out as emblems (below), and the alarm
+plate is drawn in its own colours, as the station it hangs on is (ADR 0053).
+
 The tray draws each cloud's box scaled down without stretching (a box flatter than 4:1
 at 4:1), so a long, flat cloud is a thin strip there. A cloud being dragged is its
 picture, pale.
@@ -126,7 +144,28 @@ is compromised, so near-neutral pencil work keeps its look. Strong colours shift
 NAT Gateway's red PO box stays red under the palest blue, but brass or yellow turns
 olive. So a coloured emblem is cut out of its picture into a layer of its own (`emblem`
 in the manifest, ADR 0052), drawn over the tinted cloud in its own colours; only grey and
-red tint it. The KMS key's brass is the first (`cirrostratus-kms-key-emblem.webp`). A PNG that shows a
-checkerboard where it should be transparent has the checkerboard painted in: it needs
+red tint it. The KMS key's brass was the first (`cirrostratus-kms-key-emblem.webp`).
+
+A PNG that shows a checkerboard where it should be transparent has the checkerboard painted in: it needs
 cutting out first, or every cloud effect (the tint, the gold and white flashes, the red
 and smoke) fills its rectangle. The S3 bucket's was cut out along its dark outline.
+
+## The landscapes
+
+Each Region's scenery is two layers: its skyline, standing on the horizon, and its ground,
+from the horizon to the bottom of the stage. The sky above is painted by the game, so
+Level 12's dusk and night can change it. Simon paints a Region as one 16:9 picture, the
+ground the bottom quarter and the skyline reaching a third of the way up, and it is cut
+in two (ADR 0053):
+
+- scaled so its width is the stage's, its horizon on the game's (556 pixels down);
+- the skyline layer is the picture above the horizon, its painted sky fading out over the
+  top of the layer into the game's sky, which takes its colours from the picture;
+- the ground layer is the picture below the horizon. Where the picture ends before the
+  stage does, its last rows are mirrored: the narrator's banner covers them.
+
+So far: N. Virginia in spring (`n-virginia-skyline.webp`, `n-virginia-ground.webp`), with
+cherry trees in blossom, the data centres, the Washington Monument and the Capitol; and
+Frankfurt in deep autumn (`frankfurt-skyline.webp`, `frankfurt-ground.webp`), from the
+south bank of the Main, its skyline layer 150 high, not 120, for the towers. São Paulo
+in summer and Tokyo in winter are still drawn in code.
