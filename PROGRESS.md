@@ -188,7 +188,7 @@ Running log. Newest state first; updated at the end of every milestone.
 1. **The toolchain on Windows after each milestone.** It last ran on Level 12 (5
    December 2026, above): all 769 tests, the build and lint passed. After the next
    change, on Windows, after `git pull`: `npm ci --ignore-scripts` (expect no audit
-   findings), then `npm test` (65 test files and **984 passed** today, including the 40
+   findings), then `npm test` (66 test files and **988 passed** today, including the 40
    cases in `tests/tooling/vitest-shim.test.ts`), `npm run build` (writes `dist/`,
    including `dist/sounds/README.md`, and should no longer warn about chunk size) and
    `npm run lint`. Read each output, not only the exit code.
@@ -537,6 +537,10 @@ ADR 0039, item 5 in ADR 0040 (7 December 2026).
 
 - his play of Level 12 ("Not verified" above), and his dusk and night paintings for it
   (`scene.ap-northeast-1.dusk` and `.night` in `assets/manifest.json`, 1280 × 720);
+- Professor Oktas's introduction (Simon, 16 December 2026): a skippable screen after
+  Start, where he explains the game and its design, and how to use it to learn AWS and
+  DevOps. It takes over from the ground's old label in saying that the Cloudlings on
+  the ground are the internet;
 - the skies, later (Simon, 14 December 2026): the sky stays painted in code for now, but
   "A properly rendered starry night will look far better than current game graphics,
   and even the regular sky may need adjusting once the new landscapes are added".
@@ -1611,3 +1615,11 @@ Two places where the brief's wording was made more exact:
   south bank of the Main) paintings are cut into each Region's skyline and ground, the
   painted sky fading into the game's, whose colours for those two Regions now come from
   his paintings. 984 tests pass offline.
+- **Session 3, continued: the ground's label, and pictures on the cards (16 December
+  2026).** Simon: "Remove the label for ground - the internet. We will create an
+  introductory screen (skippable) after pressing start, where Professor Oktas explains
+  the game and its design". The label is gone. Every fact card about something with a
+  picture now shows it at the right of its title, 20 pixels tall, in the tray's blue
+  (`factCardArt` in `src/ui/panels.ts`); a dead-letter queue shows the SQS cloud,
+  CloudWatch the weather station, EFS its filing cabinet. The VPC, subnets and ideas
+  have none. 988 tests pass offline.

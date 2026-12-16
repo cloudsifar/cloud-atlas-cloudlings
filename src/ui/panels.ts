@@ -28,6 +28,7 @@ import {
 import {
   ART,
   artPicture,
+  type ArtId,
   frameLabels,
   wellArchitectedShortfalls,
   bandOf,
@@ -1498,17 +1499,73 @@ function framesSection(frames: FrameRecord[], scene: Scene): HTMLElement {
 // Fact cards and results
 // ---------------------------------------------------------------------------
 
+/** Cards about something with no cloud of its own, shown with the picture nearest it. */
+const FACT_CARD_ART: Partial<Record<string, ArtId>> = {
+  // The mist alone is a long thin strip at this size; its cabinet says "files".
+  'efs-file-system': 'construct.efs-cabinet',
+  'dead-letter-queue': 'cloud.nimbostratus.sqs-queue',
+  cloudwatch: 'station.body',
+}
+
+/**
+ * The picture beside a fact card's title (Simon, 16 December 2026): the cloud the card is
+ * about, or the one nearest it; none for an idea with no picture of its own (a VPC, a
+ * subnet, a concept).
+ */
+export function factCardArt(id: string): ArtId | null {
+  const named = FACT_CARD_ART[id]
+  if (named) return named
+  return id in GENUS_OF ? spriteIdOf(id as ResourceKind) : null
+}
+
+/**
+ * A fact card's picture, 20 pixels tall (no wider than 90), drawn as the tray draws its
+ * clouds: in the mid band's blue, with any emblem in its own colours. The weather station
+ * keeps its own colours, as it does in the sky.
+ */
+function factCardPicture(art: ArtId): HTMLCanvasElement {
+  const box = ART[art]
+  const height = Math.min(20, (90 * box.height) / box.width)
+  const width = (height * box.width) / box.height
+  const canvas = h('canvas', {
+    class: 'fact-picture',
+    width: Math.round(width * 2),
+    height: Math.round(height * 2),
+    attrs: { 'aria-hidden': 'true' },
+  })
+  canvas.style.width = `${width}px`
+  canvas.style.height = `${height}px`
+  const context = canvas.getContext('2d')
+  const tint = art.startsWith('station.') ? '#ffffff' : '#aecfeb'
+  if (context)
+    drawCloud(context, 'mist', 0, 0, canvas.width, canvas.height, {
+      tint: [tint],
+      sunlight: 0,
+      burst: 0,
+      opacity: 1,
+      art,
+    })
+  return canvas
+}
+
 export function renderFactCard(id: string, onClose: () => void): HTMLElement | null {
   const card = FACT_CARDS[id]
   if (!card) return null
   const atlasPage = cloudAtlasPage(card)
+  const art = factCardArt(id)
+  const picture = art && artPicture(art) ? factCardPicture(art) : null
   return h(
     'div',
     { class: 'modal', attrs: { role: 'dialog', 'aria-label': card.title } },
     h(
       'div',
       { class: 'fact-card' },
-      h('h3', { textContent: card.title }),
+      h(
+        'h3',
+        { class: picture ? 'with-picture' : '' },
+        h('span', { textContent: card.title }),
+        picture,
+      ),
       h('p', { textContent: card.body }),
       card.points && card.points.length > 0
         ? h(

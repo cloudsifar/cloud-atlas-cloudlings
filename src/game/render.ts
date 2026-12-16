@@ -605,11 +605,8 @@ function drawContainers(context: CanvasRenderingContext2D, model: SkyViewModel):
   bandLabel(BAND_LABELS.high, SKY.high.top, SKY.high.bottom)
   bandLabel(BAND_LABELS.mid, SKY.mid.top, SKY.mid.bottom)
   bandLabel(BAND_LABELS.low, SKY.low.top, SKY.low.bottom)
-  // The ground's label, in the margin below the bands' and before the first Cloudling's
-  // place, so no Cloudling or resting kite stands on it (it used to sit at the far
-  // right, where a Cloudling in the seventh place hid it).
-  caption(context, 'Ground –', SKY.left + 8, SKY.horizonY + 15, 12, 'left', '#3f5a36')
-  caption(context, 'the internet', SKY.left + 8, SKY.horizonY + 29, 12, 'left', '#3f5a36')
+  // The ground has no label (Simon, 16 December 2026): Professor Oktas's introduction will
+  // say that the Cloudlings on it are the internet, as Level 1's first step does.
 
   // The VPC: an atlas-style dashed border with a hand-lettered caption and leader line.
   context.save()

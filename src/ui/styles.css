@@ -1054,6 +1054,16 @@ label.field input[type='number'] {
   background: var(--fill);
   border-bottom: 1.5px solid var(--ink);
 }
+/* The picture of what the card is about, at the right of its nameplate, 20 pixels tall. */
+.fact-card > h3.with-picture {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.fact-card .fact-picture {
+  margin-left: auto;
+  flex: none;
+}
 .fact-card.results > h3:first-child {
   margin-bottom: 0;
   padding-bottom: 2px;
