@@ -394,8 +394,9 @@ Running log. Newest state first; updated at the end of every milestone.
     - the phone booth and the lanterns at the game's size.
 19. **Kites fly as far as their connections, on Level 1** (ADR 0054, 16 December 2026).
     Checked in tests, and in headless Chromium: a film of the reference run, drawn by the
-    game's own renderer frame by frame, and stills of four mistakes (no inbound rule, an
-    HTTP listener, no targets, SSH 22 opened). Still to do:
+    game's own renderer frame by frame; stills of four mistakes (no inbound rule, an HTTP
+    listener, no targets, SSH 22 opened); and the level played to three stars in the
+    game, the green kites still up behind the results card. Still to do:
     - Simon plays it in a browser, at the game's real speed;
     - listen to the sounds' new moments: "rain" as the answer falls, "delivered" and the
       cheer as the shower starts;
