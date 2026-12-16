@@ -1934,6 +1934,8 @@ function drawStreaks(
     flecks: boolean
     weight?: (y: number) => number
     period?: number
+    /** How thick each streak is: thinner for rain further away. */
+    width?: number
   },
 ): void {
   const { x, top, bottom, spread, count, time, colour, alpha, length, slant, speed } = options
@@ -1941,7 +1943,7 @@ function drawStreaks(
   if (bottom <= top || height <= 0 || alpha <= 0) return
   context.save()
   context.lineCap = 'round'
-  context.lineWidth = 1.3
+  context.lineWidth = options.width ?? 1.3
   for (let streak = 0; streak < count; streak++) {
     const across = ((streak * 0.618034) % 1) * 2 - 1
     const phase = (streak * 0.7548777) % 1
@@ -1968,7 +1970,10 @@ function drawStreaks(
   context.restore()
 }
 
-/** Little rings where rain lands: on the horizon below the gateway, or round a Cloudling's feet. */
+/**
+ * Little rings where rain lands: on the horizon below the gateway, or round a Cloudling's
+ * feet. `size` scales them: smaller further away.
+ */
 function drawSplashes(
   context: CanvasRenderingContext2D,
   x: number,
@@ -1978,24 +1983,36 @@ function drawSplashes(
   time: number,
   alpha: number,
   depth: number,
+  size = 1,
 ): void {
   context.save()
-  context.lineWidth = 1
+  context.lineWidth = size < 1 ? 0.8 : 1
   for (let splash = 0; splash < count; splash++) {
     const across = ((splash * 0.618034) % 1) * 2 - 1
     const life = ((time + splash * 173) % 520) / 520
     const at = { x: x + across * spread, y: y + (((splash * 0.381966) % 1) - 0.5) * depth }
     context.strokeStyle = `rgba(70, 118, 188, ${0.8 * alpha * (1 - life)})`
     context.beginPath()
-    context.ellipse(at.x, at.y, 1.5 + life * 5, 0.6 + life * 1.6, 0, 0, Math.PI * 2)
+    context.ellipse(
+      at.x,
+      at.y,
+      (1.5 + life * 5) * size,
+      (0.6 + life * 1.6) * size,
+      0,
+      0,
+      Math.PI * 2,
+    )
     context.stroke()
   }
   context.restore()
 }
 
 /**
- * The answer's fall: rain pouring from the load balancer's underside onto the internet
- * gateway, and on through it to the horizon. `to` is how far down it has reached.
+ * The answer's fall: rain from the load balancer's underside onto the internet gateway,
+ * and on through it to the horizon. `to` is how far down it has reached. It is faint rain
+ * in the distance, thinner and paler than the shower on the Cloudlings in the foreground
+ * (Simon, 16 December 2026), with no whole drops in it: only the droplets carrying traffic
+ * between the VPC's clouds are drawn whole.
  */
 function drawFall(
   context: CanvasRenderingContext2D,
@@ -2013,25 +2030,20 @@ function drawFall(
     x: from.x,
     top: from.y,
     bottom: to.y,
-    spread: 16,
-    count: 22,
+    spread: 18,
+    count: 18,
     time,
     colour,
-    alpha: alpha * 0.95,
-    length: 11,
+    alpha: alpha * 0.5,
+    length: 8,
     slant: 0,
     speed: 0.3,
     flecks: false,
     period,
+    width: 0.8,
   })
-  // Among the streaks, a few whole drops, the same as those that brought the answer back.
-  for (let drop = 0; drop < 4; drop++) {
-    const y = from.y + ((time * 0.24 + drop * period * 0.29 + drop * 37) % period)
-    if (y > to.y) continue
-    const x = from.x + ((drop * 0.618034) % 1) * 22 - 11
-    drawTeardrop(context, { x, y }, { x: 0, y: 1 }, 3.6, colour, alpha)
-  }
-  if (to.y >= SKY.horizonY - 1) drawSplashes(context, from.x, SKY.horizonY, 16, 6, time, alpha, 5)
+  if (to.y >= SKY.horizonY - 1)
+    drawSplashes(context, from.x, SKY.horizonY, 16, 5, time, alpha * 0.5, 3, 0.5)
 }
 
 /**

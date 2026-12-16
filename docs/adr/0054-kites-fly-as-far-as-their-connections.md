@@ -48,8 +48,12 @@ connections can be routed to a given target through a single backend connection"
    kite's traffic and grey for a red kite's.
 3. **The answer falls through the gateway.** From its kite, the answer leaves the public
    subnet by the edge nearest the Internet Gateway, where the network ACL lets it out.
-   Then rain pours from the load balancer's underside through the gateway to the
-   horizon. The delivery mark is drawn there.
+   Then rain falls from the load balancer's underside through the gateway to the
+   horizon. The delivery mark is drawn there. It is faint rain in the distance, in thin
+   pale streaks with no whole drops, after Simon saw the first cut: "When the alb rains
+   and the internet gateway rains it should be faint rain in the distance, as thin or
+   thinner than the rain which the cloudlings receive in the foreground." The droplets
+   between the instances and the load balancer stay as they are ("perfect").
 4. **Each Cloudling's shower is its own.** A second after its own answer reaches the
    horizon (`SHOWER_DELAY`), rain falls on that Cloudling, in front of everything. The
    shower is a soft-edged column, faint over the sky and heaviest on the ground, with

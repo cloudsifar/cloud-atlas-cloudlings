@@ -1679,3 +1679,5 @@ Two places where the brief's wording was made more exact:
   alone, who cheers in it. The red Cloudling stays dry, its kite on the ground. Once the
   run has landed, the green kites are still up. Every other level plays as before. The
   sound and music plan agreed the same day is in the handover. 997 tests pass offline.
+  After the first cut, Simon: "It's very good". The rain from the load balancer and the
+  gateway is now faint rain in the distance, thinner than the shower on the Cloudlings.
