@@ -42,7 +42,10 @@ something; if the UI needs to know, the engine returns it.
    and stars. The result is a `LevelRun`.
 5. **Playback** (`src/game/playback.ts`) turns each kite's trace into a timed path: the
    kite pauses at every check, and where a check failed, that control's own animation
-   plays at that point. Sounds are triggered alongside (`src/game/sound.ts`).
+   plays at that point. Sounds are triggered alongside (`src/game/sound.ts`). Level 1
+   plays the connections prototype (ADR 0054): the kite holds on at the load balancer
+   that ends its connection, droplets carry the rest, and each answered Cloudling gets
+   its own shower (`playbackStyleOf`).
    In a crowd level, `src/game/crowdPlayback.ts` does the same for the crowd: it places
    each tick's kites on the ground and the clock, takes their paths from the engine's
    representative journeys, and blends their sounds into a few voices.

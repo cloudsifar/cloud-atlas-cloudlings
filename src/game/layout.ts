@@ -753,6 +753,19 @@ export function kiteRestPosition(groundPosition: number): Point {
   return { x: cloudling.x + KITE_REST.right, y: cloudling.y - KITE_REST.up }
 }
 
+/**
+ * Where a kite holds on to a cloud it stays attached to: tucked into the cloud's
+ * underside, clear of its name below. Kites are spread across the underside in two
+ * staggered rows by the golden ratio, so they overlap as little as they can, whatever
+ * their number: a crowd's kites at the load balancer (ADR 0012), and Level 1's kites at
+ * the end of their connections (ADR 0054).
+ */
+export function holdUnder(rect: Rect, index: number): Point {
+  const across = (index * 0.618034) % 1
+  const row = index % 2
+  return { x: rect.x + 14 + across * (rect.width - 28), y: rect.y + rect.height - 22 + row * 10 }
+}
+
 /** The connector handle of a cloud: a small knob on its right edge. */
 export function handlePosition(rect: Rect): Point {
   return { x: rect.x + rect.width - 4, y: rect.y + rect.height / 2 }

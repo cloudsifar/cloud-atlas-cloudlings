@@ -35,7 +35,14 @@ import {
   TICK_DURATION,
   WEATHER_STATION_AREA,
 } from './crowdPlayback'
-import { buildScripts, frameAt, runDuration, soundsBetween, type KiteScript } from './playback'
+import {
+  buildScripts,
+  frameAt,
+  playbackStyleOf,
+  runDuration,
+  soundsBetween,
+  type KiteScript,
+} from './playback'
 import { nightDuration } from './pipelinePlayback'
 import {
   drawSky,
@@ -244,7 +251,7 @@ export function createSkyView(
         ? state.level.flyOutsideCrowd
           ? buildScripts(outsideCrowd(state.lastRun, state.level), state.scene, layout)
           : []
-        : buildScripts(state.lastRun, state.scene, layout)
+        : buildScripts(state.lastRun, state.scene, layout, playbackStyleOf(state.level.slug))
       scriptsScene = state.scene
     }
     if (!showRun) {

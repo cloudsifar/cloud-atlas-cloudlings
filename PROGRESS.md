@@ -188,7 +188,7 @@ Running log. Newest state first; updated at the end of every milestone.
 1. **The toolchain on Windows after each milestone.** It last ran on Level 12 (5
    December 2026, above): all 769 tests, the build and lint passed. After the next
    change, on Windows, after `git pull`: `npm ci --ignore-scripts` (expect no audit
-   findings), then `npm test` (66 test files and **988 passed** today, including the 40
+   findings), then `npm test` (67 test files and **997 passed** today, including the 40
    cases in `tests/tooling/vitest-shim.test.ts`), `npm run build` (writes `dist/`,
    including `dist/sounds/README.md`, and should no longer warn about chunk size) and
    `npm run lint`. Read each output, not only the exit code.
@@ -392,6 +392,16 @@ Running log. Newest state first; updated at the end of every milestone.
     - the seam, if any, where each painted sky fades into the game's;
     - the alarm plate's two lines of writing, close to its rim;
     - the phone booth and the lanterns at the game's size.
+19. **Kites fly as far as their connections, on Level 1** (ADR 0054, 16 December 2026).
+    Checked in tests, and in headless Chromium: a film of the reference run, drawn by the
+    game's own renderer frame by frame, and stills of four mistakes (no inbound rule, an
+    HTTP listener, no targets, SSH 22 opened). Still to do:
+    - Simon plays it in a browser, at the game's real speed;
+    - listen to the sounds' new moments: "rain" as the answer falls, "delivered" and the
+      cheer as the shower starts;
+    - judge the run's length: 10.4 seconds, not 8.1, then the results;
+    - decide whether the prototype goes to the other levels (the plan is under "The
+      connections prototype" in the handover).
 
 ## Known issues
 
@@ -532,6 +542,35 @@ ADR 0039, item 5 in ADR 0040 (7 December 2026).
    - with reduced motion it's the title card.
 4. **Names for São Paulo's Cloudlings** (Levels 7–9), and possibly N. Virginia's.
 5. **The Frankfurt rebuild** as planned, after Simon's play-through notes.
+
+**The connections prototype (ADR 0054, 16 December 2026).** Level 1 plays it; every
+other level is unchanged. Next steps, once Simon has played it (the first is proposed;
+the rest are his):
+
+1. Level 2 and the levels behind a load balancer, with the backend calls (S3, the
+   database) as droplets too, grey for a red kite's.
+2. Session Manager (Level 9): the operator's kite flies to Session Manager's cloud, high
+   in the sky, with droplets or lightning between it and the instance.
+3. A breach rains on everyone, and the red kite stays up.
+4. A red kite refused by S3 still flies to the bucket.
+5. CloudFront ends a connection like a load balancer (Level 12); the crowd levels' kites
+   already stay attached, but their rain is the old kind.
+
+**Sound and music, agreed 16 December 2026 (not started).** Simon: "Wind chimes when
+you add a component to the sky. a warm woodwind sound when you configure one of the
+components successfully, and something brassy for a success, like a trumpet or a horn."
+The plan he liked:
+
+- one family of instruments for each kind of event: chimes when a cloud is placed,
+  woodwind when a setting is right, brass for a success;
+- a red kite stopped is a success, and sounds like one;
+- thunder or a gong when a zone fails;
+- a bed of wind under each level, and the weather station's bell;
+- repeated sounds played more quietly, so a crowd does not become noise;
+- separate volumes for music and effects;
+- real recorded instruments, each file's licence tracked;
+- "rather than keys for each region I might have some signature instruments which only
+  appear in certain regions. We can develop those ideas later."
 
 **Also waiting on Simon:**
 
@@ -1623,3 +1662,12 @@ Two places where the brief's wording was made more exact:
   (`factCardArt` in `src/ui/panels.ts`); a dead-letter queue shows the SQS cloud,
   CloudWatch the weather station, EFS its filing cabinet. The VPC, subnets and ideas
   have none. 988 tests pass offline.
+- **Session 3, continued: kites fly as far as their connections (16 December 2026, ADR
+  0054).** Simon's redesign of the rain, prototyped on Level 1 only ("For now let's just
+  focus on one prototype level"). A green kite flies to the load balancer and holds on
+  there, since the load balancer ends its connection. Droplets carry the request on to
+  an instance and the answer back. The answer rains from the load balancer through the
+  Internet Gateway to the horizon, and a second later a shower falls on that Cloudling
+  alone, who cheers in it. The red Cloudling stays dry, its kite on the ground. Once the
+  run has landed, the green kites are still up. Every other level plays as before. The
+  sound and music plan agreed the same day is in the handover. 997 tests pass offline.
