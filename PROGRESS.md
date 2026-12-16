@@ -573,6 +573,13 @@ The plan he liked:
 - "rather than keys for each region I might have some signature instruments which only
   appear in certain regions. We can develop those ideas later."
 
+To do, for the connections prototype (Simon, 16 December 2026; ADR 0054):
+
+- rainfall: faint and distant while an answer falls through the Internet Gateway to the
+  horizon, then loud when it arrives on the Cloudlings as their shower;
+- a whoosh for kites in flight;
+- light droplets for traffic moving between the VPC's clouds.
+
 **Also waiting on Simon:**
 
 - his play of Level 12 ("Not verified" above), and his dusk and night paintings for it
