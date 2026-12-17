@@ -408,6 +408,11 @@ Running log. Newest state first; updated at the end of every milestone.
     the game's title bar and panels, a card, the results, the level intro and the flight
     between Regions. Still to see on Simon's screen: the titles' new sizes (a quarter
     larger than Press Start 2P's; the level's name 26 px), and how Windows draws them.
+21. **Watercolour landscapes, São Paulo, and the start screen** (ADR 0056, 17 December
+    2026). Checked in tests, and in headless Chromium on the start screen and in Levels 1,
+    3, 4, 6, 7, 8 and 9. Still to see on Simon's screen: the bluer skies for N. Virginia
+    and São Paulo, the taller skylines behind the VPC's lowest band, and São Paulo's
+    flame trees, which the side panels cover.
 
 ## Known issues
 
@@ -1694,3 +1699,11 @@ Two places where the brief's wording was made more exact:
   Then, after seeing it, "a mixture of both": Press Start 2P again for the game's name and
   the menu's "Play" and "Choose a level"; Lambda for the rest, the level's name in the
   title bar now larger than the panels' tabs.
+- **Session 3, continued: watercolour landscapes and São Paulo (17 December 2026, ADR
+  0056).** Simon's watercolour versions of the N. Virginia and Frankfurt landscapes and of
+  the start screen, and his first São Paulo landscape, painted from the summer prompt:
+  Ibirapuera Park's lawn, flame trees and palms, the Oca's dome, the city's towers and
+  radio masts in a heat haze. The landscapes are cut as before, each skyline layer as
+  tall as its highest landmark plus its fade (135, 200 and 175 pixels), and the game's
+  sky takes their colours, now blue. The start screen's figures are within 1.3 pixels of
+  where they were, so the Start button stays. Tokyo is the last Region drawn in code.

@@ -177,11 +177,11 @@ function boxes(
 
 const REGION_THEMES: Record<RegionCode, RegionTheme> = {
   // N. Virginia in spring: data-centre sheds, the Washington Monument and Capitol dome far off.
-  // The sky is Simon's painting's, from pale blue overhead to the warm cream above the
-  // skyline, so it meets his skyline where that fades out (ADR 0053).
+  // The sky is Simon's watercolour painting's clear spring blue, paler towards the
+  // horizon, so it meets his skyline where that fades out (ADRs 0053, 0056).
   'us-east-1': {
-    skyTop: '#e7f1f3',
-    skyBottom: '#fcf7e9',
+    skyTop: '#b4dffd',
+    skyBottom: '#ccecfd',
     groundTop: '#a9d18e',
     groundBottom: '#86b96c',
     costume: '#e8bd3f', // raincoat yellow
@@ -206,10 +206,10 @@ const REGION_THEMES: Record<RegionCode, RegionTheme> = {
       context.fillRect(753, baseY - 40, 4, 10)
     },
   },
-  // Frankfurt in deep autumn: Simon's misty grey October sky (ADR 0053).
+  // Frankfurt in deep autumn: Simon's misty grey-blue October sky (ADRs 0053, 0056).
   'eu-central-1': {
-    skyTop: '#eaebe6',
-    skyBottom: '#f1f1ec',
+    skyTop: '#dce7f5',
+    skyBottom: '#e8edf5',
     groundTop: '#8fbf7a',
     groundBottom: '#6fa35f',
     costume: '#b5553c',
@@ -222,9 +222,11 @@ const REGION_THEMES: Record<RegionCode, RegionTheme> = {
         [700, 60, 22],
       ]),
   },
+  // São Paulo in high summer: Simon's hot blue sky overhead, melting into a creamy haze
+  // over the city (ADR 0056).
   'sa-east-1': {
-    skyTop: '#f6dcc0',
-    skyBottom: '#faeedd',
+    skyTop: '#9ed7fd',
+    skyBottom: '#fffae4',
     groundTop: '#b7b36a',
     groundBottom: '#a39a52',
     costume: '#4fa3a0',

@@ -643,11 +643,11 @@
     "scene.us-east-1.skyline": {
       "file": "n-virginia-skyline.webp",
       "width": 1280,
-      "height": 120,
+      "height": 135,
       "anchor": [0, 1],
       "group": "Regional scenes",
       "priority": 2,
-      "description": "N. Virginia (Levels 1–3): the skyline of Simon's spring painting (15 December 2026): cherry trees in blossom along the far edge of the field, a low row of data-centre buildings, and the Washington Monument and Capitol dome in the haze. Its bottom sits on the horizon; above the landmarks its painted sky fades out into the sky the game paints, which takes its colours from his (ADR 0053)."
+      "description": "N. Virginia (Levels 1–3): the skyline of Simon's watercolour spring painting (17 December 2026, in place of that of 15 December): cherry trees in blossom along the far edge of the field, a low line of buildings, and the Washington Monument and Capitol dome in the haze. Its bottom sits on the horizon; above the landmarks its painted sky fades out into the sky the game paints, which takes its colours from his (ADR 0053, 0056). 135 high, for the trees and the monument."
     },
     "scene.us-east-1.ground": {
       "file": "n-virginia-ground.webp",
@@ -656,16 +656,16 @@
       "anchor": [0, 0],
       "group": "Regional scenes",
       "priority": 2,
-      "description": "N. Virginia: the field of Simon's spring painting (15 December 2026), fresh green in soft sunlight, from the horizon to the bottom of the stage. The painting ends 40 pixels short of the stage's bottom, under the narrator's banner, where its last rows are mirrored."
+      "description": "N. Virginia: the field of Simon's watercolour spring painting (17 December 2026), bright fresh green, from the horizon to the bottom of the stage. The painting ends 14 pixels short of the stage's bottom, under the narrator's banner, where its last rows are mirrored."
     },
     "scene.eu-central-1.skyline": {
       "file": "frankfurt-skyline.webp",
       "width": 1280,
-      "height": 150,
+      "height": 200,
       "anchor": [0, 1],
       "group": "Regional scenes",
       "priority": 2,
-      "description": "Frankfurt (Levels 4–6): the far side of the river Main in Simon's deep-autumn painting (15 December 2026), seen from the south bank: the river, a row of trees in russet and gold, the banking district's towers and the cathedral's spire, hills beyond. Its bottom sits on the horizon. 150 high, not 120, for the towers and the fade above them into the game's sky (ADR 0053)."
+      "description": "Frankfurt (Levels 4–6): the far side of the river Main in Simon's watercolour deep-autumn painting (17 December 2026, in place of that of 15 December), seen from the south bank: the river, a row of trees in russet and gold, the banking district's towers, the cathedral's spire and the television tower. Its bottom sits on the horizon. 200 high, for the tallest tower's spire and the fade above it into the game's sky (ADR 0053, 0056)."
     },
     "scene.eu-central-1.ground": {
       "file": "frankfurt-ground.webp",
@@ -674,25 +674,25 @@
       "anchor": [0, 0],
       "group": "Regional scenes",
       "priority": 2,
-      "description": "Frankfurt: the riverside meadow of Simon's painting (15 December 2026), faded olive touched with ochre, from the horizon to the bottom of the stage. Its last 25 pixels, under the narrator's banner, are its own rows mirrored."
+      "description": "Frankfurt: the riverside meadow of Simon's painting (17 December 2026), green touched with ochre and strewn with fallen leaves, from the horizon to the bottom of the stage. Its last 47 pixels, under the narrator's banner, are its own rows mirrored."
     },
     "scene.sa-east-1.skyline": {
-      "file": null,
+      "file": "sao-paulo-skyline.webp",
       "width": 1280,
-      "height": 120,
+      "height": 175,
       "anchor": [0, 1],
       "group": "Regional scenes",
       "priority": 2,
-      "description": "São Paulo: a faint, low-contrast skyline on the horizon: a dense, wide high-rise skyline. Its bottom sits on the horizon."
+      "description": "São Paulo (Levels 7–9): the city beyond Ibirapuera Park in Simon's watercolour summer painting (17 December 2026): the park's tree line, with flame trees in scarlet bloom and palms at either side and the white dome of the Oca, and the city's pale towers behind, among them a domed tower, a tall slim one, a long banded slab and two red-and-white radio masts. Its bottom sits on the horizon; above the masts its painted sky fades out into the game's, which takes its colours from his. 175 high, for the masts and the fade above them (ADR 0056)."
     },
     "scene.sa-east-1.ground": {
-      "file": null,
+      "file": "sao-paulo-ground.webp",
       "width": 1280,
       "height": 164,
       "anchor": [0, 0],
       "group": "Regional scenes",
       "priority": 2,
-      "description": "São Paulo: the grassy ground strip, olive and ochre, from the horizon to the bottom of the stage."
+      "description": "São Paulo: the lawn of Ibirapuera Park in Simon's summer painting (17 December 2026), lush green in strong sunlight, from the horizon to the bottom of the stage. Its last 6 pixels, under the narrator's banner, are its own rows mirrored."
     },
     "scene.ap-northeast-1.skyline": {
       "file": null,
@@ -843,7 +843,7 @@
       "anchor": [0.5, 0.5],
       "group": "Start screen",
       "priority": 3,
-      "description": "The start screen: one picture with the title and the credit painted in. The Start button sits in the middle, under the Cloudling's front shoe, covering its heel (its place follows the painting, in src/ui/styles.css). About 16:9, covering the 1280 × 720 stage; drawn at 2752 × 1536."
+      "description": "The start screen: one picture with the title and the credit painted in. The Start button sits in the middle, under the Cloudling's front shoe, covering its heel (its place follows the painting, in src/ui/styles.css). About 16:9, covering the 1280 × 720 stage; drawn at 2636 × 1472. Simon's watercolour version of the same picture (17 December 2026, ADR 0056), its figures where they were, so the Start button stays in place."
     },
     "segue.world-map": {
       "file": null,

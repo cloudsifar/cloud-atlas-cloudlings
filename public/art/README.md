@@ -164,8 +164,17 @@ in two (ADR 0053):
 - the ground layer is the picture below the horizon. Where the picture ends before the
   stage does, its last rows are mirrored: the narrator's banner covers them.
 
-So far: N. Virginia in spring (`n-virginia-skyline.webp`, `n-virginia-ground.webp`), with
-cherry trees in blossom, the data centres, the Washington Monument and the Capitol; and
-Frankfurt in deep autumn (`frankfurt-skyline.webp`, `frankfurt-ground.webp`), from the
-south bank of the Main, its skyline layer 150 high, not 120, for the towers. São Paulo
-in summer and Tokyo in winter are still drawn in code.
+So far, all in Simon's watercolours of 17 December 2026 (ADR 0056):
+
+- N. Virginia in spring (`n-virginia-skyline.webp`, `n-virginia-ground.webp`), with
+  cherry trees in blossom, the Washington Monument and the Capitol under a clear blue
+  sky; its skyline layer 135 high;
+- Frankfurt in deep autumn (`frankfurt-skyline.webp`, `frankfurt-ground.webp`), from the
+  south bank of the Main, under a misty grey-blue sky; its skyline layer 200 high, for
+  the tallest tower's spire;
+- São Paulo in high summer (`sao-paulo-skyline.webp`, `sao-paulo-ground.webp`), from the
+  lawn of Ibirapuera Park, the city's towers and radio masts beyond the trees, the sky
+  hot blue overhead and hazy over the city; its skyline layer 175 high, for the masts.
+
+The skyline layer is as tall as the painting's tallest landmark, plus room for the fade
+above it, so the fade never cuts a spire off. Tokyo in winter is still drawn in code.
