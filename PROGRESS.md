@@ -188,7 +188,7 @@ Running log. Newest state first; updated at the end of every milestone.
 1. **The toolchain on Windows after each milestone.** It last ran on Level 12 (5
    December 2026, above): all 769 tests, the build and lint passed. After the next
    change, on Windows, after `git pull`: `npm ci --ignore-scripts` (expect no audit
-   findings), then `npm test` (67 test files and **997 passed** today, including the 40
+   findings), then `npm test` (68 test files and **1000 passed** today, including the 40
    cases in `tests/tooling/vitest-shim.test.ts`), `npm run build` (writes `dist/`,
    including `dist/sounds/README.md`, and should no longer warn about chunk size) and
    `npm run lint`. Read each output, not only the exit code.
@@ -403,6 +403,10 @@ Running log. Newest state first; updated at the end of every milestone.
     - judge the run's length: 10.4 seconds, not 8.1, then the results;
     - decide whether the prototype goes to the other levels (the plan is under "The
       connections prototype" in the handover).
+20. **Lambda for titles** (ADR 0055, 17 December 2026). Checked in tests, and in headless
+    Chromium on the menu, the game's title bar and panels, a card, the results, the level
+    intro and the flight between Regions. Still to see on Simon's screen: the titles'
+    new sizes (a quarter larger than Press Start 2P's), and how Windows draws them.
 
 ## Known issues
 
@@ -1681,3 +1685,8 @@ Two places where the brief's wording was made more exact:
   sound and music plan agreed the same day is in the handover. 997 tests pass offline.
   After the first cut, Simon: "It's very good". The rain from the load balancer and the
   gateway is now faint rain in the distance, thinner than the shower on the Cloudlings.
+- **Session 3, continued: Lambda for titles (17 December 2026, ADR 0055).** Simon: "The
+  feel of the game has changed so I want to change the retro font we use for titles to
+  this free one". Titles are set in GGBotNet's Lambda (SIL Open Font License 1.1),
+  shipped whole beside its licence, in place of Press Start 2P. They are a quarter
+  larger, because Lambda's capitals are smaller for its size. 1000 tests pass offline.

@@ -22,7 +22,7 @@ export const LANDING_MS = 6600
 export const FLIGHT_STILL_MS = 2600
 
 /** The title font of the interface, for the map's captions. */
-const TITLE_FONT = '"Press Start 2P", "Atkinson Hyperlegible", monospace'
+const TITLE_FONT = '"Lambda", "Atkinson Hyperlegible", sans-serif'
 
 /** Where each Region's city is, as longitude and latitude (degrees). */
 export const REGION_PLACES: Record<RegionCode, { longitude: number; latitude: number }> = {
@@ -308,10 +308,10 @@ export function drawFlight(context: CanvasRenderingContext2D, frame: FlightFrame
   context.textAlign = 'center'
   context.textBaseline = 'alphabetic'
   context.fillStyle = INK
-  context.font = `16px ${TITLE_FONT}`
+  context.font = `20px ${TITLE_FONT}`
   context.fillText(`${REGION_NAMES[frame.from]} → ${REGION_NAMES[frame.to]}`, 640, 34)
   if (frame.time >= LANDING_MS) {
-    context.font = `28px ${TITLE_FONT}`
+    context.font = `36px ${TITLE_FONT}`
     context.lineWidth = 6
     context.strokeStyle = PAPER
     const arrival = `${REGION_NAMES[frame.to]} · ${frame.to}`

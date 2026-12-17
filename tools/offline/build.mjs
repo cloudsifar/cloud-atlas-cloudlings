@@ -18,7 +18,7 @@ await esbuild.build({
   target: 'es2022',
   outfile: 'dist/assets/main.js',
   // The title font is copied beside the bundle, as Vite does.
-  loader: { '.ttf': 'file' },
+  loader: { '.woff2': 'file' },
   logLevel: 'info',
 })
 

@@ -4,12 +4,13 @@
    Everything sits inside a 1280×720 stage that is scaled to fit the window,
    so all sizes here are in stage pixels. */
 
-/* Press Start 2P by CodeMan38, under the SIL Open Font License 1.1 (assets/fonts/OFL.txt).
-   A 1990s pixel face for titles only, never body text, for legibility. It is drawn for
-   8, 16 and 24 px, so titles use multiples of 8 (ADR 0008, 0009). */
+/* Lambda by GGBotNet, under the SIL Open Font License 1.1 (assets/fonts/Lambda-OFL.txt),
+   shipped unmodified as its maker publishes it. For titles only, never body text (ADR
+   0055; it replaced Press Start 2P, the pixel face of ADRs 0008 and 0009). It has one
+   weight, so titles are never bold: a bold would be faked by smearing the regular. */
 @font-face {
-  font-family: 'Press Start 2P';
-  src: url('../../assets/fonts/PressStart2P-Regular.ttf') format('truetype');
+  font-family: 'Lambda';
+  src: url('../../assets/fonts/Lambda-Regular.woff2') format('woff2');
   font-display: swap;
 }
 
@@ -51,7 +52,7 @@
      face, a little larger than the text under them (ADR 0008). */
   --heading-font: var(--body-font);
   /* Titles: panel headings, card and level titles, the logo. */
-  --title-font: 'Press Start 2P', var(--body-font);
+  --title-font: 'Lambda', var(--body-font);
   /* The "over here" pulse: blue, never gold (gold means a change took effect). */
   --attention: #2f6fb8;
 }
@@ -101,18 +102,18 @@ h5 {
 h1,
 h2,
 h3 {
-  /* A pixel face has no bold: a bold weight would smear it. */
+  /* The title face has no bold (see its @font-face above). */
   font-family: var(--title-font);
   font-weight: normal;
   line-height: 1.4;
 }
 h2 {
-  font-size: 16px;
+  font-size: 20px;
   border-bottom: 1px dashed var(--rule);
   margin: 8px 0 6px;
 }
 h3 {
-  font-size: 16px;
+  font-size: 20px;
 }
 h4 {
   font-size: 14px;
@@ -310,7 +311,7 @@ canvas.sky {
 }
 .level-title strong {
   font-family: var(--title-font);
-  font-size: 16px;
+  font-size: 20px;
   font-weight: normal;
 }
 .level-title span {
@@ -349,7 +350,7 @@ canvas.sky {
   margin-top: 6px;
 }
 .palette h3 {
-  /* The tray's band headings are small labels: the readable face, not the pixel one. */
+  /* The tray's band headings are small labels: the readable face, not the title one. */
   font-family: var(--heading-font);
   font-weight: 700;
   font-size: 13px;
@@ -781,7 +782,7 @@ button.narrator-portrait.askable.open::after {
   border-bottom: 1.5px solid var(--ink);
 }
 .card-header h3 {
-  font-size: 16px;
+  font-size: 20px;
 }
 .card-header .link {
   grid-column: 1 / -1;
@@ -1044,7 +1045,7 @@ label.field input[type='number'] {
   box-shadow: 7px 7px 0 var(--shade);
 }
 .fact-card h3 {
-  font-size: 16px;
+  font-size: 20px;
   margin-bottom: 6px;
 }
 /* Its title is its nameplate, in the region's fill; a result's region line joins it. */
@@ -1145,13 +1146,13 @@ label.field input[type='number'] {
   text-align: center;
 }
 .title-logo {
-  font-size: 64px;
+  font-size: 80px;
   line-height: 1.25;
   color: var(--ink);
   text-shadow: 3px 3px 0 var(--paper);
 }
 .title-logo.small {
-  font-size: 32px;
+  font-size: 40px;
 }
 /* With the final key art, which has the title and the credit painted in: the heading stays
    in the page for screen readers, unseen, and the Start button sits in the middle, just
@@ -1227,7 +1228,7 @@ label.field input[type='number'] {
 }
 .level-card strong {
   font-family: var(--title-font);
-  font-size: 16px;
+  font-size: 20px;
   font-weight: normal;
   line-height: 1.5;
 }
@@ -1236,7 +1237,7 @@ label.field input[type='number'] {
   min-width: 34px;
   padding: 5px 6px 3px;
   font-family: var(--title-font);
-  font-size: 16px;
+  font-size: 20px;
   line-height: 1;
   font-weight: normal;
   text-align: center;
@@ -1493,7 +1494,7 @@ label.field input[type='number'] {
 .level-intro p {
   margin: 0;
   font-family: var(--title-font);
-  font-size: 48px;
+  font-size: 60px;
   line-height: 1.2;
   text-align: center;
   /* In the new level's colours (wearRegion in transition.ts): its number on a badge of
@@ -1510,7 +1511,7 @@ label.field input[type='number'] {
 }
 .level-intro .intro-number {
   padding: 12px 20px 6px;
-  font-size: 32px;
+  font-size: 40px;
   color: var(--on-pop);
   background: var(--pop);
 }
