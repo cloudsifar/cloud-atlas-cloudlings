@@ -403,10 +403,11 @@ Running log. Newest state first; updated at the end of every milestone.
     - judge the run's length: 10.4 seconds, not 8.1, then the results;
     - decide whether the prototype goes to the other levels (the plan is under "The
       connections prototype" in the handover).
-20. **Lambda for titles** (ADR 0055, 17 December 2026). Checked in tests, and in headless
-    Chromium on the menu, the game's title bar and panels, a card, the results, the level
-    intro and the flight between Regions. Still to see on Simon's screen: the titles'
-    new sizes (a quarter larger than Press Start 2P's), and how Windows draws them.
+20. **Lambda for titles, with Press Start 2P for the game's name** (ADR 0055 and its
+    addendum, 17 December 2026). Checked in tests, and in headless Chromium on the menu,
+    the game's title bar and panels, a card, the results, the level intro and the flight
+    between Regions. Still to see on Simon's screen: the titles' new sizes (a quarter
+    larger than Press Start 2P's; the level's name 26 px), and how Windows draws them.
 
 ## Known issues
 
@@ -1690,3 +1691,6 @@ Two places where the brief's wording was made more exact:
   this free one". Titles are set in GGBotNet's Lambda (SIL Open Font License 1.1),
   shipped whole beside its licence, in place of Press Start 2P. They are a quarter
   larger, because Lambda's capitals are smaller for its size. 1000 tests pass offline.
+  Then, after seeing it, "a mixture of both": Press Start 2P again for the game's name and
+  the menu's "Play" and "Choose a level"; Lambda for the rest, the level's name in the
+  title bar now larger than the panels' tabs.

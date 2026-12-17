@@ -49,3 +49,26 @@ This replaces the title face of ADRs 0008, 0009 and 0038, and the intro's 48 px 
 **Consequences.** Checked in headless Chromium: the menu, the game's title bar and
 panels, a card, the results, the level intro, and the flight's captions. Still to see on
 Simon's screen, where Windows draws type a little differently from headless Chromium.
+
+## Addendum: both faces, the same night
+
+Simon, after seeing it: "Actually it needs a mixture of both. Cloudlings, play, and choose
+a level should be press start 2p. the level titles and settings should be the new lambda
+font. WIthin each level, the top banner showing the level and level title needs to be a
+larger font or in bold. It should be larger than Clouds, Objectives and Stars in the
+table headings".
+
+1. **Press Start 2P is back**, for the game's name (the menu's logo, and the start
+   screen's when there is no key art) and the menu's "Play" and "Choose a level" headings
+   (`--retro-font`, class `retro-heading`). It is at its old sizes, multiples of 8: 64 and
+   32 px for the name, 16 px for the headings. Its licence is now
+   `assets/fonts/PressStart2P-OFL.txt`, beside the font.
+2. **Lambda keeps everything else**: the level tiles' names and numbers, "Settings", and
+   "About", which shares Settings' column; and in the game, the panel tabs, cards, results,
+   level intro and flight captions.
+3. **The level's name in the title bar is 26 px**, against 20 px for the panel tabs. The
+   font has no bold to use.
+4. The About text credits both faces. `tests/ui/titleFont.test.ts` checks both: each
+   bundled whole, each beside its licence.
+
+Decision 6 above, removing Press Start 2P, is reversed.

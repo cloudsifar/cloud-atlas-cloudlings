@@ -168,7 +168,7 @@ export function mountMenu(root: HTMLElement, actions: MenuActions): void {
       h(
         'section',
         null,
-        h('h2', { textContent: 'Play' }),
+        h('h2', { class: 'retro-heading', textContent: 'Play' }),
         actions.resume
           ? h(
               'div',
@@ -190,7 +190,7 @@ export function mountMenu(root: HTMLElement, actions: MenuActions): void {
           'guided',
           actions.resume ? 'quiet' : 'primary',
         ),
-        h('h2', { textContent: 'Choose a level' }),
+        h('h2', { class: 'retro-heading', textContent: 'Choose a level' }),
         h('p', { class: 'note', textContent: 'Every level is open from the start.' }),
         h('div', { class: 'level-grid' }, ...levelCards),
         h('p', {
@@ -259,7 +259,7 @@ export function mountMenu(root: HTMLElement, actions: MenuActions): void {
         h('p', {
           class: 'note',
           textContent:
-            'AWS services are deliberately simplified for Cloud Practitioner level. Each cloud\'s "What is this?" card lists what was left out. The start screen, Professor Oktas, the weather station, every service\'s cloud and the N. Virginia and Frankfurt landscapes are final art; the rest of the art, and the sound, are placeholders. Titles are set in Lambda by GGBotNet, under the SIL Open Font License.',
+            'AWS services are deliberately simplified for Cloud Practitioner level. Each cloud\'s "What is this?" card lists what was left out. The start screen, Professor Oktas, the weather station, every service\'s cloud and the N. Virginia and Frankfurt landscapes are final art; the rest of the art, and the sound, are placeholders. Titles are set in Lambda by GGBotNet and Press Start 2P by CodeMan38, both under the SIL Open Font License.',
         }),
       ),
     ),

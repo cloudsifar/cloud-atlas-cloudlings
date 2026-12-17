@@ -6,11 +6,20 @@
 
 /* Lambda by GGBotNet, under the SIL Open Font License 1.1 (assets/fonts/Lambda-OFL.txt),
    shipped unmodified as its maker publishes it. For titles only, never body text (ADR
-   0055; it replaced Press Start 2P, the pixel face of ADRs 0008 and 0009). It has one
-   weight, so titles are never bold: a bold would be faked by smearing the regular. */
+   0055). It has one weight, so titles are never bold: a bold would be faked by smearing
+   the regular. */
 @font-face {
   font-family: 'Lambda';
   src: url('../../assets/fonts/Lambda-Regular.woff2') format('woff2');
+  font-display: swap;
+}
+/* Press Start 2P by CodeMan38, under the SIL Open Font License 1.1
+   (assets/fonts/PressStart2P-OFL.txt). The 1990s pixel face of ADRs 0008 and 0009, kept
+   for the game's name and the menu's "Play" and "Choose a level" (ADR 0055, addendum).
+   It is drawn for 8, 16 and 24 px, so it is set at multiples of 8. */
+@font-face {
+  font-family: 'Press Start 2P';
+  src: url('../../assets/fonts/PressStart2P-Regular.ttf') format('truetype');
   font-display: swap;
 }
 
@@ -51,8 +60,10 @@
   /* Headings in panels, cards, menus and tiles: upright and bold, not the handwritten
      face, a little larger than the text under them (ADR 0008). */
   --heading-font: var(--body-font);
-  /* Titles: panel headings, card and level titles, the logo. */
+  /* Titles: panel headings, card and level titles, Settings and About. */
   --title-font: 'Lambda', var(--body-font);
+  /* The game's name, and the menu's "Play" and "Choose a level": the pixel face. */
+  --retro-font: 'Press Start 2P', var(--body-font);
   /* The "over here" pulse: blue, never gold (gold means a change took effect). */
   --attention: #2f6fb8;
 }
@@ -309,9 +320,11 @@ canvas.sky {
   gap: 12px;
   align-items: baseline;
 }
+/* The level's name heads its screen: larger than the panels' tabs (Simon, 17 December
+   2026). */
 .level-title strong {
   font-family: var(--title-font);
-  font-size: 20px;
+  font-size: 26px;
   font-weight: normal;
 }
 .level-title span {
@@ -1146,13 +1159,19 @@ label.field input[type='number'] {
   text-align: center;
 }
 .title-logo {
-  font-size: 80px;
+  font-family: var(--retro-font);
+  font-size: 64px;
   line-height: 1.25;
   color: var(--ink);
   text-shadow: 3px 3px 0 var(--paper);
 }
 .title-logo.small {
-  font-size: 40px;
+  font-size: 32px;
+}
+/* The menu's "Play" and "Choose a level", in the pixel face like the game's name. */
+h2.retro-heading {
+  font-family: var(--retro-font);
+  font-size: 16px;
 }
 /* With the final key art, which has the title and the credit painted in: the heading stays
    in the page for screen readers, unseen, and the Start button sits in the middle, just
