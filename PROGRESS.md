@@ -590,6 +590,26 @@ To do, for the connections prototype (Simon, 16 December 2026; ADR 0054):
 - a whoosh for kites in flight;
 - light droplets for traffic moving between the VPC's clouds.
 
+**Cloudling art, agreed 18 December 2026 (pictures to come).** Simon is painting the
+Cloudlings as individuals: "cheerful anime characters with regular proportions", like
+the start screen and Professor Oktas. They are regional: N. Virginia's a mix of white
+and African American; Frankfurt's white northern European; São Paulo's Brazilian, tan
+and dark tan; Tokyo's Japanese. The crowds in Levels 4–6 and 12 are anonymous Cloudlings
+of their Region. The first batch is everyone on the ground in Levels 1–6: the hooded
+Cloudling, N. Virginia's three, Lena, Felix, Hannah, Jonas and two anonymous visitors to
+the book fair.
+
+- Each character comes as one sheet, `cloudling-<name>.png` in `verify-logs`, on a
+  transparent background: three poses side by side (holding the kite, cheering,
+  drooping; for the hooded Cloudling, holding, snickering and stamping). Cut them apart,
+  fit each to the Cloudling box, and set each picture's hand where the string is tied.
+- Each named Cloudling's picture replaces the shared body and the Region's costume
+  overlay, which go once every friendly Cloudling has a picture.
+- Animation: a cheering Cloudling is one picture, bounced in code, except Jonas and the
+  male anonymous visitor to the book fair. Simon: "Jonas doesn't jump in the air, and
+  neither does the male anonymous visitor. They just gesture success with arms up."
+  Their cheer keeps their feet on the ground.
+
 **Also waiting on Simon:**
 
 - his play of Level 12 ("Not verified" above), and his dusk and night paintings for it
