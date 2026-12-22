@@ -75,7 +75,8 @@ connections can be routed to a given target through a single backend connection"
 - Session Manager: the operator's kite flies very high, to Session Manager's cloud, and
   droplets or lightning run between it and the instance (Level 9).
 - An SSH session through a bastion host ends there: the kite stops at the bastion, with a
-  second hop drawn on to the instance. No level has a bastion yet.
+  second hop drawn on to the instance (Level 9, before Session Manager replaces the
+  bastion).
 - CloudFront ends the connection too (Level 12).
 - A breach rains on everyone, and the red kite stays up.
 - A red kite refused by S3 still flies to the bucket: "the red kite would still go the s3

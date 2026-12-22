@@ -609,6 +609,18 @@ the book fair.
   male anonymous visitor to the book fair. Simon: "Jonas doesn't jump in the air, and
   neither does the male anonymous visitor. They just gesture success with arms up."
   Their cheer keeps their feet on the ground.
+- São Paulo's six (Simon, 22 December 2026), in high-summer wear (hats, sunglasses,
+  flip-flops): Thiago in his mid-thirties; Larissa in her early twenties, in a bikini top
+  and sarong; Gabriel nineteen, skinny, in a vest and football shorts in Brazil's colours,
+  one foot on a football, so he doesn't jump either; Camila sixty; Beatriz forty; Rafael,
+  invented, in his early fifties. Their skin tan or dark tan.
+- Tokyo's red kites (Simon, 22 December 2026): "i want the red kite cloudling to be
+  japanese". The stranger in Level 10 is a new, Japanese hooded Cloudling, and Level 12's
+  two unnamed red kites are the hooded Cloudling and the Japanese one.
+- Level 12's anonymous Cloudling is a Japanese woman, "moody and hooded at first, then
+  she is resigned to buying a ticket and the redemption cheers her up". Her sheet needs a
+  fourth pose, hooded and moody with the red kite. The level's text gives her no pronoun,
+  but `src/game/art.ts` and the manifest call her "he": change them with her picture.
 
 **Also waiting on Simon:**
 
