@@ -62,3 +62,8 @@ placeholder's 58 pixels (ADR 0057), where a painted face is about 9 pixels tall:
   Akane is the stranger, the stranger's picture is hers with the hood up; if not, that
   line changes. Left open for Simon.
 - The shadows are drawn in code, under every Cloudling, painted or not.
+
+**Resolved, 23 December 2026.** Simon: "Level 10's stranger can be a different person."
+The stranger is the Japanese hooded Cloudling, who is also one of Level 12's two unnamed
+red kites; Akane is new in Level 12, and its narrator now says "She's after the full film"
+rather than that the stranger is back.

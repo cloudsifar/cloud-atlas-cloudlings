@@ -646,17 +646,25 @@ São Paulo's Brazilian, tan and dark tan; Tokyo's Japanese. The crowds in Levels
   jump in the air, and neither does the male anonymous visitor. They just gesture
   success with arms up"; and Gabriel "is kneeling in celebration and laying down in
   disappointed pose". Theirs are not bounced.
-- **Still to paint: Tokyo** (Levels 10–12): Aoi, Haruto, Mei, Ren, Sora and Kaito; two
-  anonymous visitors for Level 12's crowd; a Japanese hooded Cloudling (Simon, 22
-  December: "i want the red kite cloudling to be japanese") for one of Level 12's two
-  unnamed red kites, the other being the hooded Cloudling; and Akane (Simon, 23
-  December), Level 12's anonymous Cloudling, a Japanese woman, "moody and hooded at
-  first, then she is resigned to buying a ticket and the redemption cheers her up". Her
-  sheet needs a fourth pose, hooded and moody with the red kite. The level already calls
-  her she and Akane (ADR 0058). **Open:** Level 12's narration says she is "Level 10's
-  stranger", back again, so the stranger in Level 10 would be Akane with her hood up,
-  where the note of 22 December cast a new Japanese hooded Cloudling. Simon to say
-  whether they are one person or two.
+- **Tokyo, prompted 23 December** (Levels 10–12; the last batch, which Simon will put
+  in `verify-logs` with his Tokyo landscapes and the six book-fair faces):
+  - Hatsuyuki Studio: Aoi, Haruto, Mei, Ren, Sora and Kaito (Aoi, Ren and Sora's genders
+    chosen, the game's text gives them no pronoun);
+  - Akane, Level 12's anonymous Cloudling, a Japanese woman, "moody and hooded at first,
+    then she is resigned to buying a ticket and the redemption cheers her up": four
+    poses, hood up and moody, then hood down holding the kite, cheering and drooping;
+  - a Japanese hooded Cloudling, Level 10's stranger and one of Level 12's two unnamed
+    red kites, the other being the hooded Cloudling (Simon: "Level 10's stranger can be
+    a different person"; Level 12 no longer says the stranger is back);
+  - six faces for Level 12's crowd: a girl of nine (58 pixels), a boy of fifteen (66), a
+    young woman (64), an office worker (72), a tall film fan (80) and a grandmother (60),
+    who claps rather than jumps.
+
+  Files `cloudling-<name>£.png`: `aoi`, `haruto`, `mei`, `ren`, `sora`, `kaito`,
+  `akane`, `hooded-tokyo`, and `tokyo-girl`, `-teen`, `-woman`, `-office-worker`,
+  `-tall-man`, `-grandmother`. Akane's two looks (hood up, hood down) and her sheet of
+  four will need the cutter and the code to grow a little.
+
 - **Six more faces for the book fair's crowds** (Simon, 23 December: "another 6
   anonymous cloudlings for level 6 crowd, wide age range"), prompted the same day: a girl
   of eight (to stand 58 pixels tall), a boy of twelve (62), a girl of sixteen (66), a tall

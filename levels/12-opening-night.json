@@ -281,7 +281,7 @@
     },
     {
       "id": "full-film",
-      "text": "Did you see the anonymous Cloudling? Level 10's stranger is back, after the full film. She asked the edge for full-film-2160p.mp4 and got 403 Access Denied, not 404 Not Found: without leave to list the bucket, S3 won't say whether a file exists. She can't even tell. (It was never here.)",
+      "text": "Did you see the anonymous Cloudling? She's after the full film, and asked the edge for full-film-2160p.mp4. She got 403 Access Denied, not 404 Not Found: without leave to list the bucket, S3 won't say whether a file exists. She can't even tell. (It was never here.)",
       "advanceWhen": {
         "kind": "acknowledged"
       },

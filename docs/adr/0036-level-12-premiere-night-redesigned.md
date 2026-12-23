@@ -169,4 +169,6 @@ its column, and CloudWatch's readout stands on a board beside the station's post
 
 **Addendum, 23 December 2026 (ADR 0058).** The anonymous Cloudling is a woman, Akane, not
 Kenji (Simon). The night's summary says "She booked a ticket", and her name on the grass
-is Akane.
+is Akane. She is not Level 10's stranger, who is someone else (Simon: "Level 10's
+stranger can be a different person"), so the narrator no longer says the stranger is
+back.

@@ -601,7 +601,7 @@ production VPC of Levels 10–11, where the full film stays.
 5. **Morning** (told): the outage became the story; the other 3,000 sold out over the
    weekend; the edge served terabytes, the bucket each file a handful of times.
 
-**The anonymous Cloudling** (Level 10's stranger, hood up), after the full film, gently;
+**The anonymous Cloudling** (Akane, hood up; not Level 10's stranger), after the full film, gently;
 each try teaches a lesson:
 
 - through CloudFront, `full-film-2160p.mp4`: 403, not 404, because without s3:ListBucket
