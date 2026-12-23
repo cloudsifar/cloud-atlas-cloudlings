@@ -178,3 +178,37 @@ So far, all in Simon's watercolours of 17 December 2026 (ADR 0056):
 
 The skyline layer is as tall as the painting's tallest landmark, plus room for the fade
 above it, so the fade never cuts a spire off. Tokyo in winter is still drawn in code.
+
+## The Cloudlings
+
+Simon paints each Cloudling as one sheet: three poses side by side on a transparent
+background, not touching (holding the kite, cheering, drooping; the hooded Cloudling
+holding, snickering and stamping). Each sheet is cut into three pictures (ADR 0057):
+
+- each pose is the sheet's next shape from the left, cut out on its own: any of another
+  pose inside its box is masked out;
+- every pose of every sheet is scaled by one factor, so that a standing figure (about
+  1280 of a 1512-pixel sheet) is 58 pixels tall, the Cloudling's height on the stage, and
+  a character keeps its size from pose to pose;
+- each picture is the pose's own size, with a margin of a pixel, stored at twice that;
+- its anchor is the feet (the figure's centre of mass across, its lowest point down), and
+  its `hand` was placed by eye where the string is held.
+
+A Cloudling's pictures are `cloudling-<look>-<mood>.webp`, its entries
+`cloudling.<look>.<mood>`, and its levels give it the look (`"look": "lena"`). The
+hooded Cloudling's pictures are the red kites' side's (`cloudling.hostile.*`) and Thiago's
+the operator's. Simon's sheets of 22 December 2026:
+
+- the hooded Cloudling, who flies the red kites;
+- N. Virginia's three, `virginia-1` to `virginia-3`, left to right in Levels 1–3;
+- Frankfurt's Lena, Felix, Hannah and Jonas, and two unnamed visitors to the book fair,
+  `visitor-woman` and `visitor-man`, who are also everyone else in the crowds of Levels
+  4–6 (`crowdLooks`);
+- São Paulo's Beatriz, Larissa, Camila, Rafael, Gabriel and Thiago.
+
+A cheer painted in mid-air is marked `"bounce": true`, and the game bounces it. Jonas,
+the male visitor and Gabriel celebrate with their feet, or a knee, on the ground, so
+theirs are not. Gabriel kneels to cheer and lies on the ground to droop, his football
+with him, so his pictures are shaped differently from everyone else's. A new sheet drawn
+like these (three poses not touching, standing figures about 85% of its height) cuts the
+same way.

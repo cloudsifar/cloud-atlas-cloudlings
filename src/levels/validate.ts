@@ -350,6 +350,7 @@ export function validateLevel(value: unknown, knownFactCardIds: string[]): strin
     }
     if (kite.name !== undefined && (typeof kite.name !== 'string' || kite.name === ''))
       errors.push(`${path}.name: expected who the Cloudling is`)
+    if (kite.look !== undefined && !isLook(kite.look)) errors.push(`${path}.look: ${LOOK_RULE}`)
     if (kite.signedIn !== undefined && typeof kite.signedIn !== 'boolean')
       errors.push(`${path}.signedIn: expected true or false`)
     if (kite.changes !== undefined) {
@@ -729,6 +730,17 @@ function checkCrowdAndEvents(level: Level, errors: string[]): void {
         )
     }
   }
+  // The crowd's anonymous Cloudlings (ADR 0057): looks, as a kite's, for a crowd to wear.
+  const crowdLooks: unknown = level.crowdLooks
+  if (crowdLooks !== undefined) {
+    if (crowd === undefined) errors.push('crowdLooks: the level has no crowd to give them to')
+    if (!Array.isArray(crowdLooks) || crowdLooks.length === 0)
+      errors.push('crowdLooks: expected a list of looks')
+    else
+      crowdLooks.forEach((look, index) => {
+        if (!isLook(look)) errors.push(`crowdLooks[${index}]: ${LOOK_RULE}`)
+      })
+  }
 
   let eventsValid = true
   level.events.forEach((event: unknown, index) => {
@@ -893,6 +905,22 @@ function checkCrowdAndEvents(level: Level, errors: string[]): void {
       )
     }
   }
+}
+
+/** The sides' own looks and the costume overlays, which no Cloudling's look may take. */
+const RESERVED_LOOKS = ['friendly', 'hostile', 'operator', 'hood-down', 'costume']
+const LOOK_RULE = `expected a look: lower-case words joined by hyphens ("lena", "virginia-1"), not ${RESERVED_LOOKS.join(', ')}`
+
+/**
+ * A Cloudling's look (ADR 0057): the middle of its pictures' ids, `cloudling.lena.idle`.
+ * Whether the pictures exist is the art's business (tests/game/art.test.ts), not the level's.
+ */
+function isLook(value: unknown): boolean {
+  return (
+    typeof value === 'string' &&
+    /^[a-z0-9]+(-[a-z0-9]+)*$/.test(value) &&
+    !RESERVED_LOOKS.includes(value)
+  )
 }
 
 /** A time of day on a 24-hour clock, "18:00". */

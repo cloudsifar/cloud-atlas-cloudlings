@@ -20,7 +20,7 @@ import {
   type ArtId,
 } from '../../src/game/art'
 import { GENUS_OF, spriteIdOf } from '../../src/game/layout'
-import { REGION_CODES } from '../../src/levels'
+import { LEVELS, REGION_CODES } from '../../src/levels'
 
 const ids = Object.keys(ART) as ArtId[]
 const drawn = ids.filter((id) => ART[id].status !== 'planned')
@@ -49,6 +49,21 @@ const MOODS = {
 /** The kites' sides; a Cloudling with its hood down flies a green kite. */
 const SIDES = ['friendly', 'hostile', 'operator'] as const
 
+/**
+ * Every look a level gives a Cloudling (ADR 0057), with the side whose moods it shows: a
+ * kite's own look, and the anonymous Cloudlings of a level's crowd, who fly green kites.
+ */
+const LOOKS = new Map<string, keyof typeof MOODS>()
+for (const level of LEVELS) {
+  for (const kite of level.population) if (kite.look) LOOKS.set(kite.look, kite.kind)
+  for (const look of level.crowdLooks ?? []) LOOKS.set(look, 'friendly')
+}
+/** A look's pictures: `cloudling.<look>.<mood>`, not a side's own or a costume overlay. */
+const castIds = ids.filter((id) => {
+  const look = /^cloudling\.([^.]+)\./.exec(id)?.[1]
+  return look !== undefined && !(look in MOODS) && look !== 'costume'
+})
+
 /** The ids the code builds from game state rather than writing out. */
 const built = new Set<string>([
   ...Object.keys(GENUS_OF).map((kind) => spriteIdOf(kind as keyof typeof GENUS_OF)),
@@ -63,6 +78,10 @@ const built = new Set<string>([
     moods.map((mood) => cloudlingArtId(side as keyof typeof MOODS, mood)),
   ),
   ...SIDES.flatMap((side) => KITE_STATES.map((state) => kiteArtId(side, state))),
+  // The cast's pictures, asked for by the looks the levels give their Cloudlings.
+  ...[...LOOKS].flatMap(([look, side]) =>
+    MOODS[side].map((mood) => cloudlingArtId(side, mood, look)),
+  ),
 ])
 
 /** A WebP picture's width and height, read from its header (lossy, lossless or extended). */
@@ -97,16 +116,79 @@ describe('the manifest covers everything the game draws', () => {
       for (const mood of moods) expect(isArtId(`cloudling.${side}.${mood}`)).toBe(true)
     for (const side of SIDES)
       for (const state of KITE_STATES) expect(isArtId(`kite.${side}.${state}`)).toBe(true)
-    // A Cloudling with a hand to hold the string.
+    // A Cloudling with a hand to hold the string: every side's, and everyone in the cast.
     for (const id of ids.filter((candidate) =>
       /^cloudling\.(friendly|hostile|operator|hood-down)\./.test(candidate),
     ))
       expect(ART[id].points?.hand).toBeDefined()
+    for (const id of castIds) expect(ART[id].points?.hand, id).toBeDefined()
   })
 
   it('has the weather station in parts, so its hand can turn and its bell swing', () => {
     for (const part of ['body', 'anemometer', 'dial', 'needle', 'bell'])
       expect(isArtId(`station.${part}`)).toBe(true)
+  })
+})
+
+// Simon's character sheets (22 December 2026, ADR 0057): each Cloudling of Levels 1–9 in
+// three poses, cut apart, each pose its own picture in its own box.
+describe('the cast: Cloudlings with pictures of their own', () => {
+  it('gives every look a level uses a picture for each mood its side shows', () => {
+    expect(LOOKS.size).toBeGreaterThan(0)
+    for (const [look, side] of LOOKS)
+      for (const mood of MOODS[side]) {
+        const id = `cloudling.${look}.${mood}`
+        expect(isArtId(id), id).toBe(true)
+        expect(ART[id as ArtId].file, id).toMatch(/^cloudling-.+\.webp$/)
+      }
+  })
+
+  it('paints no one no level puts on the ground', () => {
+    for (const id of castIds) expect(LOOKS.has(id.split('.')[1]!), id).toBe(true)
+  })
+
+  it('gives the red kites the hooded Cloudling and the operator Thiago', () => {
+    for (const mood of MOODS.hostile)
+      expect(ART[`cloudling.hostile.${mood}` as ArtId].file).toBe(`cloudling-hooded-${mood}.webp`)
+    for (const mood of MOODS.operator)
+      expect(ART[`cloudling.operator.${mood}` as ArtId].file).toBe(`cloudling-thiago-${mood}.webp`)
+  })
+
+  // A cheer painted in mid-air is bounced in code; Simon: "Jonas doesn't jump in the air,
+  // and neither does the male anonymous visitor. They just gesture success with arms up."
+  // Gabriel kneels to celebrate, his football beside him.
+  it('bounces a cheer painted in mid-air, and not Jonas, the male visitor or Gabriel', () => {
+    const grounded = ['jonas', 'visitor-man', 'gabriel']
+    for (const id of [...castIds, 'cloudling.operator.cheer' as ArtId].filter((candidate) =>
+      candidate.endsWith('.cheer'),
+    ))
+      expect({ id, bounce: ART[id].bounce === true }).toEqual({
+        id,
+        bounce: !grounded.includes(id.split('.')[1]!),
+      })
+    for (const id of ids.filter((candidate) => !candidate.endsWith('.cheer')))
+      expect(ART[id].bounce, id).toBeUndefined()
+  })
+
+  it('stores each pose at twice its box, the feet on its anchor', () => {
+    const posed = [...castIds, ...ids.filter((id) => /^cloudling\.(hostile|operator)\./.test(id))]
+    for (const id of posed) {
+      const entry = ART[id]
+      expect(webpSize(readFileSync(join('public/art', entry.file!))), id).toEqual({
+        width: entry.width * 2,
+        height: entry.height * 2,
+      })
+      // The anchor at the figure's lowest point, its feet (Gabriel lying down: his hand
+      // and the ball), at the foot of the picture but for a margin.
+      expect(entry.anchor[1], id).toBeGreaterThan(0.95)
+    }
+  })
+
+  it('finds a look’s own pictures, its idle one for a mood it has none for, else its side’s', () => {
+    expect(cloudlingArtId('friendly', 'cheer', 'lena')).toBe('cloudling.lena.cheer')
+    expect(cloudlingArtId('friendly', 'stamp', 'lena')).toBe('cloudling.lena.idle')
+    expect(cloudlingArtId('friendly', 'cheer', 'nobody-yet')).toBe('cloudling.friendly.cheer')
+    expect(cloudlingArtId('operator', 'droop')).toBe('cloudling.operator.droop')
   })
 })
 

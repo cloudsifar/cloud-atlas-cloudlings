@@ -259,7 +259,7 @@ export function mountMenu(root: HTMLElement, actions: MenuActions): void {
         h('p', {
           class: 'note',
           textContent:
-            'AWS services are deliberately simplified for Cloud Practitioner level. Each cloud\'s "What is this?" card lists what was left out. The start screen, Professor Oktas, the weather station, every service\'s cloud and the N. Virginia, Frankfurt and São Paulo landscapes are final art; the rest of the art, and the sound, are placeholders. Titles are set in Lambda by GGBotNet and Press Start 2P by CodeMan38, both under the SIL Open Font License.',
+            'AWS services are deliberately simplified for Cloud Practitioner level. Each cloud\'s "What is this?" card lists what was left out. The start screen, Professor Oktas, the weather station, every service\'s cloud, and the Cloudlings and landscapes of N. Virginia, Frankfurt and São Paulo are final art; the rest of the art, and the sound, are placeholders. Titles are set in Lambda by GGBotNet and Press Start 2P by CodeMan38, both under the SIL Open Font License.',
         }),
       ),
     ),

@@ -314,6 +314,7 @@
       "id": "green-1",
       "name": "Hannah, visitor from Sachsenhausen",
       "kind": "friendly",
+      "look": "hannah",
       "groundPosition": 0,
       "ip": "203.0.113.10",
       "destinationId": "alb",
@@ -326,6 +327,7 @@
       "id": "green-2",
       "name": "Jonas, student from Mainz",
       "kind": "friendly",
+      "look": "jonas",
       "groundPosition": 1,
       "ip": "203.0.113.11",
       "destinationId": "alb",
@@ -337,6 +339,7 @@
     {
       "id": "green-3",
       "kind": "friendly",
+      "look": "visitor-woman",
       "groundPosition": 2,
       "ip": "203.0.113.12",
       "destinationId": "alb",
@@ -348,6 +351,7 @@
     {
       "id": "green-4",
       "kind": "friendly",
+      "look": "visitor-man",
       "groundPosition": 3,
       "ip": "203.0.113.13",
       "destinationId": "alb",
@@ -357,6 +361,7 @@
       "says": "Tickets for the whole family!"
     }
   ],
+  "crowdLooks": ["visitor-woman", "visitor-man"],
   "crowd": {
     "loadBalancerId": "alb",
     "ip": "203.0.113.50",

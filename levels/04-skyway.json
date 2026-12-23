@@ -366,6 +366,7 @@
       "id": "green-1",
       "kind": "friendly",
       "name": "Lena, children's book publisher from Leipzig",
+      "look": "lena",
       "groundPosition": 0,
       "ip": "203.0.113.10",
       "destinationId": "alb",
@@ -382,6 +383,7 @@
       "id": "green-2",
       "kind": "friendly",
       "name": "Felix, poet with a small press in Hamburg",
+      "look": "felix",
       "groundPosition": 1,
       "ip": "203.0.113.24",
       "destinationId": "alb",
@@ -415,6 +417,7 @@
       ]
     }
   ],
+  "crowdLooks": ["visitor-woman", "visitor-man"],
   "crowd": {
     "loadBalancerId": "alb",
     "ip": "203.0.113.60",

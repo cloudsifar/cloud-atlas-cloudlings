@@ -506,6 +506,11 @@ export type Mood = 'idle' | 'cheer' | 'droop' | 'stamp' | 'snicker'
 const SKIN = '#bdb6d0' // soft cloud grey-lilac: belongs to no region and suits them all
 const HAIR = '#5b5470'
 
+/** How high a cheering Cloudling jumps, in pixels, and how fast (milliseconds a radian). */
+const JUMP = { height: 9, pace: 110 }
+/** How far a stamping Cloudling shakes from side to side, and how fast. */
+const SHAKE = { width: 2.5, pace: 35 }
+
 /**
  * Draws a Cloudling with its feet at (x, y) and returns the hand that holds the string.
  * `costume` is the colour of the regional outfit; hostile Cloudlings always wear the black
@@ -521,25 +526,33 @@ export function drawCloudling(
   time: number,
   /** The level's region, for the final art's costume overlay. */
   region?: string,
+  /** Who the Cloudling is, if it has pictures of its own (`look` in its level: `lena`). */
+  look?: string,
 ): { x: number; y: number } {
-  // Final art first: the mood's picture, the region's costume over a friendly one, and
-  // the hand where the picture says it is.
+  // Final art first: the Cloudling's own picture for the mood, or its side's; the region's
+  // costume over the shared friendly one; and the hand where the picture says it is. A
+  // picture painted in mid-air (`bounce`) jumps as the placeholder does, and a stamping
+  // one shakes as the placeholder does (ADR 0057).
   const hostile = side === 'hostile'
   // The black hoodie: worn by hostile Cloudlings, hood up, and by one with its hood down.
   const hoodie = hostile || side === 'hood-down'
-  const art = cloudlingArtId(side, mood)
-  if (drawArtAt(context, art, { x, y }, { time })) {
-    const overlay = !hoodie && region ? regionArtId(region, 'costume') : null
-    if (overlay) drawArtAt(context, overlay, { x, y }, { time })
+  const art = cloudlingArtId(side, mood, look)
+  const jump = mood === 'cheer' ? Math.abs(Math.sin(time / JUMP.pace)) * JUMP.height : 0
+  const shake = mood === 'stamp' ? Math.sin(time / SHAKE.pace) * SHAKE.width : 0
+  const placed = { x: x + shake, y: ART[art].bounce ? y - jump : y }
+  if (drawArtAt(context, art, placed, { time })) {
+    // Only the shared friendly body wears the region's costume; a picture of someone
+    // in particular (Lena, Thiago, the hooded Cloudling) is painted in their own clothes.
+    const shared = art.startsWith('cloudling.friendly.')
+    const overlay = shared && region ? regionArtId(region, 'costume') : null
+    if (overlay) drawArtAt(context, overlay, placed, { time })
     return (
-      artPoint(art, 'hand', { x, y }) ?? {
-        x: x + ART[art].width * 0.35,
-        y: y - ART[art].height * 0.48,
+      artPoint(art, 'hand', placed) ?? {
+        x: placed.x + ART[art].width * 0.35,
+        y: placed.y - ART[art].height * 0.48,
       }
     )
   }
-  const jump = mood === 'cheer' ? Math.abs(Math.sin(time / 110)) * 9 : 0
-  const shake = mood === 'stamp' ? Math.sin(time / 35) * 2.5 : 0
   const sag = mood === 'droop' ? 4 : 0
   const feetY = y - jump
   const centreX = x + shake

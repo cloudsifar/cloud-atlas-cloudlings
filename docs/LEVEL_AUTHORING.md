@@ -66,6 +66,7 @@ In practice:
 | `gatewayEndpoints`               | Optional. `["s3"]` and/or `["dynamodb"]`: offers that gateway endpoint as a route on route cards. It is a route, not a palette cloud                                                                      |
 | `population`                     | The Cloudlings and their kites                                                                                                                                                                            |
 | `crowd`                          | Optional. The usual crowd: `{ loadBalancerId, ip, kitesPerTick, ticks }`. Simulated tick by tick, flown in the sky and shown on the weather station. The named kites in `population` are its regulars     |
+| `crowdLooks`                     | Optional (Levels 4–6). Who the crowd's anonymous Cloudlings are: looks, as a kite's `look`, dealt out among everyone in the crowd who is not a regular (ADR 0057)                                         |
 | `crowdFrom`                      | Optional (Level 12). The narrator step from which flights play the crowd, its events and the audience; before it, flights are the named Cloudlings alone. Reaching it marks the last flight out of date   |
 | `audience`                       | Optional (Level 12). Viewers of a CloudFront distribution, counted over the crowd's minutes rather than flown (see "The edge" below)                                                                      |
 | `timeOfDay`                      | Optional (Level 12). `[{ fromStep, time }]`: the time of day from each narrator step on ("16:00"), for the light over the sky. During a flight with a clock, the clock decides                            |
@@ -294,6 +295,13 @@ frame 12." }`. What the Cloudling says when clicked once its kite has landed, if
   the look follows `kind`. A Cloudling with no comma in its `name` ("The anonymous
   Cloudling") has the whole name lettered beneath it; "Kenji, ticket holder" shows
   "Kenji".
+- `look` (optional): who the Cloudling is, when it has pictures of its own, the same in
+  every level it is in: `"lena"` draws `cloudling.lena.idle`, `.cheer` and `.droop` from
+  `assets/manifest.json`. Lower-case words joined by hyphens; N. Virginia's three, whom
+  the story doesn't name, are `"virginia-1"` to `"virginia-3"`. Left out, it has its
+  side's pictures: the hooded Cloudling for a red kite, Thiago for the operator, the
+  shared friendly Cloudling in its Region's costume for a green kite (ADR 0057). A test
+  checks that every look has its pictures.
 - `rate` (optional) is how many requests the Cloudling sends in five minutes. Leave it
   out for an ordinary visitor (counted as 20). A flood sets it high (Level 7: 3000);
   above ten times the ordinary rate it is drawn as a flock of kites. Only a WAF

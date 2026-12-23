@@ -301,6 +301,7 @@
       "id": "green-1",
       "name": "Lena, children's book publisher from Leipzig",
       "kind": "friendly",
+      "look": "lena",
       "groundPosition": 0,
       "ip": "203.0.113.10",
       "destinationId": "alb",
@@ -317,6 +318,7 @@
       "id": "green-2",
       "name": "Hannah, visitor from Sachsenhausen",
       "kind": "friendly",
+      "look": "hannah",
       "groundPosition": 1,
       "ip": "203.0.113.11",
       "destinationId": "alb",
@@ -333,6 +335,7 @@
       "id": "green-3",
       "name": "Jonas, student from Mainz",
       "kind": "friendly",
+      "look": "jonas",
       "groundPosition": 2,
       "ip": "203.0.113.12",
       "destinationId": "alb",
@@ -349,6 +352,7 @@
       "id": "green-4",
       "name": "Felix, poet with a small press in Hamburg",
       "kind": "friendly",
+      "look": "felix",
       "groundPosition": 3,
       "ip": "203.0.113.24",
       "destinationId": "alb",
@@ -370,6 +374,7 @@
       }
     }
   ],
+  "crowdLooks": ["visitor-woman", "visitor-man"],
   "crowd": {
     "loadBalancerId": "alb",
     "ip": "203.0.113.50",

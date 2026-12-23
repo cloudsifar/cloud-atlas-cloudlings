@@ -413,16 +413,18 @@ Running log. Newest state first; updated at the end of every milestone.
     3, 4, 6, 7, 8 and 9. Still to see on Simon's screen: the bluer skies for N. Virginia
     and São Paulo, the taller skylines behind the VPC's lowest band, and São Paulo's
     flame trees, which the side panels cover.
+22. **The Cloudlings of Levels 1–9** (ADR 0057, 22 December 2026). Checked in tests, and
+    in headless Chromium in Levels 1, 4, 5, 7, 8 and 9: every character standing, Level
+    5's crowd at its peak, and cheers and droops in flight (and, in a scratch build with
+    the moods cycling, every character in every mood). Still to see on Simon's screen:
+    whether 58 pixels is tall enough for his figures (their faces are small, and the kites
+    large beside them), how the hands hold the strings, the bounce, Gabriel kneeling and
+    lying down, and Level 5's crowd of two faces.
 
 ## Known issues
 
 - **ESLint 9 is past end of life** (6 August 2026). Upgrading to ESLint 10 and
   `@eslint/js` 10 is a separate major change; not needed for any advisory.
-- **Asset swapping is half built.** Sounds are done: an effect in `assets/sounds.json`
-  with a `file` plays that recording from `public/sounds/` (ADR 0011). Sprites are not:
-  `assets/manifest.json` sets each sprite's size and anchor, but the renderer does not
-  yet load image files, so setting `file` there has no effect. Placeholders are always
-  drawn in code.
 - **Label overlaps** in the low band: the load balancer's caption runs into the
   "public: routes to the Internet Gateway" notes and sits close to the gateway cloud.
   In Level 12's rush the crowd stands over "Ground – the internet", at the left margin
@@ -590,37 +592,43 @@ To do, for the connections prototype (Simon, 16 December 2026; ADR 0054):
 - a whoosh for kites in flight;
 - light droplets for traffic moving between the VPC's clouds.
 
-**Cloudling art, agreed 18 December 2026 (pictures to come).** Simon is painting the
-Cloudlings as individuals: "cheerful anime characters with regular proportions", like
-the start screen and Professor Oktas. They are regional: N. Virginia's a mix of white
-and African American; Frankfurt's white northern European; São Paulo's Brazilian, tan
-and dark tan; Tokyo's Japanese. The crowds in Levels 4–6 and 12 are anonymous Cloudlings
-of their Region. The first batch is everyone on the ground in Levels 1–6: the hooded
-Cloudling, N. Virginia's three, Lena, Felix, Hannah, Jonas and two anonymous visitors to
-the book fair.
+**Cloudling art, agreed 18 December 2026; Levels 1–9 painted 22 December (ADR 0057).**
+Simon is painting the Cloudlings as individuals: "cheerful anime characters with regular
+proportions", like the start screen and Professor Oktas. They are regional: N.
+Virginia's a mix of white and African American; Frankfurt's white northern European;
+São Paulo's Brazilian, tan and dark tan; Tokyo's Japanese. The crowds in Levels 4–6 and
+12 are anonymous Cloudlings of their Region.
 
-- Each character comes as one sheet, `cloudling-<name>.png` in `verify-logs`, on a
-  transparent background: three poses side by side (holding the kite, cheering,
-  drooping; for the hooded Cloudling, holding, snickering and stamping). Cut them apart,
-  fit each to the Cloudling box, and set each picture's hand where the string is tied.
-- Each named Cloudling's picture replaces the shared body and the Region's costume
-  overlay, which go once every friendly Cloudling has a picture.
-- Animation: a cheering Cloudling is one picture, bounced in code, except Jonas and the
-  male anonymous visitor to the book fair. Simon: "Jonas doesn't jump in the air, and
-  neither does the male anonymous visitor. They just gesture success with arms up."
-  Their cheer keeps their feet on the ground.
-- São Paulo's six (Simon, 22 December 2026), in high-summer wear (hats, sunglasses,
-  flip-flops): Thiago in his mid-thirties; Larissa in her early twenties, in a bikini top
-  and sarong; Gabriel nineteen, skinny, in a vest and football shorts in Brazil's colours,
-  one foot on a football, so he doesn't jump either; Camila sixty; Beatriz forty; Rafael,
-  invented, in his early fifties. Their skin tan or dark tan.
-- Tokyo's red kites (Simon, 22 December 2026): "i want the red kite cloudling to be
-  japanese". The stranger in Level 10 is a new, Japanese hooded Cloudling, and Level 12's
-  two unnamed red kites are the hooded Cloudling and the Japanese one.
-- Level 12's anonymous Cloudling is a Japanese woman, "moody and hooded at first, then
-  she is resigned to buying a ticket and the redemption cheers her up". Her sheet needs a
-  fourth pose, hooded and moody with the red kite. The level's text gives her no pronoun,
-  but `src/game/art.ts` and the manifest call her "he": change them with her picture.
+- **In the game:** everyone on the ground in Levels 1–9, from his sheets of 22 December:
+  the hooded Cloudling, N. Virginia's three, Lena, Felix, Hannah, Jonas, the two
+  visitors to the book fair (also the rest of the crowds in Levels 4–6), and São Paulo's
+  Beatriz, Larissa, Camila, Rafael, Gabriel and Thiago. Each has a `look` in its levels;
+  the hooded Cloudling is the red kites' side and Thiago the operator's.
+- **How a sheet is made and cut:** one character per sheet, `cloudling-<name>.png` in
+  `verify-logs`, on a transparent background, three poses side by side, not touching
+  (holding the kite, cheering, drooping; for a hooded Cloudling, holding, snickering and
+  stamping). Each pose is cut out as its own picture, all scaled alike
+  (`public/art/README.md`, "The Cloudlings").
+- **Animation:** a cheer painted in mid-air is bounced in code. Simon: "Jonas doesn't
+  jump in the air, and neither does the male anonymous visitor. They just gesture
+  success with arms up"; and Gabriel "is kneeling in celebration and laying down in
+  disappointed pose". Theirs are not bounced.
+- **Still to paint: Tokyo** (Levels 10–12): Aoi, Haruto, Mei, Ren, Sora and Kaito; two
+  anonymous visitors for Level 12's crowd; a Japanese hooded Cloudling (Simon, 22
+  December: "i want the red kite cloudling to be japanese"), the stranger in Level 10
+  and one of Level 12's two unnamed red kites, the other being the hooded Cloudling; and
+  Level 12's anonymous Cloudling as a Japanese woman, "moody and hooded at first, then
+  she is resigned to buying a ticket and the redemption cheers her up". Her sheet needs
+  a fourth pose, hooded and moody with the red kite, and the level must change with her:
+  its night summary says "He booked a ticket for Saturday, and a paying customer has a
+  name: Kenji", her trace is "Kenji, ticket holder", and `src/game/art.ts`, the
+  manifest, `docs/LEVEL_PLANS.md`, ADR 0036 and `tests/levels/levels.test.ts` call her
+  he or Kenji. Simon to choose her name. (Corrected: the note of 22 December said the
+  level gave her no pronoun.)
+- **More faces for the crowds**, if Simon wants them: Level 5's crowd is 40 at its peak,
+  all one of the two visitors. A new face is a sheet and a `crowdLooks` entry.
+- **The shared friendly body and the costume overlays** go once every friendly Cloudling
+  has pictures: after Tokyo.
 
 **Also waiting on Simon:**
 
@@ -1739,3 +1747,13 @@ Two places where the brief's wording was made more exact:
   tall as its highest landmark plus its fade (135, 200 and 175 pixels), and the game's
   sky takes their colours, now blue. The start screen's figures are within 1.3 pixels of
   where they were, so the Start button stays. Tokyo is the last Region drawn in code.
+- **Session 3, continued: the Cloudlings of Levels 1–9 (22 December 2026, ADR 0057).**
+  Simon's sixteen character sheets: the hooded Cloudling, N. Virginia's three, Lena,
+  Felix, Hannah, Jonas, two visitors to the book fair, and São Paulo's six. Each pose is
+  cut out as its own picture, all scaled alike so a standing figure is the placeholder's
+  58 pixels. A Cloudling now has a look of its own (`look` in its levels), drawn in its
+  own clothes, without the Region's costume; the crowds of Levels 4–6 are the two
+  visitors (`crowdLooks`). A cheer painted in mid-air is bounced in code; Jonas's, the
+  male visitor's and Gabriel's are not. Found on the way: the note of 22 December was
+  wrong that Level 12 never gives its anonymous Cloudling a pronoun (it calls him Kenji),
+  and a stale known issue said pictures were never loaded. 1014 tests pass offline.

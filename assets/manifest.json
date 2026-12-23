@@ -284,46 +284,40 @@
       "description": "A friendly Cloudling, drooping sadly: its kite was stopped or timed out. The costume is a separate overlay per region."
     },
     "cloudling.hostile.idle": {
-      "file": null,
-      "width": 34,
-      "height": 58,
-      "anchor": [0.5, 1],
-      "frames": 1,
-      "fps": 10,
+      "file": "cloudling-hooded-idle.webp",
+      "width": 28,
+      "height": 66,
+      "anchor": [0.42, 0.98],
       "points": {
-        "hand": [0.85, 0.52]
+        "hand": [0.9, 0.29]
       },
       "group": "Cloudlings",
       "priority": 1,
-      "description": "A hostile Cloudling, in a black hoodie, hood up, only eyes visible, holding the string."
+      "description": "The hooded Cloudling, who flies the red kites: a black hoodie with the hood up, his face in shadow but for scowling eyes, black joggers and trainers, holding the string, glaring. Simon's sheet of 22 December 2026, cut by pose (ADR 0057)."
     },
     "cloudling.hostile.stamp": {
-      "file": null,
+      "file": "cloudling-hooded-stamp.webp",
       "width": 34,
-      "height": 58,
-      "anchor": [0.5, 1],
-      "frames": 4,
-      "fps": 10,
+      "height": 62,
+      "anchor": [0.5, 0.98],
       "points": {
-        "hand": [0.85, 0.52]
+        "hand": [0.9, 0.51]
       },
       "group": "Cloudlings",
       "priority": 1,
-      "description": "A hostile Cloudling, stamping and huffing: its kite was stopped."
+      "description": "The hooded Cloudling, who flies the red kites, stamping, fists clenched and teeth gritted: his kite was stopped. Shaken in code, as the placeholder is."
     },
     "cloudling.hostile.snicker": {
-      "file": null,
-      "width": 34,
-      "height": 58,
-      "anchor": [0.5, 1],
-      "frames": 4,
-      "fps": 10,
+      "file": "cloudling-hooded-snicker.webp",
+      "width": 24,
+      "height": 60,
+      "anchor": [0.52, 0.98],
       "points": {
-        "hand": [0.85, 0.52]
+        "hand": [0.8, 0.62]
       },
       "group": "Cloudlings",
       "priority": 1,
-      "description": "A hostile Cloudling, snickering: its kite got in (a breach)."
+      "description": "The hooded Cloudling, who flies the red kites, snickering behind his hand, bent double: his kite got in (a breach)."
     },
     "cloudling.hood-down.idle": {
       "file": null,
@@ -368,46 +362,556 @@
       "description": "The anonymous Cloudling with his hood down, drooping: his booking was stopped or timed out."
     },
     "cloudling.operator.idle": {
-      "file": null,
-      "width": 34,
-      "height": 58,
-      "anchor": [0.5, 1],
-      "frames": 1,
-      "fps": 8,
+      "file": "cloudling-thiago-idle.webp",
+      "width": 27,
+      "height": 61,
+      "anchor": [0.47, 0.98],
       "points": {
-        "hand": [0.85, 0.52]
+        "hand": [0.9, 0.27]
       },
       "group": "Cloudlings",
       "priority": 1,
-      "description": "The operator Cloudling (Level 9): the shop's administrator, in a distinct broad-brimmed hat that never changes with the region, holding the string of a box kite."
+      "description": "Thiago, the shop's admin (Level 9) and the game's only operator: a broad-brimmed straw field hat with a dark band, the same in every region, a pale-teal shirt open over his chest, an ID badge on a lanyard, beige cargo shorts and flip-flops, holding the string of his box kite. Simon's sheet of 22 December 2026, cut by pose (ADR 0057)."
     },
     "cloudling.operator.cheer": {
-      "file": null,
+      "file": "cloudling-thiago-cheer.webp",
       "width": 34,
-      "height": 58,
-      "anchor": [0.5, 1],
-      "frames": 4,
-      "fps": 8,
+      "height": 60,
+      "anchor": [0.44, 0.98],
+      "bounce": true,
       "points": {
-        "hand": [0.85, 0.52]
+        "hand": [0.87, 0.06]
       },
       "group": "Cloudlings",
       "priority": 1,
-      "description": "The operator Cloudling, jumping and cheering: its shell opened. The hat stays on."
+      "description": "Thiago, the shop's admin (Level 9) and the game's only operator, jumping for joy, arms up: his shell opened. Bounced in code while it shows."
     },
     "cloudling.operator.droop": {
-      "file": null,
-      "width": 34,
+      "file": "cloudling-thiago-droop.webp",
+      "width": 23,
       "height": 58,
-      "anchor": [0.5, 1],
-      "frames": 1,
-      "fps": 8,
+      "anchor": [0.6, 0.98],
       "points": {
-        "hand": [0.85, 0.52]
+        "hand": [0.86, 0.57]
       },
       "group": "Cloudlings",
       "priority": 1,
-      "description": "The operator Cloudling, drooping: it could not get in. The hat stays on."
+      "description": "Thiago, the shop's admin (Level 9) and the game's only operator, drooping, head down: he could not get in."
+    },
+    "cloudling.virginia-1.idle": {
+      "file": "cloudling-virginia-1-idle.webp",
+      "width": 28,
+      "height": 62,
+      "anchor": [0.47, 0.98],
+      "points": {
+        "hand": [0.91, 0.28]
+      },
+      "group": "Cloudlings: the cast",
+      "priority": 1,
+      "description": "N. Virginia's first Cloudling (Levels 1–3, on the left): a young woman with a copper-red bob, a yellow raincoat over a striped top, jeans and red wellies, holding the string, smiling. Simon's sheet of 22 December 2026, cut by pose (ADR 0057)."
+    },
+    "cloudling.virginia-1.cheer": {
+      "file": "cloudling-virginia-1-cheer.webp",
+      "width": 35,
+      "height": 60,
+      "anchor": [0.46, 0.98],
+      "bounce": true,
+      "points": {
+        "hand": [0.87, 0.06]
+      },
+      "group": "Cloudlings: the cast",
+      "priority": 1,
+      "description": "N. Virginia's first Cloudling (Levels 1–3, on the left), jumping for joy, arms up: her kite was answered. Bounced in code while it shows."
+    },
+    "cloudling.virginia-1.droop": {
+      "file": "cloudling-virginia-1-droop.webp",
+      "width": 22,
+      "height": 60,
+      "anchor": [0.51, 0.97],
+      "points": {
+        "hand": [0.84, 0.58]
+      },
+      "group": "Cloudlings: the cast",
+      "priority": 1,
+      "description": "N. Virginia's first Cloudling (Levels 1–3, on the left), drooping, head down: her kite was stopped or timed out."
+    },
+    "cloudling.virginia-2.idle": {
+      "file": "cloudling-virginia-2-idle.webp",
+      "width": 28,
+      "height": 62,
+      "anchor": [0.47, 0.98],
+      "points": {
+        "hand": [0.91, 0.28]
+      },
+      "group": "Cloudlings: the cast",
+      "priority": 1,
+      "description": "N. Virginia's second Cloudling (Levels 1–3, in the middle): a young man with short twists, a navy jacket over a grey hoodie, jeans and white trainers, holding the string, smiling. Simon's sheet of 22 December 2026, cut by pose (ADR 0057)."
+    },
+    "cloudling.virginia-2.cheer": {
+      "file": "cloudling-virginia-2-cheer.webp",
+      "width": 35,
+      "height": 60,
+      "anchor": [0.46, 0.98],
+      "bounce": true,
+      "points": {
+        "hand": [0.87, 0.07]
+      },
+      "group": "Cloudlings: the cast",
+      "priority": 1,
+      "description": "N. Virginia's second Cloudling (Levels 1–3, in the middle), jumping for joy, arms up: his kite was answered. Bounced in code while it shows."
+    },
+    "cloudling.virginia-2.droop": {
+      "file": "cloudling-virginia-2-droop.webp",
+      "width": 21,
+      "height": 59,
+      "anchor": [0.54, 0.98],
+      "points": {
+        "hand": [0.86, 0.6]
+      },
+      "group": "Cloudlings: the cast",
+      "priority": 1,
+      "description": "N. Virginia's second Cloudling (Levels 1–3, in the middle), drooping, head down: his kite was stopped or timed out."
+    },
+    "cloudling.virginia-3.idle": {
+      "file": "cloudling-virginia-3-idle.webp",
+      "width": 27,
+      "height": 62,
+      "anchor": [0.47, 0.98],
+      "points": {
+        "hand": [0.9, 0.28]
+      },
+      "group": "Cloudlings: the cast",
+      "priority": 1,
+      "description": "N. Virginia's third Cloudling (Levels 1–3, on the right): a young woman with afro puffs, a red leather jacket, a denim skirt, black tights and navy boots, holding the string, smiling. Simon's sheet of 22 December 2026, cut by pose (ADR 0057)."
+    },
+    "cloudling.virginia-3.cheer": {
+      "file": "cloudling-virginia-3-cheer.webp",
+      "width": 34,
+      "height": 61,
+      "anchor": [0.46, 0.98],
+      "bounce": true,
+      "points": {
+        "hand": [0.87, 0.07]
+      },
+      "group": "Cloudlings: the cast",
+      "priority": 1,
+      "description": "N. Virginia's third Cloudling (Levels 1–3, on the right), jumping for joy, arms up: her kite was answered. Bounced in code while it shows."
+    },
+    "cloudling.virginia-3.droop": {
+      "file": "cloudling-virginia-3-droop.webp",
+      "width": 23,
+      "height": 61,
+      "anchor": [0.59, 0.98],
+      "points": {
+        "hand": [0.85, 0.57]
+      },
+      "group": "Cloudlings: the cast",
+      "priority": 1,
+      "description": "N. Virginia's third Cloudling (Levels 1–3, on the right), drooping, head down: her kite was stopped or timed out."
+    },
+    "cloudling.lena.idle": {
+      "file": "cloudling-lena-idle.webp",
+      "width": 27,
+      "height": 61,
+      "anchor": [0.47, 0.98],
+      "points": {
+        "hand": [0.9, 0.28]
+      },
+      "group": "Cloudlings: the cast",
+      "priority": 1,
+      "description": "Lena, children's book publisher from Leipzig (Levels 4 and 6): her hair in a bun with a pencil through it, round glasses, a mustard scarf, a red cable-knit jumper, a tote bag, jeans and brown boots, holding the string, smiling. Simon's sheet of 22 December 2026, cut by pose (ADR 0057)."
+    },
+    "cloudling.lena.cheer": {
+      "file": "cloudling-lena-cheer.webp",
+      "width": 34,
+      "height": 61,
+      "anchor": [0.45, 0.98],
+      "bounce": true,
+      "points": {
+        "hand": [0.86, 0.07]
+      },
+      "group": "Cloudlings: the cast",
+      "priority": 1,
+      "description": "Lena, children's book publisher from Leipzig (Levels 4 and 6), jumping for joy, arms up: her kite was answered. Bounced in code while it shows."
+    },
+    "cloudling.lena.droop": {
+      "file": "cloudling-lena-droop.webp",
+      "width": 20,
+      "height": 60,
+      "anchor": [0.55, 0.98],
+      "points": {
+        "hand": [0.86, 0.6]
+      },
+      "group": "Cloudlings: the cast",
+      "priority": 1,
+      "description": "Lena, children's book publisher from Leipzig (Levels 4 and 6), drooping, head down: her kite was stopped or timed out."
+    },
+    "cloudling.felix.idle": {
+      "file": "cloudling-felix-idle.webp",
+      "width": 26,
+      "height": 61,
+      "anchor": [0.43, 0.98],
+      "points": {
+        "hand": [0.88, 0.27]
+      },
+      "group": "Cloudlings: the cast",
+      "priority": 1,
+      "description": "Felix, poet with a small press in Hamburg (Levels 4 and 6): sandy hair and beard, a navy scarf, a green cable-knit jumper, black jeans and boots, a notebook under his arm, holding the string, smiling. Simon's sheet of 22 December 2026, cut by pose (ADR 0057)."
+    },
+    "cloudling.felix.cheer": {
+      "file": "cloudling-felix-cheer.webp",
+      "width": 32,
+      "height": 58,
+      "anchor": [0.48, 0.98],
+      "bounce": true,
+      "points": {
+        "hand": [0.88, 0.06]
+      },
+      "group": "Cloudlings: the cast",
+      "priority": 1,
+      "description": "Felix, poet with a small press in Hamburg (Levels 4 and 6), jumping for joy, one fist up, the notebook in his other hand: his kite was answered. Bounced in code while it shows."
+    },
+    "cloudling.felix.droop": {
+      "file": "cloudling-felix-droop.webp",
+      "width": 20,
+      "height": 59,
+      "anchor": [0.53, 0.98],
+      "points": {
+        "hand": [0.86, 0.6]
+      },
+      "group": "Cloudlings: the cast",
+      "priority": 1,
+      "description": "Felix, poet with a small press in Hamburg (Levels 4 and 6), drooping, eyes closed: his kite was stopped or timed out."
+    },
+    "cloudling.hannah.idle": {
+      "file": "cloudling-hannah-idle.webp",
+      "width": 27,
+      "height": 60,
+      "anchor": [0.48, 0.98],
+      "points": {
+        "hand": [0.9, 0.26]
+      },
+      "group": "Cloudlings: the cast",
+      "priority": 1,
+      "description": "Hannah, visitor from Sachsenhausen (Levels 5 and 6): a blonde braid, a camel coat over a cream jumper, jeans and boots, holding the string, smiling. Simon's sheet of 22 December 2026, cut by pose (ADR 0057)."
+    },
+    "cloudling.hannah.cheer": {
+      "file": "cloudling-hannah-cheer.webp",
+      "width": 39,
+      "height": 61,
+      "anchor": [0.52, 0.98],
+      "bounce": true,
+      "points": {
+        "hand": [0.88, 0.08]
+      },
+      "group": "Cloudlings: the cast",
+      "priority": 1,
+      "description": "Hannah, visitor from Sachsenhausen (Levels 5 and 6), jumping for joy, arms up: her kite was answered. Bounced in code while it shows."
+    },
+    "cloudling.hannah.droop": {
+      "file": "cloudling-hannah-droop.webp",
+      "width": 33,
+      "height": 58,
+      "anchor": [0.5, 0.98],
+      "points": {
+        "hand": [0.89, 0.52]
+      },
+      "group": "Cloudlings: the cast",
+      "priority": 1,
+      "description": "Hannah, visitor from Sachsenhausen (Levels 5 and 6), arms out in exasperation: her kite was stopped or timed out."
+    },
+    "cloudling.jonas.idle": {
+      "file": "cloudling-jonas-idle.webp",
+      "width": 28,
+      "height": 60,
+      "anchor": [0.46, 0.98],
+      "points": {
+        "hand": [0.9, 0.25]
+      },
+      "group": "Cloudlings: the cast",
+      "priority": 1,
+      "description": "Jonas, student from Mainz (Levels 5 and 6): tousled brown hair, a jumper striped black, red and gold, green cargo trousers, trainers and a rucksack, holding the string, smiling. Simon's sheet of 22 December 2026, cut by pose (ADR 0057)."
+    },
+    "cloudling.jonas.cheer": {
+      "file": "cloudling-jonas-cheer.webp",
+      "width": 32,
+      "height": 62,
+      "anchor": [0.48, 0.98],
+      "points": {
+        "hand": [0.85, 0.08]
+      },
+      "group": "Cloudlings: the cast",
+      "priority": 1,
+      "description": "Jonas, student from Mainz (Levels 5 and 6), both fists up, feet on the ground: his kite was answered. Not bounced: Simon, \"Jonas doesn't jump in the air\"."
+    },
+    "cloudling.jonas.droop": {
+      "file": "cloudling-jonas-droop.webp",
+      "width": 25,
+      "height": 59,
+      "anchor": [0.47, 0.98],
+      "points": {
+        "hand": [0.7, 0.37]
+      },
+      "group": "Cloudlings: the cast",
+      "priority": 1,
+      "description": "Jonas, student from Mainz (Levels 5 and 6), arms folded, sulking: his kite was stopped or timed out."
+    },
+    "cloudling.visitor-woman.idle": {
+      "file": "cloudling-visitor-woman-idle.webp",
+      "width": 27,
+      "height": 60,
+      "anchor": [0.46, 0.98],
+      "points": {
+        "hand": [0.89, 0.25]
+      },
+      "group": "Cloudlings: the cast",
+      "priority": 1,
+      "description": "A visitor to the book fair, not named (Level 5; and anyone in the crowds of Levels 4–6): an older woman with a grey bob and glasses, a grey coat and scarf, dark trousers and brown shoes, holding the string, smiling. Simon's sheet of 22 December 2026, cut by pose (ADR 0057)."
+    },
+    "cloudling.visitor-woman.cheer": {
+      "file": "cloudling-visitor-woman-cheer.webp",
+      "width": 32,
+      "height": 58,
+      "anchor": [0.47, 0.98],
+      "bounce": true,
+      "points": {
+        "hand": [0.87, 0.06]
+      },
+      "group": "Cloudlings: the cast",
+      "priority": 1,
+      "description": "A visitor to the book fair, not named (Level 5; and anyone in the crowds of Levels 4–6), jumping for joy, fists up: her kite was answered. Bounced in code while it shows."
+    },
+    "cloudling.visitor-woman.droop": {
+      "file": "cloudling-visitor-woman-droop.webp",
+      "width": 21,
+      "height": 58,
+      "anchor": [0.49, 0.98],
+      "points": {
+        "hand": [0.86, 0.6]
+      },
+      "group": "Cloudlings: the cast",
+      "priority": 1,
+      "description": "A visitor to the book fair, not named (Level 5; and anyone in the crowds of Levels 4–6), drooping, head down: her kite was stopped or timed out."
+    },
+    "cloudling.visitor-man.idle": {
+      "file": "cloudling-visitor-man-idle.webp",
+      "width": 29,
+      "height": 60,
+      "anchor": [0.44, 0.98],
+      "points": {
+        "hand": [0.91, 0.28]
+      },
+      "group": "Cloudlings: the cast",
+      "priority": 1,
+      "description": "A visitor to the book fair, not named (Level 5; and anyone in the crowds of Levels 4–6): an older man, bald but for grey sides, with glasses, a brown jumper over a collared shirt, jeans and brown shoes, holding the string, smiling. Simon's sheet of 22 December 2026, cut by pose (ADR 0057)."
+    },
+    "cloudling.visitor-man.cheer": {
+      "file": "cloudling-visitor-man-cheer.webp",
+      "width": 29,
+      "height": 59,
+      "anchor": [0.47, 0.98],
+      "points": {
+        "hand": [0.8, 0.28]
+      },
+      "group": "Cloudlings: the cast",
+      "priority": 1,
+      "description": "A visitor to the book fair, not named (Level 5; and anyone in the crowds of Levels 4–6), a thumbs up, feet on the ground: his kite was answered. Not bounced: Simon, \"neither does the male anonymous visitor\"."
+    },
+    "cloudling.visitor-man.droop": {
+      "file": "cloudling-visitor-man-droop.webp",
+      "width": 25,
+      "height": 59,
+      "anchor": [0.48, 0.98],
+      "points": {
+        "hand": [0.8, 0.52]
+      },
+      "group": "Cloudlings: the cast",
+      "priority": 1,
+      "description": "A visitor to the book fair, not named (Level 5; and anyone in the crowds of Levels 4–6), hands in his pockets, glum: his kite was stopped or timed out."
+    },
+    "cloudling.beatriz.idle": {
+      "file": "cloudling-beatriz-idle.webp",
+      "width": 27,
+      "height": 63,
+      "anchor": [0.46, 0.98],
+      "points": {
+        "hand": [0.9, 0.29]
+      },
+      "group": "Cloudlings: the cast",
+      "priority": 1,
+      "description": "Beatriz, from Pinheiros (Levels 7–9): dark curls tied up in a teal headscarf, sunglasses on her head, gold hoops, a white vest top, teal shorts and flip-flops, holding the string, smiling. Simon's sheet of 22 December 2026, cut by pose (ADR 0057)."
+    },
+    "cloudling.beatriz.cheer": {
+      "file": "cloudling-beatriz-cheer.webp",
+      "width": 34,
+      "height": 61,
+      "anchor": [0.46, 0.98],
+      "bounce": true,
+      "points": {
+        "hand": [0.86, 0.07]
+      },
+      "group": "Cloudlings: the cast",
+      "priority": 1,
+      "description": "Beatriz, from Pinheiros (Levels 7–9), jumping for joy, arms up: her kite was answered. Bounced in code while it shows."
+    },
+    "cloudling.beatriz.droop": {
+      "file": "cloudling-beatriz-droop.webp",
+      "width": 21,
+      "height": 61,
+      "anchor": [0.53, 0.98],
+      "points": {
+        "hand": [0.85, 0.6]
+      },
+      "group": "Cloudlings: the cast",
+      "priority": 1,
+      "description": "Beatriz, from Pinheiros (Levels 7–9), drooping, head down: her kite was stopped or timed out."
+    },
+    "cloudling.larissa.idle": {
+      "file": "cloudling-larissa-idle.webp",
+      "width": 27,
+      "height": 60,
+      "anchor": [0.47, 0.98],
+      "points": {
+        "hand": [0.9, 0.25]
+      },
+      "group": "Cloudlings: the cast",
+      "priority": 1,
+      "description": "Larissa, from Mooca (Levels 7 and 8): long wavy hair with sun-lightened ends, a hibiscus behind one ear, sunglasses on her head, a coral bikini top, a turquoise-and-coral sarong and flip-flops, holding the string, smiling. Simon's sheet of 22 December 2026, cut by pose (ADR 0057)."
+    },
+    "cloudling.larissa.cheer": {
+      "file": "cloudling-larissa-cheer.webp",
+      "width": 34,
+      "height": 61,
+      "anchor": [0.46, 0.98],
+      "bounce": true,
+      "points": {
+        "hand": [0.87, 0.07]
+      },
+      "group": "Cloudlings: the cast",
+      "priority": 1,
+      "description": "Larissa, from Mooca (Levels 7 and 8), jumping for joy, arms up: her kite was answered. Bounced in code while it shows."
+    },
+    "cloudling.larissa.droop": {
+      "file": "cloudling-larissa-droop.webp",
+      "width": 22,
+      "height": 58,
+      "anchor": [0.51, 0.98],
+      "points": {
+        "hand": [0.85, 0.55]
+      },
+      "group": "Cloudlings: the cast",
+      "priority": 1,
+      "description": "Larissa, from Mooca (Levels 7 and 8), drooping, head down: her kite was stopped or timed out."
+    },
+    "cloudling.camila.idle": {
+      "file": "cloudling-camila-idle.webp",
+      "width": 27,
+      "height": 60,
+      "anchor": [0.48, 0.98],
+      "points": {
+        "hand": [0.9, 0.26]
+      },
+      "group": "Cloudlings: the cast",
+      "priority": 1,
+      "description": "Camila, from Santos (Levels 7 and 9): short silver hair under a straw sun hat with a teal ribbon, sunglasses, a tropical floral sundress, sandals and beaded bracelets, holding the string, smiling. Simon's sheet of 22 December 2026, cut by pose (ADR 0057)."
+    },
+    "cloudling.camila.cheer": {
+      "file": "cloudling-camila-cheer.webp",
+      "width": 34,
+      "height": 61,
+      "anchor": [0.45, 0.98],
+      "bounce": true,
+      "points": {
+        "hand": [0.87, 0.07]
+      },
+      "group": "Cloudlings: the cast",
+      "priority": 1,
+      "description": "Camila, from Santos (Levels 7 and 9), jumping for joy, arms up: her kite was answered. Bounced in code while it shows."
+    },
+    "cloudling.camila.droop": {
+      "file": "cloudling-camila-droop.webp",
+      "width": 26,
+      "height": 58,
+      "anchor": [0.56, 0.98],
+      "points": {
+        "hand": [0.88, 0.64]
+      },
+      "group": "Cloudlings: the cast",
+      "priority": 1,
+      "description": "Camila, from Santos (Levels 7 and 9), drooping, head down: her kite was stopped or timed out."
+    },
+    "cloudling.rafael.idle": {
+      "file": "cloudling-rafael-idle.webp",
+      "width": 29,
+      "height": 61,
+      "anchor": [0.43, 0.98],
+      "points": {
+        "hand": [0.91, 0.27]
+      },
+      "group": "Cloudlings: the cast",
+      "priority": 1,
+      "description": "Rafael, from Vila Madalena (Level 8): a salt-and-pepper beard, a bucket hat, round sunglasses, a tropical-leaf shirt open over a white vest, khaki shorts and flip-flops, holding the string, smiling. Simon's sheet of 22 December 2026, cut by pose (ADR 0057)."
+    },
+    "cloudling.rafael.cheer": {
+      "file": "cloudling-rafael-cheer.webp",
+      "width": 40,
+      "height": 59,
+      "anchor": [0.51, 0.98],
+      "bounce": true,
+      "points": {
+        "hand": [0.88, 0.07]
+      },
+      "group": "Cloudlings: the cast",
+      "priority": 1,
+      "description": "Rafael, from Vila Madalena (Level 8), jumping for joy, arms and legs out: his kite was answered. Bounced in code while it shows."
+    },
+    "cloudling.rafael.droop": {
+      "file": "cloudling-rafael-droop.webp",
+      "width": 28,
+      "height": 59,
+      "anchor": [0.53, 0.98],
+      "points": {
+        "hand": [0.85, 0.55]
+      },
+      "group": "Cloudlings: the cast",
+      "priority": 1,
+      "description": "Rafael, from Vila Madalena (Level 8), shaking his fist, cross: his kite was stopped or timed out."
+    },
+    "cloudling.gabriel.idle": {
+      "file": "cloudling-gabriel-idle.webp",
+      "width": 27,
+      "height": 60,
+      "anchor": [0.52, 0.98],
+      "points": {
+        "hand": [0.9, 0.26]
+      },
+      "group": "Cloudlings: the cast",
+      "priority": 1,
+      "description": "Gabriel, from Campinas (Levels 8 and 9): short black curls, a yellow vest, royal-blue football shorts and flip-flops, his football at his feet, one foot on the ball, holding the string. Simon's sheet of 22 December 2026, cut by pose (ADR 0057)."
+    },
+    "cloudling.gabriel.cheer": {
+      "file": "cloudling-gabriel-cheer.webp",
+      "width": 32,
+      "height": 46,
+      "anchor": [0.51, 0.97],
+      "points": {
+        "hand": [0.87, 0.43]
+      },
+      "group": "Cloudlings: the cast",
+      "priority": 1,
+      "description": "Gabriel, from Campinas (Levels 8 and 9), down on one knee, fists up, the ball beside him: his kite was answered. Not bounced: Simon, 22 December 2026, he kneels to celebrate."
+    },
+    "cloudling.gabriel.droop": {
+      "file": "cloudling-gabriel-droop.webp",
+      "width": 47,
+      "height": 33,
+      "anchor": [0.6, 0.96],
+      "points": {
+        "hand": [0.82, 0.86]
+      },
+      "group": "Cloudlings: the cast",
+      "priority": 1,
+      "description": "Gabriel, from Campinas (Levels 8 and 9), lying on the ground on his side, the ball beside him: his kite was stopped or timed out."
     },
     "cloudling.costume.us-east-1": {
       "file": null,
@@ -416,7 +920,7 @@
       "anchor": [0.5, 1],
       "group": "Cloudlings",
       "priority": 2,
-      "description": "N. Virginia costume overlay (raincoat yellow), drawn over every friendly Cloudling in Levels set in N. Virginia."
+      "description": "N. Virginia costume overlay (raincoat yellow), drawn over the shared friendly Cloudling in Levels set in N. Virginia: over any friendly Cloudling without pictures of its own (ADR 0057)."
     },
     "cloudling.costume.eu-central-1": {
       "file": null,
@@ -425,7 +929,7 @@
       "anchor": [0.5, 1],
       "group": "Cloudlings",
       "priority": 2,
-      "description": "Frankfurt costume overlay (brick red), drawn over every friendly Cloudling in Levels set in Frankfurt."
+      "description": "Frankfurt costume overlay (brick red), drawn over the shared friendly Cloudling in Levels set in Frankfurt: over any friendly Cloudling without pictures of its own (ADR 0057)."
     },
     "cloudling.costume.sa-east-1": {
       "file": null,
@@ -434,7 +938,7 @@
       "anchor": [0.5, 1],
       "group": "Cloudlings",
       "priority": 2,
-      "description": "São Paulo costume overlay (teal), drawn over every friendly Cloudling in Levels set in São Paulo."
+      "description": "São Paulo costume overlay (teal), drawn over the shared friendly Cloudling in Levels set in São Paulo: over any friendly Cloudling without pictures of its own (ADR 0057)."
     },
     "cloudling.costume.ap-northeast-1": {
       "file": null,
@@ -443,7 +947,7 @@
       "anchor": [0.5, 1],
       "group": "Cloudlings",
       "priority": 2,
-      "description": "Tokyo costume overlay (indigo), drawn over every friendly Cloudling in Levels set in Tokyo."
+      "description": "Tokyo costume overlay (indigo), drawn over the shared friendly Cloudling in Levels set in Tokyo: over any friendly Cloudling without pictures of its own (ADR 0057)."
     },
     "kite.friendly.flying": {
       "file": null,

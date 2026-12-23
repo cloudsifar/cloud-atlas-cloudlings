@@ -35,6 +35,11 @@ export type ArtEntry = {
   fps?: number
   /** Named places on the sprite, as fractions: a Cloudling's hand. */
   points?: Record<string, [number, number]>
+  /**
+   * Bounced up and down in code while it shows: a Cloudling jumping for joy, painted in
+   * the air in one picture (ADR 0057). Left out, it stays where it is put.
+   */
+  bounce?: boolean
   /** Between two points: stretched (default) or tiled along the way. */
   repeat?: 'stretch' | 'tile'
   states?: string
@@ -270,20 +275,29 @@ export function drawArtBetween(
 // Ids built from game state: the code asks for these, the tests check each exists.
 // ---------------------------------------------------------------------------
 
-/** The operator (Level 9) wears a distinct hat and flies a box kite. */
 /**
  * How a Cloudling looks: its kite's side, or `hood-down`, the black hoodie with the hood
  * lowered and the face showing (Level 12's anonymous Cloudling, once he books a ticket).
+ * The hostile side's pictures are the hooded Cloudling's, and the operator's are Thiago's
+ * (Level 9), the game's only operator, in a distinct hat with a box kite.
  */
 export type CloudlingSide = KiteSide | 'hood-down'
 
 /** A kite's side: green, red, or the operator's box kite. */
 export type KiteSide = 'friendly' | 'hostile' | 'operator'
 
-/** A Cloudling's picture for a mood, or its idle one if that mood has none. */
-export function cloudlingArtId(side: CloudlingSide, mood: string): ArtId {
-  const wanted = `cloudling.${side}.${mood}`
-  return isArtId(wanted) ? wanted : (`cloudling.${side}.idle` as ArtId)
+/**
+ * A Cloudling's picture for a mood. A Cloudling with a look of its own (`look` in its
+ * level: Lena is `lena`) has its own pictures, `cloudling.lena.cheer`, and its idle one
+ * for a mood it has none for; without a look, or until its look has pictures, it has its
+ * side's, and their idle one likewise (ADR 0057).
+ */
+export function cloudlingArtId(side: CloudlingSide, mood: string, look?: string): ArtId {
+  for (const who of look ? [look, side] : [side]) {
+    for (const wanted of [`cloudling.${who}.${mood}`, `cloudling.${who}.idle`])
+      if (isArtId(wanted)) return wanted
+  }
+  return `cloudling.${side}.idle` as ArtId
 }
 
 /** A kite's picture in a state: flying, tangled, netted or crumpled. */

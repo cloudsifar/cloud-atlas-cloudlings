@@ -171,6 +171,14 @@ export type Kite = {
   /** What it does from later narrator steps on, in step order (`KiteTurn`, Level 12). */
   then?: KiteTurn[]
   /**
+   * Who the Cloudling is, when it has pictures of its own: `cloudling.<look>.<mood>` in
+   * assets/manifest.json (Lena is `lena`; N. Virginia's three, with no names in the story,
+   * are `virginia-1` to `virginia-3`), the same in every level it is in (ADR 0057). Left
+   * out, it has its side's pictures: the hooded Cloudling for a red kite, Thiago for the
+   * operator, and the shared friendly Cloudling, in its region's costume, for a green one.
+   */
+  look?: string
+  /**
    * The Cloudling's next job, from narrator step `atStep` on (Level 10: the artist who
    * uploaded frame 12 at step 1 uploads frame 13 from step 3). What it did before has
    * happened: the files its earlier job saved are already where they were saved, as if
@@ -426,6 +434,12 @@ export type Level = {
    * inspector shows and what the least-privilege star is judged on.
    */
   crowd?: Crowd
+  /**
+   * Who the crowd's anonymous Cloudlings are, by their looks (`Kite.look`): everyone in the
+   * crowd who is not one of `population` is one of these, in turn (Levels 4–6: the book
+   * fair's two visitors, ADR 0057). Left out, they have the shared friendly look.
+   */
+  crowdLooks?: string[]
   /**
    * During a crowd's flight, the named Cloudlings outside the crowd (Level 4's red
    * Cloudling) fly their own journeys too, as in a flight without one. Left out, they

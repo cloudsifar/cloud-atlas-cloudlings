@@ -184,6 +184,23 @@ describe('validateLevel', () => {
     expect(errors[0]).toMatch('population[0].ip')
   })
 
+  // A Cloudling's look names its pictures, cloudling.<look>.<mood> (ADR 0057).
+  it('rejects a look that is not lower-case words joined by hyphens, or is a side’s own', () => {
+    for (const look of ['Lena', 'lena smith', '', 'friendly', 'costume', 7]) {
+      const errors = broken((level) => ((level.population as { look: unknown }[])[0]!.look = look))
+      expect(errors[0], String(look)).toMatch('population[0].look: expected a look')
+    }
+    expect(
+      broken((level) => ((level.population as { look: unknown }[])[0]!.look = 'virginia-1')),
+    ).toEqual([])
+  })
+
+  it('rejects anonymous Cloudlings for a crowd the level does not have', () => {
+    expect(broken((level) => (level.crowdLooks = ['visitor-woman']))).toContain(
+      'crowdLooks: the level has no crowd to give them to',
+    )
+  })
+
   it('rejects a reference solution that changes something locked', () => {
     const errors = broken((level) => {
       const scene = level.referenceSolution as {
@@ -231,6 +248,15 @@ describe('validateLevel', () => {
 
     it('ships at least one level with a crowd, so these checks are exercised', () => {
       expect(crowdLevel).toBeDefined()
+    })
+
+    it('rejects anonymous Cloudlings for the crowd that are not looks', () => {
+      expect(brokenCrowd((level) => (level.crowdLooks = []))).toContain(
+        'crowdLooks: expected a list of looks',
+      )
+      expect(brokenCrowd((level) => (level.crowdLooks = ['visitor-woman', 'Visitor']))).toContain(
+        'crowdLooks[1]: expected a look: lower-case words joined by hyphens ("lena", "virginia-1"), not friendly, hostile, operator, hood-down, costume',
+      )
     })
 
     it('rejects a crowd aimed at something that is not a load balancer', () => {

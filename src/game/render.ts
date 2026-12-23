@@ -2119,6 +2119,17 @@ function lookOf(kite: Kite, side: CloudlingSide): CloudlingSide {
   return side
 }
 
+/**
+ * Who stands at `member`'s place in the crowd when no regular does: one of the level's
+ * anonymous Cloudlings (`crowdLooks`), or the shared friendly one where it has none. They
+ * are dealt out by the golden ratio, as the crowd's kites are spread, not in strict turn:
+ * the places alternate between the rows, so strict turns would put one look in each row.
+ */
+function crowdLook(level: Level, member: number): string | undefined {
+  const looks = level.crowdLooks ?? []
+  return looks[Math.floor(((member * 0.618034) % 1) * looks.length)]
+}
+
 /** How a stopped kite looks while it is held: tangled in a NACL's ribbon, netted by WAF. */
 function caughtState(stoppedBy: CheckKind | undefined): KiteState {
   return stoppedBy === 'nacl' ? 'tangled' : stoppedBy === 'waf' ? 'netted' : 'flying'
@@ -2405,6 +2416,7 @@ function drawKiteAndCloudling(
     costume,
     model.time,
     model.level.region,
+    kite.look,
   )
   // A named Cloudling (Level 10's artists) carries its first name on the grass beneath it,
   // so the player can tell Aoi from Mei without opening a trace (Simon: the story named
@@ -2738,6 +2750,9 @@ function drawCrowd(
       costume,
       model.time,
       model.level.region,
+      // ...and its own pictures (Hannah, Jonas); anyone else in the crowd is one of the
+      // level's anonymous Cloudlings, in turn (ADR 0057).
+      looks[member] ? looks[member].look : crowdLook(model.level, member),
     )
     // ...and its name on the grass, as outside the crowd: Aoi, and Kenji once a booking
     // has given him one (Level 12).
@@ -2787,6 +2802,7 @@ function drawCrowd(
       costume,
       model.time,
       model.level.region,
+      kite.look,
     )
     const rest = { x: feet.x + KITE_REST.right, y: feet.y - KITE_REST.up }
     drawString(context, hand, rest, 0, model.time)

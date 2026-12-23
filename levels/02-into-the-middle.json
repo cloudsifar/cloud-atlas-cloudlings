@@ -262,6 +262,7 @@
     {
       "id": "green-1",
       "kind": "friendly",
+      "look": "virginia-1",
       "groundPosition": 0,
       "ip": "203.0.113.10",
       "destinationId": "alb",
@@ -273,6 +274,7 @@
     {
       "id": "green-2",
       "kind": "friendly",
+      "look": "virginia-2",
       "groundPosition": 1,
       "ip": "203.0.113.24",
       "destinationId": "alb",
@@ -284,6 +286,7 @@
     {
       "id": "green-3",
       "kind": "friendly",
+      "look": "virginia-3",
       "groundPosition": 2,
       "ip": "192.0.2.31",
       "destinationId": "alb",
