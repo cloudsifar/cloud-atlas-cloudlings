@@ -9,9 +9,14 @@ import { describe, expect, it } from 'vitest'
 import {
   ALARM_AT,
   alarmAt,
+  answeredSpells,
+  crowdClock,
   crowdCuesBetween,
   crowdLog,
+  crowdRealDuration,
+  crowdRealTime,
   crowdRunDuration,
+  crowdShower,
   crowdSpots,
   dialCpuAt,
   fleetSizes,
@@ -20,9 +25,11 @@ import {
   memberVisits,
   membersTimedOut,
   RISE_TICKS,
+  SHOWER_CYCLE,
   TICK_DURATION,
   WALK_TICKS,
 } from '../../src/game/crowdPlayback'
+import { SHOWER_DELAY, SHOWER_LENGTH } from '../../src/game/playback'
 import { LEVELS, MAX_CROWD, runLevel } from '../../src/levels'
 
 const level = LEVELS.find((candidate) => candidate.id === 5)!
@@ -118,6 +125,90 @@ describe('one Cloudling in the crowd', () => {
     ).filter((view) => view && view.sag === 1)
     expect(sagging).toHaveLength(9)
     expect(memberViewAt(solved, 4, spot, at(7))?.sag).toBe(0)
+  })
+})
+
+describe('the rain on a crowd', () => {
+  // Simon, 23 December 2026: "give 4 5 6 and 12 the new showers" (ADR 0062): a shower a
+  // second after the answer, as for every Cloudling outside a crowd (ADR 0054).
+  const runs = LEVELS.filter((each) => each.crowd).flatMap((each) =>
+    [each.initialScene, each.referenceSolution].flatMap((scene) => {
+      const record = runLevel(each, scene, each.narration.length - 1).crowd
+      const built = scene === each.referenceSolution
+      return record ? [{ name: `Level ${each.id}`, built, record }] : []
+    }),
+  )
+  const membersOf = (record: (typeof runs)[number]['record']) =>
+    Array.from({ length: Math.max(...record.ticks.map((tick) => tick.demand)) }, (_, m) => m)
+
+  it('covers the four levels with a crowd', () => {
+    expect([...new Set(runs.map(({ name }) => name))]).toEqual([
+      'Level 4',
+      'Level 5',
+      'Level 6',
+      'Level 12',
+    ])
+  })
+
+  it('reads the clock both ways, however fast a minute plays', () => {
+    for (const { record } of runs)
+      for (let time = 0; time <= crowdRealDuration(record); time += 170)
+        expect(crowdRealTime(record, crowdClock(record, time))).toBeCloseTo(time, 3)
+  })
+
+  it('falls a second after an answer, for as long as a shower lasts, then now and then', () => {
+    let showers = 0
+    for (const { record } of runs)
+      for (const member of membersOf(record))
+        for (const { from, to } of answeredSpells(record, member)) {
+          expect(to).toBeGreaterThan(from)
+          const raining = (after: number) => crowdShower(record, member, from + after).strength > 0
+          const lasts = (after: number) => from + after < to
+          if (lasts(SHOWER_DELAY - 1)) expect(raining(SHOWER_DELAY - 1)).toBe(false)
+          if (!lasts(SHOWER_DELAY + SHOWER_LENGTH)) continue
+          showers++
+          expect(raining(SHOWER_DELAY + SHOWER_LENGTH / 2)).toBe(true)
+          const dry = SHOWER_DELAY + SHOWER_LENGTH + 1
+          if (lasts(dry)) expect(raining(dry)).toBe(false)
+          const next = SHOWER_DELAY + SHOWER_CYCLE + SHOWER_LENGTH / 2
+          if (lasts(next + SHOWER_LENGTH)) expect(raining(next)).toBe(true)
+        }
+    expect(showers).toBeGreaterThan(50)
+  })
+
+  it('never falls on a Cloudling whose kite has no answer', () => {
+    let waiting = 0
+    for (const { record } of runs) {
+      const spots = crowdSpots([], MAX_CROWD)
+      for (const member of membersOf(record))
+        for (let time = 0; time < crowdRealDuration(record); time += 330) {
+          const view = memberViewAt(record, member, spots[member]!, crowdClock(record, time))
+          const { strength, answered } = crowdShower(record, member, time)
+          expect(strength).toBeGreaterThanOrEqual(0)
+          expect(strength).toBeLessThanOrEqual(1)
+          if (strength > 0) expect(answered).toBe(true)
+          if (view && view.fate !== 'delivered') {
+            waiting++
+            expect(strength).toBe(0)
+          }
+        }
+    }
+    expect(waiting).toBeGreaterThan(100)
+  })
+
+  it('reaches everyone who is answered for long enough, in every one of the four', () => {
+    for (const { name, built, record } of runs) {
+      const rained = membersOf(record).filter((member) =>
+        answeredSpells(record, member).some(({ from, to }) => to - from > SHOWER_DELAY + 1),
+      )
+      if (built) expect(`${name}: ${rained.length > 2}`).toBe(`${name}: true`)
+      for (const member of rained) {
+        const { from } = answeredSpells(record, member).find(
+          (spell) => spell.to - spell.from > SHOWER_DELAY + 1,
+        )!
+        expect(crowdShower(record, member, from + SHOWER_DELAY + 0.5).strength).toBeGreaterThan(0)
+      }
+    }
   })
 })
 

@@ -11,7 +11,7 @@ import {
   type ResourceKind,
   type Scene,
 } from '../engine'
-import { inCrowd, populationAt, type LevelRun, type PaletteEntry } from '../levels'
+import { gotThrough, inCrowd, populationAt, type LevelRun, type PaletteEntry } from '../levels'
 import { canStartConnection, connect, moveToSubnet, validSubnetsFor } from './edits'
 import { cloudDragFor, cloudDrop, trayDragAt, type CloudDrag, type TrayDrag } from './trayDrag'
 import {
@@ -28,6 +28,7 @@ import {
   subnetAt,
   zoneAt,
   type Point,
+  type SceneLayout,
 } from './layout'
 import {
   crowdClock,
@@ -38,7 +39,8 @@ import {
 } from './crowdPlayback'
 import { buildScripts, frameAt, runDuration, soundsBetween, type KiteScript } from './playback'
 import { nightDuration } from './pipelinePlayback'
-import { drawSky, type SkyHits, SNAP_DURATION, type DragView, type StandingBreach } from './render'
+import { drawSky, type SkyHits, SNAP_DURATION, type DragView, type Snap } from './render'
+import { standingResults, type Standing } from './aftermath'
 import { minutesOfDay, timeOfDayAt } from './light'
 import {
   clickCloudling,
@@ -50,7 +52,7 @@ import {
 } from './speech'
 import { playSound } from './sound'
 import { prefersReducedMotion } from './storage'
-import { rehearse, type Store } from './store'
+import type { GameState, Store } from './store'
 
 /** The run's journeys by the named Cloudlings who stand apart from its crowd. */
 function outsideCrowd(run: LevelRun, level: { crowd?: Parameters<typeof inCrowd>[1] }): LevelRun {
@@ -58,6 +60,47 @@ function outsideCrowd(run: LevelRun, level: { crowd?: Parameters<typeof inCrowd>
   return crowd
     ? { ...run, kiteRuns: run.kiteRuns.filter((each) => !inCrowd(each.kite, crowd)) }
     : run
+}
+
+/** The last flight's kites as they are drawn: their timetables, and the sky they flew in. */
+type Shown = {
+  scripts: KiteScript[]
+  flown: { scene: Scene; layout: SceneLayout }
+  results: Record<string, Standing>
+}
+
+/**
+ * What of the last flight is on show (ADR 0062). In the air, and once landed until the next
+ * flight, its kites: where their connections end, inside what they got into, or on the
+ * ground. The sky may have changed since; then each cloud is where it stands now, and a
+ * kite whose cloud is gone, or whose Cloudling is on to other business, is back in its hand.
+ */
+function shownFlight(state: GameState): Shown {
+  const layout = layoutScene(state.scene, skyExtrasOf(state.level))
+  const here = { scene: state.scene, layout }
+  const { lastRun: run, flown, level } = state
+  if (!run || !flown) return { scripts: [], flown: here, results: {} }
+  const flying = state.phase === 'flying'
+  const results = flying ? {} : standingResults(state)
+  // In a crowd level the crowd is what flies; the named kites are its regulars. Those
+  // outside it fly their own journeys alongside, where the level says so (Level 4).
+  const own = !run.crowd ? run : level.flyOutsideCrowd ? outsideCrowd(run, level) : null
+  if (state.lastRunIsCurrent)
+    return { scripts: own ? buildScripts(own, state.scene, layout) : [], flown: here, results }
+  const before = layoutScene(flown.scene, skyExtrasOf(level))
+  const moved = {
+    scene: flown.scene,
+    layout: { ...before, clouds: { ...before.clouds, ...layout.clouds } },
+  }
+  const stands = (id: string | undefined) =>
+    id === undefined || state.scene.resources.some((each) => each.id === id.split('#')[0])
+  const scripts = own
+    ? buildScripts(own, moved.scene, moved.layout).filter(
+        (script) =>
+          results[script.kiteRun.kite.id]?.sameBusiness === true && stands(script.staysAt),
+      )
+    : []
+  return { scripts, flown: moved, results }
 }
 
 export type SkyCallbacks = {
@@ -157,12 +200,12 @@ export function createSkyView(
   /** The crowd minute last reported to the screen, so it hears of each change once. */
   let shownMinute: number | null = null
 
-  let scripts: KiteScript[] = []
-  let scriptsScene: Scene | null = null
-  // Breaches that outlast their run, the run they came from, and the scene last checked.
-  let standing: StandingBreach[] = []
-  let standingRun: object | null = null
-  let standingScene: Scene | null = null
+  // What of the last flight is on show, and the state it was worked out for.
+  let shown: Shown = shownFlight(store.getState())
+  let shownFor: GameState | null = null
+  // The attackers inside after the last flight, and those whose strings the next one snaps.
+  let inside: { kiteId: string; at: Point }[] = []
+  let snapping: Snap[] = []
   let runStartedAt = 0
   let previousRunTime = 0
   // Where the last frame drew each kite, for clicks on the kite itself.
@@ -212,17 +255,13 @@ export function createSkyView(
 
   /**
    * The level started again (Reset level): everything this view remembers from the last go
-   * is forgotten, so every Cloudling stands where it began, kite in hand. An attacker who
-   * got in used to stay in, snickering, because the level's opening sky would let him in
-   * again (Simon, Level 7, 23 December 2026).
+   * is forgotten, so every Cloudling stands where it began, kite in hand (Simon, Level 7,
+   * 23 December 2026).
    */
-  function startAgain(state: ReturnType<Store['getState']>): void {
+  function startAgain(state: GameState): void {
     attempt = state.attempt
-    standing = []
-    standingRun = null
-    standingScene = null
-    scripts = []
-    scriptsScene = null
+    inside = []
+    snapping = []
     previousRunTime = 0
     speech = null
     sunlightStartedAt = {}
@@ -243,8 +282,7 @@ export function createSkyView(
       flying: state.phase === 'flying',
       handling: drag !== null || press !== null,
       sinceInput: timestamp - lastInputAt,
-      animating:
-        speechShowing(speech, timestamp) || standing.some((breach) => breach.snappedAt !== null),
+      animating: speechShowing(speech, timestamp),
       effectAges: Object.values(sunlightStartedAt).map((started) => timestamp - started),
     })
     if (!frameDue(timestamp, lastDrawnAt, fullRate)) {
@@ -261,34 +299,34 @@ export function createSkyView(
     const layout = layoutScene(state.scene, skyExtrasOf(state.level))
     const reducedMotion = prefersReducedMotion()
 
-    // Which run, if any, is on show? Only one that still describes the current scene.
+    // The last flight stays on show until the next, though the sky may have changed since:
+    // then its verdicts, its crowd's minutes and its night no longer mean anything.
     const showRun = state.lastRun !== null && state.lastRunIsCurrent
-    // In a crowd level the crowd is what flies; the named kites are its regulars. Those
-    // outside it fly their own journeys alongside, where the level says so (Level 4).
     const crowd = showRun ? (state.lastRun?.crowd ?? null) : null
-    if (showRun && state.lastRun && scriptsScene !== state.scene) {
-      scripts = crowd
-        ? state.level.flyOutsideCrowd
-          ? buildScripts(outsideCrowd(state.lastRun, state.level), state.scene, layout)
-          : []
-        : buildScripts(state.lastRun, state.scene, layout)
-      scriptsScene = state.scene
-    }
-    if (!showRun) {
-      scripts = []
-      scriptsScene = null
-    }
+    if (
+      shownFor?.lastRun !== state.lastRun ||
+      shownFor?.scene !== state.scene ||
+      shownFor?.narrationIndex !== state.narrationIndex ||
+      shownFor?.phase !== state.phase
+    )
+      shown = shownFlight(state)
+    shownFor = state
+    const { scripts, flown, results } = shown
 
     let runTime = Infinity // landed: every kite at its final frame
+    let elapsed = Infinity
     if (state.phase === 'flying') {
+      // Below nothing while the strings of attackers turned away are snapping (`play`).
+      elapsed = timestamp - runStartedAt
       // With reduced motion there is no flight: after a short beat the result is shown as a static path.
       runTime = reducedMotion
-        ? timestamp - runStartedAt > 400
+        ? elapsed > 400
           ? Infinity
           : 0
         : crowd
-          ? crowdClock(crowd, timestamp - runStartedAt) // eventful minutes play slower
-          : timestamp - runStartedAt
+          ? crowdClock(crowd, Math.max(0, elapsed)) // eventful minutes play slower
+          : elapsed
+      if (runTime === Infinity) elapsed = Infinity
       if (!reducedMotion) {
         if (crowd) {
           for (const cue of crowdCuesBetween(crowd, previousRunTime, runTime))
@@ -318,61 +356,22 @@ export function createSkyView(
       callbacks.onCrowdMinute?.(minute)
     }
 
-    // A breach outlasts its run (brief, Section 6): the cloud stays compromised, with the
-    // attacker's string still attached, until the player fixes the cause. The moment
-    // the sky as it now stands would turn the attacker away, the string snaps.
-    if (state.phase === 'flying') {
-      standing = []
-      standingRun = null
-    } else if (showRun && state.lastRun && standingRun !== state.lastRun) {
-      standingRun = state.lastRun
-      standing = state.lastRun.kiteRuns
-        .filter((kiteRun) => kiteRun.result.outcome === 'breach')
-        .map((kiteRun) => {
-          // What the attack got into: the cloud it was delivered to (a web server
-          // behind the load balancer, say), else the cloud it aimed at.
-          const delivered = [...kiteRun.result.trace]
-            .reverse()
-            .find((step) => step.check === 'delivery' && step.at.kind === 'resource')
-          const id = delivered?.at.kind === 'resource' ? delivered.at.id : undefined
-          const script = scripts.find((each) => each.kiteRun.kite.id === kiteRun.kite.id)
-          return {
-            kiteId: kiteRun.kite.id,
-            resourceId:
-              id && state.scene.resources.some((resource) => resource.id === id)
-                ? id
-                : kiteRun.kite.destinationId,
-            at: script ? frameAt(script, Infinity).kitePosition : { x: 0, y: 0 },
-            snappedAt: null,
-          }
-        })
-      standingScene = state.scene
-    }
-    if (
-      !showRun &&
-      state.phase !== 'flying' &&
-      standingScene !== state.scene &&
-      standing.length > 0
-    ) {
-      standingScene = state.scene
-      const rehearsal = rehearse(state.level, state.scene, state.narrationIndex)
-      for (const breach of standing) {
-        if (breach.snappedAt !== null) continue
-        const now = rehearsal.kiteRuns.find((kiteRun) => kiteRun.kite.id === breach.kiteId)
-        if (now && now.result.outcome !== 'breach') {
-          breach.snappedAt = timestamp
-          playSound('string-snap')
-        }
-      }
-    }
-    standing = standing.filter(
-      (breach) =>
-        breach.snappedAt === null ||
-        (!reducedMotion && timestamp - breach.snappedAt < SNAP_DURATION),
-    )
-    const compromisedIds = standing
-      .filter((breach) => breach.snappedAt === null)
-      .map((breach) => breach.resourceId)
+    // A breach outlasts its run (brief, Section 6): the cloud stays compromised, the
+    // attacker's kite inside it, until a flight shows him turned away (ADR 0062).
+    if (state.phase !== 'flying')
+      inside = scripts
+        .filter((script) => script.ending === 'breach')
+        .map((script) => ({
+          kiteId: script.kiteRun.kite.id,
+          at: frameAt(script, Infinity).kitePosition,
+        }))
+    const compromisedIds =
+      state.phase === 'flying'
+        ? []
+        : scripts.flatMap((script) =>
+            script.ending === 'breach' && script.staysAt ? [script.staysAt] : [],
+          )
+    snapping = snapping.filter((snap) => timestamp - snap.startedAt < SNAP_DURATION)
 
     // The light (Level 12): the night's clock while it flies, else the narrator's step's time.
     const stepTime = timeOfDayAt(
@@ -395,13 +394,18 @@ export function createSkyView(
       editable: state.phase !== 'flying',
       scripts,
       runTime,
+      elapsed,
       crowd,
+      people: state.lastRun?.crowd ?? null,
+      flown,
+      stale: !showRun,
+      results,
       pipeline,
       audience: showRun ? (state.lastRun?.audience ?? null) : null,
       minutesOfDay: timeOnShow,
       nightTime,
       compromisedIds,
-      standingBreaches: showRun ? [] : standing,
+      snapping,
       sunlightStartedAt,
       highlights,
       selectedKiteId,
@@ -410,12 +414,6 @@ export function createSkyView(
         ? { kiteId: speech.kiteId, opacity: speechOpacity(speech, timestamp, reducedMotion) }
         : null,
       levelDone: levelDone(state.level, state.narrationIndex),
-      outcomes:
-        showRun && state.lastRun
-          ? Object.fromEntries(
-              state.lastRun.kiteRuns.map((each) => [each.kite.id, each.result.outcome]),
-            )
-          : {},
       reducedMotion,
     })
     frameRequest = requestAnimationFrame(frame)
@@ -708,6 +706,7 @@ export function createSkyView(
       // Carry on where the player left off: a flight resumes rather than jumping ahead.
       const paused = performance.now() - suspendedAt
       runStartedAt += paused
+      snapping = snapping.map((snap) => ({ ...snap, startedAt: snap.startedAt + paused }))
       if (speech)
         speech = {
           ...speech,
@@ -718,9 +717,23 @@ export function createSkyView(
       frameRequest = requestAnimationFrame(frame)
     },
     play() {
-      runStartedAt = now
+      // Whoever was inside and will not get in this time is sent home first: his string
+      // snaps, and only then do the kites go up.
+      const run = store.getState().lastRun
+      const stillIn = new Set(
+        run?.kiteRuns
+          .filter((each) => each.kite.kind === 'hostile' && gotThrough(each.result.outcome))
+          .map((each) => each.kite.id),
+      )
+      snapping = prefersReducedMotion()
+        ? []
+        : inside
+            .filter(({ kiteId }) => !stillIn.has(kiteId))
+            .map((each) => ({ ...each, startedAt: now }))
+      if (snapping.length > 0) playSound('string-snap')
+      runStartedAt = now + (snapping.length > 0 ? SNAP_DURATION : 0)
       previousRunTime = 0
-      scriptsScene = null // rebuild the timetable for this run on the next frame
+      inside = []
     },
     destroy() {
       cancelAnimationFrame(frameRequest)

@@ -75,5 +75,9 @@
   each level, straight after a flight and straight after a change, the first frame after a
   reset must be, call for call, the frame of a level just opened.
 
+**Addendum, 23 December 2026 (ADR 0062).** The crowds of Levels 4, 5, 6 and 12 have the same
+showers now. A flight stays on show after a change, so an attacker inside is no longer a list
+of the sky view's own but part of the last flight.
+
 [edge]: https://aws.amazon.com/blogs/networking-and-content-delivery/amazon-cloudfront-delivering-millisecond-performance-to-global-audiences/
 [ssm]: https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-getting-started-enable-ssh-connections.html

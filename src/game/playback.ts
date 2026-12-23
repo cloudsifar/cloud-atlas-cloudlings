@@ -93,6 +93,8 @@ export type KiteScript = {
   cues: { at: number; sound: SoundId }[]
   /** Where the kite holds on, under the cloud that ends its connection (`connectionOf`). */
   hold?: Point
+  /** The cloud a kite stays at once it has landed: the one it holds on to, or got into. */
+  staysAt?: string
   /** Where the answer starts to fall: the load balancer's underside, say. */
   fallFrom?: Point
   /** A Session Manager session: the thread from its cloud to the server, and when it opens. */
@@ -116,7 +118,7 @@ export const SHOWER_DELAY = 1000
 /** The least a shower lasts: the last Cloudling's, which ends with the run. */
 export const SHOWER_LENGTH = 2400
 /** A shower comes on, and stops when the run ends, this gradually. */
-const SHOWER_FADE = 400
+export const SHOWER_FADE = 400
 
 const BLOCK_SOUND: Record<CheckKind, SoundId> = {
   'security-group': 'blocked-security-group',
@@ -252,6 +254,11 @@ export function buildScript(
   // that answered it.
   const lastFlown = [...beats].reverse().find((beat) => beat.carrier === 'kite')
   const hold = connection?.hold ?? (ending === 'delivered' ? lastFlown?.position : undefined)
+  const end = lastFlown?.step.at
+  const staysAt =
+    ending === 'delivered' || ending === 'breach'
+      ? (connection?.at ?? (end?.kind === 'resource' ? end.id : undefined))
+      : undefined
   // A session opens when the droplets first reach the server.
   const session = connection?.session
   const opened = session
@@ -271,6 +278,7 @@ export function buildScript(
     endingLength,
     cues,
     ...(hold ? { hold } : {}),
+    ...(staysAt ? { staysAt } : {}),
     ...(connection?.fallFrom ? { fallFrom: connection.fallFrom } : {}),
     ...(session && opened && opened.step.result === 'pass'
       ? { session: { ...session, openAt: opened.arriveAt } }
@@ -280,6 +288,8 @@ export function buildScript(
 }
 
 type Connection = {
+  /** The cloud that ends it. */
+  at: string
   /**
    * The checks made for the client where its connection ends, first to last: the kite
    * holds on through them, and every step up to the last is the kite's.
@@ -365,7 +375,7 @@ function connectionOf(
     const cloud = server ? layout.clouds[server.id] : undefined
     const session = cloud ? { from: centreOf(rect), to: centreOf(cloud) } : undefined
     const none = { leavesAt: -1, fallsAt: steps.length }
-    return { first, last, hold, ...none, ...(session ? { session } : {}) }
+    return { at: proxy.id, first, last, hold, ...none, ...(session ? { session } : {}) }
   }
 
   // The answer's way out: the last fence it crosses, then its fall to the ground.
@@ -375,7 +385,8 @@ function connectionOf(
     // From an edge location, outside the VPC: back to the distribution, then straight down.
     const fallFrom = { x: centreOf(rect).x, y: rect.y + rect.height - 10 }
     const fallsAt = answered ? end : steps.length
-    return { first, last, hold, fallFrom, fallsAfter: hold, leavesAt: -1, fallsAt }
+    const down = { fallFrom, fallsAfter: hold, leavesAt: -1, fallsAt }
+    return { at: proxy.id, first, last, hold, ...down }
   }
   const gateway = scene.resources.find((resource) => resource.kind === 'internet-gateway')
   const gateRect = gateway ? layout.clouds[gateway.id] : undefined
@@ -391,6 +402,7 @@ function connectionOf(
     isCrossing(steps[out]) &&
     sameSubnet(steps[out - 1], steps[out])
   return {
+    at: proxy.id,
     first,
     last,
     hold,

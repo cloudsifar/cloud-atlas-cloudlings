@@ -98,12 +98,19 @@ describe('what a Cloudling says, and with which face', () => {
     expect(speechOf(quiet, 'blocked', false)).toEqual({ words: lena.says, mood: 'droop' })
   })
 
-  it('is happy when its kite got through, with any words for that', () => {
+  it('celebrates when its kite got through, with any words for that', () => {
+    // Pose 2, and the face that goes with it (Simon, 23 December 2026; ADR 0062).
     const felix = kite(6, 'green-4')
     expect(speechOf(felix, 'delivered', false)).toEqual({
       words: felix.saysAfter!.delivered,
-      mood: 'idle',
+      mood: 'cheer',
     })
+  })
+
+  it('keeps its mood, but talks of its new business once it is on to that', () => {
+    const felix = kite(6, 'green-4')
+    expect(speechOf(felix, 'dropped', false, false)).toEqual({ words: felix.says, mood: 'droop' })
+    expect(speechOf(felix, 'delivered', false, false)).toEqual({ words: felix.says, mood: 'cheer' })
   })
 
   it('snickers on a red kite that got in, and stamps on one stopped or beaten', () => {

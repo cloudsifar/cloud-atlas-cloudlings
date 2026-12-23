@@ -24,6 +24,8 @@ export type GameState = {
   lastRun: LevelRun | null
   /** False once the scene has changed since `lastRun`: its verdicts no longer describe the sky. */
   lastRunIsCurrent: boolean
+  /** The sky the last flight flew in, and the narrator's step it flew at. Null before any. */
+  flown: { scene: Scene; narrationIndex: number } | null
   runCount: number
   /** Index into level.narration; equal to its length when the narrator has finished. */
   narrationIndex: number
@@ -65,8 +67,7 @@ const rehearsals = new WeakMap<Scene, Map<number, LevelRun>>()
 /**
  * What flying this scene would show, without flying it: the same pure, deterministic
  * run, worked out once per scene and narrator step (a Cloudling may have moved: Level 9).
- * The Fly button's pointer and the attacker's string snapping when a breach is fixed
- * both ask it.
+ * The Fly button's pointer asks it.
  */
 export function rehearse(
   level: Level,
@@ -146,6 +147,7 @@ export function createStore(level: Level): Store {
     phase: 'editing',
     lastRun: null,
     lastRunIsCurrent: false,
+    flown: null,
     runCount: 0,
     narrationIndex: 0,
     narrationRunBaseline: 0,
@@ -327,7 +329,8 @@ export function createStore(level: Level): Store {
 
     startRun() {
       const run = runLevel(level, state.scene, state.narrationIndex)
-      commit({ ...state, phase: 'flying', lastRun: run, lastRunIsCurrent: true })
+      const flown = { scene: state.scene, narrationIndex: state.narrationIndex }
+      commit({ ...state, phase: 'flying', lastRun: run, lastRunIsCurrent: true, flown })
       return run
     },
 

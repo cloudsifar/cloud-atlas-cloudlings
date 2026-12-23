@@ -183,6 +183,21 @@ December (ADR 0060):
 The skyline layer is as tall as the painting's tallest landmark, plus room for the fade
 above it, so the fade never cuts a spire off.
 
+Each skyline has a cut-out of its buildings and trees (`<region>-front.webp`,
+`scene.<region>.front`; ADR 0062), the same size and in the same place, drawn again over the
+clouds so that the city stands in front of them. **A new skyline needs a new cut-out.** It is
+the skyline layer with its sky made transparent:
+
+- the sky is found by flooding down from the top of the picture, through haze and paper
+  grain, which change gradually, and stopping at drawn edges. By colour alone it fails: São
+  Paulo's haze and Tokyo's glow at the horizon are the colours of their buildings;
+- between a bare tree's branches, where the flood can't reach, a pixel is sky if it is the
+  colour of the sky around the tree;
+- its edges are softened by how far each pixel's colour is from the sky's;
+- Mount Fuji is left out: it is as far off as the sky, and a cloud can pass in front of it;
+- Tokyo's night has its own (`tokyo-night-front.webp`, `scene.ap-northeast-1.night-front`),
+  cut from the night painting and kept to within a few pixels of the day's cut-out.
+
 Tokyo also has a night (`tokyo-night.webp`, `scene.ap-northeast-1.night`): Simon's
 painting of the same park after dark, the whole stage, sky and stars included, which
 Level 12 fades in over the day's layers as its clock runs from 18:00 to 19:45. The two

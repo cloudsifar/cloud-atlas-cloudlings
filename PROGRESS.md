@@ -450,6 +450,17 @@ Running log. Newest state first; updated at the end of every milestone.
     Still to see on Simon's screen: the flights at full speed (about two seconds longer),
     the rain on an attacker who gets in, the operator's kite up at Session Manager, green
     kites staying at the load balancer while Level 11's night plays, and the sound of it.
+27. **Demeanours by the last flight, the crowds' showers, and the city in front of the
+    clouds** (ADR 0062, 23 December 2026). Checked in tests, and in headless Chromium: Level
+    10 flown, changed and flown again; Level 7's attackers staying in after the way in is
+    closed, then their strings snapping as the next flight begins; the crowds of Levels 4, 5,
+    6 and 12's night, wet and dry, through the Spot reclaim and the zone's failure; the city
+    over the clouds in all four Regions, at dusk and at night; and Reset level in 5, 7 and 10
+    after a flight. Level 12's busiest minutes draw at 48 to 60 frames a second there with no
+    graphics card. Still to see on Simon's screen: whether a crowd's showers are too much or
+    too little, the hops after the rain, the 1.5 seconds before a flight in which a string
+    snaps, how faintly the internet gateway shows through the city, and the softer buckets of
+    Levels 3, 8, 11 and 12.
 
 ## Known issues
 
@@ -604,7 +615,8 @@ ADR 0039, item 5 in ADR 0040 (7 December 2026).
 **Kites as far as their connections (ADR 0054, and in every level since ADR 0061, 23
 December 2026).** Green kites hold on at the load balancer or CloudFront, the operator's at
 the bastion host or Session Manager; droplets do the rest; an attacker who gets in goes all
-the way in, and the rain falls on everyone. Left over: the crowds' rain (Levels 4, 5, 6 and 12) is still the old short column.
+the way in, and the rain falls on everyone. The crowds of Levels 4, 5, 6 and 12 have had the
+same showers since ADR 0062, the same day.
 
 **Sound and music, agreed 16 December 2026 (not started).** Simon: "Wind chimes when
 you add a component to the sky. a warm woodwind sound when you configure one of the
@@ -1843,3 +1855,14 @@ Two places where the brief's wording was made more exact:
   and the sky and the screen forget everything when it changes. Found on the way: an
   attacker's kite vanished once inside, two in one server overlapped, and the rain drew
   together into hatching after a while. 1058 tests pass offline.
+- **Session 3, continued: demeanours by the last flight, crowds rained on, and a city in
+  front of the clouds (23 December 2026, ADR 0062).** Simon, on Level 10: one change to a
+  security group changed every Cloudling's pose before a kite had flown. Now a pose, a
+  bubble's face, a landed kite and a landed crowd stay as the last flight left them until the
+  next one, and an attacker's string snaps as that flight begins, not when the hole is
+  closed. The crowds of Levels 4, 5, 6 and 12 get the new showers. Each skyline's buildings
+  and trees are cut out and drawn over the clouds, with the internet gateway showing faintly
+  through. Tokyo's darker bucket was not Tokyo's: a locked cloud is drawn softer, and its
+  bucket is not locked; every bucket is that soft now. Found on the way: a bubble's face
+  cheered a second before its Cloudling did, and Level 12's evening cut-out was painted again
+  for almost every frame. 1111 tests pass offline.

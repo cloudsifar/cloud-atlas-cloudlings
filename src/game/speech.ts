@@ -8,6 +8,7 @@
 
 import type { FlowOutcome } from '../engine'
 import { gotThrough, type Kite, type Level } from '../levels'
+import { moodAfter } from './aftermath'
 import type { Mood } from './placeholderArt'
 
 /** How long a bubble takes to appear, stays, dissolves, and closes when clicked away. */
@@ -53,31 +54,38 @@ export function speechOpacity(speech: Speech, now: number, reducedMotion: boolea
 }
 
 /**
- * What a Cloudling says when clicked, and the face it says it with (its picture's mood).
+ * What a Cloudling says when clicked, and the face it says it with (its picture's mood):
+ * the face of the pose it stands in, from its last flight until the next (ADR 0062).
  *
- * - Its kite stopped, on show from the last flight: disappointed or angry (`droop`), and
- *   `saysAfter.failed`. For a red kite that is foiled: stamping (`stamp`).
+ * - Its kite stopped: disappointed or angry (`droop`), and `saysAfter.failed`. For a red
+ *   kite that is foiled: stamping (`stamp`).
  * - The level done (`levelDone`), the player still building: celebrating (`cheer`), and
  *   `saysAtEnd`. A red kite's Cloudling, beaten, stamps.
- * - Its kite through: happy, and `saysAfter.delivered`. A red kite's breach: snickering.
+ * - Its kite through: celebrating, and `saysAfter.delivered`. A red kite's breach:
+ *   snickering.
+ * - On to other business since it flew (`sameBusiness` false): the same face still, and
+ *   `says`, what it is about now.
  * - Otherwise happy (`idle`), and `says`: what it is doing at this point in the level.
  */
 export function speechOf(
   kite: Kite,
   outcome: FlowOutcome | undefined,
   levelDone: boolean,
+  sameBusiness = true,
 ): { words: string; mood: Mood } {
   const hostile = kite.kind === 'hostile'
   const through = outcome !== undefined && gotThrough(outcome)
+  if (outcome !== undefined && !sameBusiness)
+    return { words: kite.says, mood: moodAfter(kite.kind, outcome) }
   if (outcome !== undefined && !through)
-    return { words: kite.saysAfter?.failed ?? kite.says, mood: hostile ? 'stamp' : 'droop' }
+    return { words: kite.saysAfter?.failed ?? kite.says, mood: moodAfter(kite.kind, outcome) }
   if (levelDone && !(hostile && through))
     return {
       words: kite.saysAtEnd ?? (hostile ? kite.saysAfter?.failed : undefined) ?? kite.says,
       mood: hostile ? 'stamp' : 'cheer',
     }
   if (through)
-    return { words: kite.saysAfter?.delivered ?? kite.says, mood: hostile ? 'snicker' : 'idle' }
+    return { words: kite.saysAfter?.delivered ?? kite.says, mood: moodAfter(kite.kind, outcome) }
   return { words: kite.says, mood: 'idle' }
 }
 

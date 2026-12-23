@@ -88,6 +88,10 @@ const built = new Set<string>([
   ...REGION_CODES.flatMap((region) =>
     (['dusk', 'night'] as const).map((part) => regionArtId(region, part) ?? ''),
   ),
+  // The city cut out of its painting, to stand in front of the clouds (ADR 0062).
+  ...REGION_CODES.flatMap((region) =>
+    (['front', 'night-front'] as const).map((part) => regionArtId(region, part) ?? ''),
+  ),
   ...Object.entries(MOODS).flatMap(([side, moods]) =>
     moods.map((mood) => cloudlingArtId(side as keyof typeof MOODS, mood)),
   ),
@@ -127,9 +131,9 @@ describe('the manifest covers everything the game draws', () => {
     }
   })
 
-  it('has a skyline, a ground strip and a costume overlay for every region', () => {
+  it('has a skyline, its cut-out, a ground strip and a costume overlay for every region', () => {
     for (const region of REGION_CODES)
-      for (const part of ['skyline', 'ground', 'costume'] as const)
+      for (const part of ['skyline', 'front', 'ground', 'costume'] as const)
         expect(regionArtId(region, part)).not.toBeNull()
   })
 

@@ -188,3 +188,8 @@ Breaches that outlast their run (`skyView.ts`, `render.ts`):
   - `npm test` and `npm run build`, expecting 419 tests in 26 files;
   - ESLint and Prettier;
   - the `string-snap` and `blocked-iam` sounds by ear.
+
+**Addendum, 23 December 2026 (ADR 0062).** The string no longer snaps when the cause is
+fixed. It snaps as the next flight begins, if that flight turns the attacker away: until
+then he stays in, and the bucket stays compromised. Simon: "Their demeanour should not
+change until I fly a kite."

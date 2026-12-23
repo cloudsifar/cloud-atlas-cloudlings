@@ -50,8 +50,11 @@ something; if the UI needs to know, the engine returns it.
    In a crowd level, `src/game/crowdPlayback.ts` does the same for the crowd: it places
    each tick's kites on the ground and the clock, takes their paths from the engine's
    representative journeys, and blends their sounds into a few voices.
+   Once landed, the flight stays on show until the next, whatever is changed meanwhile:
+   `src/game/aftermath.ts` says how each Cloudling's last flight left it, and `shownFlight`
+   in `skyView.ts` rebuilds the kites where they came down (ADR 0062).
 6. **Reset level** starts the store again and adds one to `GameState.attempt`. The sky
-   view and the screen keep things of their own (attackers still inside, a bubble, an open
+   view and the screen keep things of their own (a bubble, strings about to snap, an open
    report), and forget them all when it changes (ADR 0061).
 7. **Afterwards**, clicking a Cloudling opens the trace inspector, which lists the same
    trace steps as text. At any time, clicking a Cloudling also opens its speech bubble,

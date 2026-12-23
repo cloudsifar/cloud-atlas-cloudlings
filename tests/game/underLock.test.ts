@@ -133,8 +133,9 @@ describe('where Level 8 is drawn', () => {
 })
 
 describe('a breach that is fixed before the next flight', () => {
-  // The sky snaps the attacker's string as soon as a rehearsal of the changed sky would
-  // turn the attacker away (render.ts, skyView.ts).
+  // What the next flight will find. The sky shows it only then: the attacker stays in, and
+  // the bucket compromised, until that flight begins and his string snaps (ADR 0062;
+  // demeanour.test.ts).
   const outcome = (scene: Scene) =>
     rehearse(level, scene).kiteRuns.find((kiteRun) => kiteRun.kite.id === 'red-reader')?.result
       .outcome

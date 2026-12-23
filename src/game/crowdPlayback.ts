@@ -35,6 +35,7 @@ import {
   type Rect,
   type SceneLayout,
 } from './layout'
+import { SHOWER_DELAY, SHOWER_FADE, SHOWER_LENGTH } from './playback'
 import type { SoundId } from './sound'
 
 /** How long one simulation tick (one CloudWatch minute) lasts on screen, in milliseconds. */
@@ -245,6 +246,18 @@ export function crowdClock(record: CrowdRecord, elapsed: number): number {
   return (low + (elapsed - starts[low]!) / each[low]!) * TICK_DURATION
 }
 
+/** The clock read the other way: when, since the run started, the crowd's `time` comes round. */
+export function crowdRealTime(record: CrowdRecord, time: number): number {
+  const { each, starts } = minuteLengths(record)
+  const played = each.length
+  if (played === 0) return time
+  const minute = Math.max(0, time / TICK_DURATION)
+  if (minute >= played)
+    return starts[played - 1]! + each[played - 1]! + time - played * TICK_DURATION
+  const index = Math.floor(minute)
+  return starts[index]! + (minute - index) * each[index]!
+}
+
 /** How long a crowd run takes on screen, held minutes included, a settled day cut short. */
 export function crowdRealDuration(record: CrowdRecord): number {
   const { each, starts } = minuteLengths(record)
@@ -429,6 +442,71 @@ export function memberVisits(
     }
   })
   return visits
+}
+
+/**
+ * The stretches of the run in which a member's kite is up and answered, in real
+ * milliseconds since the run began: from when it reaches the load balancer, or rises again
+ * once there is room, until it is knocked loose or reeled in.
+ */
+export function answeredSpells(
+  record: CrowdRecord,
+  member: number,
+): { from: number; to: number }[] {
+  let known = spellsCache.get(record)
+  if (!known) spellsCache.set(record, (known = new Map()))
+  const cached = known.get(member)
+  if (cached) return cached
+  const played = playedTicks(record)
+  const spells: { from: number; to: number }[] = []
+  for (const { arrive, leave } of memberVisits(record, member)) {
+    let from: number | null = null
+    const until = Math.min(leave ?? played, played)
+    for (let index = arrive; index < until; index++) {
+      const answered = fateOf(member, record.ticks[index]!) === 'delivered'
+      if (answered && from === null)
+        from = index + (index === 0 ? RISE_TICKS : index > arrive ? FALL : 0)
+      if (!answered && from !== null) {
+        spells.push({ from, to: index })
+        from = null
+      }
+    }
+    if (from !== null)
+      spells.push({ from, to: leave !== null && leave < played ? leave : Infinity })
+  }
+  const real = spells.map(({ from, to }) => ({
+    from: crowdRealTime(record, from * TICK_DURATION),
+    to: to === Infinity ? Infinity : crowdRealTime(record, to * TICK_DURATION),
+  }))
+  known.set(member, real)
+  return real
+}
+const spellsCache = new WeakMap<CrowdRecord, Map<number, { from: number; to: number }[]>>()
+
+/** From the start of one of an answered member's showers to the start of its next. */
+export const SHOWER_CYCLE = 3 * SHOWER_LENGTH
+
+/**
+ * The rain on a crowd member `elapsed` real milliseconds into the run, 0 to 1, and whether
+ * it has had its answer (Simon, 23 December 2026: "give 4 5 6 and 12 the new showers"). As
+ * for everyone else (ADR 0054), a shower falls a second after its answer; then, for as long
+ * as its kite stays up and answered, another now and then, as more data comes. Real time,
+ * not the crowd's: a quiet minute at the festival goes by in a tenth of a second.
+ */
+export function crowdShower(
+  record: CrowdRecord,
+  member: number,
+  elapsed: number,
+): { strength: number; answered: boolean } {
+  const spell = answeredSpells(record, member).find(
+    ({ from, to }) => elapsed >= from && elapsed < to,
+  )
+  const since = spell ? elapsed - spell.from - SHOWER_DELAY : -1
+  if (!spell || since < 0) return { strength: 0, answered: false }
+  const phase = since % SHOWER_CYCLE
+  const left = Math.min(SHOWER_LENGTH - phase, spell.to - elapsed)
+  const strength = Math.max(0, Math.min(1, phase / SHOWER_FADE, left / SHOWER_FADE))
+  return { strength, answered: true }
 }
 
 /**
