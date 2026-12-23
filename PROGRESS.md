@@ -667,6 +667,17 @@ São Paulo's Brazilian, tan and dark tan; Tokyo's Japanese. The crowds in Levels
   Simon's last batch of sheets, with Tokyo by day and by night. The flat-cap visitor's
   newspaper, a real paper's look-alike on the sheet, was relettered Frankfurt Today at
   his request.
+- **Two São Paulo hackers, prompted 23 December** (Simon: "there are three hackers on
+  level 7 ... we need to make sure there is variety for every clickable cloudling"): a man
+  in his late twenties (bucket hat, mirrored sunglasses, a list of stolen passwords
+  trailing from his pocket) and a woman in her early twenties (cap and ponytail,
+  red-tinted sunglasses, a sticker-covered laptop). Files `cloudling-sp-hacker-man£.png`
+  and `cloudling-sp-hacker-woman£.png`, each in the three poses of a red kite's Cloudling
+  (holding, snickering, stamping), cut at 72 pixels. Planned: in Level 7, the man tries
+  the stolen passwords, the woman hides the script in a review, and the hooded Cloudling
+  floods; in Level 8 the woman reads the open bucket; in Level 9 the man probes SSH. Open:
+  Level 12 stands three dark hooded figures side by side (Akane before the night, Tokyo's
+  stranger, the hooded Cloudling).
 - **The shared friendly body, the costume overlays and the hood-down side's
   placeholders** are drawn in no level now that every Cloudling has pictures; they stay as
   the fallback for a Cloudling without a look, and could go.
