@@ -29,14 +29,7 @@ import {
   type TickRecord,
   type AudienceRecord,
 } from '../engine'
-import {
-  gotThrough,
-  inCrowd,
-  letterSegments,
-  type Kite,
-  type Level,
-  type RegionCode,
-} from '../levels'
+import { inCrowd, letterSegments, type Kite, type Level, type RegionCode } from '../levels'
 import {
   ART,
   artPicture,
@@ -44,10 +37,12 @@ import {
   drawArt,
   drawArtAt,
   drawArtBetween,
+  faceArtId,
   regionArtId,
   type CloudlingSide,
 } from './art'
 import { lightAt, shadowStrength } from './light'
+import { speechOf } from './speech'
 import { canStartConnection } from './edits'
 import { CHECK_LABELS, splitName } from './labels'
 import { HALFTONE_OPACITY, INK, PAPER as UI_PAPER, REGION_UI, withOpacity } from './uiTheme'
@@ -265,9 +260,6 @@ export type DragView =
   | { kind: 'place'; resourceKind: ResourceKind; point: Point; zones: DropZone[] }
   | { kind: 'connect'; from: Point; to: Point }
 
-/** How long a Cloudling's speech bubble stays up after it is clicked, in milliseconds. */
-export const SPEECH_DURATION = 4200
-
 export type SkyViewModel = {
   level: Level
   /** The Cloudlings as they stand at the narrator's step (a moving one may have moved). */
@@ -305,8 +297,10 @@ export type SkyViewModel = {
   highlights: readonly string[]
   selectedKiteId: string | null
   drag: DragView | null
-  /** The Cloudling saying what it wants, and for how long it has been saying it. */
-  speech: { kiteId: string; age: number } | null
+  /** The Cloudling saying what it wants, and how opaque its bubble is (src/game/speech.ts). */
+  speech: { kiteId: string; opacity: number } | null
+  /** The level done, the player still building: its Cloudlings celebrate (ADR 0059). */
+  levelDone?: boolean
   /**
    * Each named kite's outcome in the run on show. A regular whose kite flew with the crowd
    * has no script of its own, so its words once landed come from here (Level 6's Felix;
@@ -3587,26 +3581,37 @@ function drawSpeech(
     : model.crowd && model.runTime === Infinity
       ? model.outcomes?.[kite.id]
       : undefined
-  const words =
-    outcome !== undefined && kite.saysAfter
-      ? gotThrough(outcome)
-        ? kite.saysAfter.delivered
-        : kite.saysAfter.failed
-      : kite.says
+  // What it says, and the face it says it with: by its kite's last flight, and the level
+  // done (src/game/speech.ts, ADR 0059).
+  const { words, mood } = speechOf(kite, outcome, model.levelDone ?? false)
+  const face = faceArtId(lookOf(kite, kite.kind), mood, kite.look)
+  const portrait = face !== null && artPicture(face) !== null ? face : null
 
   context.save()
   // A named speaker's bubble starts with who is talking, in bold, on a nameplate of the
   // region's fill, as in a comic (ADR 0038). Paper inside, ink outlines, and the region's
-  // halftone as its shadow; a red kite's speaker keeps its red.
+  // halftone as its shadow; a red kite's speaker keeps its red. A Cloudling with a
+  // portrait has a bigger bubble, its face on the left, its name and words beside it
+  // (Simon, 23 December 2026).
   const theme = REGION_UI[model.level.region]
   const speaker = kite.name ? splitName(kite.name).first : undefined
-  context.font = `bold 12px ${CAPTION_FONT}`
+  const big = portrait !== null
+  const lineHeight = big ? 18 : 17
+  context.font = `bold ${big ? 13 : 12}px ${CAPTION_FONT}`
   const speakerWidth = speaker ? context.measureText(speaker).width : 0
-  context.font = `13px ${CAPTION_FONT}`
-  const lines = wrapText(context, words, 170)
-  const width = Math.max(speakerWidth, ...lines.map((line) => context.measureText(line).width)) + 22
-  const plate = speaker ? 23 : 0
-  const height = plate + lines.length * 17 + 14
+  context.font = `${big ? 14 : 13}px ${CAPTION_FONT}`
+  const lines = wrapText(context, words, big ? 190 : 170)
+  const textWidth = Math.max(speakerWidth, ...lines.map((line) => context.measureText(line).width))
+  const plate = speaker ? (big ? 25 : 23) : 0
+  const pad = 8
+  const frame = portrait ? { width: ART[portrait].width, height: ART[portrait].height } : null
+  // Where the words start: after the portrait, or at the bubble's edge.
+  const column = frame ? pad + frame.width + 4 : 0
+  const width = column + textWidth + 22
+  const height = Math.max(
+    plate + lines.length * lineHeight + 14,
+    frame ? frame.height + pad * 2 : 0,
+  )
   // The tail's tip just above the speaker's head.
   const tipY = feet.y - CLOUDLING_HEIGHT - 14
   // Centred over the speaker's head and above its kite, so the bubble never sits over
@@ -3615,9 +3620,7 @@ function drawSpeech(
   // the feet: the taller Cloudlings' tails are shorter (ADR 0058).
   const x = Math.min(Math.max(feet.x - width / 2, SKY.left + 6), SKY.right - width - 6)
   const y = feet.y - 130 - height
-  const fadeIn = model.reducedMotion ? 1 : Math.min(1, speech.age / 140)
-  const fadeOut = Math.min(1, (SPEECH_DURATION - speech.age) / 400)
-  context.globalAlpha = Math.max(0, Math.min(fadeIn, fadeOut))
+  context.globalAlpha = speech.opacity
   const ink = hostile ? '#7c1d1d' : INK
 
   context.fillStyle = withOpacity(theme.halftone, HALFTONE_OPACITY)
@@ -3631,13 +3634,28 @@ function drawSpeech(
     roundedRectPath(context, { x, y, width, height }, 10)
     context.clip()
     context.fillStyle = theme.fill
-    context.fillRect(x, y, width, plate)
+    context.fillRect(x + column, y, width - column, plate)
     context.restore()
     context.strokeStyle = ink
     context.lineWidth = 1
     context.beginPath()
-    context.moveTo(x, y + plate)
+    context.moveTo(x + column, y + plate)
     context.lineTo(x + width, y + plate)
+    context.stroke()
+  }
+  // The portrait: the speaker's face, in a panel of the region's fill, inked round.
+  if (portrait && frame) {
+    const panel = { x: x + pad, y: y + (height - frame.height) / 2, ...frame }
+    context.save()
+    roundedRectPath(context, panel, 6)
+    context.clip()
+    context.fillStyle = withOpacity(theme.fill, 0.45)
+    context.fillRect(panel.x, panel.y, panel.width, panel.height)
+    drawArt(context, portrait, panel)
+    context.restore()
+    context.strokeStyle = ink
+    context.lineWidth = 1.2
+    roundedRectPath(context, panel, 6)
     context.stroke()
   }
   context.fillStyle = UI_PAPER
@@ -3663,11 +3681,13 @@ function drawSpeech(
   context.textAlign = 'left'
   context.textBaseline = 'middle'
   if (speaker) {
-    context.font = `bold 12px ${CAPTION_FONT}`
-    context.fillText(speaker, x + 11, y + plate / 2 + 1)
-    context.font = `13px ${CAPTION_FONT}`
+    context.font = `bold ${big ? 13 : 12}px ${CAPTION_FONT}`
+    context.fillText(speaker, x + column + 11, y + plate / 2 + 1)
+    context.font = `${big ? 14 : 13}px ${CAPTION_FONT}`
   }
-  lines.forEach((line, row) => context.fillText(line, x + 11, y + plate + 15 + row * 17))
+  lines.forEach((line, row) =>
+    context.fillText(line, x + column + 11, y + plate + 15 + row * lineHeight),
+  )
   context.restore()
 }
 

@@ -350,6 +350,11 @@ export function validateLevel(value: unknown, knownFactCardIds: string[]): strin
     }
     if (kite.name !== undefined && (typeof kite.name !== 'string' || kite.name === ''))
       errors.push(`${path}.name: expected who the Cloudling is`)
+    if (
+      kite.saysAtEnd !== undefined &&
+      (typeof kite.saysAtEnd !== 'string' || kite.saysAtEnd === '')
+    )
+      errors.push(`${path}.saysAtEnd: expected what the Cloudling says once the level is done`)
     if (kite.look !== undefined && !isLook(kite.look)) errors.push(`${path}.look: ${LOOK_RULE}`)
     if (kite.signedIn !== undefined && typeof kite.signedIn !== 'boolean')
       errors.push(`${path}.signedIn: expected true or false`)

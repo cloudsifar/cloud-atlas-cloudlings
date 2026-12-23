@@ -338,6 +338,11 @@
       "payload": "clean",
       "label": "posts a blossom photo",
       "says": "Look at this blossom! Posting it now.",
+      "saysAtEnd": "Posted! My blossom photo is on the feed.",
+      "saysAfter": {
+        "delivered": "Posted! Look at that blossom.",
+        "failed": "My photo won't post."
+      },
       "backendCall": {
         "destinationId": "photos",
         "action": "s3:Write"
@@ -354,6 +359,11 @@
       "payload": "clean",
       "label": "posts a blossom photo",
       "says": "My best photo yet. Post!",
+      "saysAtEnd": "My best photo yet, and it's up!",
+      "saysAfter": {
+        "delivered": "Up it goes: my best photo yet.",
+        "failed": "It didn't post. My best photo, stuck on my phone!"
+      },
       "backendCall": {
         "destinationId": "photos",
         "action": "s3:Write"
@@ -370,6 +380,11 @@
       "payload": "clean",
       "label": "posts a blossom photo",
       "says": "Blossom selfie, coming up.",
+      "saysAtEnd": "Blossom selfie: posted!",
+      "saysAfter": {
+        "delivered": "Selfie posted!",
+        "failed": "My selfie didn't go up."
+      },
       "backendCall": {
         "destinationId": "photos",
         "action": "s3:Write"
@@ -385,7 +400,12 @@
       "payload": "clean",
       "action": "s3:Read",
       "label": "tries to read everyone's photos straight from the bucket",
-      "says": "I want everyone's photos, the private ones too!"
+      "says": "I want everyone's photos, the private ones too!",
+      "saysAtEnd": "Private means private, apparently. Not one photo.",
+      "saysAfter": {
+        "delivered": "Everyone's photos, the private ones too. Ha!",
+        "failed": "The bucket won't let me read a thing."
+      }
     }
   ],
   "events": [],

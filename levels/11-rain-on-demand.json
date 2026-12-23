@@ -723,6 +723,7 @@
       },
       "label": "uploads key frame 31",
       "says": "Key frame 31 is the last of scene 4: the first snow on the river.",
+      "saysAtEnd": "Key frame 31 is up, and scene 4 is finished.",
       "saysAfter": {
         "delivered": "Key frame 31 is up. Kaito's turn now.",
         "failed": "My upload didn't go through."
@@ -748,6 +749,7 @@
       },
       "label": "fetches key frame 31 for the in-betweens",
       "says": "I need key frame 31 for the last in-betweens of scene 4.",
+      "saysAtEnd": "The last in-betweens of scene 4 are done!",
       "saysAfter": {
         "delivered": "Got it. The in-betweens are done tonight.",
         "failed": "No key frame 31 for me."
@@ -773,6 +775,7 @@
       },
       "label": "approves the animators' frames; the app uploads them to the S3 bucket",
       "says": "I approve the animators' finished animation frames. The studio app uploads each one to the S3 bucket, and by morning the director wants a thumbnail of every one in the catalogue.",
+      "saysAtEnd": "Every approved frame has its thumbnail in the catalogue. The director will be pleased.",
       "saysAfter": {
         "delivered": "Approved, and uploaded to the S3 bucket. Click me to follow the animation frames.",
         "failed": "I approved them, but they never left the studio. Click me to see why."

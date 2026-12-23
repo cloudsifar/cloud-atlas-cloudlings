@@ -45,15 +45,16 @@ import {
   type KiteScript,
 } from './playback'
 import { nightDuration } from './pipelinePlayback'
-import {
-  drawSky,
-  type SkyHits,
-  SNAP_DURATION,
-  SPEECH_DURATION,
-  type DragView,
-  type StandingBreach,
-} from './render'
+import { drawSky, type SkyHits, SNAP_DURATION, type DragView, type StandingBreach } from './render'
 import { minutesOfDay, timeOfDayAt } from './light'
+import {
+  clickCloudling,
+  closeSpeech,
+  levelDone,
+  speechOpacity,
+  speechShowing,
+  type Speech,
+} from './speech'
 import { playSound } from './sound'
 import { prefersReducedMotion } from './storage'
 import { rehearse, type Store } from './store'
@@ -150,8 +151,8 @@ export function createSkyView(
     callbacks.onTrayDrag?.(next, next === 'off' ? null : resourceId)
   }
   let press: Press | null = null
-  /** The Cloudling saying what it wants, and when it started. */
-  let speech: { kiteId: string; startedAt: number } | null = null
+  /** The Cloudling saying what it wants: its bubble, opening, standing or fading. */
+  let speech: Speech | null = null
   let active = true
   let suspendedAt = 0
   /** When the sky was last drawn, the state drawn, and when the player last moved or typed. */
@@ -224,8 +225,7 @@ export function createSkyView(
       handling: drag !== null || press !== null,
       sinceInput: timestamp - lastInputAt,
       animating:
-        (speech !== null && timestamp - speech.startedAt < SPEECH_DURATION) ||
-        standing.some((breach) => breach.snappedAt !== null),
+        speechShowing(speech, timestamp) || standing.some((breach) => breach.snappedAt !== null),
       effectAges: Object.values(sunlightStartedAt).map((started) => timestamp - started),
     })
     if (!frameDue(timestamp, lastDrawnAt, fullRate)) {
@@ -387,10 +387,10 @@ export function createSkyView(
       highlights,
       selectedKiteId,
       drag,
-      speech:
-        speech && timestamp - speech.startedAt < SPEECH_DURATION
-          ? { kiteId: speech.kiteId, age: timestamp - speech.startedAt }
-          : null,
+      speech: speechShowing(speech, timestamp)
+        ? { kiteId: speech.kiteId, opacity: speechOpacity(speech, timestamp, reducedMotion) }
+        : null,
+      levelDone: levelDone(state.level, state.narrationIndex),
       outcomes:
         showRun && state.lastRun
           ? Object.fromEntries(
@@ -455,6 +455,8 @@ export function createSkyView(
       press = { kind: 'kite', id: kiteId, at: point }
       return
     }
+    // A click anywhere else closes a Cloudling's bubble (Simon, 23 December 2026).
+    speech = closeSpeech(speech, performance.now())
     if (contains(cidrLabelRect(layoutScene(state.scene, skyExtrasOf(state.level)).vpc), point)) {
       press = { kind: 'cidr', at: point }
       return
@@ -594,8 +596,9 @@ export function createSkyView(
         callbacks.onSelectSubnet(pressed.id)
         break
       case 'kite':
-        // The Cloudling says what it wants; after a flight its kite's journey opens too.
-        speech = { kiteId: pressed.id, startedAt: now }
+        // The Cloudling says what it wants, or stops if it was the one speaking; after a
+        // flight its kite's journey opens too.
+        speech = clickCloudling(speech, pressed.id, performance.now())
         playSound('click')
         callbacks.onSelectKite(pressed.id)
         break
@@ -610,6 +613,13 @@ export function createSkyView(
         callbacks.onSelectNothing()
         break
     }
+  }
+
+  /** A click anywhere off the sky (a panel, a card, the narrator) closes a bubble too. */
+  function onWindowDown(event: PointerEvent): void {
+    if (event.target === canvas || !speechShowing(speech, performance.now())) return
+    speech = closeSpeech(speech, performance.now())
+    dirty = true
   }
 
   // A palette drag starts outside the canvas, so it is tracked on the window.
@@ -634,6 +644,7 @@ export function createSkyView(
   canvas.addEventListener('pointerdown', onPointerDown)
   canvas.addEventListener('pointermove', onPointerMove)
   canvas.addEventListener('pointerup', onPointerUp)
+  window.addEventListener('pointerdown', onWindowDown)
   window.addEventListener('pointermove', onWindowMove)
   window.addEventListener('pointerup', onWindowUp)
   frameRequest = requestAnimationFrame(frame)
@@ -678,7 +689,12 @@ export function createSkyView(
       // Carry on where the player left off: a flight resumes rather than jumping ahead.
       const paused = performance.now() - suspendedAt
       runStartedAt += paused
-      if (speech) speech = { ...speech, startedAt: speech.startedAt + paused }
+      if (speech)
+        speech = {
+          ...speech,
+          startedAt: speech.startedAt + paused,
+          endsAt: speech.endsAt + paused,
+        }
       dirty = true
       frameRequest = requestAnimationFrame(frame)
     },
@@ -692,6 +708,7 @@ export function createSkyView(
       canvas.removeEventListener('pointerdown', onPointerDown)
       canvas.removeEventListener('pointermove', onPointerMove)
       canvas.removeEventListener('pointerup', onPointerUp)
+      window.removeEventListener('pointerdown', onWindowDown)
       window.removeEventListener('pointermove', onWindowMove)
       window.removeEventListener('pointerup', onWindowUp)
     },

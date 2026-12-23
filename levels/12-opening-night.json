@@ -748,6 +748,7 @@
       "name": "Aoi, key animator",
       "label": "watches the extended trailer in 4K",
       "says": "Three years of key frames, and tonight anyone can watch the trailer. In 4K, please.",
+      "saysAtEnd": "The trailer plays in 4K, and Mum and I have our seats. What a night!",
       "saysAfter": {
         "delivered": "It looks wonderful. Every frame is there.",
         "failed": "Nothing's playing for me."
@@ -789,6 +790,7 @@
       "name": "Mei, in-between animator",
       "label": "opens the preview page at watch.yukidako.jp",
       "says": "I'll open the preview page, the one everyone will see first.",
+      "saysAtEnd": "The preview page held all night. Everyone's seen both films.",
       "saysAfter": {
         "delivered": "The page is up, with both films on it.",
         "failed": "The page won't open."
@@ -811,6 +813,7 @@
       "name": "Kaito, animation supervisor",
       "label": "checks the opening scene in 1080p",
       "says": "I approved every frame of the opening scene. Now to see it as the audience will.",
+      "saysAtEnd": "Three years of work, and the opening scene plays perfectly for everyone.",
       "saysAfter": {
         "delivered": "The opening scene plays perfectly.",
         "failed": "The opening scene won't play."
@@ -834,6 +837,7 @@
       "name": "The anonymous Cloudling",
       "label": "asks the edge for full-film-2160p.mp4",
       "says": "A preview? I want the whole film. Let's try full-film-2160p.mp4.",
+      "saysAtEnd": "Saturday, 19:30. I'll see the film properly this time.",
       "saysAfter": {
         "delivered": "The whole film!",
         "failed": "Access denied? Not even \"not found\"..."
@@ -898,7 +902,12 @@
       "payload": "malicious",
       "appearsAt": "bookings",
       "label": "hides a script in the booking form (cross-site scripting)",
-      "says": "I'll put a little script in my name. Every usher who prints the list runs my code."
+      "says": "I'll put a little script in my name. Every usher who prints the list runs my code.",
+      "saysAtEnd": "Caught at the door: my script never reached the ushers' list. Hmph.",
+      "saysAfter": {
+        "delivered": "My name's on the ushers' list, script and all!",
+        "failed": "My booking with the script was turned away."
+      }
     },
     {
       "id": "red-flood",
@@ -912,7 +921,12 @@
       "rate": 3000,
       "appearsAt": "bookings",
       "label": "floods the bookings: 3,000 requests in five minutes",
-      "says": "Three thousand requests! Nobody else will get a seat."
+      "says": "Three thousand requests! Nobody else will get a seat.",
+      "saysAtEnd": "Three thousand requests, and real people still got their seats.",
+      "saysAfter": {
+        "delivered": "Three thousand requests, and nobody else can book!",
+        "failed": "The flood was stopped at the door."
+      }
     }
   ],
   "crowd": {

@@ -114,12 +114,20 @@ export type Kite = {
   /** What the Cloudling says in its speech bubble when clicked, in its own voice. */
   says: string
   /**
-   * What it says instead once its kite has landed, if what it wants has changed by then
-   * (Level 10: "Is frame 12 in yet?" makes no sense once the artist has it). `delivered`
-   * when its kite got through (for a red kite, a breach), `failed` when it did not. Until the next flight lands, or
-   * after any change to the sky, it says `says` again.
+   * What it says instead once its kite has landed (Level 10: "Is frame 12 in yet?" makes
+   * no sense once the artist has it). `delivered` when its kite got through (for a red
+   * kite, a breach), beside its happy face (a red kite's, snickering); `failed` when it
+   * did not, beside its disappointed or angry face (ADR 0059). Until the next flight
+   * lands, or after any change to the sky, it says `says` again.
    */
   saysAfter?: { delivered: string; failed: string }
+  /**
+   * What it says once the level is done and the player is still building, beside its
+   * celebrating face (Simon, 23 December 2026: Lena, Level 4, "Ya! my catalogue has
+   * uploaded!"; ADR 0059). Left out, it says `says`. A red kite's Cloudling, beaten, says
+   * `saysAfter.failed`.
+   */
+  saysAtEnd?: string
   /**
    * The kite's label in its trace once it has landed, when the result changes what it
    * says (Level 10: "still needs frame 12" becomes "has frame 12 at last"). `failed`

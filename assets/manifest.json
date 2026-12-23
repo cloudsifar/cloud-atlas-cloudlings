@@ -913,6 +913,438 @@
       "priority": 1,
       "description": "Gabriel, from Campinas (Levels 8 and 9), lying on the ground on his side, the ball beside him: his kite was stopped or timed out."
     },
+    "face.hostile.idle": {
+      "file": "face-hooded-idle.webp",
+      "width": 90,
+      "height": 100,
+      "anchor": [0, 0],
+      "group": "Faces",
+      "priority": 2,
+      "description": "The hooded Cloudling's face for his speech bubble, glaring: shown until his kite flies. Head and shoulders, cut from Simon's sheet of 22 December 2026 (ADR 0059)."
+    },
+    "face.hostile.snicker": {
+      "file": "face-hooded-snicker.webp",
+      "width": 90,
+      "height": 100,
+      "anchor": [0, 0],
+      "group": "Faces",
+      "priority": 2,
+      "description": "The hooded Cloudling's face, snickering behind his hand: his kite got in."
+    },
+    "face.hostile.stamp": {
+      "file": "face-hooded-stamp.webp",
+      "width": 90,
+      "height": 100,
+      "anchor": [0, 0],
+      "group": "Faces",
+      "priority": 2,
+      "description": "The hooded Cloudling's face, furious, teeth gritted: his kite was stopped, or the level is done."
+    },
+    "face.virginia-1.idle": {
+      "file": "face-virginia-1-idle.webp",
+      "width": 90,
+      "height": 100,
+      "anchor": [0, 0],
+      "group": "Faces",
+      "priority": 2,
+      "description": "N. Virginia's first Cloudling's face for her speech bubble, happy: shown by default. Head and shoulders, cut from Simon's sheet of 22 December 2026 (ADR 0059)."
+    },
+    "face.virginia-1.cheer": {
+      "file": "face-virginia-1-cheer.webp",
+      "width": 90,
+      "height": 100,
+      "anchor": [0, 0],
+      "group": "Faces",
+      "priority": 2,
+      "description": "N. Virginia's first Cloudling's face, celebrating: the level done, the player still building."
+    },
+    "face.virginia-1.droop": {
+      "file": "face-virginia-1-droop.webp",
+      "width": 90,
+      "height": 100,
+      "anchor": [0, 0],
+      "group": "Faces",
+      "priority": 2,
+      "description": "N. Virginia's first Cloudling's face, disappointed: her kite stopped or timed out."
+    },
+    "face.virginia-2.idle": {
+      "file": "face-virginia-2-idle.webp",
+      "width": 90,
+      "height": 100,
+      "anchor": [0, 0],
+      "group": "Faces",
+      "priority": 2,
+      "description": "N. Virginia's second Cloudling's face for his speech bubble, happy: shown by default. Head and shoulders, cut from Simon's sheet of 22 December 2026 (ADR 0059)."
+    },
+    "face.virginia-2.cheer": {
+      "file": "face-virginia-2-cheer.webp",
+      "width": 90,
+      "height": 100,
+      "anchor": [0, 0],
+      "group": "Faces",
+      "priority": 2,
+      "description": "N. Virginia's second Cloudling's face, celebrating: the level done, the player still building."
+    },
+    "face.virginia-2.droop": {
+      "file": "face-virginia-2-droop.webp",
+      "width": 90,
+      "height": 100,
+      "anchor": [0, 0],
+      "group": "Faces",
+      "priority": 2,
+      "description": "N. Virginia's second Cloudling's face, disappointed: his kite stopped or timed out."
+    },
+    "face.virginia-3.idle": {
+      "file": "face-virginia-3-idle.webp",
+      "width": 90,
+      "height": 100,
+      "anchor": [0, 0],
+      "group": "Faces",
+      "priority": 2,
+      "description": "N. Virginia's third Cloudling's face for her speech bubble, happy: shown by default. Head and shoulders, cut from Simon's sheet of 22 December 2026 (ADR 0059)."
+    },
+    "face.virginia-3.cheer": {
+      "file": "face-virginia-3-cheer.webp",
+      "width": 90,
+      "height": 100,
+      "anchor": [0, 0],
+      "group": "Faces",
+      "priority": 2,
+      "description": "N. Virginia's third Cloudling's face, celebrating: the level done, the player still building."
+    },
+    "face.virginia-3.droop": {
+      "file": "face-virginia-3-droop.webp",
+      "width": 90,
+      "height": 100,
+      "anchor": [0, 0],
+      "group": "Faces",
+      "priority": 2,
+      "description": "N. Virginia's third Cloudling's face, disappointed: her kite stopped or timed out."
+    },
+    "face.lena.idle": {
+      "file": "face-lena-idle.webp",
+      "width": 90,
+      "height": 100,
+      "anchor": [0, 0],
+      "group": "Faces",
+      "priority": 2,
+      "description": "Lena's face for her speech bubble, happy: shown by default. Head and shoulders, cut from Simon's sheet of 22 December 2026 (ADR 0059)."
+    },
+    "face.lena.cheer": {
+      "file": "face-lena-cheer.webp",
+      "width": 90,
+      "height": 100,
+      "anchor": [0, 0],
+      "group": "Faces",
+      "priority": 2,
+      "description": "Lena's face, celebrating: the level done, the player still building."
+    },
+    "face.lena.droop": {
+      "file": "face-lena-droop.webp",
+      "width": 90,
+      "height": 100,
+      "anchor": [0, 0],
+      "group": "Faces",
+      "priority": 2,
+      "description": "Lena's face, disappointed: her kite stopped or timed out."
+    },
+    "face.felix.idle": {
+      "file": "face-felix-idle.webp",
+      "width": 90,
+      "height": 100,
+      "anchor": [0, 0],
+      "group": "Faces",
+      "priority": 2,
+      "description": "Felix's face for his speech bubble, happy: shown by default. Head and shoulders, cut from Simon's sheet of 22 December 2026 (ADR 0059)."
+    },
+    "face.felix.cheer": {
+      "file": "face-felix-cheer.webp",
+      "width": 90,
+      "height": 100,
+      "anchor": [0, 0],
+      "group": "Faces",
+      "priority": 2,
+      "description": "Felix's face, celebrating: the level done, the player still building."
+    },
+    "face.felix.droop": {
+      "file": "face-felix-droop.webp",
+      "width": 90,
+      "height": 100,
+      "anchor": [0, 0],
+      "group": "Faces",
+      "priority": 2,
+      "description": "Felix's face, disappointed: his kite stopped or timed out."
+    },
+    "face.hannah.idle": {
+      "file": "face-hannah-idle.webp",
+      "width": 90,
+      "height": 100,
+      "anchor": [0, 0],
+      "group": "Faces",
+      "priority": 2,
+      "description": "Hannah's face for her speech bubble, happy: shown by default. Head and shoulders, cut from Simon's sheet of 22 December 2026 (ADR 0059)."
+    },
+    "face.hannah.cheer": {
+      "file": "face-hannah-cheer.webp",
+      "width": 90,
+      "height": 100,
+      "anchor": [0, 0],
+      "group": "Faces",
+      "priority": 2,
+      "description": "Hannah's face, celebrating: the level done, the player still building."
+    },
+    "face.hannah.droop": {
+      "file": "face-hannah-droop.webp",
+      "width": 90,
+      "height": 100,
+      "anchor": [0, 0],
+      "group": "Faces",
+      "priority": 2,
+      "description": "Hannah's face, angry: her kite stopped or timed out."
+    },
+    "face.jonas.idle": {
+      "file": "face-jonas-idle.webp",
+      "width": 90,
+      "height": 100,
+      "anchor": [0, 0],
+      "group": "Faces",
+      "priority": 2,
+      "description": "Jonas's face for his speech bubble, happy: shown by default. Head and shoulders, cut from Simon's sheet of 22 December 2026 (ADR 0059)."
+    },
+    "face.jonas.cheer": {
+      "file": "face-jonas-cheer.webp",
+      "width": 90,
+      "height": 100,
+      "anchor": [0, 0],
+      "group": "Faces",
+      "priority": 2,
+      "description": "Jonas's face, celebrating: the level done, the player still building."
+    },
+    "face.jonas.droop": {
+      "file": "face-jonas-droop.webp",
+      "width": 90,
+      "height": 100,
+      "anchor": [0, 0],
+      "group": "Faces",
+      "priority": 2,
+      "description": "Jonas's face, disappointed: his kite stopped or timed out."
+    },
+    "face.visitor-woman.idle": {
+      "file": "face-visitor-woman-idle.webp",
+      "width": 90,
+      "height": 100,
+      "anchor": [0, 0],
+      "group": "Faces",
+      "priority": 2,
+      "description": "The book fair's woman visitor's face for her speech bubble, happy: shown by default. Head and shoulders, cut from Simon's sheet of 22 December 2026 (ADR 0059)."
+    },
+    "face.visitor-woman.cheer": {
+      "file": "face-visitor-woman-cheer.webp",
+      "width": 90,
+      "height": 100,
+      "anchor": [0, 0],
+      "group": "Faces",
+      "priority": 2,
+      "description": "The book fair's woman visitor's face, celebrating: the level done, the player still building."
+    },
+    "face.visitor-woman.droop": {
+      "file": "face-visitor-woman-droop.webp",
+      "width": 90,
+      "height": 100,
+      "anchor": [0, 0],
+      "group": "Faces",
+      "priority": 2,
+      "description": "The book fair's woman visitor's face, disappointed: her kite stopped or timed out."
+    },
+    "face.visitor-man.idle": {
+      "file": "face-visitor-man-idle.webp",
+      "width": 90,
+      "height": 100,
+      "anchor": [0, 0],
+      "group": "Faces",
+      "priority": 2,
+      "description": "The book fair's man visitor's face for his speech bubble, happy: shown by default. Head and shoulders, cut from Simon's sheet of 22 December 2026 (ADR 0059)."
+    },
+    "face.visitor-man.cheer": {
+      "file": "face-visitor-man-cheer.webp",
+      "width": 90,
+      "height": 100,
+      "anchor": [0, 0],
+      "group": "Faces",
+      "priority": 2,
+      "description": "The book fair's man visitor's face, celebrating: the level done, the player still building."
+    },
+    "face.visitor-man.droop": {
+      "file": "face-visitor-man-droop.webp",
+      "width": 90,
+      "height": 100,
+      "anchor": [0, 0],
+      "group": "Faces",
+      "priority": 2,
+      "description": "The book fair's man visitor's face, disappointed: his kite stopped or timed out."
+    },
+    "face.beatriz.idle": {
+      "file": "face-beatriz-idle.webp",
+      "width": 90,
+      "height": 100,
+      "anchor": [0, 0],
+      "group": "Faces",
+      "priority": 2,
+      "description": "Beatriz's face for her speech bubble, happy: shown by default. Head and shoulders, cut from Simon's sheet of 22 December 2026 (ADR 0059)."
+    },
+    "face.beatriz.cheer": {
+      "file": "face-beatriz-cheer.webp",
+      "width": 90,
+      "height": 100,
+      "anchor": [0, 0],
+      "group": "Faces",
+      "priority": 2,
+      "description": "Beatriz's face, celebrating: the level done, the player still building."
+    },
+    "face.beatriz.droop": {
+      "file": "face-beatriz-droop.webp",
+      "width": 90,
+      "height": 100,
+      "anchor": [0, 0],
+      "group": "Faces",
+      "priority": 2,
+      "description": "Beatriz's face, disappointed: her kite stopped or timed out."
+    },
+    "face.larissa.idle": {
+      "file": "face-larissa-idle.webp",
+      "width": 90,
+      "height": 100,
+      "anchor": [0, 0],
+      "group": "Faces",
+      "priority": 2,
+      "description": "Larissa's face for her speech bubble, happy: shown by default. Head and shoulders, cut from Simon's sheet of 22 December 2026 (ADR 0059)."
+    },
+    "face.larissa.cheer": {
+      "file": "face-larissa-cheer.webp",
+      "width": 90,
+      "height": 100,
+      "anchor": [0, 0],
+      "group": "Faces",
+      "priority": 2,
+      "description": "Larissa's face, celebrating: the level done, the player still building."
+    },
+    "face.larissa.droop": {
+      "file": "face-larissa-droop.webp",
+      "width": 90,
+      "height": 100,
+      "anchor": [0, 0],
+      "group": "Faces",
+      "priority": 2,
+      "description": "Larissa's face, disappointed: her kite stopped or timed out."
+    },
+    "face.camila.idle": {
+      "file": "face-camila-idle.webp",
+      "width": 90,
+      "height": 100,
+      "anchor": [0, 0],
+      "group": "Faces",
+      "priority": 2,
+      "description": "Camila's face for her speech bubble, happy: shown by default. Head and shoulders, cut from Simon's sheet of 22 December 2026 (ADR 0059)."
+    },
+    "face.camila.cheer": {
+      "file": "face-camila-cheer.webp",
+      "width": 90,
+      "height": 100,
+      "anchor": [0, 0],
+      "group": "Faces",
+      "priority": 2,
+      "description": "Camila's face, celebrating: the level done, the player still building."
+    },
+    "face.camila.droop": {
+      "file": "face-camila-droop.webp",
+      "width": 90,
+      "height": 100,
+      "anchor": [0, 0],
+      "group": "Faces",
+      "priority": 2,
+      "description": "Camila's face, disappointed: her kite stopped or timed out."
+    },
+    "face.rafael.idle": {
+      "file": "face-rafael-idle.webp",
+      "width": 90,
+      "height": 100,
+      "anchor": [0, 0],
+      "group": "Faces",
+      "priority": 2,
+      "description": "Rafael's face for his speech bubble, happy: shown by default. Head and shoulders, cut from Simon's sheet of 22 December 2026 (ADR 0059)."
+    },
+    "face.rafael.cheer": {
+      "file": "face-rafael-cheer.webp",
+      "width": 90,
+      "height": 100,
+      "anchor": [0, 0],
+      "group": "Faces",
+      "priority": 2,
+      "description": "Rafael's face, celebrating: the level done, the player still building."
+    },
+    "face.rafael.droop": {
+      "file": "face-rafael-droop.webp",
+      "width": 90,
+      "height": 100,
+      "anchor": [0, 0],
+      "group": "Faces",
+      "priority": 2,
+      "description": "Rafael's face, angry: his kite stopped or timed out."
+    },
+    "face.gabriel.idle": {
+      "file": "face-gabriel-idle.webp",
+      "width": 90,
+      "height": 100,
+      "anchor": [0, 0],
+      "group": "Faces",
+      "priority": 2,
+      "description": "Gabriel's face for his speech bubble, happy: shown by default. Head and shoulders, cut from Simon's sheet of 22 December 2026 (ADR 0059)."
+    },
+    "face.gabriel.cheer": {
+      "file": "face-gabriel-cheer.webp",
+      "width": 90,
+      "height": 100,
+      "anchor": [0, 0],
+      "group": "Faces",
+      "priority": 2,
+      "description": "Gabriel's face, celebrating: the level done, the player still building."
+    },
+    "face.gabriel.droop": {
+      "file": "face-gabriel-droop.webp",
+      "width": 90,
+      "height": 100,
+      "anchor": [0, 0],
+      "group": "Faces",
+      "priority": 2,
+      "description": "Gabriel's face, angry: his kite stopped or timed out."
+    },
+    "face.operator.idle": {
+      "file": "face-thiago-idle.webp",
+      "width": 90,
+      "height": 100,
+      "anchor": [0, 0],
+      "group": "Faces",
+      "priority": 2,
+      "description": "Thiago's face for his speech bubble, happy: shown by default. Head and shoulders, cut from Simon's sheet of 22 December 2026 (ADR 0059)."
+    },
+    "face.operator.cheer": {
+      "file": "face-thiago-cheer.webp",
+      "width": 90,
+      "height": 100,
+      "anchor": [0, 0],
+      "group": "Faces",
+      "priority": 2,
+      "description": "Thiago's face, celebrating: the level done, the player still building."
+    },
+    "face.operator.droop": {
+      "file": "face-thiago-droop.webp",
+      "width": 90,
+      "height": 100,
+      "anchor": [0, 0],
+      "group": "Faces",
+      "priority": 2,
+      "description": "Thiago's face, disappointed: his kite stopped or timed out."
+    },
     "cloudling.costume.us-east-1": {
       "file": null,
       "width": 42,

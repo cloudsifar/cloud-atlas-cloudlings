@@ -355,7 +355,12 @@
       "port": 443,
       "payload": "clean",
       "label": "browses the flip-flops",
-      "says": "Ooh, new flip-flops this week!"
+      "says": "Ooh, new flip-flops this week!",
+      "saysAtEnd": "Oba! Every pair of new flip-flops, and the shop's as quick as ever.",
+      "saysAfter": {
+        "delivered": "So many new flip-flops!",
+        "failed": "The shop won't load, and the new flip-flops just came in!"
+      }
     },
     {
       "id": "red-range",
@@ -366,7 +371,12 @@
       "port": 443,
       "payload": "clean",
       "label": "tries stolen passwords on the login page, from an address range on a block list",
-      "says": "I have a thousand stolen passwords. One of them will work…"
+      "says": "I have a thousand stolen passwords. One of them will work…",
+      "saysAtEnd": "Blocked before I'd tried a single password. Hmph.",
+      "saysAfter": {
+        "delivered": "One of them worked. I'm logged in!",
+        "failed": "Blocked before I could try a password."
+      }
     },
     {
       "id": "green-2",
@@ -379,7 +389,12 @@
       "port": 443,
       "payload": "clean",
       "label": "logs in to check an order",
-      "says": "Has my bikini been posted yet?"
+      "says": "Has my bikini been posted yet?",
+      "saysAtEnd": "Posted! My bikini's on its way.",
+      "saysAfter": {
+        "delivered": "Posted yesterday! It's on its way.",
+        "failed": "I can't check my order. The page won't load."
+      }
     },
     {
       "id": "red-script",
@@ -390,7 +405,12 @@
       "port": 443,
       "payload": "malicious",
       "label": "hides a script in a product review (cross-site scripting)",
-      "says": "My “review” has a little script in it. Everyone who reads it runs my code."
+      "says": "My “review” has a little script in it. Everyone who reads it runs my code.",
+      "saysAtEnd": "My little script never made it onto the page.",
+      "saysAfter": {
+        "delivered": "My review's up. Everyone who reads it runs my script!",
+        "failed": "My review never made it onto the page."
+      }
     },
     {
       "id": "red-flood",
@@ -402,7 +422,12 @@
       "payload": "clean",
       "rate": 3000,
       "label": "floods the shop: 3,000 requests in five minutes",
-      "says": "Three thousand requests! Let's see the shop keep up with that."
+      "says": "Three thousand requests! Let's see the shop keep up with that.",
+      "saysAtEnd": "Three thousand requests, and the shop turned most of them away.",
+      "saysAfter": {
+        "delivered": "The shop's drowning in my requests!",
+        "failed": "The shop stopped my requests at the door."
+      }
     },
     {
       "id": "green-3",
@@ -415,7 +440,12 @@
       "port": 443,
       "payload": "clean",
       "label": "buys a bikini",
-      "says": "This bikini, please!"
+      "says": "This bikini, please!",
+      "saysAtEnd": "Comprado! This bikini is mine.",
+      "saysAfter": {
+        "delivered": "Paid! My new bikini's ordered.",
+        "failed": "The checkout won't work. I only want one bikini!"
+      }
     }
   ],
   "events": [],

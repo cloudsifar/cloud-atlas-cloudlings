@@ -2436,7 +2436,12 @@
         "destinationId": "db"
       },
       "label": "looks up an order",
-      "says": "Are the striped flip-flops back in my size yet?"
+      "says": "Are the striped flip-flops back in my size yet?",
+      "saysAtEnd": "The striped flip-flops are back in my size. Finalmente!",
+      "saysAfter": {
+        "delivered": "They're back! Striped flip-flops, my size.",
+        "failed": "The shop won't load. Are they back or not?"
+      }
     },
     {
       "id": "green-2",
@@ -2453,7 +2458,12 @@
         "action": "s3:Write"
       },
       "label": "uploads a receipt to return a bikini",
-      "says": "Receipt attached: this bikini is a size too small."
+      "says": "Receipt attached: this bikini is a size too small.",
+      "saysAtEnd": "They'll swap my bikini for the next size up. Que alívio!",
+      "saysAfter": {
+        "delivered": "Receipt in: they'll send the next size up.",
+        "failed": "My receipt won't upload!"
+      }
     },
     {
       "id": "green-3",
@@ -2469,7 +2479,12 @@
         "destinationId": "db"
       },
       "label": "checks a delivery",
-      "says": "Will my beach umbrella arrive before Saturday?"
+      "says": "Will my beach umbrella arrive before Saturday?",
+      "saysAtEnd": "My beach umbrella arrives before Saturday. Partiu praia!",
+      "saysAfter": {
+        "delivered": "It arrives Friday. Just in time!",
+        "failed": "Nothing loads. Will it come in time?"
+      }
     },
     {
       "id": "operator",
@@ -2483,6 +2498,11 @@
       "via": "bastion",
       "label": "opens a shell on Web server A to read last week's logs",
       "says": "I'm the shop's admin. I need a shell on Web server A: last week's logs, and a patch to install.",
+      "saysAtEnd": "Logs read, patch installed, and not a key in sight.",
+      "saysAfter": {
+        "delivered": "I'm in. Last week's logs, and the patch is going on.",
+        "failed": "No shell. I can't reach Web server A."
+      },
       "moves": {
         "atStep": "twist",
         "ip": "192.0.2.77",
@@ -2500,7 +2520,12 @@
       "port": 22,
       "payload": "clean",
       "label": "probes for an open SSH port",
-      "says": "Port 22, anybody? I've got a long list of passwords to try…"
+      "says": "Port 22, anybody? I've got a long list of passwords to try…",
+      "saysAtEnd": "No port 22 at all? How does anyone get in?",
+      "saysAfter": {
+        "delivered": "Port 22's open! Now for my list of passwords…",
+        "failed": "Port 22's closed. Hmph."
+      }
     }
   ],
   "events": [],

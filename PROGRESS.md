@@ -426,6 +426,14 @@ Running log. Newest state first; updated at the end of every milestone.
     with speech bubbles in Levels 4 and 7. Still to see on Simon's screen: 72 pixels, each
     Region's shadow (Frankfurt's is faint on purpose), the kites at the taller
     Cloudlings' shoulders, the closer crowds, and Akane's lines in Level 12.
+24. **Faces in the speech bubbles** (ADR 0059, 23 December 2026). Checked in tests, and in
+    headless Chromium: the bubbles in Levels 1, 4, 7, 9 and 10 (Tokyo's, without a face);
+    the faces for a stopped kite, a breach and the level's end in a scratch build that
+    forces them; and the bubble's life in Level 4 (five seconds, dissolving, closed by
+    clicking the ground, the same Cloudling, or the Fly button, and handed to another
+    Cloudling). Still to see on Simon's screen: the bubble's size and place, the faces
+    after real flights and at a real level end, and the 94 new lines: 54 for the end of
+    each level and 40 for after a flight.
 
 ## Known issues
 
@@ -495,33 +503,20 @@ folder holding `chai` and `@vitest/expect` (Vitest's own matchers; ADR 0002 adde
 and the level has been played through in a browser. The stand-in alone has let a
 failure through before.
 
-**Next: the Cloudlings' faces in their speech bubbles** (Simon, 23 December 2026, "for
-tomorrow"; not started). In his words: "I want to make use of their cloudling faces. At
-the moment when you click on them you get a speech bubble. I want a larger speech bubble
-with their face inside the bubble next to their words. The face should be 100 pixels tall
-and changes according to their posture, so happy by default. in later levels when things
-don't work and we follow the path through the logs we see their disappointed or angry
-face. At the end of the level, if we want to keep building we see their happy face. The
-basic text can also reflect where we are in the level i.e. on level 4 Lena says "my
-catalogue is uploading now". At the end she could say "Ya! my catalogue has uploaded!
-Next to her celebration face."
+**Done 23 December 2026: faces in the speech bubbles (ADR 0059).** Simon's note of the
+night before, and that evening: "If a player clicks a cloudling the bubble and headshot
+appears at any time and closes with another click. If the player clicks nothing it
+dissolves after 5 seconds."
 
-To work out:
-
-- **The faces**: one per pose, from the sheets he has sent: happy (holding the kite),
-  celebrating (cheering), disappointed or angry (drooping; Hannah's and Rafael's are
-  angry). A 100-pixel face, stored at twice, needs 200 of a sheet's pixels, and a head on
-  a sheet is about 200 to 250, so cutting from the sheets may do; if not, a sheet of
-  faces. Tokyo's Cloudlings have no pictures yet.
-- **Which face when**: happy by default; disappointed or angry when its kite did not get
-  through, and in its trace, "the path through the logs"; celebrating at the end of the
-  level, as the player keeps building.
-- **The words by stage**: kites already have `says`, `saysAfter` (after a flight,
-  delivered or failed) and `changes` (from a narrator step on). The level's end needs its
-  own words (Lena, Level 4: "my catalogue is uploading now", then "Ya! my catalogue has
-  uploaded!"), written for every named Cloudling.
-- **The bubble**: larger, the face beside the words. Check it still sits above its
-  speaker's kite and clear of its neighbours, 112 pixels apart.
+- A portrait for every pose of every sheet, head and shoulders, 100 pixels tall, in a
+  bigger bubble beside the name and words.
+- Happy by default; disappointed or angry when the Cloudling's kite did not get through;
+  celebrating once the level is done and the player keeps building. The hooded Cloudling
+  glares, snickers, or is furious.
+- Words for every Cloudling after a flight and at the level's end (Lena, Level 4: "Ja!
+  Mein Katalog ist hochgeladen: my catalogue has uploaded!").
+- A click on the Cloudling opens it at any time; another click closes it; untouched, it
+  dissolves after five seconds.
 
 **Done 6 December 2026 (ADR 0037):** the three items agreed with Simon that morning.
 
@@ -1810,3 +1805,9 @@ Two places where the brief's wording was made more exact:
   on a Cloudling follow the height. Six more book-fair faces are prompted, 58 to 80
   pixels tall. Open for Simon: whether Akane is Level 10's stranger, as Level 12's
   narration says. 1020 tests pass offline.
+- **Session 3, continued: faces in the speech bubbles (23 December 2026, ADR 0059).**
+  Simon's note of the night before, done: a portrait cut from each sheet for every pose,
+  100 pixels tall, in a bigger bubble; the face follows the last flight and the level's
+  end; every Cloudling has words after a flight and at the end (94 new lines). The
+  bubble opens at any click on its Cloudling, closes at the next click anywhere, and
+  dissolves after five seconds. 1035 tests pass offline.

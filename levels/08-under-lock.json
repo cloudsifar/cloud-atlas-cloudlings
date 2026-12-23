@@ -457,6 +457,11 @@
       "payload": "clean",
       "label": "uploads a receipt to swap flip-flops for a bigger size",
       "says": "Here's my receipt: can I swap these flip-flops for a bigger size?",
+      "saysAtEnd": "Swap done: the bigger flip-flops are on their way.",
+      "saysAfter": {
+        "delivered": "Receipt in. The bigger flip-flops are on their way!",
+        "failed": "My receipt won't upload!"
+      },
       "backendCall": {
         "destinationId": "receipts",
         "action": "s3:Write"
@@ -474,6 +479,11 @@
       "payload": "clean",
       "label": "looks up an order",
       "says": "Has my bikini been posted yet?",
+      "saysAtEnd": "Posted, and my address stayed private. Perfeito!",
+      "saysAfter": {
+        "delivered": "It's been posted, and it's on its way.",
+        "failed": "I can't see my order. The page won't load."
+      },
       "backendCall": {
         "destinationId": "db"
       }
@@ -490,6 +500,11 @@
       "payload": "clean",
       "label": "uploads a receipt for a refund",
       "says": "Receipt attached. Refund for the sunglasses, please!",
+      "saysAtEnd": "Refund approved, and my receipt's locked away safely.",
+      "saysAfter": {
+        "delivered": "Receipt sent. My refund's on its way!",
+        "failed": "My receipt won't go through! I want my refund!"
+      },
       "backendCall": {
         "destinationId": "receipts",
         "action": "s3:Write"
@@ -507,6 +522,11 @@
       "payload": "clean",
       "label": "looks up an order",
       "says": "When will my beach towel arrive?",
+      "saysAtEnd": "My beach towel's on its way. Golaço!",
+      "saysAfter": {
+        "delivered": "My beach towel ships tomorrow!",
+        "failed": "No answer about my towel. Nothing loads."
+      },
       "backendCall": {
         "destinationId": "db"
       }
@@ -521,7 +541,12 @@
       "payload": "clean",
       "action": "s3:Read",
       "label": "reads every receipt in the bucket: names and home addresses",
-      "says": "An open bucket! Names, addresses, every order…"
+      "says": "An open bucket! Names, addresses, every order…",
+      "saysAtEnd": "Locked, encrypted, and not one address. Hmph.",
+      "saysAfter": {
+        "delivered": "Every receipt: names, addresses, all of it!",
+        "failed": "The bucket's closed. Not one receipt."
+      }
     }
   ],
   "events": [],

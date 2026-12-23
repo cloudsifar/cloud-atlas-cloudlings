@@ -248,10 +248,15 @@ carries a complete resource with a fixed id (for example the bucket `photos`).
   earlier job has then happened: whatever it saved is already where it was saved
   (`filesSavedBefore`, flown against `initialScene`), and the last flight is marked out
   of date, as for `moves`.
-- `saysAfter` (optional, Level 10): `{ "delivered": "Got frame 12.", "failed": "Still no
-frame 12." }`. What the Cloudling says when clicked once its kite has landed, if what
-  it wants has changed by then. Until a flight lands, and after any change to the sky,
-  it says `says`.
+- `saysAfter` (every Cloudling has one; ADR 0059): `{ "delivered": "Got frame 12.",
+"failed": "Still no frame 12." }`. What the Cloudling says when clicked once its kite
+  has landed: `delivered` beside its happy face (a red kite's Cloudling, snickering),
+  `failed` beside its disappointed or angry one. Until a flight lands, and after any
+  change to the sky, it says `says`.
+- `saysAtEnd` (every Cloudling has one; ADR 0059): what it says once the level is done
+  and the player keeps building, beside its celebrating face (Lena, Level 4: "Ja! Mein
+  Katalog ist hochgeladen: my catalogue has uploaded!"). A red kite's Cloudling, beaten,
+  says it stamping. A test checks that every Cloudling has both.
 - `labelAfter` (optional, Level 10): `{ "delivered": "has frame 12 at last", "failed": "…" }`.
   The kite's label in its trace, which is always of a landed flight, when the result
   changes what it should say. `failed` left out keeps `label`. `changes` may carry its
@@ -307,8 +312,10 @@ frame 12." }`. What the Cloudling says when clicked once its kite has landed, if
   above ten times the ordinary rate it is drawn as a flock of kites. Only a WAF
   rate-based rule reads it.
 - `label` names what the kite does, for the trace inspector. `says` is what the
-  Cloudling says in its speech bubble when clicked, in its own voice: "I want to visit
-  the website!", or for a hostile one, what it is after.
+  Cloudling says in its speech bubble when clicked, in its own voice, at this point in
+  the level: "I want to visit the website!", or for a hostile one, what it is after. A
+  Cloudling with a portrait (`face.<look>.<mood>` in the manifest) says it beside its
+  face, 100 pixels tall; the bubble stays five seconds, or until the next click.
 
 ## Crowds and events
 

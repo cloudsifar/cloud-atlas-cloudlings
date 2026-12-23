@@ -310,6 +310,11 @@
       "atMinute": 2,
       "label": "checks the bookings for her signing, before the storm",
       "says": "How many have booked for my signing in Hall 3?",
+      "saysAtEnd": "Every booking for my signing came through the storm!",
+      "saysAfter": {
+        "delivered": "Every booking for my signing is there.",
+        "failed": "I can't see who's booked for my signing!"
+      },
       "backendCall": {
         "destinationId": "db"
       }
@@ -327,6 +332,11 @@
       "atMinute": 4,
       "label": "checks her booking for the signing, before the storm",
       "says": "Are our two seats at Lena's signing still booked?",
+      "saysAtEnd": "Our two seats at Lena's signing are safe. Wunderbar!",
+      "saysAfter": {
+        "delivered": "Our two seats are still booked.",
+        "failed": "Our seats! The booking page won't load!"
+      },
       "backendCall": {
         "destinationId": "db"
       }
@@ -344,6 +354,11 @@
       "atMinute": 6,
       "label": "checks his day pass, before the storm",
       "says": "Did my student pass for Saturday go through?",
+      "saysAtEnd": "My Saturday pass is still there. Not even a storm stops the fair!",
+      "saysAfter": {
+        "delivered": "My Saturday pass is still booked.",
+        "failed": "Did I lose my pass? The page won't load."
+      },
       "backendCall": {
         "destinationId": "db"
       }
@@ -365,6 +380,7 @@
         "failed": "can't reach the bookings, just after the storm"
       },
       "says": "Meine Lesung um vier: my reading's at four. I'll check it's still booked once the storm hits.",
+      "saysAtEnd": "Meine Lesung findet statt: my reading goes ahead at four!",
       "saysAfter": {
         "delivered": "Still booked for four, though AZ a went down: the standby had every booking.",
         "failed": "Two minutes after the storm hit, the bookings won't load. Is my reading still on?"

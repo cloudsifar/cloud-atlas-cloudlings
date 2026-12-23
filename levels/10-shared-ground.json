@@ -327,6 +327,7 @@
       },
       "label": "uploads key frame 12",
       "says": "I'm uploading key frame 12: the snow falling on the bridge.",
+      "saysAtEnd": "Key frames 12 and 13 are up, and the whole team can open them.",
       "saysAfter": {
         "delivered": "Key frame 12 is up. On to 13.",
         "failed": "My upload didn't go through. Key frame 12 is still on my desk."
@@ -369,6 +370,7 @@
       },
       "label": "fetches key frame 12 to colour it",
       "says": "Is key frame 12 in yet? It's next in my pile to colour.",
+      "saysAtEnd": "Both key frames are in. My colouring pile is moving again.",
       "saysAfter": {
         "delivered": "Got key frame 12. Colouring it now.",
         "failed": "No key frame 12 for me. I can't start colouring."
@@ -411,6 +413,7 @@
       },
       "label": "fetches key frame 12 for the in-betweens",
       "says": "Key frame 12, please. I draw the in-betweens tonight: every drawing between it and frame 13.",
+      "saysAtEnd": "Key frame 12 at last. The in-betweens will be done tonight.",
       "saysAfter": {
         "delivered": "Got key frame 12. On to the in-betweens.",
         "failed": "Still no key frame 12, and the in-betweens are due tonight."
@@ -452,6 +455,7 @@
       },
       "label": "uploads colour key 3",
       "says": "I'm uploading colour key 3: the lilac evening sky over the river. It sets the colours for the whole scene.",
+      "saysAtEnd": "Colour keys 3 and 4 are up for everyone.",
       "saysAfter": {
         "delivered": "Colour key 3 is up. On to colour key 4.",
         "failed": "My upload didn't go through. Colour key 3 is still on my desk."
@@ -494,6 +498,7 @@
       },
       "label": "fetches colour key 3 for the backgrounds",
       "says": "Is colour key 3 in? I paint the river backgrounds to match it.",
+      "saysAtEnd": "Colour key 3 is in. The river backgrounds are coming to life.",
       "saysAfter": {
         "delivered": "Got colour key 3. Painting the backgrounds.",
         "failed": "No colour key 3. The backgrounds will have to wait."
@@ -539,6 +544,7 @@
         "failed": "stopped at the sign-in page"
       },
       "says": "Found it: Hatsuyuki Studio's app. Let's see the winter short before anyone else does.",
+      "saysAtEnd": "No account, no frames. Fine: I'll wait for the premiere.",
       "saysAfter": {
         "delivered": "I'm in! Nobody even asked who I was.",
         "failed": "A sign-in page. No account, no frames."

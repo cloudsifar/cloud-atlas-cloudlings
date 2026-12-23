@@ -321,7 +321,12 @@
       "port": 443,
       "payload": "clean",
       "label": "buys two tickets for Lena's signing",
-      "says": "Zwei Karten, bitte: two tickets for Lena's signing!"
+      "says": "Zwei Karten, bitte: two tickets for Lena's signing!",
+      "saysAtEnd": "Zwei Karten! Two tickets for Lena's signing, and hardly a wait.",
+      "saysAfter": {
+        "delivered": "Zwei Karten! We're going to Lena's signing.",
+        "failed": "Schon wieder! The ticket page won't load again!"
+      }
     },
     {
       "id": "green-2",
@@ -334,7 +339,12 @@
       "port": 443,
       "payload": "clean",
       "label": "buys a student day pass",
-      "says": "One student day pass, please. Saturday!"
+      "says": "One student day pass, please. Saturday!",
+      "saysAtEnd": "Got it: my student pass for Saturday. Sehr gut!",
+      "saysAfter": {
+        "delivered": "Student pass for Saturday: done!",
+        "failed": "No pass. The ticket page just spins."
+      }
     },
     {
       "id": "green-3",
@@ -346,7 +356,12 @@
       "port": 443,
       "payload": "clean",
       "label": "buys a ticket for the fair",
-      "says": "Is the author talk sold out yet?"
+      "says": "Is the author talk sold out yet?",
+      "saysAtEnd": "I'm in for the author talk. What a crowd!",
+      "saysAfter": {
+        "delivered": "Two seats for the author talk. Lovely.",
+        "failed": "I couldn't get through. Is it sold out?"
+      }
     },
     {
       "id": "green-4",
@@ -358,7 +373,12 @@
       "port": 443,
       "payload": "clean",
       "label": "buys a ticket for the fair",
-      "says": "Tickets for the whole family!"
+      "says": "Tickets for the whole family!",
+      "saysAtEnd": "Tickets for all of us. The grandchildren will be thrilled!",
+      "saysAfter": {
+        "delivered": "Tickets for the whole family. Done!",
+        "failed": "The ticket page gave up on me."
+      }
     }
   ],
   "crowdLooks": ["visitor-woman", "visitor-man"],

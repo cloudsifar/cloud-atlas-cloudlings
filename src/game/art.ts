@@ -283,6 +283,19 @@ export function drawArtBetween(
  */
 export type CloudlingSide = KiteSide | 'hood-down'
 
+/**
+ * A Cloudling's portrait for its speech bubble, in a mood (ADR 0059): its own look's, or
+ * its side's (the hooded Cloudling's, Thiago's), or its idle one for a mood it has none
+ * for. Null for a Cloudling with no portrait yet: Tokyo's, the shared friendly one.
+ */
+export function faceArtId(side: CloudlingSide, mood: string, look?: string): ArtId | null {
+  for (const who of look ? [look, side] : [side]) {
+    for (const wanted of [`face.${who}.${mood}`, `face.${who}.idle`])
+      if (isArtId(wanted)) return wanted
+  }
+  return null
+}
+
 /** A kite's side: green, red, or the operator's box kite. */
 export type KiteSide = 'friendly' | 'hostile' | 'operator'
 

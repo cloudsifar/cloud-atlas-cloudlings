@@ -374,6 +374,11 @@
       "payload": "clean",
       "label": "uploads her autumn catalogue",
       "says": "Mein Herbstkatalog: my autumn catalogue, uploading now!",
+      "saysAtEnd": "Ja! Mein Katalog ist hochgeladen: my catalogue has uploaded!",
+      "saysAfter": {
+        "delivered": "Hochgeladen! My autumn catalogue is up.",
+        "failed": "Mein Katalog… my catalogue won't upload!"
+      },
       "backendCall": {
         "destinationId": "photos",
         "action": "s3:Write"
@@ -391,6 +396,11 @@
       "payload": "clean",
       "label": "uploads his cover images",
       "says": "Die Cover für Halle 3: the covers for my stand in Hall 3.",
+      "saysAtEnd": "Die Cover sind hochgeladen: my covers are up for Hall 3!",
+      "saysAfter": {
+        "delivered": "The covers are up. Hall 3 will look grand.",
+        "failed": "The covers didn't go up. My stand will be bare!"
+      },
       "backendCall": {
         "destinationId": "photos",
         "action": "s3:Write"
@@ -406,6 +416,11 @@
       "payload": "clean",
       "label": "tries to get in through the NAT Gateway's public address",
       "says": "If the servers get out through that door, I can get in through it!",
+      "saysAtEnd": "No door from the outside, and the bucket turned me away too. Hmph.",
+      "saysAfter": {
+        "delivered": "I'm in! Nobody locked that door.",
+        "failed": "Turned away. Hmph."
+      },
       "then": [
         {
           "atStep": "second-try",

@@ -330,7 +330,12 @@
       "port": 443,
       "payload": "clean",
       "label": "opens Kitepost",
-      "says": "Is Kitepost live yet? I want to see the feed!"
+      "says": "Is Kitepost live yet? I want to see the feed!",
+      "saysAtEnd": "Kitepost is live! I can see the whole feed.",
+      "saysAfter": {
+        "delivered": "There's the feed! Kitepost is live.",
+        "failed": "Nothing's loading. Is Kitepost even up?"
+      }
     },
     {
       "id": "green-2",
@@ -342,7 +347,12 @@
       "port": 443,
       "payload": "clean",
       "label": "opens Kitepost",
-      "says": "Everyone's posting the cherry blossom. Let me see!"
+      "says": "Everyone's posting the cherry blossom. Let me see!",
+      "saysAtEnd": "There it is: cherry blossom all over my feed!",
+      "saysAfter": {
+        "delivered": "Cherry blossom everywhere. Gorgeous!",
+        "failed": "I can't reach it, and everyone else is posting!"
+      }
     },
     {
       "id": "green-3",
@@ -354,7 +364,12 @@
       "port": 443,
       "payload": "clean",
       "label": "opens Kitepost",
-      "says": "I've heard about this new app. Let me in!"
+      "says": "I've heard about this new app. Let me in!",
+      "saysAtEnd": "I'm in! This new app is lovely.",
+      "saysAfter": {
+        "delivered": "I'm in. So this is Kitepost!",
+        "failed": "It won't let me in. Maybe it isn't live yet."
+      }
     },
     {
       "id": "red-1",
@@ -365,7 +380,12 @@
       "port": 22,
       "payload": "clean",
       "label": "probes SSH 22",
-      "says": "I want to probe SSH on port 22 and see what bad stuff I can do!"
+      "says": "I want to probe SSH on port 22 and see what bad stuff I can do!",
+      "saysAtEnd": "Port 22 shut tight. Not even a peek.",
+      "saysAfter": {
+        "delivered": "Port 22 is open! Let's see what I can do in here.",
+        "failed": "Port 22 is shut. Hmph."
+      }
     }
   ],
   "events": [],

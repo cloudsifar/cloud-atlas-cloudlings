@@ -13,6 +13,7 @@ import {
   artPoint,
   loadArt,
   cloudlingArtId,
+  faceArtId,
   frameIndex,
   isArtId,
   kiteArtId,
@@ -78,9 +79,17 @@ const built = new Set<string>([
     moods.map((mood) => cloudlingArtId(side as keyof typeof MOODS, mood)),
   ),
   ...SIDES.flatMap((side) => KITE_STATES.map((state) => kiteArtId(side, state))),
-  // The cast's pictures, asked for by the looks the levels give their Cloudlings.
+  // The cast's pictures, asked for by the looks the levels give their Cloudlings, and
+  // their faces in their speech bubbles (ADR 0059): theirs, the hooded Cloudling's,
+  // Thiago's.
   ...[...LOOKS].flatMap(([look, side]) =>
     MOODS[side].map((mood) => cloudlingArtId(side, mood, look)),
+  ),
+  ...[...LOOKS].flatMap(([look, side]) =>
+    MOODS[side].map((mood) => faceArtId(side, mood, look) ?? ''),
+  ),
+  ...(['hostile', 'operator'] as const).flatMap((side) =>
+    MOODS[side].map((mood) => faceArtId(side, mood) ?? ''),
   ),
 ])
 
@@ -203,6 +212,38 @@ describe('the cast: Cloudlings with pictures of their own', () => {
       /^cloudling\.(friendly|hood-down|costume)\./.test(candidate),
     ))
       expect(ART[id].height, id).toBe(CLOUDLING_HEIGHT)
+  })
+
+  // Simon, 23 December 2026: "a larger speech bubble with their face inside the bubble
+  // next to their words. The face should be 100 pixels tall and changes according to
+  // their posture" (ADR 0059).
+  it('gives everyone with pictures a face for each mood, 100 pixels tall', () => {
+    const faces = [
+      ...[...LOOKS].flatMap(([look, side]) => MOODS[side].map((mood) => `face.${look}.${mood}`)),
+      ...MOODS.hostile.map((mood) => `face.hostile.${mood}`),
+      ...MOODS.operator.map((mood) => `face.operator.${mood}`),
+    ]
+    for (const id of faces) {
+      expect(isArtId(id), id).toBe(true)
+      const entry = ART[id as ArtId]
+      expect({ id, height: entry.height }).toEqual({ id, height: 100 })
+      expect(webpSize(readFileSync(join('public/art', entry.file!))), id).toEqual({
+        width: entry.width * 2,
+        height: entry.height * 2,
+      })
+    }
+    // Only those: no face for anyone without pictures.
+    expect(ids.filter((id) => id.startsWith('face.')).sort()).toEqual([...new Set(faces)].sort())
+  })
+
+  it('finds a face as it finds a picture, and none for a Cloudling with no portrait yet', () => {
+    expect(faceArtId('friendly', 'droop', 'hannah')).toBe('face.hannah.droop')
+    expect(faceArtId('friendly', 'stamp', 'hannah')).toBe('face.hannah.idle')
+    expect(faceArtId('hostile', 'snicker')).toBe('face.hostile.snicker')
+    expect(faceArtId('operator', 'cheer')).toBe('face.operator.cheer')
+    // Tokyo's Cloudlings, the shared friendly one, Akane with her hood down: none yet.
+    expect(faceArtId('friendly', 'idle')).toBeNull()
+    expect(faceArtId('hood-down', 'cheer')).toBeNull()
   })
 
   it('finds a look’s own pictures, its idle one for a mood it has none for, else its side’s', () => {

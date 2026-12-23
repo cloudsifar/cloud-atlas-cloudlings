@@ -214,3 +214,24 @@ the ground, so theirs are not. Gabriel kneels to cheer and lies on the ground to
 his football with him, so his pictures are shaped differently from everyone else's. A
 new sheet drawn like these (three poses not touching, standing figures about 85% of its
 height) cuts the same way.
+
+## The faces
+
+Each Cloudling with pictures has a portrait for its speech bubble in each mood, cut from
+the same sheet as its pictures (ADR 0059): `face-<look>-<mood>.webp`, entries
+`face.<look>.<mood>` (the hooded Cloudling's are `face.hostile.*`, Thiago's
+`face.operator.*`). A portrait is the head and shoulders, 90 × 100 on the stage, stored
+at 180 × 200:
+
+- the head of each pose was placed by eye on the sheet (its middle, the top of its hair or
+  hat, its chin);
+- the portrait runs from a little above the head to well below the chin, 1.75 heads tall
+  and 0.9 of that wide, centred on the head, the same size for all three poses (the first
+  pose's head sets it);
+- only its own pose's pixels are kept, on a transparent background: the bubble paints the
+  panel behind it in the Region's colour.
+
+Happy (holding the kite) is shown by default, celebrating (cheering) once the level is
+done, and disappointed (drooping) when the Cloudling's kite did not get through; Hannah's,
+Rafael's and Gabriel's drooping faces are angry. The hooded Cloudling glares, snickers
+when he gets in, and is furious when he is stopped.

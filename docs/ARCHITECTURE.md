@@ -50,7 +50,9 @@ something; if the UI needs to know, the engine returns it.
    each tick's kites on the ground and the clock, takes their paths from the engine's
    representative journeys, and blends their sounds into a few voices.
 6. **Afterwards**, clicking a Cloudling opens the trace inspector, which lists the same
-   trace steps as text.
+   trace steps as text. At any time, clicking a Cloudling also opens its speech bubble,
+   with its face where it has one: `src/game/speech.ts` decides when the bubble opens and
+   closes, and which face and words it shows (ADR 0059).
 
 ## Where things live
 
