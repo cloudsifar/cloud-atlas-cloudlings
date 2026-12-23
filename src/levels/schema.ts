@@ -42,7 +42,7 @@ export const REGION_NAMES: Record<RegionCode, string> = {
 
 /**
  * What a Cloudling does from a later narrator step on (Level 12: the anonymous Cloudling
- * tries something new at each phase, and at last books a ticket, his hood down and his
+ * tries something new at each phase, and at last books a ticket, her hood down and her
  * name known). Each field given replaces the kite's own; null takes it away. Turns apply
  * in order, each from its step on.
  */
@@ -164,7 +164,7 @@ export type Kite = {
   appearsAt?: string
   /**
    * The black hoodie, whatever kite it flies (Level 12's anonymous Cloudling): `up`, only
-   * the eyes show; `down`, his face does, as when he books a ticket with a green kite.
+   * the eyes show; `down`, her face does, as when she books a ticket with a green kite.
    * Left out, the look follows `kind`.
    */
   hood?: 'up' | 'down'

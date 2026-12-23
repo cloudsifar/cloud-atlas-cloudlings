@@ -277,7 +277,7 @@ export function drawArtBetween(
 
 /**
  * How a Cloudling looks: its kite's side, or `hood-down`, the black hoodie with the hood
- * lowered and the face showing (Level 12's anonymous Cloudling, once he books a ticket).
+ * lowered and the face showing (Level 12's anonymous Cloudling, Akane, once she books a ticket).
  * The hostile side's pictures are the hooded Cloudling's, and the operator's are Thiago's
  * (Level 9), the game's only operator, in a distinct hat with a box kite.
  */

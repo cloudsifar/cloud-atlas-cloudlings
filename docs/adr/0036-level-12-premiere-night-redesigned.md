@@ -166,3 +166,7 @@ Sources added for these: [target tracking can't scale on missing data](https://d
 
 **Superseded in part by ADR 0042 (9 December 2026).** The bucket spans the full height of
 its column, and CloudWatch's readout stands on a board beside the station's post.
+
+**Addendum, 23 December 2026 (ADR 0058).** The anonymous Cloudling is a woman, Akane, not
+Kenji (Simon). The night's summary says "She booked a ticket", and her name on the grass
+is Akane.

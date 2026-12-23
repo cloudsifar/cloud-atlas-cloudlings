@@ -281,7 +281,7 @@
     },
     {
       "id": "full-film",
-      "text": "Did you see the anonymous Cloudling? Level 10's stranger is back, after the full film. He asked the edge for full-film-2160p.mp4 and got 403 Access Denied, not 404 Not Found: without leave to list the bucket, S3 won't say whether a file exists. He can't even tell. (It was never here.)",
+      "text": "Did you see the anonymous Cloudling? Level 10's stranger is back, after the full film. She asked the edge for full-film-2160p.mp4 and got 403 Access Denied, not 404 Not Found: without leave to list the bucket, S3 won't say whether a file exists. She can't even tell. (It was never here.)",
       "advanceWhen": {
         "kind": "acknowledged"
       },
@@ -487,7 +487,7 @@
     },
     {
       "id": "list-lesson",
-      "text": "The anonymous Cloudling asked preview-bucket itself for a list of everything in it. A list (s3:ListBucket) shows every file's name, which is why AWS calls denying public listing a best practice. Block Public Access refused him, and the policy grants the distribution reading single files, nothing more.",
+      "text": "The anonymous Cloudling asked preview-bucket itself for a list of everything in it. A list (s3:ListBucket) shows every file's name, which is why AWS calls denying public listing a best practice. Block Public Access refused her, and the policy grants the distribution reading single files, nothing more.",
       "advanceWhen": {
         "kind": "acknowledged"
       },
@@ -544,7 +544,7 @@
     },
     {
       "id": "ssh-lesson",
-      "text": "He tried SSH, port 22, on the booking servers. They have no public address, so the only way in is the load balancer, and its security group lets in HTTPS and nothing else. No shell for him. The studio's own people would use Session Manager: no open port at all.",
+      "text": "She tried SSH, port 22, on the booking servers. They have no public address, so the only way in is the load balancer, and its security group lets in HTTPS and nothing else. No shell for her. The studio's own people would use Session Manager: no open port at all.",
       "advanceWhen": {
         "kind": "acknowledged"
       }
@@ -602,7 +602,7 @@
     },
     {
       "id": "edge-numbers",
-      "text": "Meanwhile the edge served the preview {preview-views} times: {edge-terabytes} TB, sent from places near the viewers. The bucket itself was asked for each file {requests-per-file} times. And the anonymous Cloudling? He booked a ticket for Saturday, and a paying customer has a name: Kenji. Hood down, green kite.",
+      "text": "Meanwhile the edge served the preview {preview-views} times: {edge-terabytes} TB, sent from places near the viewers. The bucket itself was asked for each file {requests-per-file} times. And the anonymous Cloudling? She booked a ticket for Saturday, and a paying customer has a name: Akane. Hood down, green kite.",
       "advanceWhen": {
         "kind": "acknowledged"
       }
@@ -869,7 +869,7 @@
           "atStep": "night",
           "kind": "friendly",
           "hood": "down",
-          "name": "Kenji, ticket holder",
+          "name": "Akane, ticket holder",
           "port": 443,
           "backendCall": {
             "destinationId": "bookings-db"
@@ -877,7 +877,7 @@
           "label": "books a ticket for Saturday's showing",
           "says": "Fine. If I can't download it, I'll go and see it. Properly.",
           "saysAfter": {
-            "delivered": "One ticket, Saturday, 19:30. The name's Kenji.",
+            "delivered": "One ticket, Saturday, 19:30. The name's Akane.",
             "failed": "Even buying a ticket doesn't work?"
           },
           "labelAfter": {

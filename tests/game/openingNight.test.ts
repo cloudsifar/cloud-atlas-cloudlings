@@ -34,7 +34,7 @@ import {
   setTargetRegistered,
   setWebAclRule,
 } from '../../src/game/edits'
-import { minutesOfDay, lightAt, timeOfDayAt } from '../../src/game/light'
+import { minutesOfDay, lightAt, shadowStrength, timeOfDayAt } from '../../src/game/light'
 import { wellArchitectedShortfalls } from '../../src/game/starShortfalls'
 import { createStore, narrationTextFor, type Store } from '../../src/game/store'
 import { LEVELS, narrationFigures, runLevel } from '../../src/levels'
@@ -357,6 +357,32 @@ describe('Level 12’s light', () => {
     expect(lightAt(at('bookings')).dusk).toBeGreaterThan(0.5)
     expect(lightAt(minutesOfDay('19:30')).night).toBeGreaterThan(0.8)
     expect(lightAt(minutesOfDay('00:30')).night).toBe(1)
-    expect(lightAt(at('morning'))).toEqual({ dusk: 0, night: 0 })
+    // In the morning the sun casts the Cloudlings' shadows again (ADR 0058).
+    expect(lightAt(at('morning'))).toEqual({ dusk: 0, night: 0, shadow: 1 })
+  })
+
+  // Simon, 23 December 2026: "when it's dusk and night time the shadow disappears".
+  it('casts the Cloudlings’ shadows until dusk, and none from its height through the night', () => {
+    const shadow = (clock: string) => shadowStrength('ap-northeast-1', minutesOfDay(clock))
+    expect(shadow('16:00')).toBe(shadowStrength('ap-northeast-1', null))
+    expect(shadow('17:30')).toBeGreaterThan(0)
+    expect(shadow('17:30')).toBeLessThan(shadow('16:00'))
+    for (const clock of ['18:15', '19:00', '19:30', '22:00', '00:30'])
+      expect({ clock, shadow: shadow(clock) }).toEqual({ clock, shadow: 0 })
+  })
+})
+
+describe('the Cloudlings’ shadows in each Region’s light', () => {
+  // "dark shadow for brazil, very light shadow for frankfurt since it's overcast in
+  // october, and mid range for the others".
+  it('falls darkest in São Paulo, lightest in Frankfurt, between the two elsewhere', () => {
+    const [virginia, frankfurt, saoPaulo, tokyo] = (
+      ['us-east-1', 'eu-central-1', 'sa-east-1', 'ap-northeast-1'] as const
+    ).map((region) => shadowStrength(region, null))
+    expect(frankfurt).toBeGreaterThan(0)
+    for (const middling of [virginia!, tokyo!]) {
+      expect(middling).toBeGreaterThan(frankfurt! * 1.5)
+      expect(middling).toBeLessThan(saoPaulo! / 1.3)
+    }
   })
 })

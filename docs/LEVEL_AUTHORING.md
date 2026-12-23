@@ -287,14 +287,14 @@ frame 12." }`. What the Cloudling says when clicked once its kite has landed, if
   step order. Each turn gives `atStep` and the fields that change (`kind`, `destinationId`,
   `address`, `object`, `port`, `action`, `backendCall`, `label`, `says`, `saysAfter`,
   `labelAfter`, `hood`, `name`); `null` takes a field away. The anonymous Cloudling tries a
-  new trick at each phase and, at the night, turns friendly and books a ticket: his hood
-  comes down, and his name shows, because a paying customer has one. Reaching a turn's
+  new trick at each phase and, at the night, turns friendly and books a ticket: her hood
+  comes down, and her name shows, because a paying customer has one. Reaching a turn's
   step marks the last flight out of date.
 - `hood` (optional, Level 12): `"up"`, drawn in the black hoodie with only the eyes
   showing, whatever kite it flies; `"down"`, the hoodie with the face showing. Left out,
   the look follows `kind`. A Cloudling with no comma in its `name` ("The anonymous
-  Cloudling") has the whole name lettered beneath it; "Kenji, ticket holder" shows
-  "Kenji".
+  Cloudling") has the whole name lettered beneath it; "Akane, ticket holder" shows
+  "Akane".
 - `look` (optional): who the Cloudling is, when it has pictures of its own, the same in
   every level it is in: `"lena"` draws `cloudling.lena.idle`, `.cheer` and `.droop` from
   `assets/manifest.json`. Lower-case words joined by hyphens; N. Virginia's three, whom

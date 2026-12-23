@@ -78,7 +78,7 @@ Tokyo's, with an identity of its own.
   - private subnets that need no route to the internet at all.
 - It opened with "From here on you get a goal and hints, not steps", which Levels 5 and 6
   contradict with explicit instructions. The line is gone.
-- Tokyo has a cast (Aoi, Mei, Kaito, Kenji). No Frankfurt Cloudling has a name.
+- Tokyo has a cast (Aoi, Mei, Kaito, Akane). No Frankfurt Cloudling has a name.
 
 ### The chapter
 
@@ -568,7 +568,7 @@ Cloudling's SSH try; the morning's figures are the player's own. On 6 December, 
 Simon: the edge moved low (Route 53's fog lowest, CloudFront just above it, in the public
 band); the film is named, _Yukidako_ (Snow Kite), at yukidako.jp; and the hooded
 Cloudling became the anonymous Cloudling, who at the end lowers his hood and has a name,
-Kenji.
+Kenji. On 23 December Simon made her a woman, Akane.
 
 **The story.** Hatsuyuki Studio's short, _Yukidako_ (Snow Kite), opens a film festival. Its
 domain is yukidako.jp. The studio has block-booked
@@ -611,8 +611,8 @@ each try teaches a lesson:
 - a list of the bucket: the policy grants reading single files, not listing;
 - a booking server's SSH door: the security groups.
 
-At the end he books a ticket: his hood comes down, his kite is green, and his name shows,
-Kenji, because a paying customer has one.
+At the end she books a ticket: her hood comes down, her kite is green, and her name shows,
+Akane, because a paying customer has one.
 
 **Objectives (★1):**
 

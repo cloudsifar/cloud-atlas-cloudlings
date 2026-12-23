@@ -733,6 +733,15 @@ export function cidrLabelRect(vpc: Rect = SKY.vpc): Rect {
   return { x: vpc.x + vpc.width - 250, y: vpc.y - 26, width: 168, height: 22 }
 }
 
+/**
+ * How tall a Cloudling stands, feet to the top of its head (Simon, 23 December 2026: 72,
+ * up from the placeholder's 58, so his painted faces read). Anonymous Cloudlings in a
+ * crowd stand between 58 and 80, a child to a tall man, each cut to its own height
+ * (ADR 0058). The speech bubbles' tails and the area a click finds a Cloudling in follow
+ * this height.
+ */
+export const CLOUDLING_HEIGHT = 72
+
 /** Where a Cloudling stands, for ground positions 0 (left) to 6 (right). */
 export function cloudlingPosition(groundPosition: number): Point {
   return { x: 290 + groundPosition * 112, y: SKY.groundY }

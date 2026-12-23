@@ -79,3 +79,7 @@ None had been drawn; the placeholders were drawn in code.
   not a side's own name or `costume`. The art tests check that every look in a level has
   a picture for each mood, with a hand, at twice its box. They also check that no
   picture is of someone no level uses, and that only the airborne cheers bounce.
+
+**Superseded in part by ADR 0058 (23 December 2026).** Cloudlings stand 72 pixels tall,
+each sheet cut to its character's own height (a crowd's faces from 58 to 80), and every
+Cloudling casts a shadow.

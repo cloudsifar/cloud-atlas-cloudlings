@@ -128,7 +128,7 @@ const viewer = (object?: string, overrides: Partial<Flow> = {}): Flow => ({
   ...overrides,
 })
 
-/** The anonymous Cloudling, asking for something he shouldn't have. */
+/** The anonymous Cloudling, asking for something she shouldn't have. */
 const anonymous = (object?: string, overrides: Partial<Flow> = {}): Flow =>
   viewer(object, {
     id: 'anonymous',

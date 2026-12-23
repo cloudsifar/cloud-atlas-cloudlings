@@ -21,7 +21,7 @@ import {
   type CloudlingSide,
   type KiteSide,
 } from './art'
-import type { CloudGenus } from './layout'
+import { CLOUDLING_HEIGHT, type CloudGenus } from './layout'
 
 export const PENCIL = '#55525f'
 /**
@@ -506,10 +506,53 @@ export type Mood = 'idle' | 'cheer' | 'droop' | 'stamp' | 'snicker'
 const SKIN = '#bdb6d0' // soft cloud grey-lilac: belongs to no region and suits them all
 const HAIR = '#5b5470'
 
+/** The placeholder Cloudling is drawn 58 pixels tall, and scaled to the cast's height. */
+const PLACEHOLDER_HEIGHT = 58
+const GROWN = CLOUDLING_HEIGHT / PLACEHOLDER_HEIGHT
+
 /** How high a cheering Cloudling jumps, in pixels, and how fast (milliseconds a radian). */
-const JUMP = { height: 9, pace: 110 }
+export const JUMP = { height: 9 * GROWN, pace: 110 }
 /** How far a stamping Cloudling shakes from side to side, and how fast. */
-const SHAKE = { width: 2.5, pace: 35 }
+export const SHAKE = { width: 2.5 * GROWN, pace: 35 }
+
+/**
+ * A Cloudling's shadow (Simon, 23 December 2026: "just an oblong underneath will do,
+ * assuming mid day sun"): a soft oval on the ground under its feet, the width and depth
+ * of it, `strength` as dark as it gets at its middle (`shadowStrength`, by the Region's
+ * light and the time of day). `stands` is how tall the Cloudling stands; one lying down
+ * (`lying`, its picture's width) casts a longer one. Off the ground, mid-jump (`air`, 0 to
+ * 1), it is smaller and fainter.
+ */
+export function shadowOf(
+  stands: number,
+  strength: number,
+  options: { lying?: number; air?: number } = {},
+): { width: number; depth: number; strength: number } {
+  const air = options.air ?? 0
+  const width = options.lying ? options.lying * 0.9 : stands * 0.38
+  const depth = stands * (options.lying ? 0.13 : 0.09)
+  return { width: width * (1 - 0.2 * air), depth, strength: strength * (1 - 0.35 * air) }
+}
+
+function drawShadow(
+  context: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  shadow: { width: number; depth: number; strength: number },
+): void {
+  if (shadow.strength <= 0) return
+  const radius = shadow.width / 2
+  context.save()
+  context.translate(x, y)
+  context.scale(1, shadow.depth / shadow.width)
+  const shade = context.createRadialGradient(0, 0, 0, 0, 0, radius)
+  shade.addColorStop(0, `rgba(24, 30, 18, ${shadow.strength})`)
+  shade.addColorStop(0.55, `rgba(24, 30, 18, ${shadow.strength * 0.8})`)
+  shade.addColorStop(1, 'rgba(24, 30, 18, 0)')
+  context.fillStyle = shade
+  context.fillRect(-radius, -radius, radius * 2, radius * 2)
+  context.restore()
+}
 
 /**
  * Draws a Cloudling with its feet at (x, y) and returns the hand that holds the string.
@@ -528,6 +571,8 @@ export function drawCloudling(
   region?: string,
   /** Who the Cloudling is, if it has pictures of its own (`look` in its level: `lena`). */
   look?: string,
+  /** How dark its shadow is at its middle (`shadowStrength`); none at 0. */
+  shadow = 0,
 ): { x: number; y: number } {
   // Final art first: the Cloudling's own picture for the mood, or its side's; the region's
   // costume over the shared friendly one; and the hand where the picture says it is. A
@@ -540,6 +585,21 @@ export function drawCloudling(
   const jump = mood === 'cheer' ? Math.abs(Math.sin(time / JUMP.pace)) * JUMP.height : 0
   const shake = mood === 'stamp' ? Math.sin(time / SHAKE.pace) * SHAKE.width : 0
   const placed = { x: x + shake, y: ART[art].bounce ? y - jump : y }
+  // The shadow first, on the ground under the feet, whether the Cloudling is on the ground
+  // or in the air. Its size is the Cloudling's standing height: its idle picture's, which
+  // is its own height (a child's, a tall man's), or the cast's, until the picture loads.
+  const pictured = artPicture(art) !== null
+  const stands = pictured ? ART[cloudlingArtId(side, 'idle', look)].height : CLOUDLING_HEIGHT
+  const entry = ART[art]
+  drawShadow(
+    context,
+    x + shake,
+    y,
+    shadowOf(stands, shadow, {
+      lying: pictured && entry.width > entry.height ? entry.width : undefined,
+      air: (pictured ? entry.bounce : mood === 'cheer') ? jump / JUMP.height : 0,
+    }),
+  )
   if (drawArtAt(context, art, placed, { time })) {
     // Only the shared friendly body wears the region's costume; a picture of someone
     // in particular (Lena, Thiago, the hooded Cloudling) is painted in their own clothes.
@@ -553,11 +613,14 @@ export function drawCloudling(
       }
     )
   }
+  // The placeholder, drawn at its own size about its feet and scaled to the cast's.
   const sag = mood === 'droop' ? 4 : 0
-  const feetY = y - jump
-  const centreX = x + shake
+  const feetY = 0
+  const centreX = 0
 
   context.save()
+  context.translate(x + shake, y - jump)
+  context.scale(GROWN, GROWN)
   context.lineCap = 'round'
   context.lineJoin = 'round'
   context.strokeStyle = PENCIL
@@ -664,7 +727,7 @@ export function drawCloudling(
     context.stroke()
   }
   context.restore()
-  return hand
+  return { x: x + shake + hand.x * GROWN, y: y - jump + hand.y * GROWN }
 }
 
 export type KiteState = 'flying' | 'crumpled' | 'tangled' | 'netted'

@@ -243,8 +243,8 @@
     },
     "cloudling.friendly.idle": {
       "file": null,
-      "width": 34,
-      "height": 58,
+      "width": 42,
+      "height": 72,
       "anchor": [0.5, 1],
       "frames": 1,
       "fps": 8,
@@ -257,8 +257,8 @@
     },
     "cloudling.friendly.cheer": {
       "file": null,
-      "width": 34,
-      "height": 58,
+      "width": 42,
+      "height": 72,
       "anchor": [0.5, 1],
       "frames": 4,
       "fps": 8,
@@ -271,8 +271,8 @@
     },
     "cloudling.friendly.droop": {
       "file": null,
-      "width": 34,
-      "height": 58,
+      "width": 42,
+      "height": 72,
       "anchor": [0.5, 1],
       "frames": 1,
       "fps": 8,
@@ -285,9 +285,9 @@
     },
     "cloudling.hostile.idle": {
       "file": "cloudling-hooded-idle.webp",
-      "width": 28,
-      "height": 66,
-      "anchor": [0.42, 0.98],
+      "width": 32,
+      "height": 74,
+      "anchor": [0.42, 0.99],
       "points": {
         "hand": [0.9, 0.29]
       },
@@ -297,11 +297,11 @@
     },
     "cloudling.hostile.stamp": {
       "file": "cloudling-hooded-stamp.webp",
-      "width": 34,
-      "height": 62,
+      "width": 38,
+      "height": 71,
       "anchor": [0.5, 0.98],
       "points": {
-        "hand": [0.9, 0.51]
+        "hand": [0.91, 0.51]
       },
       "group": "Cloudlings",
       "priority": 1,
@@ -309,8 +309,8 @@
     },
     "cloudling.hostile.snicker": {
       "file": "cloudling-hooded-snicker.webp",
-      "width": 24,
-      "height": 60,
+      "width": 27,
+      "height": 69,
       "anchor": [0.52, 0.98],
       "points": {
         "hand": [0.8, 0.62]
@@ -321,8 +321,8 @@
     },
     "cloudling.hood-down.idle": {
       "file": null,
-      "width": 34,
-      "height": 58,
+      "width": 42,
+      "height": 72,
       "anchor": [0.5, 1],
       "frames": 1,
       "fps": 8,
@@ -331,12 +331,12 @@
       },
       "group": "Cloudlings",
       "priority": 2,
-      "description": "Level 12's anonymous Cloudling, once he books a ticket: the black hoodie, hood down, his face showing, holding the string of a green kite."
+      "description": "Level 12's anonymous Cloudling, Akane, once she books a ticket: the black hoodie, hood down, her face showing, holding the string of a green kite."
     },
     "cloudling.hood-down.cheer": {
       "file": null,
-      "width": 34,
-      "height": 58,
+      "width": 42,
+      "height": 72,
       "anchor": [0.5, 1],
       "frames": 4,
       "fps": 8,
@@ -345,12 +345,12 @@
       },
       "group": "Cloudlings",
       "priority": 2,
-      "description": "The anonymous Cloudling with his hood down, jumping and cheering: his ticket is booked."
+      "description": "Akane, the anonymous Cloudling, with her hood down, jumping and cheering: her ticket is booked."
     },
     "cloudling.hood-down.droop": {
       "file": null,
-      "width": 34,
-      "height": 58,
+      "width": 42,
+      "height": 72,
       "anchor": [0.5, 1],
       "frames": 1,
       "fps": 8,
@@ -359,15 +359,15 @@
       },
       "group": "Cloudlings",
       "priority": 2,
-      "description": "The anonymous Cloudling with his hood down, drooping: his booking was stopped or timed out."
+      "description": "Akane, the anonymous Cloudling, with her hood down, drooping: her booking was stopped or timed out."
     },
     "cloudling.operator.idle": {
       "file": "cloudling-thiago-idle.webp",
-      "width": 27,
-      "height": 61,
-      "anchor": [0.47, 0.98],
+      "width": 33,
+      "height": 74,
+      "anchor": [0.47, 0.99],
       "points": {
-        "hand": [0.9, 0.27]
+        "hand": [0.91, 0.27]
       },
       "group": "Cloudlings",
       "priority": 1,
@@ -375,12 +375,12 @@
     },
     "cloudling.operator.cheer": {
       "file": "cloudling-thiago-cheer.webp",
-      "width": 34,
-      "height": 60,
+      "width": 41,
+      "height": 73,
       "anchor": [0.44, 0.98],
       "bounce": true,
       "points": {
-        "hand": [0.87, 0.06]
+        "hand": [0.88, 0.05]
       },
       "group": "Cloudlings",
       "priority": 1,
@@ -388,11 +388,11 @@
     },
     "cloudling.operator.droop": {
       "file": "cloudling-thiago-droop.webp",
-      "width": 23,
-      "height": 58,
+      "width": 28,
+      "height": 71,
       "anchor": [0.6, 0.98],
       "points": {
-        "hand": [0.86, 0.57]
+        "hand": [0.87, 0.57]
       },
       "group": "Cloudlings",
       "priority": 1,
@@ -400,9 +400,9 @@
     },
     "cloudling.virginia-1.idle": {
       "file": "cloudling-virginia-1-idle.webp",
-      "width": 28,
-      "height": 62,
-      "anchor": [0.47, 0.98],
+      "width": 34,
+      "height": 74,
+      "anchor": [0.47, 0.99],
       "points": {
         "hand": [0.91, 0.28]
       },
@@ -412,12 +412,12 @@
     },
     "cloudling.virginia-1.cheer": {
       "file": "cloudling-virginia-1-cheer.webp",
-      "width": 35,
-      "height": 60,
+      "width": 42,
+      "height": 73,
       "anchor": [0.46, 0.98],
       "bounce": true,
       "points": {
-        "hand": [0.87, 0.06]
+        "hand": [0.88, 0.06]
       },
       "group": "Cloudlings: the cast",
       "priority": 1,
@@ -425,11 +425,11 @@
     },
     "cloudling.virginia-1.droop": {
       "file": "cloudling-virginia-1-droop.webp",
-      "width": 22,
-      "height": 60,
-      "anchor": [0.51, 0.97],
+      "width": 26,
+      "height": 72,
+      "anchor": [0.51, 0.98],
       "points": {
-        "hand": [0.84, 0.58]
+        "hand": [0.85, 0.58]
       },
       "group": "Cloudlings: the cast",
       "priority": 1,
@@ -437,9 +437,9 @@
     },
     "cloudling.virginia-2.idle": {
       "file": "cloudling-virginia-2-idle.webp",
-      "width": 28,
-      "height": 62,
-      "anchor": [0.47, 0.98],
+      "width": 34,
+      "height": 74,
+      "anchor": [0.47, 0.99],
       "points": {
         "hand": [0.91, 0.28]
       },
@@ -449,12 +449,12 @@
     },
     "cloudling.virginia-2.cheer": {
       "file": "cloudling-virginia-2-cheer.webp",
-      "width": 35,
-      "height": 60,
+      "width": 41,
+      "height": 72,
       "anchor": [0.46, 0.98],
       "bounce": true,
       "points": {
-        "hand": [0.87, 0.07]
+        "hand": [0.88, 0.07]
       },
       "group": "Cloudlings: the cast",
       "priority": 1,
@@ -462,11 +462,11 @@
     },
     "cloudling.virginia-2.droop": {
       "file": "cloudling-virginia-2-droop.webp",
-      "width": 21,
-      "height": 59,
+      "width": 24,
+      "height": 71,
       "anchor": [0.54, 0.98],
       "points": {
-        "hand": [0.86, 0.6]
+        "hand": [0.88, 0.6]
       },
       "group": "Cloudlings: the cast",
       "priority": 1,
@@ -474,11 +474,11 @@
     },
     "cloudling.virginia-3.idle": {
       "file": "cloudling-virginia-3-idle.webp",
-      "width": 27,
-      "height": 62,
-      "anchor": [0.47, 0.98],
+      "width": 32,
+      "height": 74,
+      "anchor": [0.47, 0.99],
       "points": {
-        "hand": [0.9, 0.28]
+        "hand": [0.91, 0.28]
       },
       "group": "Cloudlings: the cast",
       "priority": 1,
@@ -486,12 +486,12 @@
     },
     "cloudling.virginia-3.cheer": {
       "file": "cloudling-virginia-3-cheer.webp",
-      "width": 34,
-      "height": 61,
+      "width": 40,
+      "height": 73,
       "anchor": [0.46, 0.98],
       "bounce": true,
       "points": {
-        "hand": [0.87, 0.07]
+        "hand": [0.88, 0.07]
       },
       "group": "Cloudlings: the cast",
       "priority": 1,
@@ -499,11 +499,11 @@
     },
     "cloudling.virginia-3.droop": {
       "file": "cloudling-virginia-3-droop.webp",
-      "width": 23,
-      "height": 61,
+      "width": 27,
+      "height": 73,
       "anchor": [0.59, 0.98],
       "points": {
-        "hand": [0.85, 0.57]
+        "hand": [0.86, 0.57]
       },
       "group": "Cloudlings: the cast",
       "priority": 1,
@@ -511,9 +511,9 @@
     },
     "cloudling.lena.idle": {
       "file": "cloudling-lena-idle.webp",
-      "width": 27,
-      "height": 61,
-      "anchor": [0.47, 0.98],
+      "width": 33,
+      "height": 74,
+      "anchor": [0.47, 0.99],
       "points": {
         "hand": [0.9, 0.28]
       },
@@ -523,12 +523,12 @@
     },
     "cloudling.lena.cheer": {
       "file": "cloudling-lena-cheer.webp",
-      "width": 34,
-      "height": 61,
+      "width": 41,
+      "height": 74,
       "anchor": [0.45, 0.98],
       "bounce": true,
       "points": {
-        "hand": [0.86, 0.07]
+        "hand": [0.87, 0.06]
       },
       "group": "Cloudlings: the cast",
       "priority": 1,
@@ -536,11 +536,11 @@
     },
     "cloudling.lena.droop": {
       "file": "cloudling-lena-droop.webp",
-      "width": 20,
-      "height": 60,
+      "width": 24,
+      "height": 74,
       "anchor": [0.55, 0.98],
       "points": {
-        "hand": [0.86, 0.6]
+        "hand": [0.87, 0.6]
       },
       "group": "Cloudlings: the cast",
       "priority": 1,
@@ -548,11 +548,11 @@
     },
     "cloudling.felix.idle": {
       "file": "cloudling-felix-idle.webp",
-      "width": 26,
-      "height": 61,
-      "anchor": [0.43, 0.98],
+      "width": 31,
+      "height": 74,
+      "anchor": [0.43, 0.99],
       "points": {
-        "hand": [0.88, 0.27]
+        "hand": [0.89, 0.27]
       },
       "group": "Cloudlings: the cast",
       "priority": 1,
@@ -560,12 +560,12 @@
     },
     "cloudling.felix.cheer": {
       "file": "cloudling-felix-cheer.webp",
-      "width": 32,
-      "height": 58,
+      "width": 39,
+      "height": 71,
       "anchor": [0.48, 0.98],
       "bounce": true,
       "points": {
-        "hand": [0.88, 0.06]
+        "hand": [0.89, 0.06]
       },
       "group": "Cloudlings: the cast",
       "priority": 1,
@@ -573,8 +573,8 @@
     },
     "cloudling.felix.droop": {
       "file": "cloudling-felix-droop.webp",
-      "width": 20,
-      "height": 59,
+      "width": 25,
+      "height": 72,
       "anchor": [0.53, 0.98],
       "points": {
         "hand": [0.86, 0.6]
@@ -585,11 +585,11 @@
     },
     "cloudling.hannah.idle": {
       "file": "cloudling-hannah-idle.webp",
-      "width": 27,
-      "height": 60,
-      "anchor": [0.48, 0.98],
+      "width": 33,
+      "height": 74,
+      "anchor": [0.48, 0.99],
       "points": {
-        "hand": [0.9, 0.26]
+        "hand": [0.91, 0.26]
       },
       "group": "Cloudlings: the cast",
       "priority": 1,
@@ -597,12 +597,12 @@
     },
     "cloudling.hannah.cheer": {
       "file": "cloudling-hannah-cheer.webp",
-      "width": 39,
-      "height": 61,
-      "anchor": [0.52, 0.98],
+      "width": 48,
+      "height": 76,
+      "anchor": [0.52, 0.99],
       "bounce": true,
       "points": {
-        "hand": [0.88, 0.08]
+        "hand": [0.89, 0.08]
       },
       "group": "Cloudlings: the cast",
       "priority": 1,
@@ -610,11 +610,11 @@
     },
     "cloudling.hannah.droop": {
       "file": "cloudling-hannah-droop.webp",
-      "width": 33,
-      "height": 58,
+      "width": 40,
+      "height": 72,
       "anchor": [0.5, 0.98],
       "points": {
-        "hand": [0.89, 0.52]
+        "hand": [0.9, 0.52]
       },
       "group": "Cloudlings: the cast",
       "priority": 1,
@@ -622,11 +622,11 @@
     },
     "cloudling.jonas.idle": {
       "file": "cloudling-jonas-idle.webp",
-      "width": 28,
-      "height": 60,
-      "anchor": [0.46, 0.98],
+      "width": 34,
+      "height": 74,
+      "anchor": [0.46, 0.99],
       "points": {
-        "hand": [0.9, 0.25]
+        "hand": [0.91, 0.25]
       },
       "group": "Cloudlings: the cast",
       "priority": 1,
@@ -634,8 +634,8 @@
     },
     "cloudling.jonas.cheer": {
       "file": "cloudling-jonas-cheer.webp",
-      "width": 32,
-      "height": 62,
+      "width": 40,
+      "height": 77,
       "anchor": [0.48, 0.98],
       "points": {
         "hand": [0.85, 0.08]
@@ -646,11 +646,11 @@
     },
     "cloudling.jonas.droop": {
       "file": "cloudling-jonas-droop.webp",
-      "width": 25,
-      "height": 59,
+      "width": 30,
+      "height": 74,
       "anchor": [0.47, 0.98],
       "points": {
-        "hand": [0.7, 0.37]
+        "hand": [0.71, 0.37]
       },
       "group": "Cloudlings: the cast",
       "priority": 1,
@@ -658,8 +658,8 @@
     },
     "cloudling.visitor-woman.idle": {
       "file": "cloudling-visitor-woman-idle.webp",
-      "width": 27,
-      "height": 60,
+      "width": 31,
+      "height": 68,
       "anchor": [0.46, 0.98],
       "points": {
         "hand": [0.89, 0.25]
@@ -670,8 +670,8 @@
     },
     "cloudling.visitor-woman.cheer": {
       "file": "cloudling-visitor-woman-cheer.webp",
-      "width": 32,
-      "height": 58,
+      "width": 37,
+      "height": 67,
       "anchor": [0.47, 0.98],
       "bounce": true,
       "points": {
@@ -683,8 +683,8 @@
     },
     "cloudling.visitor-woman.droop": {
       "file": "cloudling-visitor-woman-droop.webp",
-      "width": 21,
-      "height": 58,
+      "width": 24,
+      "height": 67,
       "anchor": [0.49, 0.98],
       "points": {
         "hand": [0.86, 0.6]
@@ -695,9 +695,9 @@
     },
     "cloudling.visitor-man.idle": {
       "file": "cloudling-visitor-man-idle.webp",
-      "width": 29,
-      "height": 60,
-      "anchor": [0.44, 0.98],
+      "width": 35,
+      "height": 72,
+      "anchor": [0.44, 0.99],
       "points": {
         "hand": [0.91, 0.28]
       },
@@ -707,8 +707,8 @@
     },
     "cloudling.visitor-man.cheer": {
       "file": "cloudling-visitor-man-cheer.webp",
-      "width": 29,
-      "height": 59,
+      "width": 35,
+      "height": 72,
       "anchor": [0.47, 0.98],
       "points": {
         "hand": [0.8, 0.28]
@@ -719,8 +719,8 @@
     },
     "cloudling.visitor-man.droop": {
       "file": "cloudling-visitor-man-droop.webp",
-      "width": 25,
-      "height": 59,
+      "width": 30,
+      "height": 72,
       "anchor": [0.48, 0.98],
       "points": {
         "hand": [0.8, 0.52]
@@ -731,9 +731,9 @@
     },
     "cloudling.beatriz.idle": {
       "file": "cloudling-beatriz-idle.webp",
-      "width": 27,
-      "height": 63,
-      "anchor": [0.46, 0.98],
+      "width": 32,
+      "height": 74,
+      "anchor": [0.46, 0.99],
       "points": {
         "hand": [0.9, 0.29]
       },
@@ -743,12 +743,12 @@
     },
     "cloudling.beatriz.cheer": {
       "file": "cloudling-beatriz-cheer.webp",
-      "width": 34,
-      "height": 61,
+      "width": 40,
+      "height": 73,
       "anchor": [0.46, 0.98],
       "bounce": true,
       "points": {
-        "hand": [0.86, 0.07]
+        "hand": [0.87, 0.07]
       },
       "group": "Cloudlings: the cast",
       "priority": 1,
@@ -756,11 +756,11 @@
     },
     "cloudling.beatriz.droop": {
       "file": "cloudling-beatriz-droop.webp",
-      "width": 21,
-      "height": 61,
-      "anchor": [0.53, 0.98],
+      "width": 24,
+      "height": 73,
+      "anchor": [0.54, 0.98],
       "points": {
-        "hand": [0.85, 0.6]
+        "hand": [0.87, 0.6]
       },
       "group": "Cloudlings: the cast",
       "priority": 1,
@@ -768,11 +768,11 @@
     },
     "cloudling.larissa.idle": {
       "file": "cloudling-larissa-idle.webp",
-      "width": 27,
-      "height": 60,
-      "anchor": [0.47, 0.98],
+      "width": 33,
+      "height": 74,
+      "anchor": [0.47, 0.99],
       "points": {
-        "hand": [0.9, 0.25]
+        "hand": [0.91, 0.25]
       },
       "group": "Cloudlings: the cast",
       "priority": 1,
@@ -780,12 +780,12 @@
     },
     "cloudling.larissa.cheer": {
       "file": "cloudling-larissa-cheer.webp",
-      "width": 34,
-      "height": 61,
+      "width": 41,
+      "height": 76,
       "anchor": [0.46, 0.98],
       "bounce": true,
       "points": {
-        "hand": [0.87, 0.07]
+        "hand": [0.88, 0.07]
       },
       "group": "Cloudlings: the cast",
       "priority": 1,
@@ -793,11 +793,11 @@
     },
     "cloudling.larissa.droop": {
       "file": "cloudling-larissa-droop.webp",
-      "width": 22,
-      "height": 58,
+      "width": 27,
+      "height": 72,
       "anchor": [0.51, 0.98],
       "points": {
-        "hand": [0.85, 0.55]
+        "hand": [0.86, 0.55]
       },
       "group": "Cloudlings: the cast",
       "priority": 1,
@@ -805,11 +805,11 @@
     },
     "cloudling.camila.idle": {
       "file": "cloudling-camila-idle.webp",
-      "width": 27,
-      "height": 60,
-      "anchor": [0.48, 0.98],
+      "width": 33,
+      "height": 74,
+      "anchor": [0.48, 0.99],
       "points": {
-        "hand": [0.9, 0.26]
+        "hand": [0.91, 0.26]
       },
       "group": "Cloudlings: the cast",
       "priority": 1,
@@ -817,12 +817,12 @@
     },
     "cloudling.camila.cheer": {
       "file": "cloudling-camila-cheer.webp",
-      "width": 34,
-      "height": 61,
+      "width": 41,
+      "height": 75,
       "anchor": [0.45, 0.98],
       "bounce": true,
       "points": {
-        "hand": [0.87, 0.07]
+        "hand": [0.88, 0.06]
       },
       "group": "Cloudlings: the cast",
       "priority": 1,
@@ -830,8 +830,8 @@
     },
     "cloudling.camila.droop": {
       "file": "cloudling-camila-droop.webp",
-      "width": 26,
-      "height": 58,
+      "width": 32,
+      "height": 72,
       "anchor": [0.56, 0.98],
       "points": {
         "hand": [0.88, 0.64]
@@ -842,9 +842,9 @@
     },
     "cloudling.rafael.idle": {
       "file": "cloudling-rafael-idle.webp",
-      "width": 29,
-      "height": 61,
-      "anchor": [0.43, 0.98],
+      "width": 36,
+      "height": 74,
+      "anchor": [0.43, 0.99],
       "points": {
         "hand": [0.91, 0.27]
       },
@@ -854,8 +854,8 @@
     },
     "cloudling.rafael.cheer": {
       "file": "cloudling-rafael-cheer.webp",
-      "width": 40,
-      "height": 59,
+      "width": 49,
+      "height": 73,
       "anchor": [0.51, 0.98],
       "bounce": true,
       "points": {
@@ -867,11 +867,11 @@
     },
     "cloudling.rafael.droop": {
       "file": "cloudling-rafael-droop.webp",
-      "width": 28,
-      "height": 59,
-      "anchor": [0.53, 0.98],
+      "width": 34,
+      "height": 72,
+      "anchor": [0.53, 0.99],
       "points": {
-        "hand": [0.85, 0.55]
+        "hand": [0.86, 0.55]
       },
       "group": "Cloudlings: the cast",
       "priority": 1,
@@ -879,11 +879,11 @@
     },
     "cloudling.gabriel.idle": {
       "file": "cloudling-gabriel-idle.webp",
-      "width": 27,
-      "height": 60,
-      "anchor": [0.52, 0.98],
+      "width": 33,
+      "height": 74,
+      "anchor": [0.52, 0.99],
       "points": {
-        "hand": [0.9, 0.26]
+        "hand": [0.91, 0.26]
       },
       "group": "Cloudlings: the cast",
       "priority": 1,
@@ -891,11 +891,11 @@
     },
     "cloudling.gabriel.cheer": {
       "file": "cloudling-gabriel-cheer.webp",
-      "width": 32,
-      "height": 46,
-      "anchor": [0.51, 0.97],
+      "width": 39,
+      "height": 56,
+      "anchor": [0.51, 0.98],
       "points": {
-        "hand": [0.87, 0.43]
+        "hand": [0.88, 0.43]
       },
       "group": "Cloudlings: the cast",
       "priority": 1,
@@ -903,11 +903,11 @@
     },
     "cloudling.gabriel.droop": {
       "file": "cloudling-gabriel-droop.webp",
-      "width": 47,
-      "height": 33,
-      "anchor": [0.6, 0.96],
+      "width": 58,
+      "height": 40,
+      "anchor": [0.6, 0.97],
       "points": {
-        "hand": [0.82, 0.86]
+        "hand": [0.82, 0.87]
       },
       "group": "Cloudlings: the cast",
       "priority": 1,
@@ -915,8 +915,8 @@
     },
     "cloudling.costume.us-east-1": {
       "file": null,
-      "width": 34,
-      "height": 58,
+      "width": 42,
+      "height": 72,
       "anchor": [0.5, 1],
       "group": "Cloudlings",
       "priority": 2,
@@ -924,8 +924,8 @@
     },
     "cloudling.costume.eu-central-1": {
       "file": null,
-      "width": 34,
-      "height": 58,
+      "width": 42,
+      "height": 72,
       "anchor": [0.5, 1],
       "group": "Cloudlings",
       "priority": 2,
@@ -933,8 +933,8 @@
     },
     "cloudling.costume.sa-east-1": {
       "file": null,
-      "width": 34,
-      "height": 58,
+      "width": 42,
+      "height": 72,
       "anchor": [0.5, 1],
       "group": "Cloudlings",
       "priority": 2,
@@ -942,8 +942,8 @@
     },
     "cloudling.costume.ap-northeast-1": {
       "file": null,
-      "width": 34,
-      "height": 58,
+      "width": 42,
+      "height": 72,
       "anchor": [0.5, 1],
       "group": "Cloudlings",
       "priority": 2,

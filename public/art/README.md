@@ -187,9 +187,10 @@ holding, snickering and stamping). Each sheet is cut into three pictures (ADR 00
 
 - each pose is the sheet's next shape from the left, cut out on its own: any of another
   pose inside its box is masked out;
-- every pose of every sheet is scaled by one factor, so that a standing figure (about
-  1280 of a 1512-pixel sheet) is 58 pixels tall, the Cloudling's height on the stage, and
-  a character keeps its size from pose to pose;
+- every pose of a sheet is scaled by one factor, the one that makes its standing pose
+  the character's height (ADR 0058): 72 pixels, feet to the top of the head, for the
+  cast; a crowd's anonymous Cloudlings from 58 (a child) to 80 (a tall man). So a
+  character keeps its size from pose to pose;
 - each picture is the pose's own size, with a margin of a pixel, stored at twice that;
 - its anchor is the feet (the figure's centre of mass across, its lowest point down), and
   its `hand` was placed by eye where the string is held.
@@ -202,13 +203,14 @@ the operator's. Simon's sheets of 22 December 2026:
 - the hooded Cloudling, who flies the red kites;
 - N. Virginia's three, `virginia-1` to `virginia-3`, left to right in Levels 1–3;
 - Frankfurt's Lena, Felix, Hannah and Jonas, and two unnamed visitors to the book fair,
-  `visitor-woman` and `visitor-man`, who are also everyone else in the crowds of Levels
-  4–6 (`crowdLooks`);
+  `visitor-woman` (66 pixels tall) and `visitor-man` (70), who are also everyone else in
+  the crowds of Levels 4–6 (`crowdLooks`);
 - São Paulo's Beatriz, Larissa, Camila, Rafael, Gabriel and Thiago.
 
-A cheer painted in mid-air is marked `"bounce": true`, and the game bounces it. Jonas,
-the male visitor and Gabriel celebrate with their feet, or a knee, on the ground, so
-theirs are not. Gabriel kneels to cheer and lies on the ground to droop, his football
-with him, so his pictures are shaped differently from everyone else's. A new sheet drawn
-like these (three poses not touching, standing figures about 85% of its height) cuts the
-same way.
+The game draws every Cloudling's shadow itself, a soft oval under the feet, so a sheet
+should have none. A cheer painted in mid-air is marked `"bounce": true`, and the game
+bounces it. Jonas, the male visitor and Gabriel celebrate with their feet, or a knee, on
+the ground, so theirs are not. Gabriel kneels to cheer and lies on the ground to droop,
+his football with him, so his pictures are shaped differently from everyone else's. A
+new sheet drawn like these (three poses not touching, standing figures about 85% of its
+height) cuts the same way.

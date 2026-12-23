@@ -47,7 +47,7 @@ import {
   regionArtId,
   type CloudlingSide,
 } from './art'
-import { lightAt } from './light'
+import { lightAt, shadowStrength } from './light'
 import { canStartConnection } from './edits'
 import { CHECK_LABELS, splitName } from './labels'
 import { HALFTONE_OPACITY, INK, PAPER as UI_PAPER, REGION_UI, withOpacity } from './uiTheme'
@@ -57,6 +57,7 @@ import {
   bandOf,
   centreOf,
   cidrLabelRect,
+  CLOUDLING_HEIGHT,
   cloudlingPosition,
   databaseCaptionSide,
   databaseRect,
@@ -2111,12 +2112,17 @@ const FLOCK: [number, number][] = [
 
 /**
  * How a Cloudling is drawn: in the black hoodie when it wears one (Level 12's anonymous
- * Cloudling: hood up, then down once he books a ticket), otherwise by its kite's side.
+ * Cloudling: hood up, then down once she books a ticket), otherwise by its kite's side.
  */
 function lookOf(kite: Kite, side: CloudlingSide): CloudlingSide {
   if (kite.hood === 'up') return 'hostile'
   if (kite.hood === 'down') return 'hood-down'
   return side
+}
+
+/** How dark the Cloudlings' shadows are: the Region's light, gone at dusk (ADR 0058). */
+function cloudlingShadow(model: SkyViewModel): number {
+  return shadowStrength(model.level.region, model.minutesOfDay)
 }
 
 /**
@@ -2417,6 +2423,7 @@ function drawKiteAndCloudling(
     model.time,
     model.level.region,
     kite.look,
+    cloudlingShadow(model),
   )
   // A named Cloudling (Level 10's artists) carries its first name on the grass beneath it,
   // so the player can tell Aoi from Mei without opening a trace (Simon: the story named
@@ -2531,7 +2538,7 @@ function drawKiteAndCloudling(
         for (let row = 0; row < 4; row++)
           drawRain(
             context,
-            { x: feet.x, y: feet.y - 150 + row * 22 + late * 20 },
+            { x: feet.x, y: feet.y - CLOUDLING_HEIGHT - 92 + row * 22 + late * 20 },
             model.time + row * 40,
             1 - progress * 0.6,
           )
@@ -2753,9 +2760,10 @@ function drawCrowd(
       // ...and its own pictures (Hannah, Jonas); anyone else in the crowd is one of the
       // level's anonymous Cloudlings, in turn (ADR 0057).
       looks[member] ? looks[member].look : crowdLook(model.level, member),
+      cloudlingShadow(model),
     )
-    // ...and its name on the grass, as outside the crowd: Aoi, and Kenji once a booking
-    // has given him one (Level 12).
+    // ...and its name on the grass, as outside the crowd: Aoi, and Akane once a booking
+    // has given her one (Level 12).
     const known = looks[member]?.name
     if (known)
       caption(
@@ -2775,7 +2783,7 @@ function drawCrowd(
       if (phase < 900)
         drawRain(
           context,
-          { x: view.feet.x + 6, y: view.feet.y - 62 + (phase / 900) * 18 },
+          { x: view.feet.x + 6, y: view.feet.y - CLOUDLING_HEIGHT - 4 + (phase / 900) * 18 },
           model.time,
           1 - phase / 900,
         )
@@ -2803,6 +2811,7 @@ function drawCrowd(
       model.time,
       model.level.region,
       kite.look,
+      cloudlingShadow(model),
     )
     const rest = { x: feet.x + KITE_REST.right, y: feet.y - KITE_REST.up }
     drawString(context, hand, rest, 0, model.time)
@@ -3598,12 +3607,14 @@ function drawSpeech(
   const width = Math.max(speakerWidth, ...lines.map((line) => context.measureText(line).width)) + 22
   const plate = speaker ? 23 : 0
   const height = plate + lines.length * 17 + 14
-  const tipY = feet.y - 72
+  // The tail's tip just above the speaker's head.
+  const tipY = feet.y - CLOUDLING_HEIGHT - 14
   // Centred over the speaker's head and above its kite, so the bubble never sits over
   // the Cloudling beside it (Simon, Level 10: a bubble to the left of its speaker read
-  // as the neighbour's).
+  // as the neighbour's). It stands where it did over the placeholder, 130 pixels above
+  // the feet: the taller Cloudlings' tails are shorter (ADR 0058).
   const x = Math.min(Math.max(feet.x - width / 2, SKY.left + 6), SKY.right - width - 6)
-  const y = tipY - 58 - height
+  const y = feet.y - 130 - height
   const fadeIn = model.reducedMotion ? 1 : Math.min(1, speech.age / 140)
   const fadeOut = Math.min(1, (SPEECH_DURATION - speech.age) / 400)
   context.globalAlpha = Math.max(0, Math.min(fadeIn, fadeOut))

@@ -19,7 +19,7 @@ import {
   regionArtId,
   type ArtId,
 } from '../../src/game/art'
-import { GENUS_OF, spriteIdOf } from '../../src/game/layout'
+import { CLOUDLING_HEIGHT, GENUS_OF, spriteIdOf } from '../../src/game/layout'
 import { LEVELS, REGION_CODES } from '../../src/levels'
 
 const ids = Object.keys(ART) as ArtId[]
@@ -43,7 +43,7 @@ const MOODS = {
   hostile: ['idle', 'stamp', 'snicker'],
   // The operator (Level 9): answered or turned away, like a friendly Cloudling.
   operator: ['idle', 'cheer', 'droop'],
-  // Level 12's anonymous Cloudling with his hood down, booking like anyone.
+  // Level 12's anonymous Cloudling, Akane, with her hood down, booking like anyone.
   'hood-down': ['idle', 'cheer', 'droop'],
 }
 /** The kites' sides; a Cloudling with its hood down flies a green kite. */
@@ -182,6 +182,27 @@ describe('the cast: Cloudlings with pictures of their own', () => {
       // and the ball), at the foot of the picture but for a margin.
       expect(entry.anchor[1], id).toBeGreaterThan(0.95)
     }
+  })
+
+  // Simon, 23 December 2026: 72 pixels tall, and in the crowd "some are as much as 80
+  // pixels (tall men) and some only 58 pixels (short women or children)" (ADR 0058).
+  it('stands the cast at the Cloudlings’ height, and the crowds’ faces from 58 to 80', () => {
+    const crowds = new Set(LEVELS.flatMap((level) => level.crowdLooks ?? []))
+    // A standing picture is the figure and a pixel of margin above and below it.
+    const stands = (look: string) => ART[`cloudling.${look}.idle` as ArtId].height - 2
+    for (const [look] of LOOKS) {
+      if (!crowds.has(look)) expect({ look, stands: stands(look) }).toEqual({ look, stands: 72 })
+      else {
+        expect(stands(look), look).toBeGreaterThanOrEqual(58)
+        expect(stands(look), look).toBeLessThanOrEqual(80)
+      }
+    }
+    for (const side of ['hostile', 'operator']) expect(stands(side), side).toBe(CLOUDLING_HEIGHT)
+    // The placeholder and its costume overlays, until their pictures come, at the same height.
+    for (const id of ids.filter((candidate) =>
+      /^cloudling\.(friendly|hood-down|costume)\./.test(candidate),
+    ))
+      expect(ART[id].height, id).toBe(CLOUDLING_HEIGHT)
   })
 
   it('finds a look’s own pictures, its idle one for a mood it has none for, else its side’s', () => {

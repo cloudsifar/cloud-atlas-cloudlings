@@ -16,6 +16,7 @@ import { canStartConnection, connect, moveToSubnet, validSubnetsFor } from './ed
 import { cloudDragFor, cloudDrop, trayDragAt, type CloudDrag, type TrayDrag } from './trayDrag'
 import {
   cidrLabelRect,
+  CLOUDLING_HEIGHT,
   cloudlingPosition,
   contains,
   dropZones,
@@ -413,7 +414,11 @@ export function createSkyView(
     const population = populationAt(state.level, state.narrationIndex)
     const byCloudling = population.find((kite) => {
       const feet = cloudlingPosition(kite.groundPosition)
-      return Math.abs(point.x - feet.x) <= 20 && point.y >= feet.y - 66 && point.y <= feet.y + 22
+      return (
+        Math.abs(point.x - feet.x) <= 20 &&
+        point.y >= feet.y - CLOUDLING_HEIGHT - 8 &&
+        point.y <= feet.y + 22
+      )
     })
     if (byCloudling) return byCloudling.id
     // Nearest kite within reach: a kite is about 24 by 30 pixels.

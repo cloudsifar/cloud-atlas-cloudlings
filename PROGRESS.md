@@ -239,7 +239,7 @@ Running log. Newest state first; updated at the end of every milestone.
      in the public band, the origin link climbing to the bucket, which now spans its
      column, with CloudWatch's readout on a board beside the station (ADR 0042);
    - the anonymous Cloudling: whether each try and its lesson read clearly (403 not 404,
-     the list, SSH), and his reveal at the night: hood down, green kite, his name, Kenji
+     the list, SSH), and her reveal at the night: hood down, green kite, her name, Akane
      (a placeholder look, `cloudling.hood-down.*`, until there is art);
    - the night on screen, about 38 seconds: too fast, too slow, and whether the slow
      moments (the reclaim, zone a, the failover) can be followed;
@@ -420,6 +420,12 @@ Running log. Newest state first; updated at the end of every milestone.
     whether 58 pixels is tall enough for his figures (their faces are small, and the kites
     large beside them), how the hands hold the strings, the bounce, Gabriel kneeling and
     lying down, and Level 5's crowd of two faces.
+23. **Taller Cloudlings, their shadows, and Akane** (ADR 0058, 23 December 2026). Checked
+    in tests, and in headless Chromium in Levels 1, 4, 5, 7, 9, 10 and 12 (Level 12 at
+    16:00, and in scratch builds at 17:40 and 19:00: the shadows fade and are gone), and
+    with speech bubbles in Levels 4 and 7. Still to see on Simon's screen: 72 pixels, each
+    Region's shadow (Frankfurt's is faint on purpose), the kites at the taller
+    Cloudlings' shoulders, the closer crowds, and Akane's lines in Level 12.
 
 ## Known issues
 
@@ -592,7 +598,8 @@ To do, for the connections prototype (Simon, 16 December 2026; ADR 0054):
 - a whoosh for kites in flight;
 - light droplets for traffic moving between the VPC's clouds.
 
-**Cloudling art, agreed 18 December 2026; Levels 1–9 painted 22 December (ADR 0057).**
+**Cloudling art, agreed 18 December 2026; Levels 1–9 painted 22 December (ADRs 0057,
+0058).**
 Simon is painting the Cloudlings as individuals: "cheerful anime characters with regular
 proportions", like the start screen and Professor Oktas. They are regional: N.
 Virginia's a mix of white and African American; Frankfurt's white northern European;
@@ -603,7 +610,10 @@ São Paulo's Brazilian, tan and dark tan; Tokyo's Japanese. The crowds in Levels
   the hooded Cloudling, N. Virginia's three, Lena, Felix, Hannah, Jonas, the two
   visitors to the book fair (also the rest of the crowds in Levels 4–6), and São Paulo's
   Beatriz, Larissa, Camila, Rafael, Gabriel and Thiago. Each has a `look` in its levels;
-  the hooded Cloudling is the red kites' side and Thiago the operator's.
+  the hooded Cloudling is the red kites' side and Thiago the operator's. They stand 72
+  pixels tall (Simon, 23 December), the visitors 66 and 70, and every Cloudling casts a
+  shadow: dark in São Paulo, very light in Frankfurt, between the two elsewhere, gone at
+  dusk and night.
 - **How a sheet is made and cut:** one character per sheet, `cloudling-<name>.png` in
   `verify-logs`, on a transparent background, three poses side by side, not touching
   (holding the kite, cheering, drooping; for a hooded Cloudling, holding, snickering and
@@ -615,18 +625,24 @@ São Paulo's Brazilian, tan and dark tan; Tokyo's Japanese. The crowds in Levels
   disappointed pose". Theirs are not bounced.
 - **Still to paint: Tokyo** (Levels 10–12): Aoi, Haruto, Mei, Ren, Sora and Kaito; two
   anonymous visitors for Level 12's crowd; a Japanese hooded Cloudling (Simon, 22
-  December: "i want the red kite cloudling to be japanese"), the stranger in Level 10
-  and one of Level 12's two unnamed red kites, the other being the hooded Cloudling; and
-  Level 12's anonymous Cloudling as a Japanese woman, "moody and hooded at first, then
-  she is resigned to buying a ticket and the redemption cheers her up". Her sheet needs
-  a fourth pose, hooded and moody with the red kite, and the level must change with her:
-  its night summary says "He booked a ticket for Saturday, and a paying customer has a
-  name: Kenji", her trace is "Kenji, ticket holder", and `src/game/art.ts`, the
-  manifest, `docs/LEVEL_PLANS.md`, ADR 0036 and `tests/levels/levels.test.ts` call her
-  he or Kenji. Simon to choose her name. (Corrected: the note of 22 December said the
-  level gave her no pronoun.)
-- **More faces for the crowds**, if Simon wants them: Level 5's crowd is 40 at its peak,
-  all one of the two visitors. A new face is a sheet and a `crowdLooks` entry.
+  December: "i want the red kite cloudling to be japanese") for one of Level 12's two
+  unnamed red kites, the other being the hooded Cloudling; and Akane (Simon, 23
+  December), Level 12's anonymous Cloudling, a Japanese woman, "moody and hooded at
+  first, then she is resigned to buying a ticket and the redemption cheers her up". Her
+  sheet needs a fourth pose, hooded and moody with the red kite. The level already calls
+  her she and Akane (ADR 0058). **Open:** Level 12's narration says she is "Level 10's
+  stranger", back again, so the stranger in Level 10 would be Akane with her hood up,
+  where the note of 22 December cast a new Japanese hooded Cloudling. Simon to say
+  whether they are one person or two.
+- **Six more faces for the book fair's crowds** (Simon, 23 December: "another 6
+  anonymous cloudlings for level 6 crowd, wide age range"), prompted the same day: a girl
+  of eight (to stand 58 pixels tall), a boy of twelve (62), a girl of sixteen (66), a tall
+  man in his thirties (80), a man in his fifties in a flat cap (74) and a grandmother with
+  a walking stick (60), who celebrates with her stick raised, not jumping. Files
+  `cloudling-visitor-girl£.png`, `-boy£`, `-teen£`, `-tall-man£`, `-flat-cap£` and
+  `-grandmother£`. Each is cut to its height (`public/art/README.md`) and added to
+  `crowdLooks` in Levels 4–6: Level 5's is the crowd of 40. Simon asked for Level 6; to
+  check with him.
 - **The shared friendly body and the costume overlays** go once every friendly Cloudling
   has pictures: after Tokyo.
 
@@ -1757,3 +1773,12 @@ Two places where the brief's wording was made more exact:
   male visitor's and Gabriel's are not. Found on the way: the note of 22 December was
   wrong that Level 12 never gives its anonymous Cloudling a pronoun (it calls him Kenji),
   and a stale known issue said pictures were never loaded. 1014 tests pass offline.
+- **Session 3, continued: taller Cloudlings, with shadows, and Akane (23 December 2026,
+  ADR 0058).** Simon: "make them 72 pixels tall"; a crowd from 58 pixels ("short women
+  or children") to 80 ("tall men"); "a small spot of shadow underneath them" by each
+  Region's light, gone at dusk and night; and Level 12's anonymous Cloudling named Akane.
+  Every sheet is cut again, to its character's own height (the visitors 66 and 70); the
+  placeholder is scaled to match; the speech bubbles' tails, the click area and the rain
+  on a Cloudling follow the height. Six more book-fair faces are prompted, 58 to 80
+  pixels tall. Open for Simon: whether Akane is Level 10's stranger, as Level 12's
+  narration says. 1020 tests pass offline.

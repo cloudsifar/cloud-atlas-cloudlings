@@ -488,17 +488,17 @@ describe('validateLevel', () => {
       expect(errors.some((error) => error.includes('population[3].then[1].address'))).toBe(true)
     })
 
-    it('lowers the anonymous Cloudling’s hood at the night, green kite in hand, and gives his name: a paying customer has one', () => {
+    it('lowers the anonymous Cloudling’s hood at the night, green kite in hand, and gives her name: a paying customer has one', () => {
       const night = festival!.narration.findIndex((step) => step.id === 'night')
       const before = populationAt(festival!, night - 1).find((each) => each.id === 'anonymous')!
       expect(before).toMatchObject({ hood: 'up', kind: 'hostile', name: 'The anonymous Cloudling' })
       const after = populationAt(festival!, night).find((each) => each.id === 'anonymous')!
-      expect(after).toMatchObject({ hood: 'down', kind: 'friendly', name: 'Kenji, ticket holder' })
+      expect(after).toMatchObject({ hood: 'down', kind: 'friendly', name: 'Akane, ticket holder' })
       // He keeps both to the end of the level.
       const last = populationAt(festival!, festival!.narration.length - 1)
       expect(last.find((each) => each.id === 'anonymous')).toMatchObject({
         hood: 'down',
-        name: 'Kenji, ticket holder',
+        name: 'Akane, ticket holder',
       })
     })
 
