@@ -36,14 +36,7 @@ import {
   TICK_DURATION,
   WEATHER_STATION_AREA,
 } from './crowdPlayback'
-import {
-  buildScripts,
-  frameAt,
-  playbackStyleOf,
-  runDuration,
-  soundsBetween,
-  type KiteScript,
-} from './playback'
+import { buildScripts, frameAt, runDuration, soundsBetween, type KiteScript } from './playback'
 import { nightDuration } from './pipelinePlayback'
 import { drawSky, type SkyHits, SNAP_DURATION, type DragView, type StandingBreach } from './render'
 import { minutesOfDay, timeOfDayAt } from './light'
@@ -176,7 +169,9 @@ export function createSkyView(
   let lastHits: SkyHits = { kites: {} }
 
   let lastScene = store.getState().scene
-  const sunlightStartedAt: Record<string, number> = {}
+  let sunlightStartedAt: Record<string, number> = {}
+  /** Which go at the level the sky is showing (GameState.attempt). */
+  let attempt = store.getState().attempt
   let frameRequest = 0
   let now = 0
 
@@ -215,9 +210,33 @@ export function createSkyView(
     if (changed) playSound('change-applied')
   }
 
+  /**
+   * The level started again (Reset level): everything this view remembers from the last go
+   * is forgotten, so every Cloudling stands where it began, kite in hand. An attacker who
+   * got in used to stay in, snickering, because the level's opening sky would let him in
+   * again (Simon, Level 7, 23 December 2026).
+   */
+  function startAgain(state: ReturnType<Store['getState']>): void {
+    attempt = state.attempt
+    standing = []
+    standingRun = null
+    standingScene = null
+    scripts = []
+    scriptsScene = null
+    previousRunTime = 0
+    speech = null
+    sunlightStartedAt = {}
+    lastScene = state.scene // no golden sunlight: nothing was changed, only put back
+    drag = null
+    dragAction = null
+    press = null
+    showTray('off', null)
+  }
+
   function frame(timestamp: number): void {
     now = timestamp
     const state = store.getState()
+    if (state.attempt !== attempt) startAgain(state)
     // Nothing moving faster than a slow bob: wait for the idle rate (framePacing.ts).
     const fullRate = needsFullRate({
       changed: dirty || state !== lastDrawnState,
@@ -252,7 +271,7 @@ export function createSkyView(
         ? state.level.flyOutsideCrowd
           ? buildScripts(outsideCrowd(state.lastRun, state.level), state.scene, layout)
           : []
-        : buildScripts(state.lastRun, state.scene, layout, playbackStyleOf(state.level.slug))
+        : buildScripts(state.lastRun, state.scene, layout)
       scriptsScene = state.scene
     }
     if (!showRun) {

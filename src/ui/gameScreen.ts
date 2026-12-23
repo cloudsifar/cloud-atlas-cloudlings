@@ -110,6 +110,33 @@ export function mountGameScreen(
   let focusAfterDraw: string | null = null
   let active = true
   let previousPhase: GameState['phase'] = 'editing'
+  /** Which go at the level the screen is showing (GameState.attempt). */
+  let attempt = store.getState().attempt
+
+  /**
+   * The level started again (Reset level): closes every card, log and report, and forgets
+   * every message, so the screen is as it was when the level opened (ADR 0061).
+   */
+  function startAgain(): void {
+    openCard = null
+    tracePulse = null
+    stationLogOpen = false
+    advisorOpen = false
+    selectedKiteId = null
+    selectedCrowdKite = null
+    factCardId = null
+    professorOpenAt = null
+    explanation = null
+    message = null
+    window.clearTimeout(messageTimer)
+    resultsOpen = false
+    crowdMinute = null
+    pendingRemoval = null
+    trayDrag = { state: 'off', resourceId: null }
+    focusAfterDraw = null
+    sidePanel.scrollTop = 0
+    palette.scrollTop = 0
+  }
 
   const canvas = h('canvas', {
     class: 'sky',
@@ -411,20 +438,7 @@ export function mountGameScreen(
             ),
         button('Undo', () => store.undo(), 'undo', 'quiet', flying || state.undoStack.length === 0),
         button('Redo', () => store.redo(), 'redo', 'quiet', flying || state.redoStack.length === 0),
-        button(
-          'Reset level',
-          () => {
-            professorOpenAt = null
-            openCard = null
-            selectedKiteId = null
-            selectedCrowdKite = null
-            explanation = null
-            store.reset()
-          },
-          'reset',
-          'quiet',
-          flying,
-        ),
+        button('Reset level', () => store.reset(), 'reset', 'quiet', flying),
         button('Menu', navigation.toMenu, 'menu', 'quiet'),
       ),
     )
@@ -648,6 +662,10 @@ export function mountGameScreen(
 
   const unsubscribe = store.subscribe(() => {
     const state = store.getState()
+    if (state.attempt !== attempt) {
+      attempt = state.attempt
+      startAgain()
+    }
     // The moment the kites land: tick the objectives one at a time, a second apart and in
     // the level's order, then celebrate if the level is complete (ADR 0011).
     if (previousPhase === 'flying' && state.phase === 'landed' && state.lastRun) {

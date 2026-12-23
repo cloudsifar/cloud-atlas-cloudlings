@@ -46,7 +46,7 @@ function drawPlaceholderKeyArt(canvas: HTMLCanvasElement, skyOnly: boolean): voi
   // Final key art on its way: just the sky and the hill, so nothing flashes before it.
   if (skyOnly) return
 
-  const look = { sunlight: 0, burst: 0, opacity: 1 }
+  const look = { sunlight: 0, opacity: 1 }
   drawCloud(context, 'cumulus', 120, 150, 380, 110, { ...look, tint: ['#d6e8f6'] })
   drawCloud(context, 'altocumulus', 820, 90, 220, 130, { ...look, tint: ['#aecfeb'] })
   drawCloud(context, 'cumulonimbus', 1060, 60, 150, 400, {

@@ -42,14 +42,18 @@ something; if the UI needs to know, the engine returns it.
    and stars. The result is a `LevelRun`.
 5. **Playback** (`src/game/playback.ts`) turns each kite's trace into a timed path: the
    kite pauses at every check, and where a check failed, that control's own animation
-   plays at that point. Sounds are triggered alongside (`src/game/sound.ts`). Level 1
-   plays the connections prototype (ADR 0054): the kite holds on at the load balancer
-   that ends its connection, droplets carry the rest, and each answered Cloudling gets
-   its own shower (`playbackStyleOf`).
+   plays at that point. Sounds are triggered alongside (`src/game/sound.ts`). A kite flies
+   as far as its own connection reaches (`connectionOf`, ADRs 0054 and 0061): it holds on
+   at the load balancer, CloudFront distribution, Session Manager or bastion host that ends
+   it, droplets carry the rest, and each answered Cloudling gets its own shower. An
+   attacker who gets in goes all the way in.
    In a crowd level, `src/game/crowdPlayback.ts` does the same for the crowd: it places
    each tick's kites on the ground and the clock, takes their paths from the engine's
    representative journeys, and blends their sounds into a few voices.
-6. **Afterwards**, clicking a Cloudling opens the trace inspector, which lists the same
+6. **Reset level** starts the store again and adds one to `GameState.attempt`. The sky
+   view and the screen keep things of their own (attackers still inside, a bubble, an open
+   report), and forget them all when it changes (ADR 0061).
+7. **Afterwards**, clicking a Cloudling opens the trace inspector, which lists the same
    trace steps as text. At any time, clicking a Cloudling also opens its speech bubble,
    with its face where it has one: `src/game/speech.ts` decides when the bubble opens and
    closes, and which face and words it shows (ADR 0059).

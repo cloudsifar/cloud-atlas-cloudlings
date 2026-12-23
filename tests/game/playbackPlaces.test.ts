@@ -7,7 +7,7 @@
 
 import { describe, expect, it } from 'vitest'
 import { addNetworkAclRule, setSubnetNetworkAcl } from '../../src/game/edits'
-import { borderCrossing, layoutScene } from '../../src/game/layout'
+import { borderCrossing, contains, holdUnder, layoutScene } from '../../src/game/layout'
 import { buildScript } from '../../src/game/playback'
 import { LEVELS, runLevel } from '../../src/levels'
 
@@ -47,12 +47,13 @@ describe('network ACL checks on the stage', () => {
     expect(last?.step.result).toBe('fail')
     // On the bottom edge, the side the reply leaves by for the internet.
     expect(last?.position.y).toBe((subnet?.y ?? 0) + (subnet?.height ?? 0))
-    // And it passes back through the load balancer on the way there.
+    // And it passes back through the load balancer on the way there, by the kite holding on
+    // under it (ADR 0061).
     const balancer = layout.clouds['alb']
-    expect(last?.via).toEqual({
-      x: (balancer?.x ?? 0) + (balancer?.width ?? 0) / 2,
-      y: (balancer?.y ?? 0) + (balancer?.height ?? 0) / 2,
-    })
+    if (!balancer) throw new Error('no load balancer')
+    expect(last?.via).toEqual(holdUnder(balancer, script.kiteRun.kite.groundPosition))
+    expect(last?.via).toEqual(script.hold)
+    expect(contains(balancer, last?.via ?? { x: 0, y: 0 })).toBe(true)
   })
 
   it('draw the reply coming back in, and the request going deeper, on the top edge', () => {

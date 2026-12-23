@@ -96,3 +96,7 @@ connections can be routed to a given target through a single backend connection"
 - Tests: `tests/game/connectionPlayback.test.ts`. A film of the reference run, and stills
   of four mistakes (no inbound rule, an HTTP listener, no targets, SSH open), were
   checked in headless Chromium.
+
+**Addendum, 23 December 2026 (ADR 0061).** No longer a prototype: every level plays this,
+and the list above is done, bar the crowds' rain, which is still the old short column. An
+attacker who gets in is the exception: its kite goes all the way in.

@@ -400,8 +400,7 @@ Running log. Newest state first; updated at the end of every milestone.
     - listen to the sounds' new moments: "rain" as the answer falls, "delivered" and the
       cheer as the shower starts;
     - judge the run's length: 10.4 seconds, not 8.1, then the results;
-    - decide whether the prototype goes to the other levels (the plan is under "The
-      connections prototype" in the handover).
+    - the other levels play it too since 23 December (ADR 0061; item 26).
 20. **Lambda for titles, with Press Start 2P for the game's name** (ADR 0055 and its
     addendum, 17 December 2026). Checked in tests, and in headless Chromium on the menu,
     the game's title bar and panels, a card, the results, the level intro and the flight
@@ -444,6 +443,13 @@ Running log. Newest state first; updated at the end of every milestone.
     the day's, but some leaves and lamps are not in the same places), the moon's new
     place below the top bar, Akane's hood coming down at the night, the standing cheers,
     and the eight faces in the book fair's crowds.
+26. **Every kite as far as its connection, and a proper reset** (ADR 0061, 23 December
+    2026). Checked in tests over every flight in every sky of every level, and in headless
+    Chromium: Levels 3, 7, 8, 9 (bastion host and Session Manager), 10, 11 and 12 (preview
+    and bookings) in flight, and Reset level in 4, 7 and 8 after a flight, with a log open.
+    Still to see on Simon's screen: the flights at full speed (about two seconds longer),
+    the rain on an attacker who gets in, the operator's kite up at Session Manager, green
+    kites staying at the load balancer while Level 11's night plays, and the sound of it.
 
 ## Known issues
 
@@ -595,18 +601,10 @@ ADR 0039, item 5 in ADR 0040 (7 December 2026).
 4. **Names for São Paulo's Cloudlings** (Levels 7–9), and possibly N. Virginia's.
 5. **The Frankfurt rebuild** as planned, after Simon's play-through notes.
 
-**The connections prototype (ADR 0054, 16 December 2026).** Level 1 plays it; every
-other level is unchanged. Next steps, once Simon has played it (the first is proposed;
-the rest are his):
-
-1. Level 2 and the levels behind a load balancer, with the backend calls (S3, the
-   database) as droplets too, grey for a red kite's.
-2. Session Manager (Level 9): the operator's kite flies to Session Manager's cloud, high
-   in the sky, with droplets or lightning between it and the instance.
-3. A breach rains on everyone, and the red kite stays up.
-4. A red kite refused by S3 still flies to the bucket.
-5. CloudFront ends a connection like a load balancer (Level 12); the crowd levels' kites
-   already stay attached, but their rain is the old kind.
+**Kites as far as their connections (ADR 0054, and in every level since ADR 0061, 23
+December 2026).** Green kites hold on at the load balancer or CloudFront, the operator's at
+the bastion host or Session Manager; droplets do the rest; an attacker who gets in goes all
+the way in, and the rain falls on everyone. Left over: the crowds' rain (Levels 4, 5, 6 and 12) is still the old short column.
 
 **Sound and music, agreed 16 December 2026 (not started).** Simon: "Wind chimes when
 you add a component to the sky. a warm woodwind sound when you configure one of the
@@ -624,7 +622,7 @@ The plan he liked:
 - "rather than keys for each region I might have some signature instruments which only
   appear in certain regions. We can develop those ideas later."
 
-To do, for the connections prototype (Simon, 16 December 2026; ADR 0054):
+To do, for the kites' connections (Simon, 16 December 2026; ADRs 0054 and 0061):
 
 - rainfall: faint and distant while an answer falls through the Internet Gateway to the
   horizon, then loud when it arrives on the Cloudlings as their shower;
@@ -1836,3 +1834,12 @@ Two places where the brief's wording was made more exact:
   in code. The flat-cap visitor's newspaper relettered Frankfurt Today, at Simon's request.
   Found on the way: the cutter could make a picture a pixel too tall (1274 × 120 / 1274 is
   a hair over 120). 1036 tests pass offline.
+- **Session 3, continued: every kite as far as its connection, and a proper reset (23
+  December 2026, ADR 0061).** Simon, on Level 7: green kites flew to the private servers,
+  not the load balancer, and Reset level left the attackers inside, laughing. The first was
+  ADR 0054's rule, still on Level 1 alone: now one rule for every level, with CloudFront,
+  Session Manager and the bastion host ending connections as a load balancer does. The
+  second was a list the sky view kept to itself: now the store counts each go at a level,
+  and the sky and the screen forget everything when it changes. Found on the way: an
+  attacker's kite vanished once inside, two in one server overlapped, and the rain drew
+  together into hatching after a while. 1058 tests pass offline.

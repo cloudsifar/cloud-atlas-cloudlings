@@ -2,7 +2,7 @@
 //
 // Clouds follow the two-layer scheme the final art will use (docs/ASSET_LIST.md):
 //  - a light, near-neutral BASE layer (shape, pencil outline, hatching) that code tints, and
-//  - a HIGHLIGHT layer (a soft inner glow) that carries golden sunlight and the white burst.
+//  - a HIGHLIGHT layer (a soft inner glow) that carries golden sunlight.
 // Tinting is done by multiplying the base with a colour, so the pencil texture survives.
 // Each genus has its own silhouette so service families can be told apart by shape alone.
 
@@ -322,7 +322,7 @@ export type CloudSprite = {
   height: number
   /** Near-neutral shape + outline + hatching, to be tinted. */
   base: HTMLCanvasElement
-  /** Soft inner glow in white, to be coloured gold (sunlight) or left white (burst). */
+  /** Soft inner glow in white, coloured gold (sunlight). */
   highlight: HTMLCanvasElement
   /** The picture's emblem in its own colours, drawn over the tinted base (ADR 0052). */
   emblem?: HTMLCanvasElement
@@ -450,8 +450,6 @@ export type CloudLook = {
   tint: string[]
   /** 0 to 1: golden sunlight, shown briefly when a change takes effect. */
   sunlight: number
-  /** 0 to 1: the white burst when a kite is delivered. */
-  burst: number
   opacity: number
   /** The final art to draw, once it has arrived (assets/manifest.json); else the placeholder. */
   art?: ArtId
@@ -489,10 +487,6 @@ export function drawCloud(
       x - PADDING,
       y - PADDING,
     )
-  }
-  if (look.burst > 0) {
-    context.globalAlpha = look.opacity * look.burst
-    context.drawImage(sprite.highlight, x - PADDING, y - PADDING)
   }
   context.restore()
 }

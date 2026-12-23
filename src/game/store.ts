@@ -33,6 +33,12 @@ export type GameState = {
   openedCards: string[]
   /** How many hint tiers (0–3) are revealed, per objective id. */
   hintTiers: Record<string, number>
+  /**
+   * Which go at the level this is: 1, and one more each time Reset level starts it again.
+   * The sky and the screen remember things of their own (an attacker still inside, a
+   * speech bubble, an open report), and forget them all when this changes (ADR 0061).
+   */
+  attempt: number
 }
 
 export type Store = {
@@ -42,6 +48,7 @@ export type Store = {
   applyEdit(change: (scene: Scene) => Scene): void
   undo(): void
   redo(): void
+  /** Starts the level again, exactly as it first opened. */
   reset(): void
   /** Evaluates the scene and enters the flying phase. Returns the run for playback. */
   startRun(): LevelRun
@@ -131,7 +138,7 @@ export function narrationTextFor(state: GameState): string | null {
 }
 
 export function createStore(level: Level): Store {
-  const initial = (): GameState => ({
+  const initial = (attempt: number): GameState => ({
     level,
     scene: structuredClone(level.initialScene),
     undoStack: [],
@@ -144,9 +151,10 @@ export function createStore(level: Level): Store {
     narrationRunBaseline: 0,
     openedCards: [],
     hintTiers: {},
+    attempt,
   })
 
-  let state = initial()
+  let state = initial(1)
   const listeners = new Set<() => void>()
 
   function triggerMet(trigger: NarrationTrigger): boolean {
@@ -314,7 +322,7 @@ export function createStore(level: Level): Store {
     },
 
     reset() {
-      commit(initial())
+      commit(initial(state.attempt + 1))
     },
 
     startRun() {

@@ -18,7 +18,7 @@ export type ArtId = keyof typeof manifest.sprites
 export type ArtEntry = {
   /** The picture, a file name in public/art/; null until the final art exists. */
   file: string | null
-  /** A cloud's highlight layer (sunlight and the white burst), if it has its own picture. */
+  /** A cloud's highlight layer (golden sunlight), if it has its own picture. */
   highlight?: string | null
   /**
    * A cloud's emblem in its own colours (the KMS key's brass, the Lambda bolt's yellow):

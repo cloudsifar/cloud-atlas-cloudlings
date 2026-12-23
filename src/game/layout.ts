@@ -766,13 +766,27 @@ export function kiteRestPosition(groundPosition: number): Point {
  * Where a kite holds on to a cloud it stays attached to: tucked into the cloud's
  * underside, clear of its name below. Kites are spread across the underside in two
  * staggered rows by the golden ratio, so they overlap as little as they can, whatever
- * their number: a crowd's kites at the load balancer (ADR 0012), and Level 1's kites at
- * the end of their connections (ADR 0054).
+ * their number: a crowd's kites at the load balancer (ADR 0012), and every other kite at
+ * the end of its connection (ADRs 0054 and 0061).
  */
 export function holdUnder(rect: Rect, index: number): Point {
   const across = (index * 0.618034) % 1
   const row = index % 2
   return { x: rect.x + 14 + across * (rect.width - 28), y: rect.y + rect.height - 22 + row * 10 }
+}
+
+/**
+ * Where an attacker's kite stays once it has got into a cloud: in the thick of it, left to
+ * right as the attackers stand on the ground (0 to 6), so that two in one server both show
+ * and their strings don't cross. A bucket's cloud is a tower with a narrow trunk, so there
+ * they stay close to its middle.
+ */
+export function holdInside(rect: Rect, groundPosition: number): Point {
+  const room = rect.width * (rect.height > rect.width ? 0.2 : 0.6)
+  return {
+    x: rect.x + rect.width / 2 + (groundPosition / 6 - 0.5) * room,
+    y: rect.y + rect.height / 2,
+  }
 }
 
 /** The connector handle of a cloud: a small knob on its right edge. */

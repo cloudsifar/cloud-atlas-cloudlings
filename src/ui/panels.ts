@@ -122,7 +122,7 @@ function familyIcon(kind: ResourceKind): HTMLCanvasElement {
   const context = icon.getContext('2d')
   const { width, height } = trayIconSize(spriteSize(kind))
   const [x, y] = [Math.round((72 - width) / 2), Math.round((40 - height) / 2)]
-  const look = { tint: ['#aecfeb'], sunlight: 0, burst: 0, opacity: 1 }
+  const look = { tint: ['#aecfeb'], sunlight: 0, opacity: 1 }
   if (context)
     drawCloud(context, GENUS_OF[kind], x, y, width, height, { ...look, art: spriteIdOf(kind) })
   // The EFS mist's filing cabinet stands in the middle of it, as in the sky (ADR 0051).
@@ -1541,7 +1541,6 @@ function factCardPicture(art: ArtId): HTMLCanvasElement {
     drawCloud(context, 'mist', 0, 0, canvas.width, canvas.height, {
       tint: [tint],
       sunlight: 0,
-      burst: 0,
       opacity: 1,
       art,
     })

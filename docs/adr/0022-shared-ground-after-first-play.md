@@ -105,3 +105,6 @@
 - **The results card still opens before the endings finish.** It also covers most of
   the kites back in hand until it is closed. "Delay the results card" stays in
   PROGRESS's smaller jobs.
+
+**Addendum, 23 December 2026 (ADR 0061).** An answered kite no longer comes back to the
+hand: it stays up where its connection ends, in every level.

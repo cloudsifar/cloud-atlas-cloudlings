@@ -1011,7 +1011,7 @@ function drawFleet(
   rect: Rect,
   view: FleetView,
   slotsPerZone: number,
-  look: { tint: string[]; sunlight: number; burst: number; opacity: number },
+  look: { tint: string[]; sunlight: number; opacity: number },
   time: number,
 ): void {
   // The fleet's outline: a soft rounded patch, so an empty-looking fleet still reads as one.
@@ -1146,7 +1146,6 @@ function drawDatabase(
   const look = {
     tint: [BAND_TINT.mid],
     sunlight: 0,
-    burst: 0,
     opacity: locked ? 0.62 : 1,
     art: 'cloud.altostratus.rds-database' as const,
   }
@@ -1496,7 +1495,6 @@ function drawKeyGlyph(context: CanvasRenderingContext2D, at: Point, colour: stri
 function drawClouds(
   context: CanvasRenderingContext2D,
   model: SkyViewModel,
-  burstFor: Record<string, number>,
   crowdFrame: CrowdFrame | null,
 ): void {
   const { scene, layout, time } = model
@@ -1536,7 +1534,6 @@ function drawClouds(
       tint: tintFor(resource, compromised, failingIds.has(resource.id)),
       emblemTint: stateTint(resource, compromised, failingIds.has(resource.id)),
       sunlight,
-      burst: burstFor[resource.id] ?? 0,
       opacity: locked ? 0.62 : 1,
       art: spriteIdFor(resource, scene, skyExtrasOf(model.level)),
     }
@@ -1847,7 +1844,7 @@ function drawRain(context: CanvasRenderingContext2D, at: Point, time: number, fa
 }
 
 // ---------------------------------------------------------------------------
-// The connections prototype (Level 1, ADR 0054): droplets, the answer's fall, showers
+// Beyond the kite (ADRs 0054 and 0061): droplets, the answer's fall, showers
 // ---------------------------------------------------------------------------
 
 /** Rain's colours: a green kite's traffic is blue, a red kite's grey (Simon, 16 December). */
@@ -1855,6 +1852,8 @@ const DROP_BLUE = [52, 104, 176] as const
 const DROP_GREY = [118, 124, 134] as const
 /** How long the answer's fall takes to clear once it has reached the horizon. */
 const FALL_FADE = 700
+/** How long the sky flashes when an attacker gets in. */
+const BREACH_FLASH = 250
 
 function rgba(colour: readonly [number, number, number], alpha: number): string {
   return `rgba(${colour[0]}, ${colour[1]}, ${colour[2]}, ${Math.max(0, Math.min(1, alpha))})`
@@ -1894,7 +1893,7 @@ function drawTeardrop(
 }
 
 /**
- * Traffic inside the VPC once a kite holds on: a short stream of droplets following the
+ * Traffic beyond a kite that holds on: a short stream of droplets following the
  * path, each a moment behind the one before, so they bunch up while a check is made.
  */
 function drawDrops(
@@ -1918,7 +1917,8 @@ function drawDrops(
 /**
  * Falling streaks of rain in a column centred on `x`, from `top` to `bottom`: each streak
  * keeps its place across the column and falls at its own pace, so the rain moves without
- * flickering. `weight` (0 to 1) is how much each streak shows at a given height, which a
+ * flickering. The paces are scattered, not stepped: evenly stepped ones fell into rows of
+ * hatching once the clock had run a while. `weight` (0 to 1) is how much each streak shows at a given height, which a
  * shower uses to soften its top; `spread` is the column's half-width. A column still
  * growing downwards passes the full drop it will have (`period`), so the streaks already
  * falling keep their places as it grows.
@@ -1953,7 +1953,8 @@ function drawStreaks(
   for (let streak = 0; streak < count; streak++) {
     const across = ((streak * 0.618034) % 1) * 2 - 1
     const phase = (streak * 0.7548777) % 1
-    const pace = speed * (0.85 + ((streak * 0.381966) % 1) * 0.3)
+    const scatter = Math.abs(Math.sin(streak * 12.9898 + 4.1414) * 43758.5453) % 1
+    const pace = speed * (0.85 + scatter * 0.3)
     const y = top + ((time * pace + phase * height) % height)
     if (y > bottom) continue
     const edge = Math.min(1, (1 - Math.abs(across)) / 0.35)
@@ -2015,10 +2016,10 @@ function drawSplashes(
 
 /**
  * The answer's fall: rain from the load balancer's underside onto the internet gateway,
- * and on through it to the horizon. `to` is how far down it has reached. It is faint rain
- * in the distance, thinner and paler than the shower on the Cloudlings in the foreground
- * (Simon, 16 December 2026), with no whole drops in it: only the droplets carrying traffic
- * between the VPC's clouds are drawn whole.
+ * and on through it to the horizon; or from a CloudFront distribution straight down. `to`
+ * is how far down it has reached. It is faint rain in the distance, thinner and paler than
+ * the shower on the Cloudlings in the foreground (Simon, 16 December 2026), with no whole
+ * drops in it: only the droplets carrying traffic between the clouds are drawn whole.
  */
 function drawFall(
   context: CanvasRenderingContext2D,
@@ -2055,8 +2056,9 @@ function drawFall(
 /**
  * The shower on each answered Cloudling (ADR 0054): a soft-edged column of rain in front
  * of everything, from the top of the sky to the ground, falling on that Cloudling alone
- * from a second after its own answer has come down through the gateway. Neighbours'
- * columns meet edge to edge; a red kite's Cloudling, never answered, stays dry.
+ * from a second after its own answer has come down to the horizon. Neighbours' columns
+ * meet edge to edge. A red kite's Cloudling, turned away, stays dry; one that got in is
+ * rained on like everyone else (Simon: "the rain falls on everyone").
  */
 function drawShowers(context: CanvasRenderingContext2D, model: SkyViewModel): void {
   if (model.reducedMotion || model.scripts.length === 0) return
@@ -2163,8 +2165,8 @@ function blockOffset(stoppedBy: CheckKind | undefined, progress: number): Point 
 }
 
 /**
- * A breach that outlasts its run. While it holds, the attacker's string stays tied to
- * the cloud it got into and stolen raindrops trickle down it. Once a change would turn
+ * A breach that outlasts its run. While it holds, the attacker's kite stays in the cloud
+ * it got into, and stolen raindrops trickle down its string. Once a change would turn
  * the attacker away, the string snaps: the top end whips back into the cloud, the rest
  * falls slack, and the crumpled kite drops to the ground.
  */
@@ -2351,18 +2353,6 @@ function drawFilingCabinets(
     })
 }
 
-/** Where a session's kite hangs from: Session Manager's cloud, if this is a session. */
-function sessionAnchor(scene: Scene, script: KiteScript): Point | undefined {
-  const first = script.beats[0]
-  if (first?.step.at.kind !== 'resource') return undefined
-  const id = first.step.at.id
-  return scene.resources.some(
-    (resource) => resource.id === id && resource.kind === 'session-manager',
-  )
-    ? first.position
-    : undefined
-}
-
 /** The session's thread from Session Manager down to the instance: fine and dashed. */
 function drawSessionThread(context: CanvasRenderingContext2D, from: Point, to: Point): void {
   context.save()
@@ -2403,9 +2393,8 @@ function drawKiteAndCloudling(
   const ending = finished ? script?.ending : undefined
 
   let mood: Mood = 'idle'
-  if (ending === 'delivered') mood = frame?.phase === 'ending' ? 'cheer' : 'idle'
-  // In the connections prototype a Cloudling cheers in its shower, for as long as it rains.
-  if (ending === 'delivered' && script?.showerStart !== undefined)
+  // An answered Cloudling cheers in its shower, for as long as it rains (ADR 0054).
+  if (ending === 'delivered' && script)
     mood = showerStrength(script, model.runTime, runDuration(model.scripts)) > 0 ? 'cheer' : 'idle'
   if (ending === 'failed') mood = 'droop'
   if (ending === 'foiled') mood = frame?.phase === 'ending' ? 'stamp' : 'idle'
@@ -2447,6 +2436,7 @@ function drawKiteAndCloudling(
     : undefined
   if (standing) {
     hits.kites[kite.id] = drawStandingBreach(context, model, standing, hand, feet, hostile)
+    if (standing.snappedAt === null) kites(standing.at.x, standing.at.y, 'flying', model.time)
     return
   }
   if (!frame || !script || frame.phase === 'waiting') {
@@ -2465,22 +2455,14 @@ function drawKiteAndCloudling(
 
   // Markers for the checks reached so far. While flying, the newest carries its name.
   const selected = model.selectedKiteId === kite.id
+  let number = 0
   script.beats.forEach((beat, index) => {
-    if (index > frame.reached) return
+    if (index > frame.reached || beat.unmarked) return
+    number++
     const newest = index === frame.reached && frame.phase === 'flying'
     const failed = beat.step.result === 'fail'
     if (!(newest || failed || selected || model.reducedMotion)) return
-    // A check made at a cloud a kite holds on to (the connections prototype) is marked at
-    // the cloud's centre, as in every other level, not at the kite: the kites are spread
-    // along its underside, and their marks and labels would land on one another.
-    const held =
-      script.hold &&
-      beat.position.x === script.hold.x &&
-      beat.position.y === script.hold.y &&
-      beat.step.at.kind === 'resource'
-        ? model.layout.clouds[beat.step.at.id]
-        : undefined
-    const at = held ? centreOf(held) : beat.position
+    const at = beat.markAt ?? beat.position
     const jitter = {
       x: at.x + ((index % 3) - 1) * 9,
       y: at.y + (((index * 2) % 3) - 1) * 9,
@@ -2496,72 +2478,45 @@ function drawKiteAndCloudling(
     const label = named
       ? `${CHECK_LABELS[beat.step.check]}${kind === 'blocked' ? ': blocked' : ''}`
       : selected
-        ? String(index + 1)
+        ? String(number)
         : undefined
     marker(context, jitter, kind, label)
   })
 
+  // A session runs from Session Manager's cloud to the server, never from the ground
+  // (brief, Section 11): a fine thread between them for as long as it is open.
+  const { session } = script
+  if (
+    session &&
+    model.runTime - script.startAt >= session.openAt &&
+    (frame.phase === 'flying' || ending === 'delivered')
+  )
+    drawSessionThread(context, session.from, session.to)
+
   if (frame.phase === 'flying') {
-    // A session comes down from Session Manager (brief, Section 11): once the operator's
-    // kite has reached it, the string runs up to the cirrocumulus and a fine thread runs
-    // from there down to the kite. Nothing from the ground reaches the instance itself.
-    const session = sessionAnchor(model.scene, script)
-    if (session && frame.reached >= 0) {
-      drawString(context, hand, session, 0, model.time)
-      drawSessionThread(context, session, frame.kitePosition)
-    } else {
-      drawString(context, hand, frame.kitePosition, 0, model.time)
-    }
-    if (frame.carrier === 'kite') kites(frame.position.x, frame.position.y, 'flying', model.time)
-    else if (frame.carrier === 'rain') drawRain(context, frame.position, model.time)
-    else {
-      // The connections prototype (ADR 0054): the kite holds on where its connection ends,
-      // while droplets carry the traffic on inside the VPC, or the answer falls.
-      kites(frame.kitePosition.x, frame.kitePosition.y, 'flying', model.time)
-      if (frame.carrier === 'drops') drawDrops(context, script, model.runTime, hostile)
-      else drawFall(context, script, frame.position, model.time, 1)
-    }
+    // The kite flies as far as its own connection reaches and holds on there, while
+    // droplets carry the traffic on beyond it, or the answer falls (ADRs 0054, 0061).
+    drawString(context, hand, frame.kitePosition, 0, model.time)
+    kites(frame.kitePosition.x, frame.kitePosition.y, 'flying', model.time)
+    if (frame.carrier === 'drops') drawDrops(context, script, model.runTime, hostile)
+    else if (frame.carrier === 'fall') drawFall(context, script, frame.position, model.time, 1)
     return
   }
 
   switch (ending) {
     case 'delivered': {
-      if (script.hold) {
-        // The connections prototype: the kite stays up, its connection still open, and the
-        // answer's fall clears from the gateway. The shower comes later (drawShowers).
-        drawString(context, hand, script.hold, 0, model.time)
-        kites(script.hold.x, script.hold.y, 'flying', model.reducedMotion ? 0 : model.time)
-        const since = model.runTime - script.startAt - script.endingAt
-        if (!model.reducedMotion && since < FALL_FADE)
-          drawFall(context, script, frame.position, model.time, 1 - since / FALL_FADE)
-        break
-      }
-      // The kite has vanished into the cloud; a short column of rain falls on its Cloudling.
-      if (progress < 1 && !model.reducedMotion) {
-        for (let row = 0; row < 4; row++)
-          drawRain(
-            context,
-            { x: feet.x, y: feet.y - CLOUDLING_HEIGHT - 92 + row * 22 + late * 20 },
-            model.time + row * 40,
-            1 - progress * 0.6,
-          )
-      }
-      // Then the kite is back in its Cloudling's hand, so a Cloudling that got its answer
-      // is not left empty-handed like one that lost its kite (Simon, Level 10; the brief's
-      // Section 5 had it vanish for good).
-      const back = model.reducedMotion || frame.phase === 'done' ? 1 : late
-      if (back > 0) {
-        context.save()
-        context.globalAlpha = back
-        drawString(context, hand, rest, 0, model.time)
-        kites(rest.x, rest.y, 'flying', model.reducedMotion ? 0 : model.time)
-        context.restore()
-      }
+      // The kite stays up, its connection still open, and the answer's fall clears from the
+      // gateway. The shower comes later (drawShowers). Up is an answer; on the ground is none.
+      const held = script.hold ?? frame.kitePosition
+      drawString(context, hand, held, 0, model.time)
+      kites(held.x, held.y, 'flying', model.reducedMotion ? 0 : model.time)
+      const since = model.runTime - script.startAt - script.endingAt
+      if (!model.reducedMotion && since < FALL_FADE)
+        drawFall(context, script, frame.position, model.time, 1 - since / FALL_FADE)
       break
     }
     case 'breach': {
       // The string stays attached, and stolen raindrops trickle down it to the attacker.
-      hits.kites[kite.id] = frame.kitePosition
       drawString(context, hand, frame.kitePosition, 0, model.time)
       const trickle = model.reducedMotion ? 0.5 : (model.time / 1600) % 1
       const drop = lerp(frame.kitePosition, hand, trickle)
@@ -2571,15 +2526,19 @@ function drawKiteAndCloudling(
       context.arc(drop.x + 8, drop.y + 6, 3, 0, Math.PI * 2)
       context.fill()
       context.restore()
+      kites(frame.kitePosition.x, frame.kitePosition.y, 'flying', model.time)
       break
     }
     case 'failed':
     case 'foiled': {
-      const offset = blockOffset(script.stoppedBy, progress)
+      // Stopped beyond the kite, the droplets never come back: no fence caught the kite
+      // itself, so it isn't tangled or netted, and only drifts down.
+      const dropsStopped = frame.carrier !== 'kite'
+      const caughtBy = dropsStopped ? undefined : script.stoppedBy
+      const offset = blockOffset(caughtBy, progress)
       const bumped = { x: frame.kitePosition.x + offset.x, y: frame.kitePosition.y + offset.y }
-      const rainStopped = frame.carrier !== 'kite'
-      if (rainStopped && progress < 0.6) {
-        // Rain evaporating at the resource: puffs rise and fade.
+      if (dropsStopped && progress < 0.6) {
+        // Droplets evaporating where they were stopped: puffs rise and fade.
         context.save()
         context.strokeStyle = `rgba(90, 100, 130, ${0.8 - progress})`
         for (let puff = 0; puff < 3; puff++) {
@@ -2625,25 +2584,18 @@ function drawKiteAndCloudling(
         const ground = { x: feet.x + 30, y: feet.y - 6 }
         const position = lerp(bumped, ground, late)
         if (late < 1) drawString(context, hand, position, late, model.time)
-        kites(
-          position.x,
-          position.y,
-          late > 0.15 ? 'crumpled' : caughtState(script.stoppedBy),
-          model.time,
-        )
+        kites(position.x, position.y, late > 0.15 ? 'crumpled' : caughtState(caughtBy), model.time)
       } else {
         // A stopped friendly kite is the player's misconfiguration: it falls to the ground
-        // beside its Cloudling, on a slack string. Now that a delivered kite comes back to
-        // the hand (ADR 0022), a kite that only sagged looked the same as one that got its
-        // answer (Simon, Level 10: "all 5 cloudlings received a response"). Up is an
-        // answer; on the ground is none.
+        // beside its Cloudling, on a slack string, so no one takes it for one that got its
+        // answer (Simon, Level 10: "all 5 cloudlings received a response", ADR 0022).
         const ground = { x: rest.x + 8, y: feet.y - 12 }
         const position = lerp(bumped, ground, late)
         drawString(context, hand, position, 0.4 + late * 0.6, model.time)
         kites(
           position.x,
           position.y,
-          late === 0 ? caughtState(script.stoppedBy) : 'flying',
+          late === 0 ? caughtState(caughtBy) : 'flying',
           model.reducedMotion || late >= 1 ? 0 : model.time,
           1 - late * 0.15,
         )
@@ -3733,7 +3685,6 @@ function drawDrag(context: CanvasRenderingContext2D, model: SkyViewModel): void 
       {
         tint: ['#dbe9f5'],
         sunlight: 0,
-        burst: 0,
         opacity: 0.75,
         art: spriteIdOf(drag.resourceKind),
       },
@@ -4115,19 +4066,8 @@ export function drawSky(context: CanvasRenderingContext2D, model: SkyViewModel):
   const night = model.pipeline ? nightFrameAt(model.pipeline, model.nightTime, model.scene) : null
   drawPipelineLinks(context, model, night)
 
-  // White burst on the cloud a kite has just been delivered into.
-  const burstFor: Record<string, number> = {}
-  for (const script of model.scripts) {
-    const frame = frameAt(script, model.runTime)
-    if (frame.phase !== 'ending' || script.ending !== 'delivered' || model.reducedMotion) continue
-    // In the connections prototype the kite stays outside, holding on.
-    if (script.hold) continue
-    const last = [...script.beats].reverse().find((beat) => beat.carrier === 'kite')
-    if (last?.step.at.kind === 'resource')
-      burstFor[last.step.at.id] = Math.max(0, 1 - frame.endingProgress * 2.5)
-  }
   const crowdFrame = model.crowd ? crowdFrameAt(model.crowd, model.runTime) : null
-  drawClouds(context, model, burstFor, crowdFrame)
+  drawClouds(context, model, crowdFrame)
   drawSubnetLabels(context, model)
   drawSkywayCaption(context, model)
   drawOutage(context, model)
@@ -4160,14 +4100,9 @@ export function drawSky(context: CanvasRenderingContext2D, model: SkyViewModel):
 
   // Lightning belongs to failure: a brief flash when a breach happens.
   for (const script of model.scripts) {
-    const frame = frameAt(script, model.runTime)
-    if (
-      script.ending === 'breach' &&
-      frame.phase === 'ending' &&
-      frame.endingProgress < 0.18 &&
-      !model.reducedMotion
-    ) {
-      context.fillStyle = `rgba(255, 255, 255, ${0.7 - frame.endingProgress * 3.5})`
+    const since = model.runTime - script.startAt - script.endingAt
+    if (script.ending === 'breach' && since >= 0 && since < BREACH_FLASH && !model.reducedMotion) {
+      context.fillStyle = `rgba(255, 255, 255, ${0.7 - (0.63 * since) / BREACH_FLASH})`
       context.fillRect(0, 0, STAGE.width, STAGE.height)
     }
   }

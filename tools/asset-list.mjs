@@ -41,7 +41,7 @@ export function renderAssetList(manifest) {
     '- **Clouds come in two layers.** The base layer is light and near-neutral, so code can tint',
     '  it blue by band, grey when unhealthy and red when compromised; the pencil texture must',
     '  survive the tint. An optional highlight layer (`highlight` in the manifest) carries the',
-    "  golden sunlight and the white burst; without one, a soft glow cut to the base's shape is",
+    "  golden sunlight; without one, a soft glow cut to the base's shape is",
     '  used. An optional emblem layer (`emblem`) holds a coloured emblem cut out of the picture',
     "  (the KMS key's brass), drawn over the tinted cloud in its own colours: only grey and red",
     '  tint it. All the layers are the same size.',

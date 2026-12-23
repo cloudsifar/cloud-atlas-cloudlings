@@ -11,6 +11,7 @@ import {
   borderCrossing,
   centreOf,
   cloudlingPosition,
+  holdInside,
   holdUnder,
   kiteRestPosition,
   positionOfRef,
@@ -20,38 +21,24 @@ import {
 } from './layout'
 import type { SoundId } from './sound'
 
-/**
- * How a run is drawn.
- *
- * - `carriers`, every level but the prototype: the kite carries the request all the way
- *   to the cloud that answers it, and the answer rains back down to its Cloudling.
- * - `connections`, the prototype on Level 1 (ADR 0054): a kite flies only as far as its
- *   own connection reaches, and holds on there. A load balancer ends the connection and
- *   opens its own to the target, so what it sends on, and what comes back, travels inside
- *   the VPC as droplets. The answer rains from the load balancer down through the internet
- *   gateway to the horizon, and a second later a shower falls on its Cloudling.
- */
-export type PlaybackStyle = 'carriers' | 'connections'
-
-/** The levels that play the connections prototype (Simon, 16 December 2026: "prototype one level"). */
-export const CONNECTION_PROTOTYPE: ReadonlySet<string> = new Set(['first-kite'])
-
-export function playbackStyleOf(levelSlug: string): PlaybackStyle {
-  return CONNECTION_PROTOTYPE.has(levelSlug) ? 'connections' : 'carriers'
-}
+// How high a kite goes (ADRs 0054 and 0061, in every level): as far as its own connection
+// reaches, and it holds on there. A load balancer, a CloudFront distribution, Session
+// Manager or a bastion host ends its client's connection and opens its own to whatever
+// answers, so what it sends on, and what comes back, travels as droplets. The answer rains
+// down to the horizon, through the internet gateway if it comes out of the VPC, and a
+// second later a shower falls on its Cloudling. An attacker who gets in is the exception:
+// its kite goes all the way to what it got into (Simon, 23 December 2026).
 
 /**
  * What travels between checks.
  *
- * - `kite`: the request, on its Cloudling's string.
- * - `rain`: backend calls and answers, in the `carriers` style.
- * - `drops`: in the `connections` style, the traffic inside the VPC once the kite holds
- *   on: what a load balancer sends on, and the answers coming back to it. Blue for a green
- *   kite's, grey for a red kite's.
- * - `fall`: in the `connections` style, the answer raining down from the load balancer
- *   through the internet gateway to the horizon.
+ * - `kite`: the client's own connection, on its Cloudling's string.
+ * - `drops`: the traffic beyond it, once the kite holds on: what a load balancer sends on,
+ *   the calls a server makes, and the answers coming back. Blue for a green kite's, grey
+ *   for a red kite's.
+ * - `fall`: the answer raining down to the horizon.
  */
-export type Carrier = 'kite' | 'rain' | 'drops' | 'fall'
+export type Carrier = 'kite' | 'drops' | 'fall'
 
 /** One trace step, placed on the stage and on the clock. */
 export type Beat = {
@@ -63,6 +50,17 @@ export type Beat = {
    * checks (in, then out).
    */
   via?: Point
+  /**
+   * Where this check's mark is drawn, when that is not where the carrier is: a kite holds
+   * on under a cloud, spread out from its neighbours, while the cloud's checks are marked
+   * at its centre, so their labels never land on one another.
+   */
+  markAt?: Point
+  /**
+   * A stretch of the way with no check of its own, which the droplets cover before the
+   * answer can fall: back to the distribution, or on to the internet gateway. No mark.
+   */
+  unmarked?: true
   /** What travels to this beat (Carrier). */
   carrier: Carrier
   /** Milliseconds after the kite's own start at which the carrier sets off for, and reaches, this beat. */
@@ -71,7 +69,7 @@ export type Beat = {
 }
 
 export type Ending =
-  | 'delivered' // green kite got through: burst, rain on the Cloudling, a cheer
+  | 'delivered' // green kite got through: rain on the Cloudling, a cheer, the kite stays up
   | 'foiled' // red kite stopped: a success, and it must look like one
   | 'failed' // green kite stopped: the player's misconfiguration
   | 'breach' // red kite got in
@@ -93,17 +91,16 @@ export type KiteScript = {
   endingLength: number
   /** Sounds to play, at local times. */
   cues: { at: number; sound: SoundId }[]
-  style: PlaybackStyle
-  /**
-   * The `connections` style only: where the kite holds on once its connection is open,
-   * under the load balancer that ends it.
-   */
+  /** Where the kite holds on, under the cloud that ends its connection (`connectionOf`). */
   hold?: Point
-  /** The `connections` style only: where the answer starts to fall, the load balancer's underside. */
+  /** Where the answer starts to fall: the load balancer's underside, say. */
   fallFrom?: Point
+  /** A Session Manager session: the thread from its cloud to the server, and when it opens. */
+  session?: { from: Point; to: Point; openAt: number }
   /**
-   * The `connections` style only, for a delivered kite: the local time the shower on its
-   * Cloudling begins, a second after its own answer reaches the horizon.
+   * The local time the shower on its Cloudling begins: a second after its own answer
+   * reaches the horizon; for an attacker, a second after it gets in (Simon, 16 December
+   * 2026: "the rain falls on everyone"). None for a kite that was stopped.
    */
   showerStart?: number
 }
@@ -165,7 +162,6 @@ export function buildScript(
   scene: Scene,
   layout: SceneLayout,
   launchIndex: number,
-  style: PlaybackStyle = 'carriers',
 ): KiteScript {
   const cloudling = cloudlingPosition(kiteRun.kite.groundPosition)
   const rest = kiteRestPosition(kiteRun.kite.groundPosition)
@@ -173,63 +169,71 @@ export function buildScript(
   const failed = failingStep(kiteRun.result)
   // Nothing is animated after the step that stopped the flow.
   const shown = failed ? steps.slice(0, steps.indexOf(failed) + 1) : steps
+  const ending = endingOf(kiteRun)
 
-  const connection = style === 'connections' ? connectionOf(steps, scene, layout, kiteRun) : null
-  const places = placeSteps(
-    steps,
-    scene,
-    layout,
-    cloudling,
-    rest,
-    connection
-      ? (index) =>
-          index >= connection.first && index <= connection.last ? connection.hold : undefined
-      : undefined,
+  // An attacker who gets in goes in: no connection to hold on to.
+  const connection =
+    ending === 'breach' ? null : connectionOf(steps, scene, layout, kiteRun.kite.groundPosition)
+  const held = (index: number) =>
+    connection !== null && index >= connection.first && index <= connection.last
+  const places = placeSteps(steps, scene, layout, cloudling, rest, (index) =>
+    held(index) ? holdFor(steps[index], connection!.hold, layout) : undefined,
   )
-  if (connection) fallThroughGateway(steps, places, layout, connection)
+  if (connection) sendAnswerDown(steps, places, layout, connection)
+  // An attacker's kite stays where it got in, beside any other that got in there.
+  const taken = ending === 'breach' ? steps[shown.length - 1] : undefined
+  const takenCloud = taken?.at.kind === 'resource' ? layout.clouds[taken.at.id] : undefined
+  if (takenCloud)
+    places[shown.length - 1] = { position: holdInside(takenCloud, kiteRun.kite.groundPosition) }
   const beats: Beat[] = []
   let clock = 0
   let previous = rest
-  shown.forEach((step, index) => {
-    const { position, via } = places[index] ?? { position: previous }
-    const carrier: Carrier = !connection
-      ? step.leg === 'request'
-        ? 'kite'
-        : 'rain'
-      : index <= connection.last
-        ? 'kite'
-        : index >= connection.fallsAt
-          ? 'fall'
-          : 'drops'
+  const travel = (beat: Omit<Beat, 'departAt' | 'arriveAt'>) => {
+    const { via, position, carrier } = beat
     const distance = pathLength(via ? [previous, via, position] : [previous, position])
     const departAt = clock
     const arriveAt = departAt + distance / (carrier === 'fall' ? FALL_SPEED : SPEED)
-    beats.push({
+    beats.push({ ...beat, departAt, arriveAt })
+    clock = arriveAt + PAUSE_AT_CHECK
+    previous = position
+  }
+  shown.forEach((step, index) => {
+    const { position, via } = places[index] ?? { position: previous }
+    const falls = connection !== null && index >= connection.fallsAt
+    const carrier: Carrier = falls
+      ? 'fall'
+      : step.leg === 'request' && (connection === null || index <= connection.last)
+        ? 'kite'
+        : 'drops'
+    // Where the answer falls from is not where the last check was made: the droplets go
+    // there first.
+    if (falls && connection.fallsAfter)
+      travel({ step, position: connection.fallsAfter, carrier: 'drops', unmarked: true })
+    const cloud = step.at.kind === 'resource' ? layout.clouds[step.at.id] : undefined
+    const spreadOut = held(index) || (takenCloud !== undefined && step === taken)
+    travel({
       step,
       position,
       ...(via ? { via } : {}),
+      ...(spreadOut && cloud ? { markAt: centreOf(cloud) } : {}),
       carrier,
-      departAt,
-      arriveAt,
     })
-    clock = arriveAt + PAUSE_AT_CHECK
-    previous = position
   })
 
-  const ending = endingOf(kiteRun)
   const cues: KiteScript['cues'] = []
   for (const beat of beats) {
     if (beat.step.check === 'target-selection' && beat.step.result === 'pass') {
       cues.push({ at: beat.arriveAt, sound: 'forwarded' })
     }
   }
-  // The answer's rain: as it sets off in the carriers style, as it falls in the prototype.
-  const firstRain = beats.find((beat) => beat.carrier === (connection ? 'fall' : 'rain'))
-  if (firstRain) cues.push({ at: firstRain.departAt, sound: 'rain' })
-  // In the prototype, the delivered Cloudling's shower comes a second after its answer
-  // reaches the horizon, and it cheers in it.
+  // The answer's rain, as it starts to fall.
+  const falling = beats.find((beat) => beat.carrier === 'fall')
+  if (falling) cues.push({ at: falling.departAt, sound: 'rain' })
+  // The Cloudling's shower comes a second after its answer, and it cheers in it.
   const showerStart =
-    connection && ending === 'delivered' ? clock - PAUSE_AT_CHECK + SHOWER_DELAY : undefined
+    ending === 'delivered' || ending === 'breach'
+      ? clock - PAUSE_AT_CHECK + SHOWER_DELAY
+      : undefined
   if (ending === 'delivered') {
     const at = showerStart ?? clock
     cues.push({ at, sound: 'delivered' }, { at: at + 250, sound: 'cheer' })
@@ -244,6 +248,15 @@ export function buildScript(
   }
   const endingLength =
     showerStart !== undefined ? showerStart - clock + SHOWER_LENGTH : ENDING_DURATION
+  // With no cloud on the way to end its connection, an answered kite holds on at the cloud
+  // that answered it.
+  const lastFlown = [...beats].reverse().find((beat) => beat.carrier === 'kite')
+  const hold = connection?.hold ?? (ending === 'delivered' ? lastFlown?.position : undefined)
+  // A session opens when the droplets first reach the server.
+  const session = connection?.session
+  const opened = session
+    ? beats.find((beat) => beat.step === steps[connection.last + 1])
+    : undefined
 
   return {
     kiteRun,
@@ -257,101 +270,163 @@ export function buildScript(
     duration: clock + endingLength,
     endingLength,
     cues,
-    style,
-    ...(connection ? { hold: connection.hold, fallFrom: connection.fallFrom } : {}),
+    ...(hold ? { hold } : {}),
+    ...(connection?.fallFrom ? { fallFrom: connection.fallFrom } : {}),
+    ...(session && opened && opened.step.result === 'pass'
+      ? { session: { ...session, openAt: opened.arriveAt } }
+      : {}),
     ...(showerStart !== undefined ? { showerStart } : {}),
   }
 }
 
-/** Kinds of cloud that end a client's connection and open their own to the target. */
-const PROXY_KINDS: ReadonlySet<string> = new Set(['load-balancer'])
-
 type Connection = {
   /**
-   * The checks the proxy makes for the client, first to last: the kite holds on through
-   * them, and every step up to the last is the kite's.
+   * The checks made for the client where its connection ends, first to last: the kite
+   * holds on through them, and every step up to the last is the kite's.
    */
   first: number
   last: number
-  /** Where the kite holds on: under the proxy. */
+  /** Where the kite holds on: under the cloud that ends its connection. */
   hold: Point
-  /** Where the answer starts to fall: the proxy's underside, above the internet gateway. */
-  fallFrom: Point
-  /** The internet gateway's centre, if there is one: the answer falls through it. */
+  /** Where the answer starts to fall, and where it lands on the horizon. None for a session. */
+  fallFrom?: Point
+  /** Where the droplets take the answer before it can fall, if its last check was elsewhere. */
+  fallsAfter?: Point
+  /** The internet gateway's centre, if the answer leaves the VPC through it. */
   gate?: Point
   /** The answer's last fence on its way out, crossed on the side facing the gateway (-1 if none). */
   leavesAt: number
   /** The answer's fall to the horizon: its delivery to the ground (past the trace's end if none). */
   fallsAt: number
+  /** Session Manager only: its cloud, and the server the session is with. */
+  session?: { from: Point; to: Point }
 }
 
 /**
- * How far a kite's own connection reaches, in the `connections` style (ADR 0054). A load
- * balancer ends the client's connection and makes its own to the target: the target sees
- * the load balancer, not the client ("Because load balancers intercept traffic between
- * clients and servers, your server access logs only contain the IP address of the load
- * balancer", Elastic Load Balancing, X-Forwarded-For). So the kite flies to the first load
- * balancer on its way and holds on there through every check made for the client, up to
- * the load balancer choosing a target. Its outbound security group check, and all that
- * follows, belong to the load balancer's own connection. With no load balancer on the way
- * there is no prototype for the flow yet, and it plays as before.
+ * Where a kite's own connection ends, and its kite holds on (ADRs 0054 and 0061): the
+ * first cloud on its way that answers the client itself and makes its own connection to
+ * whatever is behind it.
+ *
+ * - A load balancer: "Because load balancers intercept traffic between clients and
+ *   servers, your server access logs only contain the IP address of the load balancer"
+ *   (Elastic Load Balancing, X-Forwarded-For). The kite holds on through every check made
+ *   for the client, a web ACL's among them, up to the choice of a target; the outbound
+ *   security group check, and all that follows, belong to the load balancer's own
+ *   connection.
+ * - A CloudFront distribution: it "terminates TLS connections at CloudFront edge
+ *   locations", and keeps connections of its own to the origin.
+ * - Session Manager: "the AWS CLI and SSM Agent create secure WebSocket connections over
+ *   TLS to Session Manager endpoints". The operator never connects to the server.
+ * - A bastion host: an instance passed on the way to another. The operator's SSH session is
+ *   with the bastion, which opens its own to the server.
+ *
+ * Null when there is none on the way: a kite stopped before one, or aimed straight at a
+ * bucket or a gateway, flies as far as it gets.
  */
 function connectionOf(
   steps: TraceStep[],
   scene: Scene,
   layout: SceneLayout,
-  kiteRun: KiteRun,
+  /** The kite's place among those holding on: its Cloudling's on the ground. */
+  place: number,
 ): Connection | null {
-  const atProxy = (step: TraceStep | undefined, id?: string): boolean => {
-    if (step?.leg !== 'request' || step.at.kind !== 'resource') return false
-    const at = step.at.id
-    return id === undefined
-      ? scene.resources.some((each) => each.id === at && PROXY_KINDS.has(each.kind))
-      : at === id
+  const cloudAt = (step: TraceStep | undefined) => {
+    const id = step?.leg === 'request' && step.at.kind === 'resource' ? step.at.id : undefined
+    return id === undefined ? undefined : scene.resources.find((each) => each.id === id)
   }
-  const first = steps.findIndex((step) => atProxy(step))
-  const firstStep = steps[first]
-  if (!firstStep || firstStep.at.kind !== 'resource') return null
-  const proxyId = firstStep.at.id
-  const rect = layout.clouds[proxyId]
-  if (!rect) return null
+  const goesOnFrom = (index: number, id: string) =>
+    steps
+      .slice(index + 1)
+      .some((step) => step.leg === 'request' && step.at.kind === 'resource' && step.at.id !== id)
+  const first = steps.findIndex((step, index) => {
+    const cloud = cloudAt(step)
+    return (
+      cloud?.kind === 'load-balancer' ||
+      cloud?.kind === 'cloudfront-distribution' ||
+      cloud?.kind === 'session-manager' ||
+      (cloud?.kind === 'ec2-instance' && goesOnFrom(index, cloud.id)) // a bastion host
+    )
+  })
+  const proxy = cloudAt(steps[first])
+  const rect = proxy ? layout.clouds[proxy.id] : undefined
+  if (!proxy || !rect) return null
   let last = first
-  while (steps[last]?.check !== 'target-selection' && atProxy(steps[last + 1], proxyId)) last++
+  const forClient = (step: TraceStep | undefined) => {
+    const cloud = cloudAt(step)
+    return cloud?.id === proxy.id || cloud?.kind === 'waf-web-acl'
+  }
+  if (proxy.kind === 'load-balancer')
+    while (steps[last]?.check !== 'target-selection' && forClient(steps[last + 1])) last++
+  const hold = holdUnder(rect, place)
 
+  if (proxy.kind === 'session-manager') {
+    // The session stays between Session Manager and the server, outside the gateway's way.
+    const server = cloudAt(steps[last + 1])
+    const cloud = server ? layout.clouds[server.id] : undefined
+    const session = cloud ? { from: centreOf(rect), to: centreOf(cloud) } : undefined
+    const none = { leavesAt: -1, fallsAt: steps.length }
+    return { first, last, hold, ...none, ...(session ? { session } : {}) }
+  }
+
+  // The answer's way out: the last fence it crosses, then its fall to the ground.
+  const end = steps.length - 1
+  const answered = steps[end]?.leg === 'response' && steps[end]?.at.kind === 'ground'
+  if (proxy.kind === 'cloudfront-distribution') {
+    // From an edge location, outside the VPC: back to the distribution, then straight down.
+    const fallFrom = { x: centreOf(rect).x, y: rect.y + rect.height - 10 }
+    const fallsAt = answered ? end : steps.length
+    return { first, last, hold, fallFrom, fallsAfter: hold, leavesAt: -1, fallsAt }
+  }
   const gateway = scene.resources.find((resource) => resource.kind === 'internet-gateway')
   const gateRect = gateway ? layout.clouds[gateway.id] : undefined
   const gate = gateRect ? centreOf(gateRect) : undefined
-  const fallX = Math.min(
-    Math.max(gate?.x ?? centreOf(rect).x, rect.x + 14),
-    rect.x + rect.width - 14,
-  )
-  // The answer's way out: the last fence it crosses, then its fall to the ground.
-  const delivery = steps.length - 1
-  const answered = steps[delivery]?.leg === 'response' && steps[delivery]?.at.kind === 'ground'
-  const leaving = steps[delivery - 1]
+  const underside = (x: number) => ({ x, y: rect.y + rect.height - 10 })
+  // The rain falls from the load balancer onto the gateway below it. From a cloud that is
+  // not above the gateway, a bastion host, the droplets take the answer there first.
+  const above = !gate || (gate.x >= rect.x + 14 && gate.x <= rect.x + rect.width - 14)
+  // A reply turned away at that last fence is drawn where the others leave by it.
+  const out = answered ? end - 1 : end
+  const leaves =
+    steps[out]?.leg === 'response' &&
+    isCrossing(steps[out]) &&
+    sameSubnet(steps[out - 1], steps[out])
   return {
     first,
     last,
-    hold: holdUnder(rect, kiteRun.kite.groundPosition),
-    fallFrom: { x: fallX, y: rect.y + rect.height - 10 },
+    hold,
+    fallFrom: above ? underside(gate?.x ?? centreOf(rect).x) : gate,
+    ...(above ? {} : { fallsAfter: gate }),
     ...(gate ? { gate } : {}),
-    leavesAt: answered && leaving?.leg === 'response' && isCrossing(leaving) ? delivery - 1 : -1,
-    fallsAt: answered ? delivery : steps.length,
+    leavesAt: leaves ? out : -1,
+    fallsAt: answered ? end : steps.length,
   }
 }
 
 /**
- * The answer's way out, in the `connections` style: back to its kite under the load
- * balancer, then down through the subnet's fence and the internet gateway to the horizon.
- * The subnet's check stays where the answer crosses its fence, on the side facing the
- * gateway; the delivery is drawn where the answer meets the horizon below the gateway.
+ * Where a kite is held for one of the checks made for it: under the cloud that ends its
+ * connection, or, turned away by a web ACL, caught in the net that hangs beneath it.
  */
-function fallThroughGateway(
+function holdFor(step: TraceStep | undefined, hold: Point, layout: SceneLayout): Point {
+  const net =
+    step?.check === 'waf' && step.result === 'fail' && step.at.kind === 'resource'
+      ? layout.clouds[step.at.id]
+      : undefined
+  return net ? { x: hold.x, y: centreOf(net).y } : hold
+}
+
+/**
+ * The answer's way down: out of the VPC, back to its kite, then down through the subnet's
+ * fence and the internet gateway to the horizon. The subnet's check stays where the answer
+ * crosses its fence, on the side facing the gateway; the delivery is drawn where the answer
+ * meets the horizon. From a distribution, outside the VPC, straight down.
+ */
+function sendAnswerDown(
   steps: TraceStep[],
   places: { position: Point; via?: Point }[],
   layout: SceneLayout,
   connection: Connection,
 ): void {
+  if (!connection.fallFrom) return
   const below = connection.gate ?? { x: connection.fallFrom.x, y: SKY.horizonY }
   const leaving = steps[connection.leavesAt]
   const leavingPlace = places[connection.leavesAt]
@@ -366,7 +441,7 @@ function fallThroughGateway(
   const delivery = places[connection.fallsAt]
   if (delivery) {
     delivery.position = { x: below.x, y: SKY.horizonY }
-    if (connection.gate) delivery.via = connection.gate
+    if (connection.gate && !connection.fallsAfter) delivery.via = connection.gate
     else delete delivery.via
   }
 }
@@ -503,13 +578,8 @@ function alongPath(points: Point[], fraction: number): Point {
   return points[points.length - 1] ?? { x: 0, y: 0 }
 }
 
-export function buildScripts(
-  run: LevelRun,
-  scene: Scene,
-  layout: SceneLayout,
-  style: PlaybackStyle = 'carriers',
-): KiteScript[] {
-  return run.kiteRuns.map((kiteRun, index) => buildScript(kiteRun, scene, layout, index, style))
+export function buildScripts(run: LevelRun, scene: Scene, layout: SceneLayout): KiteScript[] {
+  return run.kiteRuns.map((kiteRun, index) => buildScript(kiteRun, scene, layout, index))
 }
 
 export function runDuration(scripts: KiteScript[]): number {
@@ -518,14 +588,14 @@ export function runDuration(scripts: KiteScript[]): number {
 
 export type KiteFrame = {
   phase: 'waiting' | 'flying' | 'ending' | 'done'
-  /** Where the carrier (kite, rain or droplets) is. */
+  /** Where the carrier (kite, droplets or falling rain) is. */
   position: Point
   carrier: Carrier
   /** Index of the last beat reached, or -1. Beats up to here show their markers. */
   reached: number
   /** 0 to 1 through the ending animation. */
   endingProgress: number
-  /** Where the kite itself is while rain is travelling: the last place it reached. */
+  /** Where the kite itself is while something else is travelling: the last place it reached. */
   kitePosition: Point
 }
 
@@ -581,8 +651,8 @@ export function frameAt(script: KiteScript, time: number): KiteFrame {
 }
 
 /**
- * How hard it is raining on a delivered Cloudling at `time`, from 0 to 1, in the
- * `connections` style: from a second after its own answer reaches the horizon until the
+ * How hard it is raining on a Cloudling at `time`, from 0 to 1 (an answered one, or an
+ * attacker who got in): from a second after its own answer reaches the horizon until the
  * whole run ends at `runEnd`, so each Cloudling is rained on as soon as its own answer
  * comes back, and those answered first celebrate longest. Once the run has landed (time
  * Infinity) it is dry again, the kites still flying.
