@@ -419,6 +419,8 @@ export function validateLevel(value: unknown, knownFactCardIds: string[]): strin
           errors.push(`${where}.port: expected a port number`)
         if (turn.hood !== undefined && turn.hood !== 'up' && turn.hood !== 'down')
           errors.push(`${where}.hood: expected "up" or "down"`)
+        if (turn.look !== undefined && !isLook(turn.look))
+          errors.push(`${where}.look: ${LOOK_RULE}`)
         if (turn.name !== undefined && (typeof turn.name !== 'string' || turn.name.trim() === ''))
           errors.push(`${where}.name: expected a name`)
         if (

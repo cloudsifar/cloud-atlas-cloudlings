@@ -320,6 +320,7 @@
       "port": 443,
       "payload": "clean",
       "name": "Aoi, key animator",
+      "look": "aoi",
       "signedIn": true,
       "file": {
         "action": "write",
@@ -363,6 +364,7 @@
       "port": 443,
       "payload": "clean",
       "name": "Haruto, colour artist",
+      "look": "haruto",
       "signedIn": true,
       "file": {
         "action": "read",
@@ -406,6 +408,7 @@
       "port": 443,
       "payload": "clean",
       "name": "Mei, in-between animator",
+      "look": "mei",
       "signedIn": true,
       "file": {
         "action": "read",
@@ -448,6 +451,7 @@
       "port": 443,
       "payload": "clean",
       "name": "Ren, colour designer",
+      "look": "ren",
       "signedIn": true,
       "file": {
         "action": "write",
@@ -491,6 +495,7 @@
       "port": 443,
       "payload": "clean",
       "name": "Sora, background painter",
+      "look": "sora",
       "signedIn": true,
       "file": {
         "action": "read",
@@ -533,6 +538,7 @@
       "port": 443,
       "payload": "clean",
       "name": "A stranger, not from the studio",
+      "look": "hooded-tokyo",
       "appearsAt": "leak",
       "file": {
         "action": "read",

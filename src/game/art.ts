@@ -277,16 +277,18 @@ export function drawArtBetween(
 
 /**
  * How a Cloudling looks: its kite's side, or `hood-down`, the black hoodie with the hood
- * lowered and the face showing (Level 12's anonymous Cloudling, Akane, once she books a ticket).
- * The hostile side's pictures are the hooded Cloudling's, and the operator's are Thiago's
- * (Level 9), the game's only operator, in a distinct hat with a box kite.
+ * lowered and the face showing (Level 12's anonymous Cloudling, Akane, once she books a
+ * ticket; her own pictures, `akane`, stand in front of the side's: ADR 0060). The hostile
+ * side's pictures are the hooded Cloudling's, and the operator's are Thiago's (Level 9),
+ * the game's only operator, in a distinct hat with a box kite.
  */
 export type CloudlingSide = KiteSide | 'hood-down'
 
 /**
  * A Cloudling's portrait for its speech bubble, in a mood (ADR 0059): its own look's, or
  * its side's (the hooded Cloudling's, Thiago's), or its idle one for a mood it has none
- * for. Null for a Cloudling with no portrait yet: Tokyo's, the shared friendly one.
+ * for. Null for a Cloudling with no portrait: the shared friendly one, or a crowd's, who
+ * never speak (ADR 0060).
  */
 export function faceArtId(side: CloudlingSide, mood: string, look?: string): ArtId | null {
   for (const who of look ? [look, side] : [side]) {

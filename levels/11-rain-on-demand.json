@@ -716,6 +716,7 @@
       "port": 443,
       "payload": "clean",
       "name": "Aoi, key animator",
+      "look": "aoi",
       "signedIn": true,
       "file": {
         "action": "write",
@@ -742,6 +743,7 @@
       "port": 443,
       "payload": "clean",
       "name": "Mei, in-between animator",
+      "look": "mei",
       "signedIn": true,
       "file": {
         "action": "read",
@@ -768,6 +770,7 @@
       "port": 443,
       "payload": "clean",
       "name": "Kaito, animation supervisor",
+      "look": "kaito",
       "signedIn": true,
       "backendCall": {
         "destinationId": "animation-frames-bucket",

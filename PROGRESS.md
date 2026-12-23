@@ -12,8 +12,7 @@ Running log. Newest state first; updated at the end of every milestone.
 - [ ] **Milestone 3** — all twelve levels built: Levels 4 (Skyway), 5 (Crowd Day), 6
       (Storm Front), 7 (The Wrong Kite), 8 (Under Lock), 9 (No Keys at the Door), 10
       (Shared Ground), 11 (Rain on Demand) and 12 (Opening Night, ADR 0036, 5 December
-      2026). Level 12 awaits a person's play and Simon's dusk and night paintings. See
-      "Handover: what to build next" below
+      2026). Level 12 awaits a person's play. See "Handover: what to build next" below
 - [ ] Milestone 4 — shell (partly started: start screen, level select with ticks and stars,
       Guided Run from Level 1 with "Next level", settings)
 - [ ] Milestone 5 — finish
@@ -434,6 +433,17 @@ Running log. Newest state first; updated at the end of every milestone.
     Cloudling). Still to see on Simon's screen: the bubble's size and place, the faces
     after real flights and at a real level end, and the 94 new lines: 54 for the end of
     each level and 40 for after a flight.
+25. **Tokyo's Cloudlings and landscapes, and the book fair's crowd** (ADR 0060, 23
+    December 2026). Checked in tests, and in headless Chromium: Levels 10–12 standing;
+    Level 5's crowd at its peak, with the eight book-fair faces; the bubbles' faces in
+    Levels 10, 11 and 12; and in scratch builds, Levels 10 and 12 with every Cloudling
+    cheering and drooping (Akane hooded, and with her hood down; the hooded stranger
+    snickering and stamping), Tokyo's crowd lent to Level 5, and Level 12 at 17:00, 18:30,
+    19:10 and 20:30. Still to see on Simon's screen: the night fading in during a real
+    flight (from 18:00 to 19:45 on the night's clock; the night painting was warped onto
+    the day's, but some leaves and lamps are not in the same places), the moon's new
+    place below the top bar, Akane's hood coming down at the night, the standing cheers,
+    and the eight faces in the book fair's crowds.
 
 ## Known issues
 
@@ -629,14 +639,18 @@ Virginia's a mix of white and African American; Frankfurt's white northern Europ
 São Paulo's Brazilian, tan and dark tan; Tokyo's Japanese. The crowds in Levels 4–6 and
 12 are anonymous Cloudlings of their Region.
 
-- **In the game:** everyone on the ground in Levels 1–9, from his sheets of 22 December:
-  the hooded Cloudling, N. Virginia's three, Lena, Felix, Hannah, Jonas, the two
-  visitors to the book fair (also the rest of the crowds in Levels 4–6), and São Paulo's
-  Beatriz, Larissa, Camila, Rafael, Gabriel and Thiago. Each has a `look` in its levels;
-  the hooded Cloudling is the red kites' side and Thiago the operator's. They stand 72
-  pixels tall (Simon, 23 December), the visitors 66 and 70, and every Cloudling casts a
-  shadow: dark in São Paulo, very light in Frankfurt, between the two elsewhere, gone at
-  dusk and night.
+- **In the game:** everyone on the ground in every level. From his sheets of 22
+  December: the hooded Cloudling, N. Virginia's three, Lena, Felix, Hannah, Jonas, the two
+  visitors to the book fair, and São Paulo's Beatriz, Larissa, Camila, Rafael, Gabriel
+  and Thiago. From those of 23 December (ADR 0060): Tokyo's Aoi, Haruto, Mei, Ren, Sora
+  and Kaito; Akane, hooded until the night, then with her hood down; Tokyo's hooded
+  stranger (Level 10's, and Level 12's script-hider); six more visitors for the book
+  fair's crowds in Levels 4–6; and six faces for Level 12's crowd. Each has a `look` in
+  its levels (Akane's changes at the night); the hooded Cloudling is the red kites' side
+  and Thiago the operator's. They stand 72 pixels tall (Simon, 23 December), the crowds
+  58 to 80, and every Cloudling casts a shadow: dark in São Paulo, very light in
+  Frankfurt, between the two elsewhere, gone at dusk and night. Only those who fly kites
+  have faces: a crowd says nothing.
 - **How a sheet is made and cut:** one character per sheet, `cloudling-<name>.png` in
   `verify-logs`, on a transparent background, three poses side by side, not touching
   (holding the kite, cheering, drooping; for a hooded Cloudling, holding, snickering and
@@ -645,42 +659,22 @@ São Paulo's Brazilian, tan and dark tan; Tokyo's Japanese. The crowds in Levels
 - **Animation:** a cheer painted in mid-air is bounced in code. Simon: "Jonas doesn't
   jump in the air, and neither does the male anonymous visitor. They just gesture
   success with arms up"; and Gabriel "is kneeling in celebration and laying down in
-  disappointed pose". Theirs are not bounced.
-- **Tokyo, prompted 23 December** (Levels 10–12; the last batch, which Simon will put
-  in `verify-logs` with his Tokyo landscapes and the six book-fair faces):
-  - Hatsuyuki Studio: Aoi, Haruto, Mei, Ren, Sora and Kaito (Aoi, Ren and Sora's genders
-    chosen, the game's text gives them no pronoun);
-  - Akane, Level 12's anonymous Cloudling, a Japanese woman, "moody and hooded at first,
-    then she is resigned to buying a ticket and the redemption cheers her up": four
-    poses, hood up and moody, then hood down holding the kite, cheering and drooping;
-  - a Japanese hooded Cloudling, Level 10's stranger and one of Level 12's two unnamed
-    red kites, the other being the hooded Cloudling (Simon: "Level 10's stranger can be
-    a different person"; Level 12 no longer says the stranger is back);
-  - six faces for Level 12's crowd: a girl of nine (58 pixels), a boy of fifteen (66), a
-    young woman (64), an office worker (72), a tall film fan (80) and a grandmother (60),
-    who claps rather than jumps.
-
-  Files `cloudling-<name>£.png`: `aoi`, `haruto`, `mei`, `ren`, `sora`, `kaito`,
-  `akane`, `hooded-tokyo`, and `tokyo-girl`, `-teen`, `-woman`, `-office-worker`,
-  `-tall-man`, `-grandmother`. Akane's two looks (hood up, hood down) and her sheet of
-  four will need the cutter and the code to grow a little.
-
-- **Six more faces for the book fair's crowds** (Simon, 23 December: "another 6
-  anonymous cloudlings for level 6 crowd, wide age range"), prompted the same day: a girl
-  of eight (to stand 58 pixels tall), a boy of twelve (62), a girl of sixteen (66), a tall
-  man in his thirties (80), a man in his fifties in a flat cap (74) and a grandmother with
-  a walking stick (60), who celebrates with her stick raised, not jumping. Files
-  `cloudling-visitor-girl£.png`, `-boy£`, `-teen£`, `-tall-man£`, `-flat-cap£` and
-  `-grandmother£`. Each is cut to its height (`public/art/README.md`) and added to
-  `crowdLooks` in Levels 4–6: Level 5's is the crowd of 40. Simon asked for Level 6; to
-  check with him.
-- **The shared friendly body and the costume overlays** go once every friendly Cloudling
-  has pictures: after Tokyo.
+  disappointed pose". Theirs are not bounced. Nor, from 23 December's sheets ("A couple
+  are standing instead of jumping in celebration"), are Akane's, Kaito's, Sora's, both
+  grandmothers', the book fair's teenage girl's and tall man's, and Tokyo's young
+  woman's (a high kick, on one foot).
+- **Tokyo and the book fair's six, painted 23 December**, are in the game (ADR 0060):
+  Simon's last batch of sheets, with Tokyo by day and by night. The flat-cap visitor's
+  newspaper, a real paper's look-alike on the sheet, was relettered Frankfurt Today at
+  his request.
+- **The shared friendly body, the costume overlays and the hood-down side's
+  placeholders** are drawn in no level now that every Cloudling has pictures; they stay as
+  the fallback for a Cloudling without a look, and could go.
 
 **Also waiting on Simon:**
 
-- his play of Level 12 ("Not verified" above), and his dusk and night paintings for it
-  (`scene.ap-northeast-1.dusk` and `.night` in `assets/manifest.json`, 1280 × 720);
+- his play of Level 12 ("Not verified" above). Its night is his painting now (ADR 0060);
+  a dusk painting of the same park is optional (`scene.ap-northeast-1.dusk`, 1280 × 720);
 - Professor Oktas's introduction (Simon, 16 December 2026): a skippable screen after
   Start, where he explains the game and its design, and how to use it to learn AWS and
   DevOps. It takes over from the ground's old label in saying that the Cloudlings on
@@ -688,7 +682,7 @@ São Paulo's Brazilian, tan and dark tan; Tokyo's Japanese. The crowds in Levels
 - the skies, later (Simon, 14 December 2026): the sky stays painted in code for now, but
   "A properly rendered starry night will look far better than current game graphics,
   and even the regular sky may need adjusting once the new landscapes are added".
-  Level 12's night painting is already a whole-stage slot, sky and stars included;
+  Tokyo's night is now his painting, sky, stars and moon included (ADR 0060);
 - which earlier level should teach the ⊕ drag handle (not Level 11);
 - the prologue page between Start and Level 1, with his painting of the cloud professor;
 - open questions from earlier: "not yet" words for Levels 7–10, the art variant lookup,
@@ -752,7 +746,8 @@ goes in the engine as a predicate with a test.
 
 Still not done for Level 5, and left for later milestones:
 
-- The four regional costumes are still a tunic colour only (Milestone 5 art).
+- The regional costumes are no longer drawn: every Cloudling has pictures of its own
+  (ADRs 0057, 0060).
 - Idle oversized instances now cost the third star (CPU at least 30% before the crowd),
   but not coins: instance-minutes are not costed. That can come with cost scoring
   (Level 12).
@@ -846,7 +841,7 @@ docs. (Cognito groups became a fact card, ADR 0027.)
   the outer corners, one label per stop). A failed reply's label at the bottom edge of
   Public subnet **B** can still touch that subnet's "✓ public" label.
 - Write `CREDITS.md`; choose and bundle fonts, with an ADR.
-- Regional costumes are a tunic colour only; the four regional skylines exist.
+- Every Cloudling and every Region's landscape is painted (ADRs 0056, 0057, 0060).
 
 ## Conflicts between the brief and AWS documentation
 
@@ -1819,3 +1814,14 @@ Two places where the brief's wording was made more exact:
   end; every Cloudling has words after a flight and at the end (94 new lines). The
   bubble opens at any click on its Cloudling, closes at the next click anywhere, and
   dissolves after five seconds. 1035 tests pass offline.
+- **Session 3, continued: Tokyo painted, and the last Cloudlings (23 December 2026, ADR
+  0060).** Simon's last batch: twenty sheets and Tokyo by day and by night. Tokyo's six
+  studio artists, Akane (hood up, then down: a sheet of four poses, cut as two looks, her
+  look changing with a turn at the night), Tokyo's hooded stranger, six faces for Level
+  12's crowd and six more for the book fair's. A cheer with a foot on the ground is not
+  bounced; portraits only for the Cloudlings who fly kites. Tokyo's day is its skyline
+  and ground; its night painting, warped onto the day's and its moon moved out from under
+  the top bar, fades in over the day as Level 12's clock runs, in place of the night drawn
+  in code. The flat-cap visitor's newspaper relettered Frankfurt Today, at Simon's request.
+  Found on the way: the cutter could make a picture a pixel too tall (1274 × 120 / 1274 is
+  a hair over 120). 1036 tests pass offline.

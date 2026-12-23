@@ -51,14 +51,27 @@ const MOODS = {
 const SIDES = ['friendly', 'hostile', 'operator'] as const
 
 /**
- * Every look a level gives a Cloudling (ADR 0057), with the side whose moods it shows: a
- * kite's own look, and the anonymous Cloudlings of a level's crowd, who fly green kites.
+ * The looks of the Cloudlings who fly kites, and so speak (ADR 0057, 0060), with the side
+ * whose moods each shows: a kite's own look, and any it takes on later in its level, with
+ * the side it is on by then (Akane: hooded on a red kite, then her hood down on a green).
  */
-const LOOKS = new Map<string, keyof typeof MOODS>()
+const SPEAKERS = new Map<string, keyof typeof MOODS>()
 for (const level of LEVELS) {
-  for (const kite of level.population) if (kite.look) LOOKS.set(kite.look, kite.kind)
-  for (const look of level.crowdLooks ?? []) LOOKS.set(look, 'friendly')
+  for (const kite of level.population) {
+    if (kite.look) SPEAKERS.set(kite.look, kite.kind)
+    let side = kite.kind
+    for (const turn of kite.then ?? []) {
+      side = turn.kind ?? side
+      if (turn.look) SPEAKERS.set(turn.look, side)
+    }
+  }
 }
+/**
+ * Every look a level gives a Cloudling (ADR 0057): the speakers', and the anonymous
+ * Cloudlings of a level's crowd, who fly green kites but say nothing.
+ */
+const LOOKS = new Map<string, keyof typeof MOODS>(SPEAKERS)
+for (const level of LEVELS) for (const look of level.crowdLooks ?? []) LOOKS.set(look, 'friendly')
 /** A look's pictures: `cloudling.<look>.<mood>`, not a side's own or a costume overlay. */
 const castIds = ids.filter((id) => {
   const look = /^cloudling\.([^.]+)\./.exec(id)?.[1]
@@ -85,7 +98,7 @@ const built = new Set<string>([
   ...[...LOOKS].flatMap(([look, side]) =>
     MOODS[side].map((mood) => cloudlingArtId(side, mood, look)),
   ),
-  ...[...LOOKS].flatMap(([look, side]) =>
+  ...[...SPEAKERS].flatMap(([look, side]) =>
     MOODS[side].map((mood) => faceArtId(side, mood, look) ?? ''),
   ),
   ...(['hostile', 'operator'] as const).flatMap((side) =>
@@ -165,9 +178,24 @@ describe('the cast: Cloudlings with pictures of their own', () => {
 
   // A cheer painted in mid-air is bounced in code; Simon: "Jonas doesn't jump in the air,
   // and neither does the male anonymous visitor. They just gesture success with arms up."
-  // Gabriel kneels to celebrate, his football beside him.
-  it('bounces a cheer painted in mid-air, and not Jonas, the male visitor or Gabriel', () => {
-    const grounded = ['jonas', 'visitor-man', 'gabriel']
+  // Gabriel kneels to celebrate, his football beside him. Simon, 23 December 2026: "A
+  // couple are standing instead of jumping in celebration": the sheets of that day show
+  // Akane, Kaito, Sora, both grandmothers, the teenage girl at the book fair, its tall man
+  // and Tokyo's young woman (a high kick) with their feet on the ground (ADR 0060).
+  it('bounces a cheer painted in mid-air, and no one who cheers with a foot on the ground', () => {
+    const grounded = [
+      'jonas',
+      'visitor-man',
+      'gabriel',
+      'akane',
+      'kaito',
+      'sora',
+      'visitor-grandmother',
+      'tokyo-grandmother',
+      'visitor-teen',
+      'visitor-tall-man',
+      'tokyo-woman',
+    ]
     for (const id of [...castIds, 'cloudling.operator.cheer' as ArtId].filter((candidate) =>
       candidate.endsWith('.cheer'),
     ))
@@ -216,10 +244,11 @@ describe('the cast: Cloudlings with pictures of their own', () => {
 
   // Simon, 23 December 2026: "a larger speech bubble with their face inside the bubble
   // next to their words. The face should be 100 pixels tall and changes according to
-  // their posture" (ADR 0059).
-  it('gives everyone with pictures a face for each mood, 100 pixels tall', () => {
+  // their posture" (ADR 0059). Only those who fly kites speak: a crowd's anonymous
+  // Cloudlings say nothing, so have no faces to load (ADR 0060).
+  it('gives everyone who speaks a face for each mood, 100 pixels tall', () => {
     const faces = [
-      ...[...LOOKS].flatMap(([look, side]) => MOODS[side].map((mood) => `face.${look}.${mood}`)),
+      ...[...SPEAKERS].flatMap(([look, side]) => MOODS[side].map((mood) => `face.${look}.${mood}`)),
       ...MOODS.hostile.map((mood) => `face.hostile.${mood}`),
       ...MOODS.operator.map((mood) => `face.operator.${mood}`),
     ]
@@ -232,7 +261,7 @@ describe('the cast: Cloudlings with pictures of their own', () => {
         height: entry.height * 2,
       })
     }
-    // Only those: no face for anyone without pictures.
+    // Only those: no face for anyone without pictures, or who never speaks.
     expect(ids.filter((id) => id.startsWith('face.')).sort()).toEqual([...new Set(faces)].sort())
   })
 
@@ -241,9 +270,13 @@ describe('the cast: Cloudlings with pictures of their own', () => {
     expect(faceArtId('friendly', 'stamp', 'hannah')).toBe('face.hannah.idle')
     expect(faceArtId('hostile', 'snicker')).toBe('face.hostile.snicker')
     expect(faceArtId('operator', 'cheer')).toBe('face.operator.cheer')
-    // Tokyo's Cloudlings, the shared friendly one, Akane with her hood down: none yet.
+    // Akane: her hooded face for every mood on a red kite, her own once her hood is down.
+    expect(faceArtId('hostile', 'stamp', 'akane-hooded')).toBe('face.akane-hooded.stamp')
+    expect(faceArtId('hood-down', 'cheer', 'akane')).toBe('face.akane.cheer')
+    // The shared friendly Cloudling, the hood-down side without a look, a crowd's: none.
     expect(faceArtId('friendly', 'idle')).toBeNull()
     expect(faceArtId('hood-down', 'cheer')).toBeNull()
+    expect(faceArtId('friendly', 'idle', 'tokyo-girl')).toBeNull()
   })
 
   it('finds a look’s own pictures, its idle one for a mood it has none for, else its side’s', () => {

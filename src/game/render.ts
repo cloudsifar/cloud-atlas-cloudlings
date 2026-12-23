@@ -238,11 +238,12 @@ const REGION_THEMES: Record<RegionCode, RegionTheme> = {
         [800, 30, 58],
       ]),
   },
+  // Tokyo in winter: Simon's clear blue December sky over the park (ADR 0060).
   'ap-northeast-1': {
-    skyTop: '#e3d2ea',
-    skyBottom: '#f6e6ea',
-    groundTop: '#a9bd9a',
-    groundBottom: '#90a684',
+    skyTop: '#7fc4fd',
+    skyBottom: '#d9effd',
+    groundTop: '#e5db9d',
+    groundBottom: '#a6ad61',
     costume: '#5a6fb0',
     skyline: (context, baseY) =>
       boxes(context, baseY, [
@@ -475,18 +476,20 @@ function drawBackdrop(
 }
 
 /**
- * Dusk turning to night (Level 12, ADR 0036). Simon's two paintings when they are in, the
- * night's faded in over the dusk's as the clock runs; until then the light is drawn here:
- * a violet and orange glow at dusk, a deep blue night with stars, a moon and the city's
- * windows lit along the skyline. The clouds stay pale, lit from below by the city.
+ * Dusk turning to night (Level 12, ADR 0036). With paintings of both, the night's faded in
+ * over the dusk's as the clock runs. With a night painting alone (Tokyo's, ADR 0060), the
+ * glow at dusk drawn here, and the night painting faded in over the day's backdrop. With
+ * neither, all drawn here: a violet and orange glow at dusk, a deep blue night with stars,
+ * a moon and the city's windows lit along the skyline. The clouds stay pale, lit from below
+ * by the city.
  */
 function drawLight(context: CanvasRenderingContext2D, model: SkyViewModel): void {
   if (model.minutesOfDay === null) return
   const { dusk, night } = lightAt(model.minutesOfDay)
   const region = model.level.region
   const painted = regionArtId(region, 'dusk')
+  const dark = regionArtId(region, 'night')
   if (painted && drawArt(context, painted, { x: 0, y: 0, ...STAGE })) {
-    const dark = regionArtId(region, 'night')
     if (night > 0 && dark) drawArt(context, dark, { x: 0, y: 0, ...STAGE }, { alpha: night })
     return
   }
@@ -499,11 +502,17 @@ function drawLight(context: CanvasRenderingContext2D, model: SkyViewModel): void
     context.fillStyle = glow
     context.fillRect(0, 0, STAGE.width, SKY.horizonY)
   }
+  // A night painting without a dusk one (Tokyo's, ADR 0060) fades in over the day's
+  // backdrop and the evening's glow: the stars, the moon and the lit windows are its own.
+  if (night > 0 && dark && drawArt(context, dark, { x: 0, y: 0, ...STAGE }, { alpha: night })) {
+    context.restore()
+    return
+  }
   if (night > 0) {
-    const dark = context.createLinearGradient(0, 0, 0, SKY.horizonY)
-    dark.addColorStop(0, `rgba(14, 20, 54, ${0.78 * night})`)
-    dark.addColorStop(1, `rgba(44, 48, 92, ${0.6 * night})`)
-    context.fillStyle = dark
+    const shade = context.createLinearGradient(0, 0, 0, SKY.horizonY)
+    shade.addColorStop(0, `rgba(14, 20, 54, ${0.78 * night})`)
+    shade.addColorStop(1, `rgba(44, 48, 92, ${0.6 * night})`)
+    context.fillStyle = shade
     context.fillRect(0, 0, STAGE.width, SKY.horizonY)
     context.fillStyle = `rgba(16, 26, 36, ${0.5 * night})`
     context.fillRect(0, SKY.horizonY, STAGE.width, STAGE.height - SKY.horizonY)

@@ -68,3 +68,7 @@ for after a flight, and none for the level's end.
 - Tests: the bubble's timing and choice of face and words (`tests/game/speech.test.ts`);
   every face present at 100 pixels, at twice its size; every Cloudling with words after a
   flight and at the end.
+
+**Addendum, 23 December 2026 (ADR 0060).** Portraits are cut only for the Cloudlings who
+fly kites, and so speak: a crowd's anonymous Cloudlings never open a bubble. Tokyo's cast
+has its portraits now, Akane's hooded one standing for all three of a red kite's moods.

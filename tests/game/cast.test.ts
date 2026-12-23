@@ -130,14 +130,19 @@ describe('a Cloudling with a look of its own', () => {
     }
   })
 
-  it('jumps as it cheers if painted in mid-air, and not Jonas, the visitor or Gabriel', async () => {
+  it('jumps as it cheers if painted in mid-air, and not with a foot on the ground', async () => {
     await ready
     for (const [look, lift] of [
       ['lena', JUMP.height],
       ['beatriz', JUMP.height],
+      ['aoi', JUMP.height],
+      ['tokyo-office-worker', JUMP.height],
       ['jonas', 0],
       ['visitor-man', 0],
       ['gabriel', 0],
+      ['kaito', 0],
+      ['visitor-grandmother', 0],
+      ['tokyo-woman', 0],
     ] as const) {
       const { context, drawn } = recorder()
       drawCloudling(context, 400, 612, 'friendly', 'cheer', '#fff', TOP_OF_JUMP, 'x', look)

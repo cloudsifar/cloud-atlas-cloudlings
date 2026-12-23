@@ -172,3 +172,8 @@ Kenji (Simon). The night's summary says "She booked a ticket", and her name on t
 is Akane. She is not Level 10's stranger, who is someone else (Simon: "Level 10's
 stranger can be a different person"), so the narrator no longer says the stranger is
 back.
+
+**Addendum, 23 December 2026 (ADR 0060).** Simon's night painting is in, of the same park
+as Tokyo's day in Levels 10–12, not another part of the city: it fades in over the day as
+the clock runs, in place of the night drawn in code. A dusk painting is optional; until one
+comes, the code paints the evening's glow over the day.

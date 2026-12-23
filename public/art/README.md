@@ -164,7 +164,8 @@ in two (ADR 0053):
 - the ground layer is the picture below the horizon. Where the picture ends before the
   stage does, its last rows are mirrored: the narrator's banner covers them.
 
-So far, all in Simon's watercolours of 17 December 2026 (ADR 0056):
+All four in Simon's watercolours, of 17 December 2026 (ADR 0056) and, for Tokyo, 23
+December (ADR 0060):
 
 - N. Virginia in spring (`n-virginia-skyline.webp`, `n-virginia-ground.webp`), with
   cherry trees in blossom, the Washington Monument and the Capitol under a clear blue
@@ -174,10 +175,24 @@ So far, all in Simon's watercolours of 17 December 2026 (ADR 0056):
   the tallest tower's spire;
 - São Paulo in high summer (`sao-paulo-skyline.webp`, `sao-paulo-ground.webp`), from the
   lawn of Ibirapuera Park, the city's towers and radio masts beyond the trees, the sky
-  hot blue overhead and hazy over the city; its skyline layer 175 high, for the masts.
+  hot blue overhead and hazy over the city; its skyline layer 175 high, for the masts;
+- Tokyo in winter (`tokyo-skyline.webp`, `tokyo-ground.webp`), across a park's lawn: bare
+  trees, ginkgos and pines, the city's towers and a red-and-white lattice tower, Mount
+  Fuji beyond, under a clear blue sky; its skyline layer 200 high, for the tower's spire.
 
 The skyline layer is as tall as the painting's tallest landmark, plus room for the fade
-above it, so the fade never cuts a spire off. Tokyo in winter is still drawn in code.
+above it, so the fade never cuts a spire off.
+
+Tokyo also has a night (`tokyo-night.webp`, `scene.ap-northeast-1.night`): Simon's
+painting of the same park after dark, the whole stage, sky and stars included, which
+Level 12 fades in over the day's layers as its clock runs from 18:00 to 19:45. The two
+paintings were made apart, so their trees and towers stood up to ten pixels from each
+other; the night was warped onto the day (a smooth optical flow in the band of the
+skyline, the horizon's own offset elsewhere), so the two dissolve without doubling. Then,
+like the day, it was scaled to the stage with its horizon on the game's and its last
+rows mirrored, and its moon was moved 70 pixels down, out from under the top bar, by
+changing places with the sky beneath it. A dusk painting (`scene.ap-northeast-1.dusk`)
+is optional: until one comes, the code paints the evening's glow over the day.
 
 ## The Cloudlings
 
@@ -207,24 +222,47 @@ the operator's. Simon's sheets of 22 December 2026:
   the crowds of Levels 4–6 (`crowdLooks`);
 - São Paulo's Beatriz, Larissa, Camila, Rafael, Gabriel and Thiago.
 
+And of 23 December (ADR 0060):
+
+- Tokyo's Aoi, Haruto, Mei, Ren, Sora and Kaito, of Hatsuyuki Studio;
+- Akane, Level 12's anonymous Cloudling: a sheet of four poses, hood up and sullen, then
+  hood down holding the kite, cheering and drooping. It is cut as two looks, each scaled
+  by its own standing pose: `akane-hooded`, the first pose alone, which stands for all
+  three of a red kite's moods (three entries, one picture: `cloudling-akane-hooded.webp`),
+  and `akane`, the other three. Her look changes at the night, when her hood comes down;
+- `hooded-tokyo`, the stranger who flies Tokyo's red kites (Level 10's, and the one who
+  hides a script in Level 12's bookings; Level 12's flood is the hooded Cloudling's);
+- six more of the book fair's visitors, in the crowds of Levels 4–6 with the first two:
+  `visitor-girl` (58 pixels tall), `visitor-boy` (62), `visitor-teen` (66),
+  `visitor-tall-man` (80), `visitor-flat-cap` (74) and `visitor-grandmother` (60). The
+  flat-cap visitor's newspaper, on the sheet a real paper's look-alike, was relettered
+  Frankfurt Today at Simon's request;
+- Level 12's crowd: `tokyo-girl` (58), `tokyo-teen` (66), `tokyo-woman` (64),
+  `tokyo-office-worker` (72), `tokyo-tall-man` (80) and `tokyo-grandmother` (60).
+
 The game draws every Cloudling's shadow itself, a soft oval under the feet, so a sheet
 should have none. A cheer painted in mid-air is marked `"bounce": true`, and the game
 bounces it. Jonas, the male visitor and Gabriel celebrate with their feet, or a knee, on
-the ground, so theirs are not. Gabriel kneels to cheer and lies on the ground to droop,
+the ground, so theirs are not; nor are Akane's, Kaito's, Sora's, the two grandmothers',
+the book fair's teenage girl's and tall man's, and Tokyo's young woman's (a high kick, on
+one foot). Whether a cheer is in the air was measured (its lowest point against the
+standing pose's: those in the air are about 110 sheet pixels higher) and checked by eye. Gabriel kneels to cheer and lies on the ground to droop,
 his football with him, so his pictures are shaped differently from everyone else's. A
 new sheet drawn like these (three poses not touching, standing figures about 85% of its
 height) cuts the same way.
 
 ## The faces
 
-Each Cloudling with pictures has a portrait for its speech bubble in each mood, cut from
-the same sheet as its pictures (ADR 0059): `face-<look>-<mood>.webp`, entries
+Each Cloudling who flies a kite, and so speaks, has a portrait for its speech bubble in
+each mood, cut from the same sheet as its pictures (ADR 0059). A crowd's anonymous
+Cloudlings say nothing, so have none (ADR 0060): `face-<look>-<mood>.webp`, entries
 `face.<look>.<mood>` (the hooded Cloudling's are `face.hostile.*`, Thiago's
 `face.operator.*`). A portrait is the head and shoulders, 90 × 100 on the stage, stored
 at 180 × 200:
 
 - the head of each pose was placed by eye on the sheet (its middle, the top of its hair or
-  hat, its chin);
+  hat, its chin); on the sheets of 23 December the top and middle were first found from
+  the pose's own pixels, then checked by eye;
 - the portrait runs from a little above the head to well below the chin, 1.75 heads tall
   and 0.9 of that wide, centred on the head, the same size for all three poses (the first
   pose's head sets it);
@@ -233,5 +271,7 @@ at 180 × 200:
 
 Happy (holding the kite) is shown by default, celebrating (cheering) once the level is
 done, and disappointed (drooping) when the Cloudling's kite did not get through; Hannah's,
-Rafael's and Gabriel's drooping faces are angry. The hooded Cloudling glares, snickers
-when he gets in, and is furious when he is stopped.
+Rafael's and Gabriel's drooping faces are angry, Sora's cross and Kaito's worried. The
+hooded Cloudling, and Tokyo's hooded stranger, glare, snicker when they get in, and are
+furious when they are stopped. Akane's one hooded portrait stands for all three of a red
+kite's moods, as her hooded picture does.

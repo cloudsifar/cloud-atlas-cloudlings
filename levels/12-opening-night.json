@@ -746,6 +746,7 @@
       "port": 443,
       "payload": "clean",
       "name": "Aoi, key animator",
+      "look": "aoi",
       "label": "watches the extended trailer in 4K",
       "says": "Three years of key frames, and tonight anyone can watch the trailer. In 4K, please.",
       "saysAtEnd": "The trailer plays in 4K, and Mum and I have our seats. What a night!",
@@ -788,6 +789,7 @@
       "port": 443,
       "payload": "clean",
       "name": "Mei, in-between animator",
+      "look": "mei",
       "label": "opens the preview page at watch.yukidako.jp",
       "says": "I'll open the preview page, the one everyone will see first.",
       "saysAtEnd": "The preview page held all night. Everyone's seen both films.",
@@ -811,6 +813,7 @@
       "port": 443,
       "payload": "clean",
       "name": "Kaito, animation supervisor",
+      "look": "kaito",
       "label": "checks the opening scene in 1080p",
       "says": "I approved every frame of the opening scene. Now to see it as the audience will.",
       "saysAtEnd": "Three years of work, and the opening scene plays perfectly for everyone.",
@@ -835,6 +838,7 @@
       "port": 443,
       "payload": "clean",
       "name": "The anonymous Cloudling",
+      "look": "akane-hooded",
       "label": "asks the edge for full-film-2160p.mp4",
       "says": "A preview? I want the whole film. Let's try full-film-2160p.mp4.",
       "saysAtEnd": "Saturday, 19:30. I'll see the film properly this time.",
@@ -874,6 +878,7 @@
           "kind": "friendly",
           "hood": "down",
           "name": "Akane, ticket holder",
+          "look": "akane",
           "port": 443,
           "backendCall": {
             "destinationId": "bookings-db"
@@ -894,6 +899,7 @@
     {
       "id": "red-script",
       "kind": "hostile",
+      "look": "hooded-tokyo",
       "groundPosition": 4,
       "ip": "203.0.113.99",
       "destinationId": "studio-zone",
@@ -928,6 +934,14 @@
         "failed": "The flood was stopped at the door."
       }
     }
+  ],
+  "crowdLooks": [
+    "tokyo-girl",
+    "tokyo-teen",
+    "tokyo-woman",
+    "tokyo-office-worker",
+    "tokyo-tall-man",
+    "tokyo-grandmother"
   ],
   "crowd": {
     "loadBalancerId": "bookings-alb",

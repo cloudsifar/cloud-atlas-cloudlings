@@ -491,15 +491,35 @@ describe('validateLevel', () => {
     it('lowers the anonymous Cloudling’s hood at the night, green kite in hand, and gives her name: a paying customer has one', () => {
       const night = festival!.narration.findIndex((step) => step.id === 'night')
       const before = populationAt(festival!, night - 1).find((each) => each.id === 'anonymous')!
-      expect(before).toMatchObject({ hood: 'up', kind: 'hostile', name: 'The anonymous Cloudling' })
+      expect(before).toMatchObject({
+        hood: 'up',
+        kind: 'hostile',
+        name: 'The anonymous Cloudling',
+        look: 'akane-hooded',
+      })
       const after = populationAt(festival!, night).find((each) => each.id === 'anonymous')!
-      expect(after).toMatchObject({ hood: 'down', kind: 'friendly', name: 'Akane, ticket holder' })
-      // He keeps both to the end of the level.
+      expect(after).toMatchObject({
+        hood: 'down',
+        kind: 'friendly',
+        name: 'Akane, ticket holder',
+        look: 'akane',
+      })
+      // She keeps all three to the end of the level.
       const last = populationAt(festival!, festival!.narration.length - 1)
       expect(last.find((each) => each.id === 'anonymous')).toMatchObject({
         hood: 'down',
         name: 'Akane, ticket holder',
+        look: 'akane',
       })
+    })
+
+    it('rejects a turn to a look that is not one', () => {
+      const errors = brokenFestival(
+        (level) => (kite(level, 'anonymous').then![2]!.look = 'hood-down'),
+      )
+      expect(
+        errors.some((error) => error.startsWith('population[3].then[2].look: expected a look')),
+      ).toBe(true)
     })
 
     it('rejects a hood that is neither up nor down, and a turn naming no one', () => {

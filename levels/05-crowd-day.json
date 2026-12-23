@@ -381,7 +381,16 @@
       }
     }
   ],
-  "crowdLooks": ["visitor-woman", "visitor-man"],
+  "crowdLooks": [
+    "visitor-woman",
+    "visitor-man",
+    "visitor-girl",
+    "visitor-boy",
+    "visitor-teen",
+    "visitor-tall-man",
+    "visitor-flat-cap",
+    "visitor-grandmother"
+  ],
   "crowd": {
     "loadBalancerId": "alb",
     "ip": "203.0.113.50",

@@ -64,6 +64,11 @@ export type KiteTurn = {
   /** A new name: the anonymous Cloudling's, once a booking has given it (Level 12). */
   name?: string
   hood?: 'up' | 'down'
+  /**
+   * A new look (ADR 0060): Akane's own pictures with her hood down (`akane`) in place of
+   * her hooded ones (`akane-hooded`), once she books a ticket (Level 12).
+   */
+  look?: string
 }
 
 /** One Cloudling and the kite it flies. */
