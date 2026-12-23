@@ -495,6 +495,34 @@ folder holding `chai` and `@vitest/expect` (Vitest's own matchers; ADR 0002 adde
 and the level has been played through in a browser. The stand-in alone has let a
 failure through before.
 
+**Next: the Cloudlings' faces in their speech bubbles** (Simon, 23 December 2026, "for
+tomorrow"; not started). In his words: "I want to make use of their cloudling faces. At
+the moment when you click on them you get a speech bubble. I want a larger speech bubble
+with their face inside the bubble next to their words. The face should be 100 pixels tall
+and changes according to their posture, so happy by default. in later levels when things
+don't work and we follow the path through the logs we see their disappointed or angry
+face. At the end of the level, if we want to keep building we see their happy face. The
+basic text can also reflect where we are in the level i.e. on level 4 Lena says "my
+catalogue is uploading now". At the end she could say "Ya! my catalogue has uploaded!
+Next to her celebration face."
+
+To work out:
+
+- **The faces**: one per pose, from the sheets he has sent: happy (holding the kite),
+  celebrating (cheering), disappointed or angry (drooping; Hannah's and Rafael's are
+  angry). A 100-pixel face, stored at twice, needs 200 of a sheet's pixels, and a head on
+  a sheet is about 200 to 250, so cutting from the sheets may do; if not, a sheet of
+  faces. Tokyo's Cloudlings have no pictures yet.
+- **Which face when**: happy by default; disappointed or angry when its kite did not get
+  through, and in its trace, "the path through the logs"; celebrating at the end of the
+  level, as the player keeps building.
+- **The words by stage**: kites already have `says`, `saysAfter` (after a flight,
+  delivered or failed) and `changes` (from a narrator step on). The level's end needs its
+  own words (Lena, Level 4: "my catalogue is uploading now", then "Ya! my catalogue has
+  uploaded!"), written for every named Cloudling.
+- **The bubble**: larger, the face beside the words. Check it still sits above its
+  speaker's kite and clear of its neighbours, 112 pixels apart.
+
 **Done 6 December 2026 (ADR 0037):** the three items agreed with Simon that morning.
 
 1. Level 12's fleet group is `bookings-fleet-sg`, matching its card.
