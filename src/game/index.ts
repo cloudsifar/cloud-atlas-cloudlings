@@ -83,3 +83,4 @@ export {
   routeBetween,
   type FlightFrame,
 } from './segue'
+export { levelDone } from './speech'

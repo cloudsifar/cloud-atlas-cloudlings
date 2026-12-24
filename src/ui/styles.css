@@ -528,6 +528,15 @@ button.narrator-portrait:hover:not(:disabled) {
   border-radius: 8px;
   background: var(--art-ui-narrator-idle, none) center / contain no-repeat;
 }
+/* His other two poses (professorPose), each once it has loaded; the first until then. */
+.narrator-portrait.pointing,
+button.narrator-portrait.pointing:hover:not(:disabled) {
+  background-image: var(--art-ui-narrator-pointing, var(--art-ui-narrator-idle, none));
+}
+.narrator-portrait.pleased,
+button.narrator-portrait.pleased:hover:not(:disabled) {
+  background-image: var(--art-ui-narrator-pleased, var(--art-ui-narrator-idle, none));
+}
 /* Until his picture has loaded, or if it can't: the placeholder, a face in a circle. */
 :root:not(.has-art-ui-narrator-idle) .narrator-portrait,
 :root:not(.has-art-ui-narrator-idle) button.narrator-portrait:hover:not(:disabled) {
@@ -565,6 +574,11 @@ button.narrator-portrait.askable::after {
   color: var(--ink);
   font: 700 11px/14px var(--body-font);
   text-align: center;
+}
+/* On his other side while he points, clear of his finger. */
+button.narrator-portrait.pointing.askable::after {
+  right: auto;
+  left: -5px;
 }
 button.narrator-portrait.askable.open::after {
   background: var(--fill);
@@ -1094,6 +1108,18 @@ label.field input[type='number'] {
   background: var(--fill);
   border-bottom: 1.5px solid var(--ink);
 }
+/* What the level taught, beside the field guide (ui.field-guide-book), once it has loaded. */
+.has-art-ui-field-guide-book .fact-card h4.learned {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.has-art-ui-field-guide-book .fact-card h4.learned::before {
+  content: '';
+  width: 48px;
+  height: 48px;
+  background: var(--art-ui-field-guide-book) center / contain no-repeat;
+}
 .fact-card ul {
   padding-left: 18px;
 }
@@ -1486,8 +1512,11 @@ h2.retro-heading {
   right: 18px;
   bottom: 10px;
   margin: 0;
+  padding: 2px 8px;
   font-size: 13px;
-  color: var(--ink-soft);
+  color: var(--ink);
+  background: var(--paper);
+  border-radius: 4px;
 }
 @media (prefers-reduced-motion: reduce) {
   .region-flight {

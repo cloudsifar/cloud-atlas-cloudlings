@@ -54,7 +54,7 @@
     },
     {
       "id": "close",
-      "text": "Close the bucket. On its card, switch Block Public Access on, and untick the policy that lets everyone read: Block Public Access overrides it, but a permission nobody needs is waiting for the day someone switches it off. Then fly.",
+      "text": "Close the bucket. On its card, switch Block Public Access on, and the glass lowers over it. Then untick the policy that lets everyone read: Block Public Access overrides it, but a permission nobody needs is waiting for the day someone switches it off. Then fly.",
       "highlight": "resource:receipts",
       "pulse": ["bucket-bpa:receipts"],
       "advanceWhen": {

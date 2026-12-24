@@ -218,6 +218,7 @@ export function createSkyView(
 
   let lastScene = store.getState().scene
   let sunlightStartedAt: Record<string, number> = {}
+  let jarsMoved: Record<string, number> = {}
   /** Which go at the level the sky is showing (GameState.attempt). */
   let attempt = store.getState().attempt
   let frameRequest = 0
@@ -244,6 +245,13 @@ export function createSkyView(
         sunlightStartedAt[resource.id] = now
         changed = true
       }
+      // A bucket's bell jar comes down, or lifts (ADR 0068).
+      if (
+        resource.kind === 's3-bucket' &&
+        before?.kind === 's3-bucket' &&
+        before.blockPublicAccess !== resource.blockPublicAccess
+      )
+        jarsMoved[resource.id] = now
     }
     if (JSON.stringify(previous.routeTables) !== JSON.stringify(next.routeTables)) {
       // A route change takes effect at the gateway it concerns.
@@ -270,6 +278,7 @@ export function createSkyView(
     previousRunTime = 0
     speech = null
     sunlightStartedAt = {}
+    jarsMoved = {}
     lastScene = state.scene // no golden sunlight: nothing was changed, only put back
     drag = null
     dragAction = null
@@ -412,6 +421,7 @@ export function createSkyView(
       compromisedIds,
       snapping,
       sunlightStartedAt,
+      jarsMoved,
       highlights,
       selectedKiteId,
       drag,

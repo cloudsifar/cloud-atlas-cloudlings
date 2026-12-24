@@ -192,18 +192,23 @@ No code changes. If a picture fails to load, its placeholder is drawn instead.
 
 | Id | Size (px) | Anchor | Frames | Notes | Description | File |
 | --- | --- | --- | --- | --- | --- | --- |
-| `kite.friendly.flying` | 30 × 38 | 0.5, 0.5 | 1 |  | A green diamond kite, flying on its string. | placeholder |
-| `kite.friendly.tangled` | 30 × 38 | 0.5, 0.5 | 3 at 8 fps |  | A green diamond kite, tangled in a network ACL's ribbon. | placeholder |
-| `kite.friendly.netted` | 30 × 38 | 0.5, 0.5 | 3 at 8 fps |  | A green diamond kite, caught in WAF's net beneath the load balancer. | placeholder |
-| `kite.friendly.crumpled` | 30 × 38 | 0.5, 0.5 | 1 |  | A green diamond kite, crumpled, falling to the ground. | placeholder |
-| `kite.hostile.flying` | 44 × 26 | 0.5, 0.5 | 1 |  | A red kite shaped like a bird, flying on its string. | placeholder |
-| `kite.hostile.tangled` | 44 × 26 | 0.5, 0.5 | 3 at 8 fps |  | A red kite shaped like a bird, tangled in a network ACL's ribbon. | placeholder |
-| `kite.hostile.netted` | 44 × 26 | 0.5, 0.5 | 3 at 8 fps |  | A red kite shaped like a bird, caught in WAF's net beneath the load balancer. | placeholder |
-| `kite.hostile.crumpled` | 44 × 26 | 0.5, 0.5 | 1 |  | A red kite shaped like a bird, crumpled, falling to the ground. | placeholder |
-| `kite.operator.flying` | 30 × 36 | 0.5, 0.5 | 1 |  | The operator's box kite (Level 9): two square cells on long spars, flown to reach an instance by SSH or through Session Manager. | placeholder |
-| `kite.operator.tangled` | 30 × 36 | 0.5, 0.5 | 3 at 8 fps |  | The operator's box kite, tangled in a network ACL's ribbon. | placeholder |
-| `kite.operator.netted` | 30 × 36 | 0.5, 0.5 | 3 at 8 fps |  | The operator's box kite, caught in a net (not met in Level 9, kept so every kite has every state). | placeholder |
-| `kite.operator.crumpled` | 30 × 36 | 0.5, 0.5 | 1 |  | The operator's box kite, crumpled, falling to the ground. | placeholder |
+| `kite.star.flying` | 42 × 43 | 0.499, 0.272 | 1 |  | N. Virginia's own kite: a wide green delta with three white stars and two white streamers. The string ties on where its spars cross, its anchor. Simon's sheet of 24 December 2026 (ADR 0067). | `kite-star-flying.webp` |
+| `kite.oak.flying` | 31 × 70 | 0.499, 0.232 | 1 |  | Frankfurt's own kite: a tall dark green diamond with a golden oak leaf, and a tail of black, red and gold bows. The string ties on where its spars cross, its anchor. Simon's sheet of 24 December 2026 (ADR 0067). | `kite-oak-flying.webp` |
+| `kite.brazil.flying` | 36 × 63 | 0.499, 0.221 | 1 |  | São Paulo's own kite: the flag of Brazil, without the words on its band, and streamers of yellow and green. Never turned round: a flag has a right way. The string ties on where its spars cross, its anchor. Simon's sheet of 24 December 2026 (ADR 0067). | `kite-brazil-flying.webp` |
+| `kite.sakura.flying` | 30 × 48 | 0.498, 0.497 | 1 |  | Tokyo's own kite: a six-sided rokkaku in jade green with a white sun among cherry petals. The string ties on where its spars cross, its anchor. Simon's sheet of 24 December 2026 (ADR 0067). | `kite-sakura-flying.webp` |
+| `kite.lime.flying` | 32 × 70 | 0.501, 0.233 | 1 | also in fern, mint: `kite-lime-<colour>-flying.webp` | A plain green kite: a lime diamond with one long ribbon, as on the start screen. The string ties on where its spars cross, its anchor. Simon's sheet of 24 December 2026 (ADR 0067). | `kite-lime-flying.webp` |
+| `kite.emerald.flying` | 37 × 38 | 0.498, 0.479 | 1 | also in fern, mint: `kite-emerald-<colour>-flying.webp` | A plain green kite: a squat emerald diamond with a pale border and no tail. The string ties on where its spars cross, its anchor. Simon's sheet of 24 December 2026 (ADR 0067). | `kite-emerald-flying.webp` |
+| `kite.chevron.flying` | 46 × 47 | 0.499, 0.272 | 1 | also in fern, mint: `kite-chevron-<colour>-flying.webp` | A plain green kite: a wide delta with dark chevrons and three streamers. The string ties on where its spars cross, its anchor. Simon's sheet of 24 December 2026 (ADR 0067). | `kite-chevron-flying.webp` |
+| `kite.stripes.flying` | 44 × 62 | 0.386, 0.313 | 1 | also in fern, mint: `kite-stripes-<colour>-flying.webp` | A plain green kite: a hexagon striped green and cream, with a tail of pennants. The string ties on where its spars cross, its anchor. Simon's sheet of 24 December 2026 (ADR 0067). | `kite-stripes-flying.webp` |
+| `kite.leaf.flying` | 27 × 47 | 0.498, 0.479 | 1 | also in fern, mint: `kite-leaf-<colour>-flying.webp` | A plain green kite: a broad leaf, veined with its spars, no tail. The string ties on where its spars cross, its anchor. Simon's sheet of 24 December 2026 (ADR 0067). | `kite-leaf-flying.webp` |
+| `kite.dots.flying` | 35 × 61 | 0.498, 0.267 | 1 | also in fern, mint: `kite-dots-<colour>-flying.webp` | A plain green kite: round-topped, dark green with pale dots, and a tassel. The string ties on where its spars cross, its anchor. Simon's sheet of 24 December 2026 (ADR 0067). | `kite-dots-flying.webp` |
+| `kite.red-kite.flying` | 49 × 38 | 0.501, 0.41 | 1 |  | An attacker's kite: a red kite, the bird of prey, its tail forked. The string ties on where its spars cross, its anchor. Simon's sheet of 24 December 2026 (ADR 0067). | `kite-red-kite-flying.webp` |
+| `kite.red-kite.crumpled` | 49 × 38 | 0.504, 0.418 | 1 |  | The same kite wrecked: spars snapped, paper torn. Shown once its string has been cut or it has been turned away. | `kite-red-kite-crumpled.webp` |
+| `kite.falcon.flying` | 52 × 37 | 0.5, 0.375 | 1 |  | An attacker's kite: a falcon, crimson, barred wings spread. The string ties on where its spars cross, its anchor. Simon's sheet of 24 December 2026 (ADR 0067). | `kite-falcon-flying.webp` |
+| `kite.falcon.crumpled` | 50 × 37 | 0.494, 0.379 | 1 |  | The same kite wrecked: spars snapped, paper torn. Shown once its string has been cut or it has been turned away. | `kite-falcon-crumpled.webp` |
+| `kite.black-diamond.flying` | 37 × 42 | 0.498, 0.409 | 1 |  | An attacker's kite: a black diamond with a red eagle swooping across it. The string ties on where its spars cross, its anchor. Simon's sheet of 24 December 2026 (ADR 0067). | `kite-black-diamond-flying.webp` |
+| `kite.black-diamond.crumpled` | 37 × 41 | 0.498, 0.406 | 1 |  | The same kite wrecked: spars snapped, paper torn. Shown once its string has been cut or it has been turned away. | `kite-black-diamond-crumpled.webp` |
+| `kite.box.flying` | 26 × 50 | 0.498, 0.5 | 1 |  | The operator's box kite (Level 9): two open orange cells on four long spars. The string ties on where its spars cross, its anchor. Simon's sheet of 24 December 2026 (ADR 0067). | `kite-box-flying.webp` |
 
 ## Priority 2: the full scene
 
@@ -211,14 +216,16 @@ No code changes. If a picture fails to load, its placeholder is drawn instead.
 
 | Id | Size (px) | Anchor | Frames | Notes | Description | File |
 | --- | --- | --- | --- | --- | --- | --- |
-| `construct.nacl-ribbon` | 48 × 8 | 0, 0.5 | 1 | between two points, tiled | Network ACL: a ribbon fence along a subnet's boundary. Repeated along each edge; a custom ACL's ribbon is drawn stronger than the default ACL's. Kites a NACL blocks tangle in it. | placeholder |
-| `construct.wisp-bridge` | 120 × 16 | 0, 0.5 | 1 | between two points, stretched | Connected: a wisp bridge grown between two clouds (a Multi-AZ database's primary and standby). Stretched between them. | placeholder |
-| `construct.skyway` | 120 × 14 | 0, 0.5 | 1 | between two points, stretched | Skyway: the private path from a subnet to S3 through a gateway endpoint. Stretched between them. | placeholder |
+| `construct.nacl-ribbon` | 29 × 9 | 0, 0.5 | 1 | between two points, tiled | Network ACL: a ribbon fence along a subnet's boundary. Repeated along each edge; a custom ACL's ribbon is drawn stronger than the default ACL's. Kites a NACL blocks tangle in it. | `nacl-ribbon.webp` |
+| `construct.wisp-bridge` | 200 × 50 | 0, 0.79 | 1 | between two points, stretched | Connected: a wisp bridge grown between two clouds (a Multi-AZ database's primary and standby). Stretched between them. | `wisp-bridge.webp` |
+| `construct.glass-tube` | 96 × 22 | 0, 0.5 | 1 | between two points, stretched | The S3 gateway endpoint: a glass pipe from the private subnets to the bucket, through the side of its bell jar if it has one (Simon's idea, ADR 0068). The painting is the same all along, so it is stretched to whatever length is needed. Level 4 calls it the skyway. | `glass-tube.webp` |
+| `construct.tube-flange` | 10 × 44 | 0.5, 0.5 | 1 |  | The riveted brass flange where the pipe goes through the glass of the bell jar, seen edge-on. Drawn only while the jar is there. | `tube-flange.webp` |
+| `construct.tube-collar` | 12 × 30 | 0.5, 0.5 | 1 |  | The brass collar at each end of the pipe, seen edge-on. | `tube-collar.webp` |
 | `construct.cirrus-thread` | 120 × 6 | 0, 0.5 | 1 | between two points, stretched | Cirrus thread: from an IAM role down to each cloud that wears it. Stretched between them. | placeholder |
-| `construct.bucket-shell` | 150 × 380 | 0.5, 0.5 | 1 |  | S3 Block Public Access: a pale protective shell that closes over the bucket; kites slide off it. | placeholder |
-| `overlay.compromised-smoke` | 160 × 90 | 0.5, 0.5 | 1 |  | Compromised: dark, smoky edges laid over a cloud a hostile kite got into, so the state never depends on the red tint alone. Stretched to the cloud. | placeholder |
-| `effect.lightning.ground` | 40 × 220 | 0.5, 0 | 1 | between two points, stretched | Availability Zone failure: lightning from the sky to the ground over the failed zone. Stretched from top to ground. | placeholder |
-| `effect.lightning.cloud` | 120 × 30 | 0, 0.5 | 1 | between two points, stretched | Failover: lightning arcing from cloud to cloud (primary to standby). Stretched between them. | placeholder |
+| `construct.bell-jar` | 178 × 386 | 0.5, 1 | 1 |  | S3 Block Public Access: a bell jar the bucket's cloud stands inside for as long as it is on (Simon's idea, ADR 0068). Drawn in four parts, never stretched whole: the knob, smaller; the dome; the straight sides, as long as the bucket needs; and the brass rim (`src/game/glass.ts`). Painted on black, whose darkness became transparency. | `bell-jar.webp` |
+| `overlay.compromised-smoke` | 200 × 107 | 0.5, 0.5 | 1 |  | Compromised: dark, smoky edges laid over a cloud a hostile kite got into, so the state never depends on the red tint alone. Stretched to the cloud. | `compromised-smoke.webp` |
+| `effect.lightning.ground` | 500 × 225 | 0, 0.5 | 1 | between two points, stretched | Availability Zone failure: lightning from the sky to the ground over the failed zone. Stretched from top to ground. | `lightning-ground.webp` |
+| `effect.lightning.cloud` | 250 × 82 | 0, 0.49 | 1 | between two points, stretched | Failover: lightning arcing from cloud to cloud (primary to standby). Stretched between them. | `lightning-cloud.webp` |
 | `construct.kms-halo` | 160 × 90 | 0.5, 0.5 | 1 | between two points, stretched | KMS halo: a faint ring around a cloud whose data is encrypted with a KMS key, in that key's colour (Level 8). Stretched to fit around the cloud: tall round the bucket, flat round the database. | placeholder |
 
 ### Cloudlings
@@ -358,8 +365,8 @@ No code changes. If a picture fails to load, its placeholder is drawn instead.
 
 | Id | Size (px) | Anchor | Frames | Notes | Description | File |
 | --- | --- | --- | --- | --- | --- | --- |
-| `segue.world-map` | 1280 × 720 | 0, 0 | 1 |  | The map of the world the plane crosses between chapters (Levels 3 to 4, 6 to 7, 9 to 10), covering the stage. The four Regions sit where the game marks them: N. Virginia, Frankfurt, São Paulo and Tokyo (REGION_PLACES in src/game/segue.ts, an equirectangular map 1280 × 640 with 40 above and below). A 1990s game's flight map, in coloured pencil. | placeholder |
-| `segue.plane` | 96 × 48 | 0.5, 0.5 | 1 |  | The plane, nose to the right, with a Cloudling engineer and the professor at its windows. It turns along the route and is mirrored when it flies west. A strip of frames may turn its propeller. | placeholder |
+| `segue.world-map` | 1280 × 720 | 0, 0 | 1 |  | The map of the world the plane crosses between chapters (Levels 3 to 4, 6 to 7, 9 to 10), covering the stage. Simon's painting of 24 December 2026. The game pins the four Regions to its own coasts (PAINTED_PLACES in src/game/segue.ts), so a new map needs new pins; the placeholder it replaces is equirectangular. | `world-map.webp` |
+| `segue.plane` | 190 × 81 | 0.5, 0.5 | 1 |  | The plane, nose to the right, with a Cloudling engineer and the professor at its windows. It turns along the route and is mirrored when it flies west. A strip of frames may turn its propeller. | `plane.webp` |
 
 ## Priority 3: finishing touches
 
@@ -376,6 +383,14 @@ No code changes. If a picture fails to load, its placeholder is drawn instead.
 | `ui.paper` | 1280 × 720 | 0, 0 | 1 |  | The paper background behind everything. | placeholder |
 | `scene.ap-northeast-1.dusk` | 1280 × 720 | 0, 0 | 1 |  | Optional: Level 12's backdrop at dusk (16:00 to about 19:00), the same park as Simon's day and night paintings, sky, skyline and ground across the whole 1280 × 720 stage, in dim, warm evening light. Low contrast: the clouds and kites must stay the brightest things. Until it is in, the code paints the evening's glow over the day's sky (src/game/render.ts, drawLight), and the night painting fades in over both (ADR 0060). | placeholder |
 
+### Planned: not drawn yet
+
+| Id | Size (px) | Anchor | Frames | Notes | Description | File |
+| --- | --- | --- | --- | --- | --- | --- |
+| `ui.narrator.pointing` | 68 × 54 | 0.5, 0.5 | 1 |  | Professor Oktas, the narrator, pointing at something in the sky. The same box as ui.narrator.idle. | `professor-pointing.webp` |
+| `ui.narrator.pleased` | 68 × 54 | 0.5, 0.5 | 1 |  | Professor Oktas, the narrator, pleased, for a finished level. The same box as ui.narrator.idle. | `professor-pleased.webp` |
+| `ui.field-guide-book` | 48 × 48 | 0.5, 0.5 | 1 |  | The Field Guide to the Sky's book icon. | `field-guide-book.webp` |
+
 ### Start screen
 
 | Id | Size (px) | Anchor | Frames | Notes | Description | File |
@@ -389,11 +404,7 @@ hooked up, with its entry checked by the tests, when the feature that shows it i
 
 | Id | Size (px) | Description |
 | --- | --- | --- |
-| `kite.hostile.stolen` | 44 × 40 | A hostile kite carrying stolen raindrops down its string after a breach. |
 | `effect.wind-lines` | 120 × 20 | Forwarded: a breeze along visible wind lines to the next cloud. |
 | `construct.vpc-border` | 660 × 320 | The VPC's atlas-style dashed border (drawn in code for now). |
 | `construct.az-divider` | 4 × 300 | The faint dotted line between Availability Zones (drawn in code for now). |
-| `ui.narrator.pointing` | 68 × 54 | Professor Oktas, the narrator, pointing at something in the sky. The same box as ui.narrator.idle. |
-| `ui.narrator.pleased` | 68 × 54 | Professor Oktas, the narrator, pleased, for a finished level. The same box as ui.narrator.idle. |
 | `ui.link-preview` | 1200 × 630 | The link-preview crop of the key art. |
-| `ui.field-guide-book` | 48 × 48 | The Field Guide to the Sky's book icon. |

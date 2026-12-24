@@ -9,7 +9,7 @@ import type { Store } from '../../src/game/store'
 type Listener = (event: unknown) => void
 
 /** A canvas whose context writes down every call and every property set, and draws nothing. */
-function recordingCanvas() {
+export function recordingCanvas() {
   const calls: string[] = []
   const listeners = new Map<string, Listener>()
   const written = (value: unknown): unknown =>
@@ -188,8 +188,11 @@ export function picturesIn(calls: readonly string[], prefix: string): Drawn[] {
   const drawn: Drawn[] = []
   let at: Point = { x: 0, y: 0 }
   let mirrored = false
+  const saved: { at: Point; mirrored: boolean }[] = []
   calls.forEach((call, order) => {
     const [, name, args] = /^(\w+)\((.*)\)$/.exec(call) ?? []
+    if (name === 'save') saved.push({ at, mirrored })
+    if (name === 'restore') ({ at, mirrored } = saved.pop() ?? { at, mirrored })
     if (name === 'translate') {
       const [x, y] = args!.split(',').map(Number)
       at = { x: x!, y: y! }

@@ -288,7 +288,7 @@
     "title": "S3 bucket",
     "body": "Object storage, outside your VPC, holding as much as you care to put in it. Block Public Access is on by default and overrides any policy that would open the bucket to everyone. Every new object is encrypted at rest: by default with SSE-S3 (keys S3 manages), or with SSE-KMS and a KMS key, AWS managed (aws/s3) or your own. Changing the default encryption affects new objects only.",
     "simplifications": [
-      "Block Public Access is one switch here; in AWS it is four related settings.",
+      "Block Public Access is one switch here; in AWS it is four related settings. In the sky it is a glass jar over the bucket: it turns the public away, while signed requests the policies allow pass through, and make it ripple.",
       "Bucket policies can grant to everyone or to a named role, nothing finer.",
       "The objects a red Cloudling reads are the ones stored before the level began, encrypted with SSE-S3. The application's own reads and writes are of objects under the bucket's current default encryption.",
       "No S3 Bucket Keys, object-level encryption headers or DSSE-KMS.",
@@ -397,7 +397,7 @@
     "body": "A private road from your VPC to S3 or DynamoDB. It is not a thing you place in a subnet: it appears as a route in the route table, with a prefix list (the service's address ranges) as the destination. Because that route is more specific than 0.0.0.0/0, traffic for the service takes it, and reaches the service with no public address, NAT Gateway or Internet Gateway on the way. (Through a NAT Gateway the traffic stays on AWS's network too, but it needs that public road, and pays the NAT Gateway's charges.) Gateway endpoints exist for S3 and DynamoDB only, and have no additional charge. The route is only the road: the instance's security group must still let the traffic out. Its default outbound rule allows everything; once its outbound rules are narrowed, add HTTPS to the S3 prefix list rather than to anywhere. A role still decides whether S3 accepts the request.",
     "simplifications": [
       "Endpoint policies, which can restrict what the endpoint may be used for, are left out.",
-      "In AWS you create the endpoint and choose route tables for it; here you add the route directly.",
+      "In AWS you create the endpoint and choose route tables for it; here you add the route directly. In the sky it is a glass pipe from the private subnets to the bucket.",
       "A prefix list is named by its service here; in AWS it has an ID (pl-…) you look up in the Region."
     ],
     "awsDocs": [

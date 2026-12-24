@@ -13,9 +13,12 @@ import {
   cloudlingPosition,
   holdInside,
   holdUnder,
+  jarOver,
   kiteRestPosition,
   positionOfRef,
   SKY,
+  tubeOf,
+  usesS3Endpoint,
   type Point,
   type SceneLayout,
 } from './layout'
@@ -537,12 +540,33 @@ export function placeSteps(
   }
 
   const places: { position: Point; via?: Point }[] = []
+  const tube = tubeOf(scene, layout)
+  /** The bucket the traffic has just reached through the endpoint's pipe: it leaves by it too. */
+  let throughTube: string | undefined
   let previous = rest
   let inside: string | undefined
   steps.forEach((step, index) => {
     let place: { position: Point; via?: Point } = { position: centreAt(index, previous) }
     const home = subnetOf(step)
     if (home) inside = home
+    const bucketId = bucketAt(scene, step)
+    if (bucketId) {
+      // Behind glass (ADR 0068): a stranger is turned away at the bell jar; what a server
+      // sends by the gateway endpoint goes along its pipe, as far as the flange if its role
+      // lets it no further.
+      const jar = jarOver(scene, layout, bucketId)
+      if (jar && step.check === 'block-public-access' && step.result === 'fail')
+        place = { position: borderCrossing(jar, previous, place.position, 'enter') }
+      else if (tube && step.leg === 'backend-request' && usesS3Endpoint(scene, inside)) {
+        const refused = step.result === 'fail'
+        const end = { x: refused && jar ? jar.x : tube.to.x, y: tube.to.y }
+        place = throughTube === bucketId ? { position: end } : { position: end, via: tube.from }
+        throughTube = bucketId
+      }
+    } else if (throughTube && tube) {
+      place.via = tube.from
+      throughTube = undefined
+    }
     const rect = step.at.kind === 'subnet' ? layout.subnets[step.at.id] : undefined
     if (isCrossing(step) && step.at.kind === 'subnet' && rect) {
       const entering = inside !== step.at.id
@@ -561,6 +585,14 @@ export function placeSteps(
     previous = place.position
   })
   return places
+}
+
+/** The bucket a step's check is made at, if it is at one. */
+function bucketAt(scene: Scene, step: TraceStep): string | undefined {
+  const { at } = step
+  if (at.kind !== 'resource') return undefined
+  const resource = scene.resources.find((each) => each.id === at.id)
+  return resource?.kind === 's3-bucket' ? resource.id : undefined
 }
 
 function pathLength(points: Point[]): number {

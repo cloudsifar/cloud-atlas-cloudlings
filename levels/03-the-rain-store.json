@@ -43,7 +43,7 @@
     },
     {
       "id": "explain",
-      "text": "The rain evaporated at the bucket. The EC2 instances have no IAM role, so they have no credentials, and IAM denies everything that is not explicitly allowed. Notice the red kite too: Block Public Access shut it out.",
+      "text": "The rain evaporated at the bucket. The EC2 instances have no IAM role, so they have no credentials, and IAM denies everything that is not explicitly allowed. Notice the red kite too: Block Public Access, the glass over the bucket, shut it out.",
       "advanceWhen": {
         "kind": "acknowledged"
       }

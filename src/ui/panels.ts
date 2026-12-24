@@ -37,6 +37,7 @@ import {
   drawCloud,
   fleetSizes,
   GENUS_OF,
+  levelDone,
   logStretches,
   membersFailed,
   membersTimedOut,
@@ -1094,11 +1095,15 @@ function narrationText(text: string, onOpenCard: (factCardId: string) => void): 
  * change the sky he is a button: clicking him opens what he says about the step, and
  * clicking again closes it (ADR 0047). Elsewhere he is only his picture.
  */
-function professorPortrait(professor: ProfessorControl | null): HTMLElement {
-  if (!professor) return h('div', { class: 'narrator-portrait', attrs: { 'aria-hidden': 'true' } })
+function professorPortrait(
+  professor: ProfessorControl | null,
+  pose: ProfessorPose = 'idle',
+): HTMLElement {
+  if (!professor)
+    return h('div', { class: `narrator-portrait ${pose}`, attrs: { 'aria-hidden': 'true' } })
   return h('button', {
     type: 'button',
-    class: `narrator-portrait askable${professor.open ? ' open' : ''}`,
+    class: `narrator-portrait ${pose} askable${professor.open ? ' open' : ''}`,
     onclick: professor.toggle,
     title: professor.open ? `Close what ${PROFESSOR_NAME} says` : `Ask ${PROFESSOR_NAME}`,
     attrs: {
@@ -1107,6 +1112,19 @@ function professorPortrait(professor: ProfessorControl | null): HTMLElement {
       'data-focus-key': 'professor',
     },
   })
+}
+
+/**
+ * How Professor Oktas stands (ADR 0067): delighted once the level is done; pointing up at
+ * the sky while it's the player's turn, on a step that waits for a change or a flight; else
+ * a finger raised, explaining, on a step there is only to read.
+ */
+export type ProfessorPose = 'idle' | 'pointing' | 'pleased'
+
+export function professorPose(level: Level, narrationIndex: number): ProfessorPose {
+  const step = level.narration[narrationIndex]
+  if (levelDone(level, narrationIndex)) return 'pleased'
+  return step && step.advanceWhen.kind !== 'acknowledged' ? 'pointing' : 'idle'
 }
 
 /** Whether Professor Oktas can be asked on this step, and whether his bubble is open. */
@@ -1134,7 +1152,7 @@ export function renderNarrator(
 ): HTMLElement[] {
   const { level, narrationIndex } = state
   const step = level.narration[narrationIndex]
-  const portrait = professorPortrait(step ? professor : null)
+  const portrait = professorPortrait(step ? professor : null, professorPose(level, narrationIndex))
   if (!step) {
     // Past the last step: the level's summary, labelled so it isn't read as another step.
     return [
@@ -1666,7 +1684,7 @@ export function renderResults(
             ),
           ]
         : []),
-      h('h4', { textContent: 'What you learned' }),
+      h('h4', { class: 'learned', textContent: 'What you learned' }),
       ...state.level.factCards.map((id) => {
         const card = FACT_CARDS[id]
         return card

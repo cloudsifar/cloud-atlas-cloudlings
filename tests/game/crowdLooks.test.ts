@@ -9,6 +9,7 @@ import { describe, expect, it } from 'vitest'
 import { ART, isArtId, loadArt, artPicture, versionsOf, type ArtId } from '../../src/game/art'
 import { dealLooks } from '../../src/game/crowdLooks'
 import { crowdRunDuration, crowdSpots } from '../../src/game/crowdPlayback'
+import { PLAIN_KITES } from '../../src/game/kites'
 import { facesLeft } from '../../src/game/layout'
 import { createStore, type Store } from '../../src/game/store'
 import { inCrowd, LEVELS, type Level } from '../../src/levels'
@@ -119,11 +120,20 @@ describe('the colours of a crowd’s clothes', () => {
         delete globals.Image
       }
     })
-    const dyed = [...paintedAs].filter(([version, look]) => version !== look)
-    const isDyed = (address: string) =>
-      dyed.some(([version]) => address.startsWith(`art/cloudling-${version}-`))
-    expect(asked.slice(-dyed.length * 3).every(isDyed)).toBe(true)
-    expect(asked.slice(0, -dyed.length * 3).some(isDyed)).toBe(false)
+    // The crowd's clothes, three poses each; and the plain kites' other shades (ADR 0067).
+    const dyed = [
+      ...[...paintedAs]
+        .filter(([version, look]) => version !== look)
+        .flatMap(([version]) =>
+          ['idle', 'cheer', 'droop'].map((pose) => `art/cloudling-${version}-${pose}.webp`),
+        ),
+      ...PLAIN_KITES.flatMap((kite) =>
+        versionsOf(kite, 'kite')
+          .filter((version) => version !== kite)
+          .map((version) => `art/kite-${version}-flying.webp`),
+      ),
+    ]
+    expect(new Set(asked.slice(-dyed.length))).toEqual(new Set(dyed))
   })
 })
 

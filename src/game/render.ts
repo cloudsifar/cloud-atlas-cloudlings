@@ -10,7 +10,6 @@ import {
   isPublicSubnet,
   natDataCoins,
   ORDINARY_RATE,
-  resolveRoute,
   resourcesOfKind,
   securityGroupIdsOf,
   groupInstances,
@@ -58,33 +57,39 @@ import { canStartConnection } from './edits'
 import { CHECK_LABELS, splitName } from './labels'
 import { HALFTONE_OPACITY, INK, PAPER as UI_PAPER, REGION_UI, withOpacity } from './uiTheme'
 import {
+  bandOf,
+  borderCrossing,
   cabinetSpots,
   captionRoom,
-  bandOf,
   centreOf,
   cidrLabelRect,
   cloudlingPosition,
+  contains,
   databaseCaptionSide,
   databaseRect,
+  EDGE_COLUMN,
+  facesLeft,
   FLEET_INSTANCE_SIZE,
   GENUS_OF,
   handlePosition,
-  holdUnder,
-  SKY,
-  REGION_COLUMN,
-  EDGE_COLUMN,
   hasEdge,
   hasRegionColumn,
-  spriteIdFor,
-  spriteIdOf,
-  shapeFor,
-  skyExtrasOf,
-  readoutOnBoard,
-  facesLeft,
+  holdUnder,
+  isShortBucket,
+  jarAround,
+  jarOver,
   kiteRestFrom,
   kiteSide,
+  readoutOnBoard,
+  REGION_COLUMN,
+  shapeFor,
+  SKY,
+  skyExtrasOf,
+  spriteIdFor,
+  spriteIdOf,
   spriteSize,
   STAGE,
+  tubeOf,
   zoneAt,
   type DropZone,
   type Point,
@@ -127,6 +132,8 @@ import {
   RISE_TICKS,
 } from './crowdPlayback'
 import { dealLooks } from './crowdLooks'
+import { drawBellJar, drawFlange, drawRipple, drawTube, JAR_MOVES, jarAt, RIPPLE_MS } from './glass'
+import { dealKites, kiteOf, kiteSizeOf } from './kites'
 import { frameAt, runDuration, showerStrength, type KiteFrame, type KiteScript } from './playback'
 import {
   bellRinging,
@@ -322,7 +329,8 @@ export type SkyViewModel = {
   snapping: readonly Snap[]
   /** When each recently changed resource began to glow gold (animation-clock time). */
   sunlightStartedAt: Record<string, number>
-  /** 'resource:<id>' or 'subnet:<id>': what the narrator or a hint is pointing at. */
+  /** When Block Public Access was last switched on each bucket, on or off (animation clock). */
+  jarsMoved: Record<string, number>
   /** The clouds or subnets the narrator is pointing at: 'resource:<id>' or 'subnet:<id>'. */
   highlights: readonly string[]
   selectedKiteId: string | null
@@ -337,6 +345,9 @@ export type SkyViewModel = {
 }
 
 const SUNLIGHT_DURATION = 1100
+
+/** A kite in a crowd beside one flown alone: forty have to fit under one cloud. */
+const CROWD_KITE = 0.6
 
 /** An attacker's string snapping: whose, where its kite was, and when it broke (animation clock). */
 export type Snap = { kiteId: string; at: Point; startedAt: number }
@@ -770,7 +781,9 @@ function drawContainers(context: CanvasRenderingContext2D, model: SkyViewModel):
     ]
     const ribbon = corners.every((corner, index) =>
       drawArtBetween(context, 'construct.nacl-ribbon', corner, corners[(index + 1) % 4]!, {
-        alpha: custom ? 1 : 0.55,
+        // The default ACL's lets everything through: a thread, not a rope.
+        alpha: custom ? 0.85 : 0.45,
+        scale: custom ? 0.75 : 0.5,
       }),
     )
     if (!ribbon) {
@@ -835,45 +848,99 @@ function drawSubnetLabels(context: CanvasRenderingContext2D, model: SkyViewModel
 // Connections between clouds
 // ---------------------------------------------------------------------------
 
-/** Where the skyway runs, if a private subnet routes S3 traffic to a gateway endpoint. */
-function skywayOf(model: SkyViewModel): { startX: number; endX: number; y: number } | null {
-  const { scene, layout } = model
-  const bucket = resourcesOfKind(scene, 's3-bucket')[0]
-  const bucketRect = bucket ? layout.clouds[bucket.id] : undefined
-  const rects = scene.subnets
-    .filter(
-      (subnet) =>
-        subnet.band === 'mid' && resolveRoute(scene, subnet, 's3').kind === 'gateway-endpoint',
-    )
-    .map((subnet) => layout.subnets[subnet.id])
-    .filter((rect): rect is Rect => rect !== undefined)
-  const first = rects[0]
-  if (!bucketRect || !first) return null
-  return {
-    startX: Math.max(...rects.map((rect) => rect.x + rect.width)),
-    endX: bucketRect.x + bucketRect.width * 0.3,
-    // With the Regional column (Level 11), along the top of the mid band, above the
-    // column's clouds; otherwise through the middle of the private subnets' band.
-    y: hasRegionColumn(scene) ? SKY.mid.top - 6 : first.y + first.height * 0.3,
-  }
+/**
+ * The pipe's caption, drawn after the clouds: over its end in the private subnets, or, on
+ * the long pipe that crosses Level 11's middle column, lettered on the glass itself.
+ */
+function drawTubeCaption(context: CanvasRenderingContext2D, model: SkyViewModel): void {
+  const tube = tubeOf(model.scene, model.layout)
+  if (!tube) return
+  const long = tube.to.x - tube.from.x > 200
+  caption(
+    context,
+    'S3 gateway endpoint',
+    long ? tube.from.x + 118 : tube.from.x + 14,
+    long ? tube.from.y : tube.from.y - 21,
+    11,
+    long ? 'center' : 'right',
+    '#3c4a78',
+  )
 }
 
-/** The skyway's caption, drawn after the clouds so the bucket does not hide it. */
-function drawSkywayCaption(context: CanvasRenderingContext2D, model: SkyViewModel): void {
-  const road = skywayOf(model)
-  if (road)
-    caption(
+/**
+ * The buckets' glass (ADR 0068), over their clouds: the gateway endpoint's pipe, and a bell
+ * jar over each bucket with Block Public Access on.
+ */
+function drawGlass(context: CanvasRenderingContext2D, model: SkyViewModel): void {
+  const { scene, layout } = model
+  const buckets = resourcesOfKind(scene, 's3-bucket')
+  const tube = tubeOf(scene, layout)
+  const down = buckets[0] ? jarOver(scene, layout, buckets[0].id) : null
+  // The jar is lowered over the pipe and seals round it as it lands.
+  const landed = (id: string) =>
+    model.reducedMotion || model.time - (model.jarsMoved[id] ?? -Infinity) >= JAR_MOVES
+  if (tube) drawTube(context, tube)
+  for (const bucket of buckets) {
+    const rect = layout.clouds[bucket.id]
+    if (!rect) continue
+    const since = model.reducedMotion
+      ? Infinity
+      : model.time - (model.jarsMoved[bucket.id] ?? -Infinity)
+    const at = jarAt(bucket.blockPublicAccess, since)
+    if (!at) continue
+    const jar = jarAround(rect)
+    drawBellJar(
       context,
-      'S3 gateway endpoint',
-      hasRegionColumn(model.scene)
-        ? REGION_COLUMN.x + REGION_COLUMN.width - 50
-        : (road.startX + road.endX) / 2,
-      road.y - 12,
-      12,
-      'center',
-      '#3c4a78',
+      { ...jar, y: jar.y - at.lifted * 130 },
+      { alpha: at.alpha, glow: jarGlow(model, bucket.id), knob: !isShortBucket(rect) },
     )
+  }
+  // The flange is outside the glass.
+  if (tube && down && buckets[0] && landed(buckets[0].id)) drawFlange(context, tube, down)
 }
+
+/** How brightly a bucket's jar shines: it has just turned an anonymous kite away. */
+function jarGlow(model: SkyViewModel, bucketId: string): number {
+  let glow = 0
+  if (model.reducedMotion) return glow
+  for (const script of model.scripts) {
+    if (script.stoppedBy !== 'block-public-access') continue
+    if (script.kiteRun.kite.destinationId !== bucketId) continue
+    const since = model.runTime - script.startAt - script.endingAt + JAR_GLOW_LEAD
+    if (since >= 0 && since < JAR_GLOW) glow = Math.max(glow, 1 - since / JAR_GLOW)
+  }
+  return glow
+}
+/** The jar lights up as the kite reaches it, a moment before the ending starts. */
+const JAR_GLOW_LEAD = 230
+const JAR_GLOW = 900
+
+/** Ripples where this kite's traffic has just gone through a jar's glass, not by the pipe. */
+function drawRipples(context: CanvasRenderingContext2D, model: SkyViewModel, script: KiteScript) {
+  if (model.reducedMotion || !Number.isFinite(model.runTime)) return
+  const { scene, layout } = model.flown
+  const jars = resourcesOfKind(scene, 's3-bucket').flatMap((bucket) => {
+    const jar = jarOver(scene, layout, bucket.id)
+    return jar ? [jar] : []
+  })
+  if (jars.length === 0) return
+  const tube = tubeOf(scene, layout)
+  let after = frameAt(script, model.runTime)
+  if (after.phase === 'done' && after.endingProgress >= 1) return
+  for (let ago = RIPPLE_STEP; ago <= RIPPLE_MS; ago += RIPPLE_STEP) {
+    const before = frameAt(script, model.runTime - ago)
+    if (before.phase === 'waiting') return
+    for (const jar of jars) {
+      if (contains(jar, before.position) === contains(jar, after.position)) continue
+      if (before.carrier === 'kite' && after.carrier === 'kite') continue
+      const at = borderCrossing(jar, before.position, after.position, 'enter')
+      if (tube && Math.abs(at.y - tube.from.y) < 14) continue
+      drawRipple(context, at, ago / RIPPLE_MS)
+    }
+    after = before
+  }
+}
+const RIPPLE_STEP = 40
 
 function drawConnections(context: CanvasRenderingContext2D, model: SkyViewModel): void {
   const { scene, layout } = model
@@ -938,34 +1005,6 @@ function drawConnections(context: CanvasRenderingContext2D, model: SkyViewModel)
       distribution.originAccessControl ? '#2f5d93' : '#7a6f62',
     )
   }
-  // A skyway: where a private subnet's route table sends S3 traffic to a gateway
-  // endpoint, a road runs from the mid band straight to the bucket, never touching
-  // the ground. It is drawn from the routing rules, so it appears exactly when the
-  // engine would use it.
-  const road = skywayOf(model)
-  if (road) {
-    const { startX, endX, y } = road
-    context.save()
-    const drawn = drawArtBetween(context, 'construct.skyway', { x: startX, y }, { x: endX, y })
-    for (const [width, colour, dash] of drawn
-      ? []
-      : ([
-          [12, 'rgba(255,244,205,0.95)', []],
-          [1.4, 'rgba(70,90,150,0.85)', [7, 5]],
-        ] as const)) {
-      context.lineWidth = width
-      context.strokeStyle = colour
-      context.setLineDash([...dash])
-      for (const offset of width > 2 ? [0] : [-6, 6]) {
-        context.beginPath()
-        context.moveTo(startX, y + offset)
-        context.lineTo(endX, y + offset)
-        context.stroke()
-      }
-    }
-    context.restore()
-  }
-
   // A cirrus thread from a role down to whatever wears it.
   context.setLineDash([])
   context.lineWidth = 1.3
@@ -1575,6 +1614,17 @@ function drawKeyGlyph(context: CanvasRenderingContext2D, at: Point, colour: stri
   context.restore()
 }
 
+/**
+ * Where the smoke lies round a compromised cloud: a little outside it. It is painted as a
+ * wide ring, so round a tower (a bucket) it lies about the foot instead of being stretched up.
+ */
+function smokeRound(rect: Rect): Rect {
+  const width = rect.width * 1.24
+  const height = Math.min(rect.height * 1.3, width * 0.75)
+  const middle = rect.height > rect.width * 1.5 ? rect.y + rect.height * 0.8 : centreOf(rect).y
+  return { x: rect.x - rect.width * 0.12, y: middle - height / 2, width, height }
+}
+
 function drawClouds(
   context: CanvasRenderingContext2D,
   model: SkyViewModel,
@@ -1593,7 +1643,14 @@ function drawClouds(
       drawDatabase(context, model, resource, locked)
       continue
     }
-    if (protection) drawHalo(context, rect, protection, time, model.reducedMotion)
+    if (protection) {
+      // Round the cloud, and inside its bell jar if it has one.
+      const jar = jarOver(scene, layout, resource.id)
+      const ring = jar
+        ? { x: jar.x + 18, y: rect.y + 4, width: jar.width - 36, height: rect.height - 16 }
+        : rect
+      drawHalo(context, ring, protection, time, model.reducedMotion)
+    }
     const compromised = model.compromisedIds.includes(resource.id)
     const y = cloudTop(model, resource, rect)
 
@@ -1606,7 +1663,8 @@ function drawClouds(
     context.save()
     // Dark, smoky edges, so "compromised" does not depend on the red tint alone: the
     // final art's smoke overlay once it exists, a dark blur until then.
-    const smoke = compromised && drawArt(context, 'overlay.compromised-smoke', { ...rect, y })
+    const smoke =
+      compromised && drawArt(context, 'overlay.compromised-smoke', smokeRound({ ...rect, y }))
     if (compromised && !smoke) {
       context.shadowColor = 'rgba(40, 18, 18, 0.9)'
       context.shadowBlur = 16
@@ -1747,19 +1805,10 @@ function drawCloudCaptions(
     const protection = protectionOf(scene, resource)
     const compromised = model.compromisedIds.includes(resource.id)
     const y = cloudTop(model, resource, rect)
-    // A load balancer with a WAF net slung beneath it keeps its caption inside its cloud,
-    // near the bottom, so the net has the space below to itself.
-    const netted =
-      resource.kind === 'load-balancer' &&
-      scene.resources.some(
-        (each) => each.kind === 'waf-web-acl' && each.loadBalancerId === resource.id,
-      )
     const labelY =
       resource.kind === 's3-bucket'
         ? rect.y + rect.height + 12
-        : netted
-          ? y + rect.height - 13
-          : y + rect.height + ('securityGroupIds' in resource ? 16 : 10)
+        : y + rect.height + ('securityGroupIds' in resource ? 16 : 10)
     if (resource.kind === 'auto-scaling-group') {
       // The fleet's name and what it is doing, one line, so it stays in the mid band.
       const view =
@@ -1799,19 +1848,9 @@ function drawCloudCaptions(
       const wide = context.measureText(words).width
       context.restore()
       const balancer = resource.loadBalancerId ? layout.clouds[resource.loadBalancerId] : undefined
-      if (balancer && rect.x + rect.width + 8 + wide > layout.vpc.x + layout.vpc.width - 4)
-        caption(
-          context,
-          words,
-          centreOf(balancer).x,
-          balancer.y + balancer.height - 27,
-          11,
-          'center',
-          '#3c4a78',
-        )
-      else
+      if (!balancer || rect.x + rect.width + 8 + wide <= layout.vpc.x + layout.vpc.width - 4)
         caption(context, words, rect.x + rect.width + 8, y + rect.height / 2, 11, 'left', '#3c4a78')
-    } else {
+    } else if (!nettedBy(scene, resource)) {
       caption(
         context,
         resource.name,
@@ -1887,6 +1926,42 @@ function drawCloudCaptions(
       context.stroke()
       context.restore()
     }
+  }
+}
+
+/** The WAF whose net is slung beneath a load balancer. */
+function nettedBy(scene: Scene, resource: Resource): Resource | undefined {
+  if (resource.kind !== 'load-balancer') return undefined
+  return scene.resources.find(
+    (each) => each.kind === 'waf-web-acl' && each.loadBalancerId === resource.id,
+  )
+}
+
+/**
+ * The names of a load balancer with a WAF net slung beneath it, and of the net if a
+ * narrowed VPC (Level 12) leaves no room beside it: inside the cloud, near the bottom, so
+ * the net has the space below to itself. The kites hold on just there, so these are drawn
+ * after them.
+ */
+function drawNettedNames(context: CanvasRenderingContext2D, model: SkyViewModel): void {
+  const { scene, layout } = model
+  for (const balancer of scene.resources) {
+    const waf = nettedBy(scene, balancer)
+    const rect = layout.clouds[balancer.id]
+    if (!waf || !rect) continue
+    const { x } = centreOf(rect)
+    const y = cloudTop(model, balancer, rect) + rect.height - 13
+    const room = captionRoom(scene, layout, balancer.id)
+    caption(context, balancer.name, x, y, 12, 'center', undefined, room)
+    const net = layout.clouds[waf.id]
+    if (!net) continue
+    const words = `AWS WAF · ${waf.name}`
+    context.save()
+    context.font = `11px ${CAPTION_FONT}`
+    const wide = context.measureText(words).width
+    context.restore()
+    if (net.x + net.width + 8 + wide > layout.vpc.x + layout.vpc.width - 4)
+      caption(context, words, x, rect.y + rect.height - 27, 11, 'center', '#3c4a78')
   }
 }
 
@@ -2343,6 +2418,8 @@ function drawSnap(
   snap: Snap,
   hand: Point,
   feet: Point,
+  /** The attacker's own kite (kites.ts). */
+  design: string,
 ): Point {
   const lerp = (from: Point, to: Point, amount: number): Point => ({
     x: from.x + (to.x - from.x) * amount,
@@ -2381,7 +2458,8 @@ function drawSnap(
   // The kite tumbles out of the cloud to the ground beside its Cloudling.
   const landing = { x: feet.x + kiteSide(feet.x) * 46, y: feet.y - 14 }
   const kiteAt = lerp(snap.at, landing, progress * progress)
-  drawKite(context, kiteAt.x, kiteAt.y, 'hostile', 'crumpled', model.time, 0.9)
+  const turned = facesLeft(feet.x)
+  drawKite(context, kiteAt.x, kiteAt.y, 'hostile', 'crumpled', model.time, 0.9, design, turned)
   return kiteAt
 }
 
@@ -2526,6 +2604,9 @@ function drawKiteAndCloudling(
   // A flood is a flock of kites from one Cloudling (brief, Section 6): one on the string,
   // the rest flying with it, so a flood looks like many requests, not one.
   const flock = (kite.rate ?? 0) > FLOOD_RATE
+  // Its own kite (kites.ts), turned with it, so an attacker's bird looks where he does.
+  const design = kiteOf(kite)
+  const turned = facesLeft(cloudlingPosition(kite.groundPosition).x)
   const kites = (
     x: number,
     y: number,
@@ -2535,10 +2616,20 @@ function drawKiteAndCloudling(
     around = FLOCK,
   ) => {
     hits.kites[kite.id] = { x, y }
-    drawKite(context, x, y, side, state, time, scale)
+    drawKite(context, x, y, side, state, time, scale, design, turned)
     if (!flock) return
     for (const [dx, dy] of around)
-      drawKite(context, x + dx * scale, y + dy * scale, side, state, time + dx * 37, scale * 0.75)
+      drawKite(
+        context,
+        x + dx * scale,
+        y + dy * scale,
+        side,
+        state,
+        time + dx * 37,
+        scale * 0.75,
+        design,
+        turned,
+      )
   }
   const frame: KiteFrame | undefined = script ? frameAt(script, model.runTime) : undefined
   const finished = frame?.phase === 'ending' || frame?.phase === 'done'
@@ -2589,7 +2680,7 @@ function drawKiteAndCloudling(
     )
   const rest = script?.rest ?? kiteRestFrom(feet)
   if (snap) {
-    hits.kites[kite.id] = drawSnap(context, model, snap, hand, feet)
+    hits.kites[kite.id] = drawSnap(context, model, snap, hand, feet, design)
     return mood
   }
   if (!frame || !script || frame.phase === 'waiting') {
@@ -2651,6 +2742,7 @@ function drawKiteAndCloudling(
     // droplets carry the traffic on beyond it, or the answer falls (ADRs 0054, 0061).
     drawString(context, hand, frame.kitePosition, 0, model.time)
     kites(frame.kitePosition.x, frame.kitePosition.y, 'flying', model.time)
+    drawRipples(context, model, script)
     if (frame.carrier === 'drops') drawDrops(context, script, model.runTime, hostile)
     else if (frame.carrier === 'fall')
       drawFall(context, script.fallFrom, frame.position, model.time, 1, hostile)
@@ -2672,14 +2764,13 @@ function drawKiteAndCloudling(
     case 'breach': {
       // The string stays attached, and stolen raindrops trickle down it to the attacker.
       drawString(context, hand, frame.kitePosition, 0, model.time)
-      const trickle = model.reducedMotion ? 0.5 : (model.time / 1600) % 1
-      const drop = lerp(frame.kitePosition, hand, trickle)
-      context.save()
-      context.fillStyle = '#3e6eb2'
-      context.beginPath()
-      context.arc(drop.x + 8, drop.y + 6, 3, 0, Math.PI * 2)
-      context.fill()
-      context.restore()
+      const down = { x: hand.x - frame.kitePosition.x, y: hand.y - frame.kitePosition.y }
+      for (const share of model.reducedMotion ? [0.3, 0.6] : [0, 0.25, 0.5, 0.75]) {
+        const along = model.reducedMotion ? share : (model.time / 3600 + share) % 1
+        const drop = lerp(frame.kitePosition, hand, along)
+        const alpha = Math.min(1, along * 6, (1 - along) * 6)
+        drawTeardrop(context, { x: drop.x + 6, y: drop.y + 6 }, down, 3.6, DROP_BLUE, alpha)
+      }
       kites(frame.kitePosition.x, frame.kitePosition.y, 'flying', model.time)
       break
     }
@@ -2708,31 +2799,9 @@ function drawKiteAndCloudling(
         }
         context.restore()
       }
-      if (script.stoppedBy === 'block-public-access' && progress < 0.9) {
-        // A pale shell closes over the bucket.
-        const bucket = model.layout.clouds[kite.destinationId]
-        const shell =
-          bucket && drawArt(context, 'construct.bucket-shell', bucket, { alpha: 1 - progress })
-        if (bucket && !shell) {
-          context.save()
-          context.fillStyle = `rgba(250, 250, 240, ${0.5 * (1 - progress)})`
-          context.strokeStyle = `rgba(120, 116, 130, ${1 - progress})`
-          context.lineWidth = 2
-          context.beginPath()
-          context.ellipse(
-            centreOf(bucket).x,
-            centreOf(bucket).y,
-            bucket.width * 0.62,
-            bucket.height * 0.56,
-            0,
-            0,
-            Math.PI * 2,
-          )
-          context.fill()
-          context.stroke()
-          context.restore()
-        }
-      }
+      // Turned away at the bell jar: rings in the glass where it hit (its glow: drawGlass).
+      if (script.stoppedBy === 'block-public-access' && !model.reducedMotion)
+        drawRipple(context, stopPoint, progress / 0.6, true)
       if (ending === 'foiled') {
         // A stopped hostile kite is a success: it crumples and drops to the ground.
         const ground = { x: feet.x + kiteSide(feet.x) * 30, y: feet.y - 6 }
@@ -2811,6 +2880,11 @@ function drawCrowd(
   const cast = dealLooks(
     model.level.crowdLooks ?? [],
     looks.map((kite) => kite.look),
+    spots.slice(0, biggest),
+  )
+  const kitesUp = dealKites(
+    model.level.region,
+    looks.map((kite) => kiteOf(kite)),
     spots.slice(0, biggest),
   )
   const lerp = (from: Point, to: Point, amount: number): Point => ({
@@ -2951,7 +3025,17 @@ function drawCrowd(
     )
     const rest = kiteRestFrom(feet)
     drawString(context, hand, rest, 0, model.time)
-    drawKite(context, rest.x, rest.y, kite.kind, 'flying', model.reducedMotion ? 0 : model.time)
+    drawKite(
+      context,
+      rest.x,
+      rest.y,
+      kite.kind,
+      'flying',
+      model.reducedMotion ? 0 : model.time,
+      1,
+      kiteOf(kite),
+      facesLeft(feet.x),
+    )
     if (kite.name)
       caption(
         context,
@@ -2963,10 +3047,20 @@ function drawCrowd(
         kite.kind === 'hostile' ? '#7c1d1d' : '#2f3b2b',
       )
   }
-  for (const { view, at } of placed) {
+  for (const { member, view, at } of placed) {
     context.save()
     context.globalAlpha = view.opacity
-    drawKite(context, at.x, at.y, 'friendly', 'flying', model.reducedMotion ? 0 : model.time, 0.6)
+    drawKite(
+      context,
+      at.x,
+      at.y,
+      'friendly',
+      'flying',
+      model.reducedMotion ? 0 : model.time,
+      CROWD_KITE * kiteSizeOf(member),
+      kitesUp[member],
+      facesLeft(spots[member]!.x),
+    )
     context.restore()
   }
   return { showers, moods }
@@ -3146,7 +3240,7 @@ function drawCrowdStream(
 /**
  * Level 4: the road a crowd's uploads take from the servers to the bucket they're stored
  * in. The public road, out through the NAT Gateway and the Internet Gateway, if that's
- * how this minute's uploads went; else along the skyway, if there is one. Null for a crowd
+ * how this minute's uploads went; else along the endpoint's pipe, if there is one. Null for a crowd
  * that stores nothing, or whose uploads have no road.
  */
 function uploadRoad(model: SkyViewModel, tick: TickRecord): Point[] | null {
@@ -3165,8 +3259,8 @@ function uploadRoad(model: SkyViewModel, tick: TickRecord): Point[] | null {
     const igw = gateway ? model.layout.clouds[gateway.id] : undefined
     return [...(nat ? [centre(nat)] : []), ...(igw ? [centre(igw)] : []), end]
   }
-  const skyway = skywayOf(model)
-  return skyway ? [{ x: skyway.startX, y: skyway.y }, { x: skyway.endX, y: skyway.y }, end] : null
+  const tube = tubeOf(model.scene, model.layout)
+  return tube ? [tube.from, tube.to] : null
 }
 
 /**
@@ -4285,13 +4379,14 @@ export function drawSky(context: CanvasRenderingContext2D, model: SkyViewModel):
 
   const crowdFrame = model.crowd ? crowdFrameAt(model.crowd, model.runTime) : null
   drawClouds(context, model, crowdFrame)
+  drawGlass(context, model)
   // The city stands in front of the clouds; their names, and all that flies, before it.
   drawSkylineFront(context, model)
   drawGatewayGlimpse(context, model)
   drawColumnCaptions(context, model.scene)
   drawCloudCaptions(context, model, crowdFrame)
   drawSubnetLabels(context, model)
-  drawSkywayCaption(context, model)
+  drawTubeCaption(context, model)
   drawOutage(context, model)
   drawHighlight(context, model)
   if (crowdFrame) drawCrowdStream(context, model, crowdFrame)
@@ -4318,6 +4413,7 @@ export function drawSky(context: CanvasRenderingContext2D, model: SkyViewModel):
       )
     }
   }
+  drawNettedNames(context, model)
   drawShowers(context, model, crowd.showers)
   drawSpeech(context, model, crowd.moods)
   drawDrag(context, model)

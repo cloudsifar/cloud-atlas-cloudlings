@@ -215,6 +215,9 @@ carries a complete resource with a fixed id (for example the bucket `photos`).
 - `groundPosition` is 0 (left) to 6 (right). Whoever stands at 4, 5 or 6, right of the
   middle, is turned to face left (ADR 0065). A look with words on it (`"oneWay": true` in the
   art manifest) may stand only at 0 to 3; a crowd sees to that itself.
+- Which kite a Cloudling flies goes by its look (`KITE_OF` in `src/game/kites.ts`, ADR 0067), so
+  a new look needs a line there. On one lawn one friend has the Region's kite and no two friends
+  the same shape; only attackers' are birds.
 - `ip` must come from the documentation ranges: `192.0.2.0/24`, `198.51.100.0/24`,
   `203.0.113.0/24`.
 - `destinationId` is what the kite aims at: a load balancer, an instance or a bucket.

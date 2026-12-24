@@ -42,12 +42,14 @@ export type ArtEntry = {
   bounce?: boolean
   /**
    * Has words on it, which would read backwards turned round: its Cloudling only ever
-   * stands left of the middle, where nobody is turned (ADR 0065).
+   * stands left of the middle, where nobody is turned (ADR 0065). Or a flag, on a kite,
+   * which is never turned with its Cloudling (ADR 0067).
    */
   oneWay?: boolean
   /**
    * The other colours its garment comes in, each a picture of its own the same size: a
-   * crowd's anonymous Cloudling in `green` is the look `visitor-man-green` (ADR 0066).
+   * crowd's anonymous Cloudling in `green` is the look `visitor-man-green` (ADR 0066), and
+   * a plain kite in `mint` is `leaf-mint` (ADR 0067).
    */
   colours?: string[]
   /** In one of those colours: the picture it was dyed from, drawn until its own arrives. */
@@ -275,7 +277,7 @@ export function drawArtBetween(
   id: ArtId,
   from: Point,
   to: Point,
-  options: DrawOptions = {},
+  options: DrawOptions & { /** Thinner or thicker than its manifest size. */ scale?: number } = {},
 ): boolean {
   const picture = artPicture(id)
   if (!picture) return false
@@ -286,11 +288,13 @@ export function drawArtBetween(
   if (options.alpha !== undefined) context.globalAlpha *= options.alpha
   context.translate(from.x, from.y)
   context.rotate(Math.atan2(to.y - from.y, to.x - from.x))
-  const top = -entry.anchor[1] * entry.height
+  const height = entry.height * (options.scale ?? 1)
+  const top = -entry.anchor[1] * height
   if (entry.repeat === 'tile') {
-    for (let start = 0; start < length; start += entry.width) {
-      const width = Math.min(entry.width, length - start)
-      const share = width / entry.width
+    const repeat = entry.width * (options.scale ?? 1)
+    for (let start = 0; start < length; start += repeat) {
+      const width = Math.min(repeat, length - start)
+      const share = width / repeat
       context.drawImage(
         picture,
         0,
@@ -300,11 +304,11 @@ export function drawArtBetween(
         start,
         top,
         width,
-        entry.height,
+        height,
       )
     }
   } else {
-    drawFrame(context, id, picture, 0, top, length, entry.height, options)
+    drawFrame(context, id, picture, 0, top, length, height, options)
   }
   context.restore()
   return true
@@ -323,9 +327,12 @@ export function drawArtBetween(
  */
 export type CloudlingSide = KiteSide | 'hood-down'
 
-/** A look as painted, then in each other colour its garment comes in (ADR 0066). */
-export function versionsOf(look: string): string[] {
-  const id = `cloudling.${look}.idle`
+/**
+ * A look as painted, then in each other colour its garment comes in (ADR 0066); or a kite,
+ * then in its other shades (ADR 0067).
+ */
+export function versionsOf(look: string, what: 'cloudling' | 'kite' = 'cloudling'): string[] {
+  const id = what === 'kite' ? `kite.${look}.flying` : `cloudling.${look}.idle`
   const colours = isArtId(id) ? (ART[id].colours ?? []) : []
   return [look, ...colours.map((colour) => `${look}-${colour}`)]
 }
@@ -367,10 +374,14 @@ export function cloudlingArtId(side: CloudlingSide, mood: string, look?: string)
   return `cloudling.${side}.idle` as ArtId
 }
 
-/** A kite's picture in a state: flying, tangled, netted or crumpled. */
-export function kiteArtId(side: KiteSide, state: string): ArtId {
-  const wanted = `kite.${side}.${state}`
-  return isArtId(wanted) ? wanted : (`kite.${side}.flying` as ArtId)
+/**
+ * A kite's picture (kites.ts says whose is which): flying, or crumpled if it has been
+ * wrecked and has a picture for it. Only attackers' kites have: a friend's only drops. What
+ * catches a kite, a ribbon or a net, is drawn over it.
+ */
+export function kiteArtId(design: string, state: string): ArtId {
+  const wanted = `kite.${design}.${state}`
+  return isArtId(wanted) ? wanted : (`kite.${design}.flying` as ArtId)
 }
 
 /**

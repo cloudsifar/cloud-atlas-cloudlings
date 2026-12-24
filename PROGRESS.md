@@ -479,6 +479,13 @@ Running log. Newest state first; updated at the end of every milestone.
 31. **A crowd of different people** (ADR 0066, 24 December 2026). Every dyed picture was looked
     at, and Levels 5, 6 and 12 flown in headless Chromium. Still to see on Simon's screen:
     whether he likes the colours, and how long 171 more small pictures take to load.
+32. **Everyone's own kite, the bucket behind glass, and the painted map** (ADRs 0067 and 0068, 24
+    December 2026). Checked in tests, and in headless Chromium: Levels 3 to 12 flown, Block
+    Public Access switched on, off and reset on Level 8, the flights of 6 to 7 and 9 to 10, and
+    Professor Oktas's poses. Still to see on Simon's screen: whether the ripples in the glass
+    are noticed, whether the ribbon round a subnet now reads as a ribbon, the lightning's flash
+    at full speed, the sizes of the crowd's kites, and how the map's strong blue sits after
+    Frankfurt's pale sky.
 
 ## Known issues
 
@@ -547,6 +554,14 @@ or offline under `npm run offline:test` with `VITEST_MATCHERS` set to a `node_mo
 folder holding `chai` and `@vitest/expect` (Vitest's own matchers; ADR 0002 addendum),
 and the level has been played through in a browser. The stand-in alone has let a
 failure through before.
+
+**Done 24 December 2026: the bucket behind glass (ADR 0068).** Simon's idea. A bell jar stands
+over a bucket while Block Public Access is on, and the S3 gateway endpoint is a glass pipe into
+its side. Strangers stop at the glass; signed requests ripple through it.
+
+**Done 24 December 2026: everyone's own kite, and the rest of the painted art (ADR 0067).** Fourteen
+kites, the Region's among them; three birds of prey for the attackers alone; the lightning, smoke,
+mist and ribbon; the world map and the plane; two more poses for Professor Oktas.
 
 **Done 24 December 2026: São Paulo's own hackers (ADR 0060's addendum).** Simon's two sheets, in
 Levels 7, 8 and 9, so no two attackers on Level 7 are the same person.
@@ -715,31 +730,12 @@ São Paulo's Brazilian, tan and dark tan; Tokyo's Japanese. The crowds in Levels
   addendum). Open: Level 12 stands three dark hooded figures side by side (Akane before the
   night, Tokyo's stranger, the hooded Cloudling); Simon was offered a prompt for a third
   Tokyo attacker, not in black, for its flood.
-- **The kites and the last effects, prompted 24 December** (Simon: "I don't want the
-  cloudlings to be carrying all identical kites"). Kites are painted flying only, without a
-  string; the net and the ribbon that catch them are drawn over them in code, and only red
-  kites crumple. Files, each ending in `£.png`:
-  - `kites-regional`: four, left to right, for N. Virginia (white stars), Frankfurt (a
-    golden oak leaf), São Paulo (Brazil's flag) and Tokyo (a white sun among cherry
-    petals). Each flies in its own Region, among the plain ones;
-  - `kites-green-1` and `kites-green-2`: three plain green ones each, with and without
-    tails. Their shades and sizes are varied in code, and they are dealt out as the crowd's
-    clothes are (ADR 0066);
-  - `kites-red`: three birds of prey, the third on a black diamond, and the same three
-    crumpled below them. Only attackers' kites are birds, so the sides can be told apart
-    without colour: no bird goes on a green kite (Frankfurt's eagle was left out for this);
-  - `kite-box`: the operator's;
-  - `lightning`: a bolt from sky to ground, and one from cloud to cloud;
-  - `smoke` (on white) and `bell-jar` and `wisp-bridge` (on black): the plain background is
-    turned into transparency from their brightness;
-  - `bell-jar`: Simon's idea for Block Public Access, a vast glass jar the bucket's cloud
-    stands inside. Planned: it is there for as long as Block Public Access is on, and flashes
-    when a kite is turned away, where today's shell shows only then. Level 11's two short
-    buckets need its straight sides shortened, not the whole jar squashed;
-  - `nacl-ribbon` (one repeat is cut out and tiled) and `skyway`;
-  - `world-map` (the cities are pinned to the painting once it is here, so its projection
-    need not be exact) and `plane`;
-  - optional: `tokyo-dusk`, `professor-poses` (pointing, pleased) and `field-guide-book`.
+- **The kites, the glass and the last effects, painted 24 December**, are in the game (ADRs
+  0067 and 0068), and so are the world map, the plane, Professor Oktas's two other poses and
+  the Field Guide's cover (beside "What you learned" until the Field Guide is built). How each
+  was cut is in `public/art/README.md`.
+- **Still to come, all optional:** `tokyo-dusk` (Level 12 fades from day to night without it);
+  a third attacker for Tokyo, not in black; the 31 sounds, which are synthesised.
 - **The shared friendly body, the costume overlays and the hood-down side's
   placeholders** are drawn in no level now that every Cloudling has pictures; they stay as
   the fallback for a Cloudling without a look, and could go.
@@ -1961,3 +1957,11 @@ Two places where the brief's wording was made more exact:
   Simon's two sheets cut and put into Levels 7, 8 and 9, their faces in their speech bubbles,
   and the words of Levels 8 and 9 changed to fit. The kites, the last effects and the flight
   map are prompted. 1187 tests pass offline.
+- **Session 4, continued: the last of the painted art (24 December 2026, ADRs 0067 and 0068).**
+  Everything Simon painted that evening is in: fourteen kites and twelve shades, dealt out like
+  the crowd's clothes; the bell jar and the glass pipe, which show Block Public Access and the
+  gateway endpoint for as long as each is there; lightning, smoke, mist and ribbon; the world map,
+  its four cities pinned by hand, and the plane; Professor Oktas pointing and pleased. Found on
+  the way: the kites' tails covered the load balancer's name, the network ACL's ribbon was far too
+  heavy at its painted size, and Level 11's pipe ran under Cognito's caption, so its own is
+  lettered on the glass. 1235 tests pass offline.

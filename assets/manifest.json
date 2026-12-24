@@ -144,9 +144,9 @@
       "description": "AWS WAF web ACL: Simon's rope net, tied at each end to a puff of cloud (10 December 2026), slung just beneath the load balancer. Red kites it blocks are caught in it, then fall."
     },
     "construct.nacl-ribbon": {
-      "file": null,
-      "width": 48,
-      "height": 8,
+      "file": "nacl-ribbon.webp",
+      "width": 29,
+      "height": 9,
       "anchor": [0, 0.5],
       "repeat": "tile",
       "group": "Sky constructs and effects",
@@ -154,24 +154,42 @@
       "description": "Network ACL: a ribbon fence along a subnet's boundary. Repeated along each edge; a custom ACL's ribbon is drawn stronger than the default ACL's. Kites a NACL blocks tangle in it."
     },
     "construct.wisp-bridge": {
-      "file": null,
-      "width": 120,
-      "height": 16,
-      "anchor": [0, 0.5],
+      "file": "wisp-bridge.webp",
+      "width": 200,
+      "height": 50,
+      "anchor": [0, 0.79],
       "repeat": "stretch",
       "group": "Sky constructs and effects",
       "priority": 2,
       "description": "Connected: a wisp bridge grown between two clouds (a Multi-AZ database's primary and standby). Stretched between them."
     },
-    "construct.skyway": {
-      "file": null,
-      "width": 120,
-      "height": 14,
+    "construct.glass-tube": {
+      "file": "glass-tube.webp",
+      "width": 96,
+      "height": 22,
       "anchor": [0, 0.5],
       "repeat": "stretch",
       "group": "Sky constructs and effects",
       "priority": 2,
-      "description": "Skyway: the private path from a subnet to S3 through a gateway endpoint. Stretched between them."
+      "description": "The S3 gateway endpoint: a glass pipe from the private subnets to the bucket, through the side of its bell jar if it has one (Simon's idea, ADR 0068). The painting is the same all along, so it is stretched to whatever length is needed. Level 4 calls it the skyway."
+    },
+    "construct.tube-flange": {
+      "file": "tube-flange.webp",
+      "width": 10,
+      "height": 44,
+      "anchor": [0.5, 0.5],
+      "group": "Sky constructs and effects",
+      "priority": 2,
+      "description": "The riveted brass flange where the pipe goes through the glass of the bell jar, seen edge-on. Drawn only while the jar is there."
+    },
+    "construct.tube-collar": {
+      "file": "tube-collar.webp",
+      "width": 12,
+      "height": 30,
+      "anchor": [0.5, 0.5],
+      "group": "Sky constructs and effects",
+      "priority": 2,
+      "description": "The brass collar at each end of the pipe, seen edge-on."
     },
     "construct.cirrus-thread": {
       "file": null,
@@ -183,39 +201,39 @@
       "priority": 2,
       "description": "Cirrus thread: from an IAM role down to each cloud that wears it. Stretched between them."
     },
-    "construct.bucket-shell": {
-      "file": null,
-      "width": 150,
-      "height": 380,
-      "anchor": [0.5, 0.5],
+    "construct.bell-jar": {
+      "file": "bell-jar.webp",
+      "width": 178,
+      "height": 386,
+      "anchor": [0.5, 1],
       "group": "Sky constructs and effects",
       "priority": 2,
-      "description": "S3 Block Public Access: a pale protective shell that closes over the bucket; kites slide off it."
+      "description": "S3 Block Public Access: a bell jar the bucket's cloud stands inside for as long as it is on (Simon's idea, ADR 0068). Drawn in four parts, never stretched whole: the knob, smaller; the dome; the straight sides, as long as the bucket needs; and the brass rim (`src/game/glass.ts`). Painted on black, whose darkness became transparency."
     },
     "overlay.compromised-smoke": {
-      "file": null,
-      "width": 160,
-      "height": 90,
+      "file": "compromised-smoke.webp",
+      "width": 200,
+      "height": 107,
       "anchor": [0.5, 0.5],
       "group": "Sky constructs and effects",
       "priority": 2,
       "description": "Compromised: dark, smoky edges laid over a cloud a hostile kite got into, so the state never depends on the red tint alone. Stretched to the cloud."
     },
     "effect.lightning.ground": {
-      "file": null,
-      "width": 40,
-      "height": 220,
-      "anchor": [0.5, 0],
+      "file": "lightning-ground.webp",
+      "width": 500,
+      "height": 225,
+      "anchor": [0, 0.5],
       "repeat": "stretch",
       "group": "Sky constructs and effects",
       "priority": 2,
       "description": "Availability Zone failure: lightning from the sky to the ground over the failed zone. Stretched from top to ground."
     },
     "effect.lightning.cloud": {
-      "file": null,
-      "width": 120,
-      "height": 30,
-      "anchor": [0, 0.5],
+      "file": "lightning-cloud.webp",
+      "width": 250,
+      "height": 82,
+      "anchor": [0, 0.49],
       "repeat": "stretch",
       "group": "Sky constructs and effects",
       "priority": 2,
@@ -2551,137 +2569,165 @@
       "priority": 2,
       "description": "Tokyo costume overlay (indigo), drawn over the shared friendly Cloudling in Levels set in Tokyo: over any friendly Cloudling without pictures of its own (ADR 0057)."
     },
-    "kite.friendly.flying": {
-      "file": null,
+    "kite.star.flying": {
+      "file": "kite-star-flying.webp",
+      "width": 42,
+      "height": 43,
+      "anchor": [0.499, 0.272],
+      "group": "Kites",
+      "priority": 1,
+      "description": "N. Virginia's own kite: a wide green delta with three white stars and two white streamers. The string ties on where its spars cross, its anchor. Simon's sheet of 24 December 2026 (ADR 0067)."
+    },
+    "kite.oak.flying": {
+      "file": "kite-oak-flying.webp",
+      "width": 31,
+      "height": 70,
+      "anchor": [0.499, 0.232],
+      "group": "Kites",
+      "priority": 1,
+      "description": "Frankfurt's own kite: a tall dark green diamond with a golden oak leaf, and a tail of black, red and gold bows. The string ties on where its spars cross, its anchor. Simon's sheet of 24 December 2026 (ADR 0067)."
+    },
+    "kite.brazil.flying": {
+      "file": "kite-brazil-flying.webp",
+      "width": 36,
+      "height": 63,
+      "anchor": [0.499, 0.221],
+      "oneWay": true,
+      "group": "Kites",
+      "priority": 1,
+      "description": "São Paulo's own kite: the flag of Brazil, without the words on its band, and streamers of yellow and green. Never turned round: a flag has a right way. The string ties on where its spars cross, its anchor. Simon's sheet of 24 December 2026 (ADR 0067)."
+    },
+    "kite.sakura.flying": {
+      "file": "kite-sakura-flying.webp",
       "width": 30,
+      "height": 48,
+      "anchor": [0.498, 0.497],
+      "group": "Kites",
+      "priority": 1,
+      "description": "Tokyo's own kite: a six-sided rokkaku in jade green with a white sun among cherry petals. The string ties on where its spars cross, its anchor. Simon's sheet of 24 December 2026 (ADR 0067)."
+    },
+    "kite.lime.flying": {
+      "file": "kite-lime-flying.webp",
+      "width": 32,
+      "height": 70,
+      "anchor": [0.501, 0.233],
+      "colours": ["fern", "mint"],
+      "group": "Kites",
+      "priority": 1,
+      "description": "A plain green kite: a lime diamond with one long ribbon, as on the start screen. The string ties on where its spars cross, its anchor. Simon's sheet of 24 December 2026 (ADR 0067)."
+    },
+    "kite.emerald.flying": {
+      "file": "kite-emerald-flying.webp",
+      "width": 37,
       "height": 38,
-      "anchor": [0.5, 0.5],
-      "frames": 1,
-      "fps": 8,
+      "anchor": [0.498, 0.479],
+      "colours": ["fern", "mint"],
       "group": "Kites",
       "priority": 1,
-      "description": "A green diamond kite, flying on its string."
+      "description": "A plain green kite: a squat emerald diamond with a pale border and no tail. The string ties on where its spars cross, its anchor. Simon's sheet of 24 December 2026 (ADR 0067)."
     },
-    "kite.friendly.tangled": {
-      "file": null,
-      "width": 30,
+    "kite.chevron.flying": {
+      "file": "kite-chevron-flying.webp",
+      "width": 46,
+      "height": 47,
+      "anchor": [0.499, 0.272],
+      "colours": ["fern", "mint"],
+      "group": "Kites",
+      "priority": 1,
+      "description": "A plain green kite: a wide delta with dark chevrons and three streamers. The string ties on where its spars cross, its anchor. Simon's sheet of 24 December 2026 (ADR 0067)."
+    },
+    "kite.stripes.flying": {
+      "file": "kite-stripes-flying.webp",
+      "width": 44,
+      "height": 62,
+      "anchor": [0.386, 0.313],
+      "colours": ["fern", "mint"],
+      "group": "Kites",
+      "priority": 1,
+      "description": "A plain green kite: a hexagon striped green and cream, with a tail of pennants. The string ties on where its spars cross, its anchor. Simon's sheet of 24 December 2026 (ADR 0067)."
+    },
+    "kite.leaf.flying": {
+      "file": "kite-leaf-flying.webp",
+      "width": 27,
+      "height": 47,
+      "anchor": [0.498, 0.479],
+      "colours": ["fern", "mint"],
+      "group": "Kites",
+      "priority": 1,
+      "description": "A plain green kite: a broad leaf, veined with its spars, no tail. The string ties on where its spars cross, its anchor. Simon's sheet of 24 December 2026 (ADR 0067)."
+    },
+    "kite.dots.flying": {
+      "file": "kite-dots-flying.webp",
+      "width": 35,
+      "height": 61,
+      "anchor": [0.498, 0.267],
+      "colours": ["fern", "mint"],
+      "group": "Kites",
+      "priority": 1,
+      "description": "A plain green kite: round-topped, dark green with pale dots, and a tassel. The string ties on where its spars cross, its anchor. Simon's sheet of 24 December 2026 (ADR 0067)."
+    },
+    "kite.red-kite.flying": {
+      "file": "kite-red-kite-flying.webp",
+      "width": 49,
       "height": 38,
-      "anchor": [0.5, 0.5],
-      "frames": 3,
-      "fps": 8,
+      "anchor": [0.501, 0.41],
       "group": "Kites",
       "priority": 1,
-      "description": "A green diamond kite, tangled in a network ACL's ribbon."
+      "description": "An attacker's kite: a red kite, the bird of prey, its tail forked. The string ties on where its spars cross, its anchor. Simon's sheet of 24 December 2026 (ADR 0067)."
     },
-    "kite.friendly.netted": {
-      "file": null,
-      "width": 30,
+    "kite.red-kite.crumpled": {
+      "file": "kite-red-kite-crumpled.webp",
+      "width": 49,
       "height": 38,
-      "anchor": [0.5, 0.5],
-      "frames": 3,
-      "fps": 8,
+      "anchor": [0.504, 0.418],
       "group": "Kites",
       "priority": 1,
-      "description": "A green diamond kite, caught in WAF's net beneath the load balancer."
+      "description": "The same kite wrecked: spars snapped, paper torn. Shown once its string has been cut or it has been turned away."
     },
-    "kite.friendly.crumpled": {
-      "file": null,
-      "width": 30,
-      "height": 38,
-      "anchor": [0.5, 0.5],
-      "frames": 1,
-      "fps": 8,
+    "kite.falcon.flying": {
+      "file": "kite-falcon-flying.webp",
+      "width": 52,
+      "height": 37,
+      "anchor": [0.5, 0.375],
       "group": "Kites",
       "priority": 1,
-      "description": "A green diamond kite, crumpled, falling to the ground."
+      "description": "An attacker's kite: a falcon, crimson, barred wings spread. The string ties on where its spars cross, its anchor. Simon's sheet of 24 December 2026 (ADR 0067)."
     },
-    "kite.hostile.flying": {
-      "file": null,
-      "width": 44,
-      "height": 26,
-      "anchor": [0.5, 0.5],
-      "frames": 1,
-      "fps": 8,
+    "kite.falcon.crumpled": {
+      "file": "kite-falcon-crumpled.webp",
+      "width": 50,
+      "height": 37,
+      "anchor": [0.494, 0.379],
       "group": "Kites",
       "priority": 1,
-      "description": "A red kite shaped like a bird, flying on its string."
+      "description": "The same kite wrecked: spars snapped, paper torn. Shown once its string has been cut or it has been turned away."
     },
-    "kite.hostile.tangled": {
-      "file": null,
-      "width": 44,
-      "height": 26,
-      "anchor": [0.5, 0.5],
-      "frames": 3,
-      "fps": 8,
+    "kite.black-diamond.flying": {
+      "file": "kite-black-diamond-flying.webp",
+      "width": 37,
+      "height": 42,
+      "anchor": [0.498, 0.409],
       "group": "Kites",
       "priority": 1,
-      "description": "A red kite shaped like a bird, tangled in a network ACL's ribbon."
+      "description": "An attacker's kite: a black diamond with a red eagle swooping across it. The string ties on where its spars cross, its anchor. Simon's sheet of 24 December 2026 (ADR 0067)."
     },
-    "kite.hostile.netted": {
-      "file": null,
-      "width": 44,
-      "height": 26,
-      "anchor": [0.5, 0.5],
-      "frames": 3,
-      "fps": 8,
+    "kite.black-diamond.crumpled": {
+      "file": "kite-black-diamond-crumpled.webp",
+      "width": 37,
+      "height": 41,
+      "anchor": [0.498, 0.406],
       "group": "Kites",
       "priority": 1,
-      "description": "A red kite shaped like a bird, caught in WAF's net beneath the load balancer."
+      "description": "The same kite wrecked: spars snapped, paper torn. Shown once its string has been cut or it has been turned away."
     },
-    "kite.hostile.crumpled": {
-      "file": null,
-      "width": 44,
-      "height": 26,
-      "anchor": [0.5, 0.5],
-      "frames": 1,
-      "fps": 8,
+    "kite.box.flying": {
+      "file": "kite-box-flying.webp",
+      "width": 26,
+      "height": 50,
+      "anchor": [0.498, 0.5],
       "group": "Kites",
       "priority": 1,
-      "description": "A red kite shaped like a bird, crumpled, falling to the ground."
-    },
-    "kite.operator.flying": {
-      "file": null,
-      "width": 30,
-      "height": 36,
-      "anchor": [0.5, 0.5],
-      "frames": 1,
-      "fps": 8,
-      "group": "Kites",
-      "priority": 1,
-      "description": "The operator's box kite (Level 9): two square cells on long spars, flown to reach an instance by SSH or through Session Manager."
-    },
-    "kite.operator.tangled": {
-      "file": null,
-      "width": 30,
-      "height": 36,
-      "anchor": [0.5, 0.5],
-      "frames": 3,
-      "fps": 8,
-      "group": "Kites",
-      "priority": 1,
-      "description": "The operator's box kite, tangled in a network ACL's ribbon."
-    },
-    "kite.operator.netted": {
-      "file": null,
-      "width": 30,
-      "height": 36,
-      "anchor": [0.5, 0.5],
-      "frames": 3,
-      "fps": 8,
-      "group": "Kites",
-      "priority": 1,
-      "description": "The operator's box kite, caught in a net (not met in Level 9, kept so every kite has every state)."
-    },
-    "kite.operator.crumpled": {
-      "file": null,
-      "width": 30,
-      "height": 36,
-      "anchor": [0.5, 0.5],
-      "frames": 1,
-      "fps": 8,
-      "group": "Kites",
-      "priority": 1,
-      "description": "The operator's box kite, crumpled, falling to the ground."
+      "description": "The operator's box kite (Level 9): two open orange cells on four long spars. The string ties on where its spars cross, its anchor. Simon's sheet of 24 December 2026 (ADR 0067)."
     },
     "station.body": {
       "file": "weather-station.webp",
@@ -2890,16 +2936,6 @@
       "priority": 2,
       "description": "Professor Oktas, the narrator, beside the words in the bottom window: Simon's picture of 10 December 2026, rising from his cloud with a finger raised. Fitted inside the box without stretching. On a step that waits for the sky to change, he can be clicked (ADR 0047)."
     },
-    "kite.hostile.stolen": {
-      "file": null,
-      "width": 44,
-      "height": 40,
-      "anchor": [0.5, 0.5],
-      "status": "planned",
-      "group": "Planned: not drawn yet",
-      "priority": 3,
-      "description": "A hostile kite carrying stolen raindrops down its string after a breach."
-    },
     "construct.kms-halo": {
       "file": null,
       "width": 160,
@@ -2968,21 +3004,19 @@
       "description": "The faint dotted line between Availability Zones (drawn in code for now)."
     },
     "ui.narrator.pointing": {
-      "file": null,
+      "file": "professor-pointing.webp",
       "width": 68,
       "height": 54,
       "anchor": [0.5, 0.5],
-      "status": "planned",
       "group": "Planned: not drawn yet",
       "priority": 3,
       "description": "Professor Oktas, the narrator, pointing at something in the sky. The same box as ui.narrator.idle."
     },
     "ui.narrator.pleased": {
-      "file": null,
+      "file": "professor-pleased.webp",
       "width": 68,
       "height": 54,
       "anchor": [0.5, 0.5],
-      "status": "planned",
       "group": "Planned: not drawn yet",
       "priority": 3,
       "description": "Professor Oktas, the narrator, pleased, for a finished level. The same box as ui.narrator.idle."
@@ -2997,18 +3031,18 @@
       "description": "The start screen: one picture with the title and the credit painted in. The Start button sits in the middle, under the Cloudling's front shoe, covering its heel (its place follows the painting, in src/ui/styles.css). About 16:9, covering the 1280 × 720 stage; drawn at 2636 × 1472. Simon's watercolour version of the same picture (17 December 2026, ADR 0056), its figures where they were, so the Start button stays in place."
     },
     "segue.world-map": {
-      "file": null,
+      "file": "world-map.webp",
       "width": 1280,
       "height": 720,
       "anchor": [0, 0],
       "group": "Between Regions",
       "priority": 2,
-      "description": "The map of the world the plane crosses between chapters (Levels 3 to 4, 6 to 7, 9 to 10), covering the stage. The four Regions sit where the game marks them: N. Virginia, Frankfurt, São Paulo and Tokyo (REGION_PLACES in src/game/segue.ts, an equirectangular map 1280 × 640 with 40 above and below). A 1990s game's flight map, in coloured pencil."
+      "description": "The map of the world the plane crosses between chapters (Levels 3 to 4, 6 to 7, 9 to 10), covering the stage. Simon's painting of 24 December 2026. The game pins the four Regions to its own coasts (PAINTED_PLACES in src/game/segue.ts), so a new map needs new pins; the placeholder it replaces is equirectangular."
     },
     "segue.plane": {
-      "file": null,
-      "width": 96,
-      "height": 48,
+      "file": "plane.webp",
+      "width": 190,
+      "height": 81,
       "anchor": [0.5, 0.5],
       "group": "Between Regions",
       "priority": 2,
@@ -3025,11 +3059,10 @@
       "description": "The link-preview crop of the key art."
     },
     "ui.field-guide-book": {
-      "file": null,
+      "file": "field-guide-book.webp",
       "width": 48,
       "height": 48,
       "anchor": [0.5, 0.5],
-      "status": "planned",
       "group": "Planned: not drawn yet",
       "priority": 3,
       "description": "The Field Guide to the Sky's book icon."

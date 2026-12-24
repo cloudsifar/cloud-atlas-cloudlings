@@ -4,11 +4,12 @@
 // lasts about eight seconds, and a click or a key skips it. With reduced motion it's a
 // still title card: the route drawn, the plane landed.
 //
-// The map and the plane are placeholders drawn here until Simon's art arrives
-// (`segue.world-map`, `segue.plane` in assets/manifest.json).
+// The map and the plane are Simon's paintings (`segue.world-map`, `segue.plane` in
+// assets/manifest.json, 24 December 2026, ADR 0067); until they load, or if they can't, a
+// rough map and plane are drawn here.
 
 import { REGION_NAMES, type Level, type RegionCode } from '../levels'
-import { drawArt, drawArtAt } from './art'
+import { artPicture, drawArt, drawArtAt } from './art'
 import type { Point } from './layout'
 import { CAPTION_FONT, PENCIL } from './placeholderArt'
 import { INK, INK_SOFT, PAPER } from './uiTheme'
@@ -37,6 +38,24 @@ export function project(longitude: number, latitude: number): Point {
   return { x: ((longitude + 180) / 360) * 1280, y: 40 + ((90 - latitude) / 180) * 640 }
 }
 
+/**
+ * Where each city is on Simon's painted map, on the stage. A painting has no projection, so
+ * they are placed by its own coasts: the Chesapeake, the Rhine, the bend of the Brazilian
+ * coast below Rio, Tokyo Bay.
+ */
+export const PAINTED_PLACES: Record<RegionCode, Point> = {
+  'us-east-1': { x: 367, y: 286 },
+  'eu-central-1': { x: 669, y: 237 },
+  'sa-east-1': { x: 471, y: 506 },
+  'ap-northeast-1': { x: 1133, y: 298 },
+}
+
+/** Where a Region's city is on the map on show: the painting, once it has loaded. */
+export function placeOf(region: RegionCode): Point {
+  if (artPicture('segue.world-map')) return PAINTED_PLACES[region]
+  return project(REGION_PLACES[region].longitude, REGION_PLACES[region].latitude)
+}
+
 /** Is there a flight between these two levels? Only when "Next level" crosses Regions. */
 export function flightBetween(from: Level | undefined, to: Level): boolean {
   return from !== undefined && from.region !== to.region
@@ -46,8 +65,8 @@ export type Route = { start: Point; control: Point; end: Point }
 
 /** The dotted route: a curve bowed to the north, as a great circle looks on this map. */
 export function routeBetween(from: RegionCode, to: RegionCode): Route {
-  const start = project(REGION_PLACES[from].longitude, REGION_PLACES[from].latitude)
-  const end = project(REGION_PLACES[to].longitude, REGION_PLACES[to].latitude)
+  const start = placeOf(from)
+  const end = placeOf(to)
   const middle = { x: (start.x + end.x) / 2, y: (start.y + end.y) / 2 }
   const length = Math.hypot(end.x - start.x, end.y - start.y)
   // The perpendicular that points up the map, a quarter of the distance away.
@@ -237,11 +256,9 @@ export function drawFlight(context: CanvasRenderingContext2D, frame: FlightFrame
   const route = routeBetween(frame.from, frame.to)
   const t = flightProgress(frame.time)
 
-  // The dotted route behind the plane.
+  // The dotted route behind the plane: orange on paper, so it shows on land and sea alike.
   context.save()
-  context.strokeStyle = '#a8501c'
-  context.lineWidth = 3
-  context.setLineDash([2, 9])
+  context.setLineDash([2, 11])
   context.lineCap = 'round'
   context.beginPath()
   const steps = 60
@@ -252,22 +269,32 @@ export function drawFlight(context: CanvasRenderingContext2D, frame: FlightFrame
   }
   const plane = pointOnRoute(route, t)
   context.lineTo(plane.x, plane.y)
-  context.stroke()
+  for (const [width, colour] of [
+    [8, PAPER],
+    [4.4, '#c2551a'],
+  ] as const) {
+    context.lineWidth = width
+    context.strokeStyle = colour
+    context.stroke()
+  }
   context.restore()
 
   // The four Regions: where the plane left and where it lands stand out.
   const regions = Object.keys(REGION_PLACES) as RegionCode[]
   const places = regions.map((region) => ({
     region,
-    at: project(REGION_PLACES[region].longitude, REGION_PLACES[region].latitude),
+    at: placeOf(region),
     ends: region === frame.from || region === frame.to,
   }))
   for (const { region, at, ends } of places) {
-    context.globalAlpha = ends ? 1 : 0.45
+    context.globalAlpha = ends ? 1 : 0.8
     context.fillStyle = region === frame.to ? '#a8501c' : INK
+    context.strokeStyle = PAPER
+    context.lineWidth = 2
     context.beginPath()
     context.arc(at.x, at.y, ends ? 6 : 4, 0, Math.PI * 2)
     context.fill()
+    context.stroke()
     context.globalAlpha = 1
   }
 
@@ -280,7 +307,7 @@ export function drawFlight(context: CanvasRenderingContext2D, frame: FlightFrame
   const tilt = leftward ? (heading > 0 ? heading - Math.PI : heading + Math.PI) : heading
   const limit = Math.PI / 4.5
   context.save()
-  context.translate(plane.x, landed ? plane.y - 26 : plane.y)
+  context.translate(plane.x, landed ? plane.y - 52 : plane.y)
   if (!landed) context.rotate(Math.min(limit, Math.max(-limit, tilt)))
   if (leftward) context.scale(-1, 1)
   if (!drawArtAt(context, 'segue.plane', { x: 0, y: 0 }, { time: frame.time }))
@@ -288,8 +315,9 @@ export function drawFlight(context: CanvasRenderingContext2D, frame: FlightFrame
   context.restore()
 
   // The names last, over the plane, on a halo of paper; to the left near the right edge.
+  context.lineJoin = 'round'
   for (const { region, at, ends } of places) {
-    context.globalAlpha = ends ? 1 : 0.45
+    context.globalAlpha = ends ? 1 : 0.8
     context.font = `${ends ? 'bold 15px' : '13px'} ${CAPTION_FONT}`
     context.textBaseline = 'middle'
     const label = `${REGION_NAMES[region]} · ${region}`
@@ -309,7 +337,11 @@ export function drawFlight(context: CanvasRenderingContext2D, frame: FlightFrame
   context.textBaseline = 'alphabetic'
   context.fillStyle = INK
   context.font = `20px ${TITLE_FONT}`
-  context.fillText(`${REGION_NAMES[frame.from]} → ${REGION_NAMES[frame.to]}`, 640, 34)
+  const journey = `${REGION_NAMES[frame.from]} → ${REGION_NAMES[frame.to]}`
+  context.lineWidth = 5
+  context.strokeStyle = PAPER
+  context.strokeText(journey, 640, 34)
+  context.fillText(journey, 640, 34)
   if (frame.time >= LANDING_MS) {
     context.font = `36px ${TITLE_FONT}`
     context.lineWidth = 6

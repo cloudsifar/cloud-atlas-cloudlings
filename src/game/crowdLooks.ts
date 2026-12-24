@@ -1,5 +1,5 @@
 // Who makes up a crowd: a level's anonymous Cloudlings (`crowdLooks`), dealt out among the
-// places its regulars leave (ADR 0057, 0066).
+// places its regulars leave (ADR 0057, 0066). Their kites are dealt the same way (kites.ts).
 
 import { isOneWay, versionsOf } from './art'
 import { facesLeft, type Point } from './layout'
@@ -19,15 +19,37 @@ export function dealLooks(
   regulars: readonly (string | undefined)[],
   spots: readonly Point[],
 ): (string | undefined)[] {
+  return dealOut(looks, regulars, spots, {
+    fits: (look, spot) => !(facesLeft(spot.x) && isOneWay(look)),
+    versions: (look) => versionsOf(look),
+  })
+}
+
+/**
+ * Deals `kinds` out among `spots`, after the regulars, who have their own (undefined for
+ * one with none of its own): to each spot, of the kinds that fit there, the one whose
+ * nearest double is furthest away, in its next version. For a crowd's people, and for
+ * their kites (kites.ts).
+ */
+export function dealOut(
+  kinds: readonly string[],
+  regulars: readonly (string | undefined)[],
+  spots: readonly Point[],
+  rules: {
+    fits?: (kind: string, spot: Point) => boolean
+    /** A kind as painted, then in its other colours. */
+    versions: (kind: string) => string[]
+  },
+): (string | undefined)[] {
   const standing = new Map<string, Point[]>()
-  const stand = (look: string, spot: Point): number => {
-    const doubles = standing.get(look) ?? []
-    standing.set(look, [...doubles, spot])
+  const stand = (kind: string, spot: Point): number => {
+    const doubles = standing.get(kind) ?? []
+    standing.set(kind, [...doubles, spot])
     return doubles.length
   }
-  const nearestDouble = (look: string, spot: Point): number =>
+  const nearestDouble = (kind: string, spot: Point): number =>
     Math.min(
-      ...(standing.get(look) ?? []).map((other) => Math.hypot(other.x - spot.x, other.y - spot.y)),
+      ...(standing.get(kind) ?? []).map((other) => Math.hypot(other.x - spot.x, other.y - spot.y)),
     )
   return spots.map((spot, member) => {
     if (member < regulars.length) {
@@ -37,13 +59,13 @@ export function dealLooks(
     }
     let chosen: string | undefined
     let distance = -1
-    for (const look of looks) {
-      if (facesLeft(spot.x) && isOneWay(look)) continue
-      const away = nearestDouble(look, spot)
-      if (away > distance) [chosen, distance] = [look, away]
+    for (const kind of kinds) {
+      if (rules.fits && !rules.fits(kind, spot)) continue
+      const away = nearestDouble(kind, spot)
+      if (away > distance) [chosen, distance] = [kind, away]
     }
     if (chosen === undefined) return undefined
-    const versions = versionsOf(chosen)
+    const versions = rules.versions(chosen)
     return versions[stand(chosen, spot) % versions.length]
   })
 }

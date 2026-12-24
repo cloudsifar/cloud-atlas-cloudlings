@@ -6,6 +6,7 @@
 // whole stage is scaled to fit the window.
 
 import {
+  resolveRoute,
   resourcesOfKind,
   type Resource,
   type ResourceKind,
@@ -781,15 +782,16 @@ export function kiteRestPosition(groundPosition: number): Point {
 
 /**
  * Where a kite holds on to a cloud it stays attached to: tucked into the cloud's
- * underside, clear of its name below. Kites are spread across the underside in two
- * staggered rows by the golden ratio, so they overlap as little as they can, whatever
- * their number: a crowd's kites at the load balancer (ADR 0012), and every other kite at
- * the end of its connection (ADRs 0054 and 0061).
+ * underside, high enough that a painted kite's tail clears the name below (ADR 0067).
+ * Kites are spread across the underside in two staggered rows by the golden ratio, so they
+ * overlap as little as they can, whatever their number: a crowd's kites at the load
+ * balancer (ADR 0012), and every other kite at the end of its connection (ADRs 0054 and
+ * 0061).
  */
 export function holdUnder(rect: Rect, index: number): Point {
   const across = (index * 0.618034) % 1
   const row = index % 2
-  return { x: rect.x + 14 + across * (rect.width - 28), y: rect.y + rect.height - 22 + row * 10 }
+  return { x: rect.x + 14 + across * (rect.width - 28), y: rect.y + rect.height - 34 + row * 10 }
 }
 
 /**
@@ -903,6 +905,63 @@ export function positionOfRef(
       const rect = layout.clouds[ref.id] ?? layout.clouds[ref.id.split('#')[0] ?? '']
       return rect ? centreOf(rect) : previous
     }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// The bucket behind glass (ADR 0068; drawn by glass.ts)
+// ---------------------------------------------------------------------------
+
+/** The gateway endpoint's pipe: level, from the private subnets to the bucket's cloud. */
+export type Tube = { from: Point; to: Point }
+
+/** The bell jar round a bucket's cloud: the outside of its glass, from the dome to the rim. */
+export function jarAround(bucket: Rect): Rect {
+  const top = bucket.y - (isShortBucket(bucket) ? 8 : 10)
+  return {
+    x: bucket.x - 10,
+    y: top,
+    width: bucket.width + 20,
+    height: bucket.y + bucket.height + 1 - top,
+  }
+}
+
+/** One of two buckets stacked in the S3 column (Level 11), whose jar has no room for a knob. */
+export const isShortBucket = (bucket: Rect): boolean => bucket.height < bucket.width * 1.5
+
+/** The jar over a bucket, if Block Public Access is on. */
+export function jarOver(scene: Scene, layout: SceneLayout, bucketId: string): Rect | null {
+  const bucket = resourcesOfKind(scene, 's3-bucket').find((each) => each.id === bucketId)
+  const rect = layout.clouds[bucketId]
+  return bucket?.blockPublicAccess && rect ? jarAround(rect) : null
+}
+
+/** Whether a subnet's route table sends traffic for S3 to a gateway endpoint. */
+export function usesS3Endpoint(scene: Scene, subnetId: string | undefined): boolean {
+  const subnet = scene.subnets.find((each) => each.id === subnetId)
+  return subnet !== undefined && resolveRoute(scene, subnet, 's3').kind === 'gateway-endpoint'
+}
+
+/**
+ * Where the gateway endpoint's pipe runs, if a private subnet routes S3 traffic to one. It
+ * is worked out from the routing rules, so it is there exactly when the engine would use it,
+ * whether or not Block Public Access is on: an endpoint is a road, not a permission.
+ */
+export function tubeOf(scene: Scene, layout: SceneLayout): Tube | null {
+  const bucket = resourcesOfKind(scene, 's3-bucket')[0]
+  const cloud = bucket ? layout.clouds[bucket.id] : undefined
+  const cells = scene.subnets
+    .filter((subnet) => subnet.band === 'mid' && usesS3Endpoint(scene, subnet.id))
+    .map((subnet) => layout.subnets[subnet.id])
+    .filter((rect): rect is Rect => rect !== undefined)
+  const first = cells[0]
+  if (!cloud || !first) return null
+  // With the Regional column (Level 11), along the top of the mid band, above the column's
+  // clouds; otherwise through the private subnets' band, where the storm cloud is narrowest.
+  const y = hasRegionColumn(scene) ? SKY.mid.top - 6 : first.y + first.height * 0.3
+  return {
+    from: { x: Math.max(...cells.map((rect) => rect.x + rect.width)), y },
+    to: { x: cloud.x + cloud.width * 0.32, y },
   }
 }
 

@@ -38,8 +38,12 @@ What to make, at what size, with which anchor, frames and layers, is listed in
   December 2026, rising from his cloud with a finger raised, in the narrator's window
   beside each step's words. It was drawn large (2208 × 1743) and is kept whole: trimmed
   to the painting and fitted, without stretching, into twice its 68 × 54 box. 68 is the
-  widest that left every step's words as they were in the window (ADR 0047). Two more
-  poses are listed for later, `ui.narrator.pointing` and `ui.narrator.pleased`.
+  widest that left every step's words as they were in the window (ADR 0047).
+- `professor-pointing.webp` and `professor-pleased.webp`: his other two poses, of 24
+  December 2026, cut and fitted the same (ADR 0067). He points up at the sky while it is the
+  player's turn, and is pleased once the level is done.
+- `field-guide-book.webp` (`ui.field-guide-book`): the Field Guide's cover, beside "What you
+  learned" in a level's results until the Field Guide itself is built.
 
 ## The weather station
 
@@ -338,3 +342,57 @@ Rafael's and Gabriel's drooping faces are angry, Sora's cross and Kaito's worrie
 hooded Cloudling, and Tokyo's hooded stranger, glare, snicker when they get in, and are
 furious when they are stopped. Akane's one hooded portrait stands for all three of a red
 kite's moods, as her hooded picture does.
+
+## The kites
+
+Simon's four sheets of 24 December 2026 (ADR 0067): `kite.<design>.flying`, and for the three
+birds `kite.<design>.crumpled`. Whose is whose is in `src/game/kites.ts`.
+
+| Design          | What it is                              | Who flies it            |
+| --------------- | --------------------------------------- | ----------------------- |
+| `star`          | green, white stars                      | a friend in N. Virginia |
+| `oak`           | green, a golden oak leaf, a bow tail    | a friend in Frankfurt   |
+| `brazil`        | Brazil's flag                           | a friend in São Paulo   |
+| `sakura`        | green, a white sun among cherry petals  | a friend in Tokyo       |
+| `lime`          | a plain diamond, with a ribbon          | friends anywhere        |
+| `emerald`       | a square diamond, pale edges, no tail   | friends anywhere        |
+| `chevron`       | a delta in two greens, three ribbons    | friends anywhere        |
+| `stripes`       | green and cream, a tail of green flags  | friends anywhere        |
+| `leaf`          | a leaf, no tail                         | friends anywhere        |
+| `dots`          | a teardrop with pale spots and a tassel | friends anywhere        |
+| `red-kite`      | a red kite, fork-tailed                 | attackers               |
+| `falcon`        | a falcon                                | attackers               |
+| `black-diamond` | a red eagle on a black diamond          | attackers               |
+| `box`           | an orange box kite                      | the operator (Level 9)  |
+
+- Painted flying, facing right, with no string and nothing else in the picture. The anchor is
+  where the string ties on.
+- **Only attackers' kites are birds**, so that the sides can be told apart without colour. No
+  bird on a green one.
+- The six plain ones come in two more shades each, `fern` and `mint` (`colours` in the
+  manifest): the greens are turned in hue and lightened or darkened, the whites and the ink left
+  alone. They load last.
+- The black diamond was turned round to face right like the rest. Brazil's flag has a motto on
+  it, so it is `"oneWay": true` and is never turned round in the game.
+- The ribbon and the net that catch a kite are drawn over it in code.
+
+## The glass, the weather and the rest
+
+Simon's pictures of 24 December 2026 (ADRs 0067 and 0068).
+
+- **Painted on a plain background, which becomes transparency.** Glass and mist on black: how
+  light a pixel is becomes how solid it is. Smoke on white: how dark. A JPEG does as well as a
+  PNG here, since there is no transparency in the file to lose. The brass is kept solid.
+- `bell-jar.webp` (`construct.bell-jar`): the whole jar, 178 by 386. The game draws it in four
+  parts, whose edges are in `src/game/glass.ts` (`KNOB`, `DOME_TOP`, `SIDES_TOP`, `RIM_TOP`), so
+  that only the straight sides are ever stretched. A new jar needs them measured again.
+- `glass-tube.webp`, `tube-collar.webp`, `tube-flange.webp`: the gateway endpoint's pipe,
+  stretched along its length, the brass at its two ends, and the flange where it goes through the
+  jar. The pipe's edges were darkened, or it was lost against Frankfurt's sky.
+- `nacl-ribbon.webp`: one repeat of the ribbon, tiled round a subnet's fence.
+- `lightning-ground.webp`, `lightning-cloud.webp`: they were painted without the ink outline the
+  rest has, so a dark indigo one and a stronger blue glow were added.
+- `compromised-smoke.webp`, `wisp-bridge.webp`: the breach's smoke (Level 8), and the thread of
+  mist to the database's standby (Levels 6 and 12).
+- `world-map.webp`, `plane.webp`: the flight between Regions. The cities are pinned to the map by
+  hand (`PAINTED_PLACES` in `src/game/segue.ts`, in stage pixels); a new map needs new pins.

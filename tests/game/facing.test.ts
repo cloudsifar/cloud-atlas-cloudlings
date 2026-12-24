@@ -126,8 +126,8 @@ describe('the string', () => {
       for (const level of LEVELS) {
         const store = createStore(level)
         const calls = openSky(store, frames).draw(1000)
-        // Something is drawn at each kite's place (kites have no painting yet), and nothing
-        // at the place on its Cloudling's other side.
+        // Something is drawn at each kite's place, and nothing at the place on its
+        // Cloudling's other side.
         const drawnAt = (x: number, y: number) =>
           calls.some((call) => {
             const [, at, height] = /^translate\((.+),(.+)\)$/.exec(call) ?? []
@@ -145,7 +145,10 @@ describe('the string', () => {
 
 describe('the man with Frankfurt Today', () => {
   it('is the only one with words on him', () => {
-    const marked = (Object.keys(ART) as ArtId[]).filter((id) => ART[id].oneWay)
+    // (Brazil's flag has words on it, too: kites.test.ts.)
+    const marked = (Object.keys(ART) as ArtId[]).filter(
+      (id) => ART[id].oneWay && id.startsWith('cloudling.'),
+    )
     // In his navy coat, and in his red and his camel ones (ADR 0066).
     expect(new Set(marked)).toEqual(
       new Set(

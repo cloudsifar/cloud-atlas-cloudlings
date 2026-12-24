@@ -82,7 +82,7 @@
     },
     {
       "id": "skyway-flown",
-      "text": "That road is a [gateway endpoint](card:gateway-endpoint): a route sending traffic for S3's addresses (its prefix list) straight to S3. It's more specific than 0.0.0.0/0, so S3 traffic takes it. The uploads arrived with no public address on the way and no coins at the NAT Gateway, and the endpoint costs nothing.",
+      "text": "That glass pipe is a [gateway endpoint](card:gateway-endpoint): a route sending traffic for S3's addresses (its prefix list) straight to S3. It's more specific than 0.0.0.0/0, so S3 traffic takes it. The uploads arrived with no public address on the way and no coins at the NAT Gateway, and the endpoint costs nothing.",
       "advanceWhen": {
         "kind": "acknowledged"
       }

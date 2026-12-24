@@ -39,7 +39,8 @@ const stylesheet = readFileSync('src/ui/styles.css', 'utf8')
 const askedFor = (id: string) =>
   sources.includes(`'${id}'`) || stylesheet.includes(`--art-${id.replaceAll('.', '-')}`)
 
-const KITE_STATES = ['flying', 'tangled', 'netted', 'crumpled']
+/** Every kite there is (ADR 0067): `kite.<design>.flying`. */
+const KITES = ids.flatMap((id) => /^kite\.(.+)\.flying$/.exec(id)?.[1] ?? [])
 const MOODS = {
   friendly: ['idle', 'cheer', 'droop'],
   hostile: ['idle', 'stamp', 'snicker'],
@@ -48,9 +49,6 @@ const MOODS = {
   // Level 12's anonymous Cloudling, Akane, with her hood down, booking like anyone.
   'hood-down': ['idle', 'cheer', 'droop'],
 }
-/** The kites' sides; a Cloudling with its hood down flies a green kite. */
-const SIDES = ['friendly', 'hostile', 'operator'] as const
-
 /**
  * The looks of the Cloudlings who fly kites, and so speak (ADR 0057, 0060), with the side
  * whose moods each shows: a kite's own look, and any it takes on later in its level, with
@@ -103,7 +101,8 @@ const built = new Set<string>([
   ...Object.entries(MOODS).flatMap(([side, moods]) =>
     moods.map((mood) => cloudlingArtId(side as keyof typeof MOODS, mood)),
   ),
-  ...SIDES.flatMap((side) => KITE_STATES.map((state) => kiteArtId(side, state))),
+  // Everyone's kite (kites.ts), as it flies and once it has been cut down.
+  ...KITES.flatMap((kite) => (['flying', 'crumpled'] as const).map((s) => kiteArtId(kite, s))),
   // The cast's pictures, asked for by the looks the levels give their Cloudlings, and
   // their faces in their speech bubbles (ADR 0059): theirs, the hooded Cloudling's,
   // Thiago's.
@@ -148,8 +147,17 @@ describe('the manifest covers everything the game draws', () => {
   it('has a Cloudling for every mood the game shows, and a kite for every state', () => {
     for (const [side, moods] of Object.entries(MOODS))
       for (const mood of moods) expect(isArtId(`cloudling.${side}.${mood}`)).toBe(true)
-    for (const side of SIDES)
-      for (const state of KITE_STATES) expect(isArtId(`kite.${side}.${state}`)).toBe(true)
+    // A kite caught in a ribbon or a net is its flying picture with that drawn over it; only
+    // an attacker's has a picture of its own for having been cut down.
+    expect(KITES.length).toBeGreaterThan(20)
+    for (const kite of KITES)
+      for (const state of ['flying', 'tangled', 'netted', 'crumpled'] as const) {
+        const id = kiteArtId(kite, state)
+        expect(isArtId(id), id).toBe(true)
+        expect(ART[id].file, id).toBe(
+          `kite-${kite}-${id.endsWith('.crumpled') ? 'crumpled' : 'flying'}.webp`,
+        )
+      }
     // A Cloudling with a hand to hold the string: every side's, and everyone in the cast.
     for (const id of ids.filter((candidate) =>
       /^cloudling\.(friendly|hostile|operator|hood-down)\./.test(candidate),

@@ -21,6 +21,7 @@ import {
   type CloudlingSide,
   type KiteSide,
 } from './art'
+import { kiteOf } from './kites'
 import { CLOUDLING_HEIGHT, type CloudGenus } from './layout'
 
 export const PENCIL = '#55525f'
@@ -740,15 +741,24 @@ export function drawKite(
   state: KiteState,
   time: number,
   scale = 1,
+  /** Which kite it is (kites.ts), and whether it is turned with a Cloudling facing left. */
+  design = kiteOf({ kind: side }),
+  mirrored = false,
 ): void {
   const hostile = side === 'hostile'
   const sway = state === 'flying' ? Math.sin(time / 420 + x) * 0.12 : 0
-  // Final art first: the state's picture, swaying while it flies.
-  const art = kiteArtId(side, state)
-  if (drawArtAt(context, art, { x, y }, { time, scale, angle: sway })) return
+  const tangle = state === 'tangled' ? Math.sin(time / 45) * 0.5 : 0
+  // Final art first: swaying while it flies, thrashing in a ribbon, on its side once wrecked.
+  const art = kiteArtId(design, state)
+  const turned = mirrored && !ART[art].oneWay
+  const fallen = state === 'crumpled' ? (turned ? -1.1 : 1.1) : 0
+  const angle = sway + tangle + fallen
+  if (drawArtAt(context, art, { x, y }, { time, scale, angle, mirrored: turned })) {
+    drawCaught(context, x, y, state, angle, scale)
+    return
+  }
   context.save()
   context.translate(x, y)
-  const tangle = state === 'tangled' ? Math.sin(time / 45) * 0.5 : 0
   context.rotate(sway + tangle + (state === 'crumpled' ? 1.2 : 0))
   context.scale(scale * (state === 'crumpled' ? 0.7 : 1), scale * (state === 'crumpled' ? 0.45 : 1))
   context.strokeStyle = PENCIL
@@ -836,6 +846,51 @@ export function drawKite(
       context.lineTo(offset + 6, 14)
       context.moveTo(offset + 6, -14)
       context.lineTo(offset - 6, 14)
+    }
+    context.stroke()
+  }
+  context.restore()
+}
+
+/** What a painted kite is caught in, drawn over it: a network ACL's ribbon, or WAF's net. */
+function drawCaught(
+  context: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  state: KiteState,
+  angle: number,
+  scale: number,
+): void {
+  if (state !== 'tangled' && state !== 'netted') return
+  context.save()
+  context.translate(x, y)
+  context.rotate(angle)
+  context.scale(scale, scale)
+  context.lineCap = 'round'
+  if (state === 'tangled') {
+    // Two turns of amber ribbon wound round it.
+    for (const [width, colour] of [
+      [5, '#7a4a16'],
+      [3.4, '#e0a044'],
+    ] as const) {
+      context.lineWidth = width
+      context.strokeStyle = colour
+      for (const top of [-7, 4]) {
+        context.beginPath()
+        context.moveTo(-19, top + 5)
+        context.bezierCurveTo(-8, top - 6, 6, top + 9, 19, top - 3)
+        context.stroke()
+      }
+    }
+  } else {
+    context.strokeStyle = 'rgba(70, 64, 90, 0.85)'
+    context.lineWidth = 1
+    context.beginPath()
+    for (let offset = -20; offset <= 20; offset += 7) {
+      context.moveTo(offset - 7, -17)
+      context.lineTo(offset + 7, 17)
+      context.moveTo(offset + 7, -17)
+      context.lineTo(offset - 7, 17)
     }
     context.stroke()
   }
