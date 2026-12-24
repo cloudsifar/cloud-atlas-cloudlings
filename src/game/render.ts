@@ -52,6 +52,7 @@ import {
 } from './art'
 import { lightAt, shadowStrength } from './light'
 import { moodAfter, type Standing } from './aftermath'
+import { placeBubble, pointerSides } from './bubble'
 import { speechOf } from './speech'
 import { canStartConnection } from './edits'
 import { CHECK_LABELS, splitName } from './labels'
@@ -62,7 +63,6 @@ import {
   bandOf,
   centreOf,
   cidrLabelRect,
-  CLOUDLING_HEIGHT,
   cloudlingPosition,
   databaseCaptionSide,
   databaseRect,
@@ -326,6 +326,8 @@ export type SkyViewModel = {
   drag: DragView | null
   /** The Cloudling saying what it wants, and how opaque its bubble is (src/game/speech.ts). */
   speech: { kiteId: string; opacity: number } | null
+  /** Where the log beside that bubble is on the stage, if one is open (bubble.ts). */
+  log?: Rect | null
   /** The level done, the player still building: its Cloudlings celebrate (ADR 0059). */
   levelDone?: boolean
   reducedMotion: boolean
@@ -3763,14 +3765,9 @@ function drawSpeech(
     plate + lines.length * lineHeight + 14,
     frame ? frame.height + pad * 2 : 0,
   )
-  // The tail's tip just above the speaker's head.
-  const tipY = feet.y - CLOUDLING_HEIGHT - 14
-  // Centred over the speaker's head and above its kite, so the bubble never sits over
-  // the Cloudling beside it (Simon, Level 10: a bubble to the left of its speaker read
-  // as the neighbour's). It stands where it did over the placeholder, 130 pixels above
-  // the feet: the taller Cloudlings' tails are shorter (ADR 0058).
-  const x = Math.min(Math.max(feet.x - width / 2, SKY.left + 6), SKY.right - width - 6)
-  const y = feet.y - 130 - height
+  // Over the speaker's head and above its kite, or beside its open log (bubble.ts).
+  const bubble = placeBubble(feet, { width, height }, model.log ?? null)
+  const { x, y } = bubble
   context.globalAlpha = speech.opacity
   const ink = hostile ? '#7c1d1d' : INK
 
@@ -3814,18 +3811,17 @@ function drawSpeech(
   context.lineWidth = 1.6
   roundedRectPath(context, { x, y, width, height }, 10)
   context.stroke()
-  // The tail points down at the speaker's head, past its kite.
-  const tailX = Math.min(Math.max(feet.x, x + 16), x + width - 16)
+  // The tail points down at the speaker's head, past its kite. Its paper covers the
+  // bubble's outline where they join.
+  const [left, right] = pointerSides(bubble)
+  const outline = [...left, ...[...right].reverse()]
+  const join = [left[0]!, right[0]!]
   context.beginPath()
-  context.moveTo(tailX - 7, y + height - 1)
-  context.lineTo(feet.x, tipY)
-  context.lineTo(tailX + 7, y + height - 1)
+  outline.forEach((point) => context.lineTo(point.x, point.y - (join.includes(point) ? 1 : 0)))
   context.closePath()
   context.fill()
   context.beginPath()
-  context.moveTo(tailX - 7, y + height)
-  context.lineTo(feet.x, tipY)
-  context.lineTo(tailX + 7, y + height)
+  outline.forEach((point) => context.lineTo(point.x, point.y))
   context.stroke()
 
   context.fillStyle = ink

@@ -19,6 +19,7 @@ export {
   layoutScene,
   skyExtrasOf,
   centreOf,
+  cloudlingPosition,
   STAGE,
   BAND_OF,
   bandOf,
@@ -61,6 +62,7 @@ export {
   professorSays,
 } from './professor'
 export { CAPTION_FONT, drawCloud, drawCloudling, drawKite, drawString } from './placeholderArt'
+export { standsUnderLog } from './bubble'
 export { ART, artPicture, loadArt, type ArtId } from './art'
 export {
   contrastRatio,

@@ -6,6 +6,7 @@ import { HTTPS_PORT, type CrowdRecord, type Resource } from '../engine'
 import {
   canAskProfessor,
   centreOf,
+  cloudlingPosition,
   createSkyView,
   createStore,
   layoutScene,
@@ -19,11 +20,13 @@ import {
   recordLevelResult,
   removeResource,
   resultsDelay,
+  standsUnderLog,
   type GameState,
   type TrayDrag,
 } from '../game'
 import {
   kiteToFlow,
+  populationAt,
   REGION_NAMES,
   type Kite,
   type KiteRun,
@@ -238,12 +241,10 @@ export function mountGameScreen(
       // have flown, its kite's journey opens in the trace inspector as well.
       openCard = null
       selectedCrowdKite = null
+      stationLogOpen = false
+      advisorOpen = false
       selectedKiteId = store.getState().lastRun ? id : null
-      if (selectedKiteId) {
-        stationLogOpen = false
-        advisorOpen = false
-        playSound('card-open')
-      }
+      if (selectedKiteId) playSound('card-open')
       draw()
     },
     onSelectStation() {
@@ -663,6 +664,23 @@ export function mountGameScreen(
         }),
       )
     redraw(cardLayer, ...floating)
+    // A log over the Cloudling it follows stops above its head; and the Cloudling's bubble
+    // keeps clear of the log.
+    const speaker = populationAt(level, state.narrationIndex).find(
+      (kite) => kite.id === selectedKiteId,
+    )
+    if (card && kiteRun && speaker) {
+      const feet = cloudlingPosition(speaker.groundPosition)
+      card.classList.toggle('above-speaker', standsUnderLog(feet, card.offsetLeft))
+    }
+    sky.setOpenCard(
+      card && {
+        x: card.offsetLeft,
+        y: card.offsetTop,
+        width: card.offsetWidth,
+        height: card.offsetHeight,
+      },
+    )
     if (focusAfterDraw) {
       cardLayer.querySelector<HTMLElement>(`[data-focus-key="${focusAfterDraw}"]`)?.focus()
       focusAfterDraw = null

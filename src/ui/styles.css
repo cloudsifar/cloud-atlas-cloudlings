@@ -674,6 +674,11 @@ button.narrator-portrait.askable.open::after {
 .trace-card {
   width: 350px;
 }
+/* Over the speaker whose kite it follows, it stops above its head, and scrolls: the speech
+   bubble's pointer has to reach somebody the player can see (Simon, Level 12; ADR 0064). */
+.trace-card.above-speaker {
+  max-height: 438px;
+}
 /* The weather station's log: every event of the last flight (Simon, Level 12). */
 .station-log-card {
   width: 380px;

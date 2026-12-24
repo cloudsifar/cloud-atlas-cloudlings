@@ -28,6 +28,7 @@ import {
   subnetAt,
   zoneAt,
   type Point,
+  type Rect,
   type SceneLayout,
 } from './layout'
 import {
@@ -142,6 +143,8 @@ export type SkyView = {
   beginPaletteDrag(entry: PaletteEntry, event: PointerEvent): void
   setHighlights(highlights: readonly string[]): void
   setSelectedKite(kiteId: string | null): void
+  /** The card standing open over the sky, in stage pixels: a speech bubble keeps clear of it. */
+  setOpenCard(card: Rect | null): void
   /** While inactive (the menu is open over a paused level) nothing is drawn and a flight is paused. */
   setActive(active: boolean): void
   /** Starts animating the run the store has just begun (call straight after `store.startRun()`). The view calls `store.finishRun()` when the last kite lands. */
@@ -189,6 +192,8 @@ export function createSkyView(
   let press: Press | null = null
   /** The Cloudling saying what it wants: its bubble, opening, standing or fading. */
   let speech: Speech | null = null
+  /** The card open beside that bubble. It counts until the bubble has gone (setOpenCard). */
+  let besideBubble: Rect | null = null
   let active = true
   let suspendedAt = 0
   /** When the sky was last drawn, the state drawn, and when the player last moved or typed. */
@@ -413,6 +418,7 @@ export function createSkyView(
       speech: speechShowing(speech, timestamp)
         ? { kiteId: speech.kiteId, opacity: speechOpacity(speech, timestamp, reducedMotion) }
         : null,
+      log: besideBubble,
       levelDone: levelDone(state.level, state.narrationIndex),
       reducedMotion,
     })
@@ -615,6 +621,9 @@ export function createSkyView(
       case 'kite':
         // The Cloudling says what it wants, or stops if it was the one speaking; after a
         // flight its kite's journey opens too.
+        // A new bubble starts with no card beside it; the screen says so if one opens.
+        if (!speechShowing(speech, performance.now()) || speech.kiteId !== pressed.id)
+          besideBubble = null
         speech = clickCloudling(speech, pressed.id, performance.now())
         playSound('click')
         callbacks.onSelectKite(pressed.id)
@@ -689,6 +698,11 @@ export function createSkyView(
     },
     setSelectedKite(kiteId) {
       selectedKiteId = kiteId
+      dirty = true
+    },
+    setOpenCard(card) {
+      // A bubble fading as its log closes stays where it is: it does not jump back first.
+      if (card || !speechShowing(speech, performance.now())) besideBubble = card
       dirty = true
     },
     setActive(next) {

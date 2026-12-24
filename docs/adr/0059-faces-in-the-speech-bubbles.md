@@ -76,3 +76,6 @@ has its portraits now, Akane's hooded one standing for all three of a red kite's
 **Addendum, 23 December 2026 (ADR 0062).** The face is always the pose's. A Cloudling whose
 kite got through celebrates in its bubble as it does on the ground, not only at the level's
 end, and both stay as the last flight left them until the next.
+
+**Addendum, 24 December 2026 (ADR 0064).** Beside an open log the bubble moves clear of it, and
+its pointer reaches back to the speaker.
