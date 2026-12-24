@@ -59,15 +59,25 @@ What was found:
    tiring to watch. With reduced motion, none.
 7. **The city stands in front of the clouds.** Each skyline's buildings and trees, cut out of
    their sky (`scene.<region>.front`), are drawn again over the clouds. Everything written,
-   and everything that flies, is drawn over the city. Level 12's evening lights the cut-out
-   as it lights the skyline, and Tokyo's night painting has its own (`night-front`). Mount
-   Fuji is not in Tokyo's: it is as far away as the sky, and a cloud may pass before it.
+   and everything that flies, is drawn over the city. In Level 12's evening the cut-outs, the
+   day's and the night's own (`night-front`), are only a stencil, through which the backdrop
+   as it is lit at that moment is drawn again: drawn as pictures, the day's city left a pale
+   outline round the night's. Mount Fuji is not in Tokyo's: it is as far away as the sky,
+   and a cloud may pass before it.
 8. **The internet gateway shows faintly through the city.** It hangs low, so Frankfurt's
    towers hid 72% of it and São Paulo's 53%. It is the way in and out of the VPC, which has
    to be seen, clicked and rained through, so it is drawn again at 45% over the buildings.
 9. **Every S3 bucket is drawn at 62%,** locked or not. A tower the height of the sky, nearly
    black at its foot, outweighed everything else at full strength. The padlock still says
    which are locked.
+
+10. **Tokyo's night is as Simon painted it.** ADR 0060 warped it onto the day's painting so
+    that the two would dissolve without doubling, which bent the tower. Simon, the same
+    evening: "You can't warp the night onto the day it looks terrible. The tower is a wobbly
+    mess". It is now scaled evenly (by 0.4% more than the day's, which puts the tower on the
+    day's tower) and moved so that its horizon is the game's, and nothing else but the moon's
+    move. During the fade, from 18:00 to 19:45 on the night's clock, some branches and lamps
+    are briefly seen twice, a few pixels apart. No painting is bent to fit another again.
 
 **Consequences.**
 

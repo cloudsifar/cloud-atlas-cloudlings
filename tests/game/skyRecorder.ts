@@ -54,6 +54,9 @@ function recordingCanvas() {
 /** The time of the last frame drawn, which is also what the page's clock says. */
 let clock = 0
 
+/** The calls made on each canvas the game has made for itself, off the screen, in turn. */
+export const madeCanvases: string[][] = []
+
 /** Runs `body` with just enough of a browser for the sky view. */
 export function withBrowser(body: (frames: Set<FrameRequestCallback>) => void): void {
   const frames = new Set<FrameRequestCallback>()
@@ -70,7 +73,11 @@ export function withBrowser(body: (frames: Set<FrameRequestCallback>) => void): 
         style: { setProperty: () => undefined },
         classList: { add: () => undefined },
       },
-      createElement: () => recordingCanvas().canvas,
+      createElement: () => {
+        const made = recordingCanvas()
+        madeCanvases.push(made.calls)
+        return made.canvas
+      },
     },
     requestAnimationFrame: (callback: FrameRequestCallback) => frames.add(callback).size,
     cancelAnimationFrame: () => undefined,

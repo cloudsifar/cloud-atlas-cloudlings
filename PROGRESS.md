@@ -439,8 +439,8 @@ Running log. Newest state first; updated at the end of every milestone.
     cheering and drooping (Akane hooded, and with her hood down; the hooded stranger
     snickering and stamping), Tokyo's crowd lent to Level 5, and Level 12 at 17:00, 18:30,
     19:10 and 20:30. Still to see on Simon's screen: the night fading in during a real
-    flight (from 18:00 to 19:45 on the night's clock; the night painting was warped onto
-    the day's, but some leaves and lamps are not in the same places), the moon's new
+    flight (from 18:00 to 19:45 on the night's clock; the two paintings'
+    leaves and lamps are not all in the same places; it is no longer warped, item 27), the moon's new
     place below the top bar, Akane's hood coming down at the night, the standing cheers,
     and the eight faces in the book fair's crowds.
 26. **Every kite as far as its connection, and a proper reset** (ADR 0061, 23 December
@@ -455,7 +455,8 @@ Running log. Newest state first; updated at the end of every milestone.
     10 flown, changed and flown again; Level 7's attackers staying in after the way in is
     closed, then their strings snapping as the next flight begins; the crowds of Levels 4, 5,
     6 and 12's night, wet and dry, through the Spot reclaim and the zone's failure; the city
-    over the clouds in all four Regions, at dusk and at night; and Reset level in 5, 7 and 10
+    over the clouds in all four Regions, and from dusk to night in Tokyo, whose night
+    painting is as Simon painted it, no longer warped; and Reset level in 5, 7 and 10
     after a flight. Level 12's busiest minutes draw at 48 to 60 frames a second there with no
     graphics card. Still to see on Simon's screen: whether a crowd's showers are too much or
     too little, the hops after the rain, the 1.5 seconds before a flight in which a string
@@ -1865,4 +1866,7 @@ Two places where the brief's wording was made more exact:
   through. Tokyo's darker bucket was not Tokyo's: a locked cloud is drawn softer, and its
   bucket is not locked; every bucket is that soft now. Found on the way: a bubble's face
   cheered a second before its Cloudling did, and Level 12's evening cut-out was painted again
-  for almost every frame. 1111 tests pass offline.
+  for almost every frame. Then, from Simon on the night: "The tower is a wobbly mess". ADR
+  0060's warp had bent it; the night is his painting again, only scaled and placed, and the
+  evening's cut-outs are a stencil for the backdrop, which took away a pale outline round the
+  buildings halfway through the fade. 1112 tests pass offline.

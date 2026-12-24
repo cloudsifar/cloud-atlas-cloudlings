@@ -196,16 +196,17 @@ the skyline layer with its sky made transparent:
 - its edges are softened by how far each pixel's colour is from the sky's;
 - Mount Fuji is left out: it is as far off as the sky, and a cloud can pass in front of it;
 - Tokyo's night has its own (`tokyo-night-front.webp`, `scene.ap-northeast-1.night-front`),
-  cut from the night painting and kept to within a few pixels of the day's cut-out.
+  cut from the night painting. In the evening the two are only a stencil: the game draws the
+  backdrop, as it is lit at that moment, through them.
 
 Tokyo also has a night (`tokyo-night.webp`, `scene.ap-northeast-1.night`): Simon's
 painting of the same park after dark, the whole stage, sky and stars included, which
 Level 12 fades in over the day's layers as its clock runs from 18:00 to 19:45. The two
-paintings were made apart, so their trees and towers stood up to ten pixels from each
-other; the night was warped onto the day (a smooth optical flow in the band of the
-skyline, the horizon's own offset elsewhere), so the two dissolve without doubling. Then,
-like the day, it was scaled to the stage with its horizon on the game's and its last
-rows mirrored, and its moon was moved 70 pixels down, out from under the top bar, by
+paintings were made apart, so some trees and lamps are up to ten pixels from each other, and
+are briefly seen twice in the fade. **Never warp one onto the other**: that was tried, and it
+bent the tower (ADR 0062). Like the day, it was scaled evenly to the stage, with its horizon
+on the game's and its last rows mirrored; it is 0.4% larger than the day, which puts the
+tower on the day's tower. Its moon was moved 70 pixels down, out from under the top bar, by
 changing places with the sky beneath it. A dusk painting (`scene.ap-northeast-1.dusk`)
 is optional: until one comes, the code paints the evening's glow over the day.
 

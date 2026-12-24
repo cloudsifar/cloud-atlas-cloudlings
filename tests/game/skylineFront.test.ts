@@ -8,7 +8,7 @@ import { ART, regionArtId } from '../../src/game/art'
 import { layoutScene, SKY, skyExtrasOf, STAGE } from '../../src/game/layout'
 import { createStore } from '../../src/game/store'
 import { LEVELS, REGION_CODES } from '../../src/levels'
-import { openSky, picturesIn, withPictures } from './skyRecorder'
+import { madeCanvases, openSky, picturesIn, withPictures } from './skyRecorder'
 
 /** A cloud is drawn to its place alone, from a picture made ready: `drawImage(·,x,y)`. */
 const cloudsDrawn = (calls: readonly string[]) => {
@@ -69,6 +69,43 @@ describe('the city in front of the clouds', () => {
         for (const { text, y, order } of written)
           if (order < front) expect(`${text}: ${y < SKY.horizonY - height}`).toBe(`${text}: true`)
       }))
+})
+
+describe('the city in the evening', () => {
+  it('is the backdrop drawn again through a stencil, not the day’s city over a darker sky', () =>
+    withPictures((frames) => {
+      const level = LEVELS.find((each) => each.slug === 'opening-night')!
+      const store = createStore(level)
+      store.applyEdit(() => structuredClone(level.referenceSolution))
+      const bookings = level.narration.findIndex((step) => step.id === 'bookings')
+      // Read on, flying wherever a step waits for a flight.
+      for (let step = 0; step < bookings; step++) {
+        const before = store.getState().narrationIndex
+        if (before >= bookings) break
+        store.acknowledgeNarration()
+        if (store.getState().narrationIndex > before) continue
+        store.startRun()
+        store.finishRun()
+      }
+      expect(store.getState().narrationIndex).toBe(bookings) // six in the evening
+      const calls = openSky(store, frames).draw(1000)
+      expect(picturesIn(calls, 'scene.ap-northeast-1.front')).toEqual([])
+      expect(picturesIn(calls, 'scene.ap-northeast-1.night-front')).toEqual([])
+      const { width, height } = ART[regionArtId('ap-northeast-1', 'front')!]
+      const lit = `drawImage(·,0,${SKY.horizonY - height},${width},${height})`
+      expect(calls.filter((call) => call === lit)).toHaveLength(1)
+      // On its own canvas: the cut-out, then the whole backdrop over it, inside its outline.
+      const city = madeCanvases.filter(
+        (each) => picturesIn(each, 'scene.ap-northeast-1.front').length > 0,
+      )
+      expect(city).toHaveLength(1)
+      const [stencil] = picturesIn(city[0]!, 'scene.ap-northeast-1.front')
+      const inside = city[0]!.indexOf('globalCompositeOperation=source-atop')
+      const [skyline] = picturesIn(city[0]!, 'scene.ap-northeast-1.skyline')
+      expect(inside).toBeGreaterThan(stencil!.order)
+      expect(skyline!.order).toBeGreaterThan(inside)
+      expect(city[0]).not.toContain('globalCompositeOperation=source-over')
+    }))
 })
 
 describe('an S3 bucket', () => {

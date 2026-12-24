@@ -2690,7 +2690,7 @@
       "anchor": [0, 0],
       "group": "Regional scenes",
       "priority": 2,
-      "description": "Tokyo at night (Level 12), across the whole 1280 × 720 stage: Simon's night painting of the same park (23 December 2026), deep blue, with stars, a crescent moon, the city's windows and the tower lit, and the park's lamps glowing. Faded in over the day's skyline and ground as the clock runs, full night from about 19:45. Warped to sit on the day painting (the two were painted apart), its horizon on the game's, its last rows mirrored, and its moon moved down out from under the top bar (ADR 0060)."
+      "description": "Tokyo at night (Level 12), across the whole 1280 × 720 stage: Simon's night painting of the same park (23 December 2026), deep blue, with stars, a crescent moon, the city's windows and the tower lit, and the park's lamps glowing. Faded in over the day's skyline and ground as the clock runs, full night from about 19:45. As it was painted, only scaled and placed, its horizon on the game's, its last rows mirrored, and its moon moved down out from under the top bar (ADR 0060)."
     },
     "scene.ap-northeast-1.night-front": {
       "file": "tokyo-night-front.webp",
@@ -2699,7 +2699,7 @@
       "anchor": [0, 1],
       "group": "Regional scenes",
       "priority": 2,
-      "description": "Tokyo at night (Level 12): the same buildings and trees cut out of the night painting, their windows and lamps lit, fading in over the day's cut-out as the night does (ADR 0062)."
+      "description": "Tokyo at night (Level 12): the same buildings and trees cut out of the night painting. With the day's cut-out it is the stencil through which the evening's backdrop is drawn again over the clouds (ADR 0062)."
     },
     "scene.ap-northeast-1.ground": {
       "file": "tokyo-ground.webp",

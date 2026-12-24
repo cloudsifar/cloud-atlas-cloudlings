@@ -504,26 +504,28 @@ function drawSkylineFront(context: CanvasRenderingContext2D, model: SkyViewModel
     return
   }
   const { width, height } = ART[front]
-  const picture = eveningFront(region, front, dusk, night)
+  const picture = eveningFront(model, front, dusk, night)
   if (picture) context.drawImage(picture, 0, SKY.horizonY - height, width, height)
 }
 
 let evening: { key: string; canvas: HTMLCanvasElement } | null = null
 
 /**
- * The same in the evening (Level 12), as drawLight lights the skyline behind: the glow of
- * dusk on the day's buildings, then the night painting's own, with their windows lit.
+ * The same in the evening (Level 12). The cut-outs are only a stencil here, the day's giving
+ * way to the night's; what shows through it is the backdrop itself, as it is lit at this
+ * moment. So where there is no cloud nothing changes, however little the day's painting and
+ * the night's agree: two trees or towers a few pixels apart have no pale edge between them.
  */
 function eveningFront(
-  region: RegionCode,
+  model: SkyViewModel,
   front: ArtId,
   dusk: number,
   night: number,
 ): HTMLCanvasElement | null {
-  // A dusk painting would need a cut-out of its own; without a night one, none is lit.
-  const dark = regionArtId(region, 'night-front')
-  const duskPainting = regionArtId(region, 'dusk')
-  if ((duskPainting && artPicture(duskPainting)) || !dark || !artPicture(dark)) return null
+  const { region } = model.level
+  // A dusk painting would need a cut-out of its own; without one, there is no stencil.
+  const painted = regionArtId(region, 'dusk')
+  if (painted && artPicture(painted)) return null
   // Repainted for each fiftieth of the way into the evening, not for every frame of it.
   const step = (light: number) => Math.round(light * 50)
   const key = `${region} ${step(dusk)} ${step(night)} ${artGeneration()}`
@@ -535,22 +537,22 @@ function eveningFront(
   const context = canvas.getContext('2d')
   if (!context) return null
   const box = { x: 0, y: 0, width, height }
-  // The day's fades out from under the night's, whose edges are not quite the same.
-  drawArt(context, front, box, { alpha: Math.min(1, 2 * (1 - night)) })
-  if (dusk > 0) {
-    context.globalCompositeOperation = 'source-atop'
-    context.fillStyle = duskGlow(context, dusk, height - SKY.horizonY)
-    context.fillRect(0, 0, width, height)
-    context.globalCompositeOperation = 'source-over'
-  }
-  if (night > 0) drawArt(context, dark, box, { alpha: night })
+  const dark = regionArtId(region, 'night-front')
+  const lit = dark !== null && artPicture(dark) !== null
+  // Whichever is the stronger is solid, so no cloud shows through what both have.
+  drawArt(context, front, box, { alpha: lit ? Math.min(1, 2 * (1 - night)) : 1 })
+  if (lit && night > 0) drawArt(context, dark, box, { alpha: Math.min(1, 2 * night) })
+  context.globalCompositeOperation = 'source-atop'
+  context.translate(0, height - SKY.horizonY)
+  drawBackdrop(context, REGION_THEMES[region], region)
+  drawLight(context, model)
   evening = { key, canvas }
   return canvas
 }
 
-/** The glow of sunset, violet overhead and orange at the horizon, from the top of the sky. */
-function duskGlow(context: CanvasRenderingContext2D, dusk: number, top = 0): CanvasGradient {
-  const glow = context.createLinearGradient(0, top, 0, top + SKY.horizonY)
+/** The glow of sunset, violet overhead and orange at the horizon. */
+function duskGlow(context: CanvasRenderingContext2D, dusk: number): CanvasGradient {
+  const glow = context.createLinearGradient(0, 0, 0, SKY.horizonY)
   glow.addColorStop(0, `rgba(120, 92, 160, ${0.35 * dusk})`)
   glow.addColorStop(0.65, `rgba(214, 132, 128, ${0.3 * dusk})`)
   glow.addColorStop(1, `rgba(250, 168, 100, ${0.5 * dusk})`)

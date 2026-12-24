@@ -85,3 +85,8 @@ landscape boxes drawn in code, and Level 12's dusk and night the code's light.
   Tokyo's young woman.
 - Not seen by a person yet: the night fading in during a real flight, the moon's new
   place, Akane's hood coming down, and the standing cheers (PROGRESS, "Not verified").
+
+**Addendum, 23 December 2026 (ADR 0062).** The night painting is no longer warped. Simon:
+"You can't warp the night onto the day it looks terrible. The tower is a wobbly mess". The
+flow had bent the tower. It is his painting as he painted it, scaled and placed; the moon is
+still moved, since it would be under the top bar.
