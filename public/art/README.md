@@ -256,6 +256,10 @@ And of 23 December (ADR 0060):
 - Level 12's crowd: `tokyo-girl` (58), `tokyo-teen` (66), `tokyo-woman` (64),
   `tokyo-office-worker` (72), `tokyo-tall-man` (80) and `tokyo-grandmother` (60).
 
+And of 24 December (ADR 0060): São Paulo's two hackers, `sp-hacker-man` (Levels 7 and 9) and
+`sp-hacker-woman` (Levels 7 and 8), each holding, triumphant and stamping, 72 pixels tall by
+their standing poses, hats included.
+
 **Every Cloudling is painted facing right**, the string in the hand on that side. The game
 turns the picture left to right for whoever stands right of the middle of the ground
 (ADR 0065), so a sheet needs only the one way. Words would read backwards turned round: the

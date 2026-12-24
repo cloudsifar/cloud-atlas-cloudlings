@@ -90,3 +90,12 @@ landscape boxes drawn in code, and Level 12's dusk and night the code's light.
 "You can't warp the night onto the day it looks terrible. The tower is a wobbly mess". The
 flow had bent the tower. It is his painting as he painted it, scaled and placed; the moon is
 still moved, since it would be under the top bar.
+
+**Addendum, 24 December 2026.** São Paulo has red-kite fliers of its own, for the reason Tokyo
+has. Simon: "there are three hackers on level 7 ... we need to make sure there is variety for
+every clickable cloudling". His two sheets are `sp-hacker-man` (a face mask, a bucket hat and a
+rucksack of aerials) and `sp-hacker-woman` (red glasses and a laptop covered in stickers). In
+Level 7 he tries the stolen passwords, she hides the script in a review, and the hooded Cloudling
+floods; in Level 8 she reads the receipts; in Level 9 he probes SSH. The words of Levels 8 and 9
+that said "the hooded Cloudling" now say "the Cloudling in red glasses" and "the masked
+Cloudling", and Thiago is "in the straw hat", since he no longer wears the only one.

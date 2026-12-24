@@ -548,6 +548,9 @@ folder holding `chai` and `@vitest/expect` (Vitest's own matchers; ADR 0002 adde
 and the level has been played through in a browser. The stand-in alone has let a
 failure through before.
 
+**Done 24 December 2026: São Paulo's own hackers (ADR 0060's addendum).** Simon's two sheets, in
+Levels 7, 8 and 9, so no two attackers on Level 7 are the same person.
+
 **Done 24 December 2026: a crowd of different people (ADR 0066).** Simon's idea: one garment of
 each anonymous Cloudling in several colours, so that the 14 painted are 71, and nobody is in a
 crowd twice. More faces are welcome, and can be dyed the same.
@@ -708,17 +711,10 @@ São Paulo's Brazilian, tan and dark tan; Tokyo's Japanese. The crowds in Levels
   Simon's last batch of sheets, with Tokyo by day and by night. The flat-cap visitor's
   newspaper, a real paper's look-alike on the sheet, was relettered Frankfurt Today at
   his request.
-- **Two São Paulo hackers, prompted 23 December** (Simon: "there are three hackers on
-  level 7 ... we need to make sure there is variety for every clickable cloudling"): a man
-  in his late twenties (bucket hat, mirrored sunglasses, a list of stolen passwords
-  trailing from his pocket) and a woman in her early twenties (cap and ponytail,
-  red-tinted sunglasses, a sticker-covered laptop). Files `cloudling-sp-hacker-man£.png`
-  and `cloudling-sp-hacker-woman£.png`, each in the three poses of a red kite's Cloudling
-  (holding, snickering, stamping), cut at 72 pixels. Planned: in Level 7, the man tries
-  the stolen passwords, the woman hides the script in a review, and the hooded Cloudling
-  floods; in Level 8 the woman reads the open bucket; in Level 9 the man probes SSH. Open:
-  Level 12 stands three dark hooded figures side by side (Akane before the night, Tokyo's
-  stranger, the hooded Cloudling).
+- **Two São Paulo hackers, painted 24 December**, are in Levels 7, 8 and 9 (ADR 0060's
+  addendum). Open: Level 12 stands three dark hooded figures side by side (Akane before the
+  night, Tokyo's stranger, the hooded Cloudling); Simon was offered a prompt for a third
+  Tokyo attacker, not in black, for its flood.
 - **The kites and the last effects, prompted 24 December** (Simon: "I don't want the
   cloudlings to be carrying all identical kites"). Kites are painted flying only, without a
   string; the net and the ribbon that catch them are drawn over them in code, and only red
@@ -1961,3 +1957,7 @@ Two places where the brief's wording was made more exact:
   Level 12 (36) is there twice now. Found on the way: the golden ratio put doubles as little as
   30 pixels apart, so a place now goes to whoever's double is furthest from it. 1186 tests
   pass offline.
+- **Session 4, continued: São Paulo's own hackers (24 December 2026, ADR 0060's addendum).**
+  Simon's two sheets cut and put into Levels 7, 8 and 9, their faces in their speech bubbles,
+  and the words of Levels 8 and 9 changed to fit. The kites, the last effects and the flight
+  map are prompted. 1187 tests pass offline.

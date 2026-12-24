@@ -22,7 +22,7 @@ import {
   type ArtId,
 } from '../../src/game/art'
 import { CLOUDLING_HEIGHT, GENUS_OF, spriteIdOf } from '../../src/game/layout'
-import { LEVELS, REGION_CODES } from '../../src/levels'
+import { LEVELS, populationAt, REGION_CODES } from '../../src/levels'
 
 const ids = Object.keys(ART) as ArtId[]
 const drawn = ids.filter((id) => ART[id].status !== 'planned')
@@ -174,6 +174,20 @@ describe('the cast: Cloudlings with pictures of their own', () => {
         const id = `cloudling.${look}.${mood}`
         expect(isArtId(id), id).toBe(true)
         expect(ART[id as ArtId].file, id).toMatch(/^cloudling-.+\.webp$/)
+      }
+  })
+
+  // Simon, 23 December 2026: "there are three hackers on level 7 ... we need to make sure
+  // there is variety for every clickable cloudling" (ADR 0060).
+  it('never has two of the same person to click on in a level', () => {
+    for (const level of LEVELS)
+      for (const [step, { id }] of level.narration.entries()) {
+        const people = populationAt(level, step).map((kite) => kite.look ?? kite.kind)
+        expect({ level: level.id, step: id, twice: people.length - new Set(people).size }).toEqual({
+          level: level.id,
+          step: id,
+          twice: 0,
+        })
       }
   })
 

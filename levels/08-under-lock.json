@@ -46,7 +46,7 @@
     },
     {
       "id": "what-happened",
-      "text": "The hooded Cloudling read every receipt straight from the bucket: a breach, and its string is still attached. edge-acl block-lists its address, but S3 is outside the VPC, so no network ACL or WAF stands in its way. The bucket is public because Block Public Access is off and its policy lets everyone read.",
+      "text": "The Cloudling in red glasses read every receipt straight from the bucket: a breach, and its string is still attached. edge-acl block-lists its address, but S3 is outside the VPC, so no network ACL or WAF stands in its way. The bucket is public because Block Public Access is off and its policy lets everyone read.",
       "highlight": "resource:receipts",
       "advanceWhen": {
         "kind": "acknowledged"
@@ -534,6 +534,7 @@
     {
       "id": "red-reader",
       "kind": "hostile",
+      "look": "sp-hacker-woman",
       "groundPosition": 5,
       "ip": "198.51.100.70",
       "destinationId": "receipts",
@@ -553,7 +554,7 @@
   "objectives": [
     {
       "id": "receipts-closed",
-      "text": "The hooded Cloudling can no longer read the receipts",
+      "text": "The Cloudling in red glasses can no longer read the receipts",
       "predicate": {
         "kind": "flows-stopped",
         "flows": {

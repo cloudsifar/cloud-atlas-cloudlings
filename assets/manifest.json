@@ -1678,6 +1678,78 @@
       "priority": 1,
       "description": "Tokyo's hooded stranger, stamping, fists clenched and teeth gritted: his kite was stopped. Shaken in code, as the placeholder is."
     },
+    "cloudling.sp-hacker-man.idle": {
+      "file": "cloudling-sp-hacker-man-idle.webp",
+      "width": 39,
+      "height": 74,
+      "anchor": [0.47, 0.99],
+      "points": {
+        "hand": [0.9, 0.29]
+      },
+      "group": "Cloudlings: the cast",
+      "priority": 1,
+      "description": "São Paulo's own red-kite flier (Level 7's, with the stolen passwords, and Level 9's, probing for SSH): a black bucket hat, mirrored wraparound sunglasses and a black face mask, a red bandana, a black vest, a rucksack bristling with aerials, a laptop under his arm, cargo shorts, sliders and white socks, holding the string. Simon's sheet of 24 December 2026, cut by pose (ADR 0057, 0060)."
+    },
+    "cloudling.sp-hacker-man.snicker": {
+      "file": "cloudling-sp-hacker-man-snicker.webp",
+      "width": 40,
+      "height": 74,
+      "anchor": [0.56, 0.98],
+      "points": {
+        "hand": [0.79, 0.06]
+      },
+      "group": "Cloudlings: the cast",
+      "priority": 1,
+      "description": "São Paulo's masked hacker, a fist in the air, his laptop open on his other hand: his kite got in (a breach)."
+    },
+    "cloudling.sp-hacker-man.stamp": {
+      "file": "cloudling-sp-hacker-man-stamp.webp",
+      "width": 40,
+      "height": 70,
+      "anchor": [0.53, 0.98],
+      "points": {
+        "hand": [0.48, 0.39]
+      },
+      "group": "Cloudlings: the cast",
+      "priority": 1,
+      "description": "São Paulo's masked hacker, stamping, glaring over his sunglasses and stabbing at his laptop: his kite was stopped. Shaken in code, as the placeholder is."
+    },
+    "cloudling.sp-hacker-woman.idle": {
+      "file": "cloudling-sp-hacker-woman-idle.webp",
+      "width": 33,
+      "height": 74,
+      "anchor": [0.45, 0.99],
+      "points": {
+        "hand": [0.91, 0.26]
+      },
+      "group": "Cloudlings: the cast",
+      "priority": 1,
+      "description": "The other of São Paulo's red-kite fliers (Level 7's, who hides a script in a review, and Level 8's, who reads the receipts): dark curls in a ponytail through a black cap, round red glasses, gold hoops, a red and black shirt open over a black crop top, denim shorts, a laptop covered in stickers under her arm, holding the string, a knowing half-smile. Simon's sheet of 24 December 2026, cut by pose (ADR 0057, 0060)."
+    },
+    "cloudling.sp-hacker-woman.snicker": {
+      "file": "cloudling-sp-hacker-woman-snicker.webp",
+      "width": 35,
+      "height": 70,
+      "anchor": [0.47, 0.98],
+      "points": {
+        "hand": [0.88, 0.23]
+      },
+      "group": "Cloudlings: the cast",
+      "priority": 1,
+      "description": "São Paulo's hacker in red glasses, winking, her tongue out, two fingers up: her kite got in (a breach)."
+    },
+    "cloudling.sp-hacker-woman.stamp": {
+      "file": "cloudling-sp-hacker-woman-stamp.webp",
+      "width": 39,
+      "height": 71,
+      "anchor": [0.54, 0.98],
+      "points": {
+        "hand": [0.91, 0.51]
+      },
+      "group": "Cloudlings: the cast",
+      "priority": 1,
+      "description": "São Paulo's hacker in red glasses, stamping, a fist clenched and teeth gritted, her laptop clamped under her arm: her kite was stopped. Shaken in code, as the placeholder is."
+    },
     "cloudling.akane-hooded.idle": {
       "file": "cloudling-akane-hooded.webp",
       "width": 34,
@@ -2361,6 +2433,60 @@
       "group": "Faces",
       "priority": 2,
       "description": "Tokyo's hooded stranger's face, furious, teeth gritted: his kite was stopped, or the level is done."
+    },
+    "face.sp-hacker-man.idle": {
+      "file": "face-sp-hacker-man-idle.webp",
+      "width": 90,
+      "height": 100,
+      "anchor": [0, 0],
+      "group": "Faces",
+      "priority": 2,
+      "description": "São Paulo's masked hacker's face for his speech bubble, unreadable behind mirrored sunglasses: shown until his kite flies. Head and shoulders, cut from Simon's sheet of 24 December 2026 (ADR 0059, 0060)."
+    },
+    "face.sp-hacker-man.snicker": {
+      "file": "face-sp-hacker-man-snicker.webp",
+      "width": 90,
+      "height": 100,
+      "anchor": [0, 0],
+      "group": "Faces",
+      "priority": 2,
+      "description": "São Paulo's masked hacker's face, laptop open, arm raised in triumph: his kite got in."
+    },
+    "face.sp-hacker-man.stamp": {
+      "file": "face-sp-hacker-man-stamp.webp",
+      "width": 90,
+      "height": 100,
+      "anchor": [0, 0],
+      "group": "Faces",
+      "priority": 2,
+      "description": "São Paulo's masked hacker's face, furious eyes over the top of his sunglasses: his kite was stopped, or the level is done."
+    },
+    "face.sp-hacker-woman.idle": {
+      "file": "face-sp-hacker-woman-idle.webp",
+      "width": 90,
+      "height": 100,
+      "anchor": [0, 0],
+      "group": "Faces",
+      "priority": 2,
+      "description": "São Paulo's hacker in red glasses, her face for her speech bubble, a knowing half-smile: shown until her kite flies. Head and shoulders, cut from Simon's sheet of 24 December 2026 (ADR 0059, 0060)."
+    },
+    "face.sp-hacker-woman.snicker": {
+      "file": "face-sp-hacker-woman-snicker.webp",
+      "width": 90,
+      "height": 100,
+      "anchor": [0, 0],
+      "group": "Faces",
+      "priority": 2,
+      "description": "São Paulo's hacker in red glasses, her face, winking with her tongue out: her kite got in."
+    },
+    "face.sp-hacker-woman.stamp": {
+      "file": "face-sp-hacker-woman-stamp.webp",
+      "width": 90,
+      "height": 100,
+      "anchor": [0, 0],
+      "group": "Faces",
+      "priority": 2,
+      "description": "São Paulo's hacker in red glasses, her face, teeth gritted: her kite was stopped, or the level is done."
     },
     "face.akane-hooded.idle": {
       "file": "face-akane-hooded.webp",

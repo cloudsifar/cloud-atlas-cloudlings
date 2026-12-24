@@ -74,7 +74,7 @@
   "narration": [
     {
       "id": "brief",
-      "text": "No Keys at the Door, Pé na Areia. After last week's breach the shop's admin (wearing the hat) needs a shell on Web server A to read its logs, and the hooded Cloudling is probing for SSH on port 22. The web servers have only private addresses. Fly and see what each of them finds.",
+      "text": "No Keys at the Door, Pé na Areia. After last week's breach the shop's admin (in the straw hat) needs a shell on Web server A to read its logs, and the masked Cloudling is probing for SSH on port 22. The web servers have only private addresses. Fly and see what each of them finds.",
       "highlight": "button:fly",
       "advanceWhen": {
         "kind": "run-finished"
@@ -168,7 +168,7 @@
     },
     {
       "id": "look",
-      "text": "The admin has a shell. Count what it took: a public machine to keep patched, four rules naming SSH and a private key to keep safe. And the hooded Cloudling is still knocking at the bastion: one leaked key, or one rule too wide, and it is in.",
+      "text": "The admin has a shell. Count what it took: a public machine to keep patched, four rules naming SSH and a private key to keep safe. And the masked Cloudling is still knocking at the bastion: one leaked key, or one rule too wide, and it is in.",
       "highlight": "resource:bastion",
       "advanceWhen": {
         "kind": "acknowledged"
@@ -2514,6 +2514,7 @@
     {
       "id": "red-probe",
       "kind": "hostile",
+      "look": "sp-hacker-man",
       "groundPosition": 6,
       "ip": "192.0.2.150",
       "destinationId": "bastion",

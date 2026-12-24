@@ -365,6 +365,7 @@
     {
       "id": "red-range",
       "kind": "hostile",
+      "look": "sp-hacker-man",
       "groundPosition": 1,
       "ip": "198.51.100.66",
       "destinationId": "alb",
@@ -399,6 +400,7 @@
     {
       "id": "red-script",
       "kind": "hostile",
+      "look": "sp-hacker-woman",
       "groundPosition": 3,
       "ip": "203.0.113.99",
       "destinationId": "alb",
