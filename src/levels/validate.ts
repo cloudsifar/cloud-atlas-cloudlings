@@ -398,6 +398,7 @@ export function validateLevel(value: unknown, knownFactCardIds: string[]): strin
       destinationId: string
       address?: unknown
       object?: unknown
+      method?: unknown
     }[] = [{ where: path, ...kite }]
     if (kite.then !== undefined && !Array.isArray(kite.then)) {
       errors.push(`${path}.then: expected a list of turns`)
@@ -460,11 +461,16 @@ export function validateLevel(value: unknown, knownFactCardIds: string[]): strin
       }
       if (
         journey.object !== undefined &&
+        journey.object !== '/' &&
         (typeof journey.object !== 'string' ||
           journey.object === '' ||
           journey.object.includes('/'))
       )
-        errors.push(`${journey.where}.object: expected a file name, like "index.html"`)
+        errors.push(`${journey.where}.object: expected a file name, like "index.html", or "/"`)
+      if (journey.method !== undefined && journey.method !== 'POST')
+        errors.push(
+          `${journey.where}.method: expected "POST", or nothing for a kite that only reads`,
+        )
     }
     if (kite.hood !== undefined && kite.hood !== 'up' && kite.hood !== 'down')
       errors.push(`${path}.hood: expected "up" or "down"`)

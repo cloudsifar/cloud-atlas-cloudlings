@@ -367,6 +367,69 @@ describe('Route 53', () => {
     expect(result.outcome).not.toBe('delivered')
   })
 
+  // Simon, 24 December 2026, Level 12: with seats pointing at the preview by mistake, a
+  // booking "delivered", and so did an attack on the bookings, though CloudFront had only
+  // handed back index.html. A distribution's allowed methods are GET and HEAD by default:
+  // https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/template-preconfigured-origin-settings.html
+  describe('an address that leads to the wrong place', () => {
+    const astray = () => festivalScene({ records: [WATCH, { name: 'seats', targetId: 'cdn' }] })
+    const booking = (overrides: Partial<Flow> = {}) =>
+      viewer(undefined, { address: 'seats', method: 'POST', ...overrides })
+
+    it('takes no booking at a distribution: it hands out files, to GET and HEAD alone', () => {
+      const result = evaluateFlow(astray(), booking())
+      expect(result.outcome).toBe('blocked')
+      expect(failingStep(result)).toMatchObject({
+        check: 'edge',
+        at: { kind: 'resource', id: 'cdn' },
+        ruleRef: '403: GET and HEAD only',
+      })
+      // The same visitor only reading gets the page there, as before.
+      expect(evaluateFlow(astray(), booking({ method: undefined })).outcome).toBe('delivered')
+    })
+
+    it('lets no attack on the bookings count as having got in there', () => {
+      for (const attack of [{ payload: 'malicious' as const }, { rate: 3000 }])
+        expect(evaluateFlow(astray(), booking({ intent: 'hostile', ...attack })).outcome).toBe(
+          'blocked',
+        )
+    })
+
+    it('takes no booking on the failover page either: it is a page to read', () => {
+      const result = evaluateFlow(festivalScene({ change: unhealthyApp }), booking())
+      expect(result.trace[0]).toMatchObject({ ruleRef: 'failover: secondary' })
+      expect(result.outcome).toBe('blocked')
+      expect(failingStep(result)?.explanation).toMatch('back-soon.html')
+    })
+
+    it('takes a booking at the load balancer, where the application is', () => {
+      expect(evaluateFlow(festivalScene(), booking({ sequence: 0 })).outcome).toBe('delivered')
+    })
+
+    // https://aws.amazon.com/blogs/networking-and-content-delivery/charting-the-life-of-an-amazon-cloudfront-request/
+    it('answers nothing at a distribution but ports 80 and 443: no SSH', () => {
+      const result = evaluateFlow(astray(), booking({ method: undefined, port: 22 }))
+      expect(result.outcome).toBe('blocked')
+      expect(failingStep(result)).toMatchObject({ ruleRef: 'ports 80 and 443 only' })
+    })
+
+    it('finds no preview behind the load balancer: neither a film nor the front page', () => {
+      const scene = festivalScene({ records: [{ name: 'watch', targetId: 'alb' }] })
+      const film = evaluateFlow(scene, viewer('extended-trailer-2160p.mp4'))
+      expect(film.outcome).toBe('blocked')
+      expect(failingStep(film)).toMatchObject({ check: 'delivery', ruleRef: '404 Not Found' })
+      const page = evaluateFlow(scene, viewer('/'))
+      expect(page.outcome).toBe('blocked')
+      expect(failingStep(page)).toMatchObject({ check: 'delivery', ruleRef: 'another page' })
+    })
+
+    it('serves "/" at a distribution as its default root object', () => {
+      expect(evaluateFlow(festivalScene(), viewer('/'))).toEqual(
+        evaluateFlow(festivalScene(), viewer()),
+      )
+    })
+  })
+
   it('counts a load balancer healthy while it has a healthy target, and a distribution always', () => {
     expect(aliasTargetHealthy(festivalScene(), 'alb')).toBe(true)
     expect(aliasTargetHealthy(festivalScene({ change: unhealthyApp }), 'alb')).toBe(false)

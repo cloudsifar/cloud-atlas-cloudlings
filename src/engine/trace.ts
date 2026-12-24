@@ -29,8 +29,17 @@ export type Flow = {
    * record's name ("seats"). Route 53 answers it, and the kite flies on to what it names.
    */
   address?: string
-  /** The object asked for, at a CloudFront address or an S3 bucket: "opening-scene-2160p.mp4". */
+  /**
+   * The object asked for, at a CloudFront address or an S3 bucket: "opening-scene-2160p.mp4",
+   * or "/" for the front page there, whatever file that is. An application behind a load
+   * balancer has no such object.
+   */
   object?: string
+  /**
+   * The request sends a form, for an application to act on (Level 12's bookings): an HTTP
+   * POST. Left out, it only reads (GET). A distribution takes GET and HEAD alone (edge.ts).
+   */
+  method?: 'POST'
   /** For flows that call a service directly (e.g. a kite reading a bucket). */
   action?: ServiceAction
   /** Work the application does once the request reaches it. */

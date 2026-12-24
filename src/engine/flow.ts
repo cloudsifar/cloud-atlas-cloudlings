@@ -46,7 +46,7 @@ import { isPublicSubnet, resolveRoute } from './routing'
 import { allowingStatements, evaluateIdentityPolicy } from './iam'
 import { evaluateKeyUse, needsKeyCheck } from './kms'
 import { evaluateBucketAccess, type Caller } from './s3'
-import { answerAddress } from './dns'
+import { answerAddress, hostOf } from './dns'
 import { evaluateDistributionRequest } from './edge'
 import { evaluateSecurityGroups, type ConnectionPeer } from './securityGroups'
 import type {
@@ -206,7 +206,20 @@ function evaluateAddress(
   const target = findResource(scene, answer.targetId)
   if (target?.kind === 'load-balancer') {
     const onward = evaluateInternetToLoadBalancer(scene, flow, clientIp, target, files, offers)
-    return { ...onward, trace: [step, ...onward.trace] }
+    const answered = onward.outcome === 'delivered' || onward.outcome === 'breach'
+    if (flow.object === undefined || !answered) return { ...onward, trace: [step, ...onward.trace] }
+    // The kite came for a file a distribution serves, and the address led to an application.
+    const arrival = onward.trace.findIndex((each) => each.check === 'delivery')
+    const { at } = onward.trace[arrival]!
+    const missing = makeStep('request', at, 'delivery', {
+      result: 'fail',
+      ruleRef: flow.object === '/' ? 'another page' : '404 Not Found',
+      explanation:
+        flow.object === '/'
+          ? `${hostOf(zone, name)} leads to "${target.name}", and the application behind it answers with its own front page: not the one this kite came for. Is this where the address should lead?`
+          : `${hostOf(zone, name)} leads to "${target.name}", and the application behind it has no file called "${flow.object}": 404 Not Found. Is this where the address should lead?`,
+    })
+    return { outcome: 'blocked', trace: [step, ...onward.trace.slice(0, arrival), missing] }
   }
   if (target?.kind === 'cloudfront-distribution')
     return evaluateDistributionRequest(scene, flow, target, answer.page, [step])

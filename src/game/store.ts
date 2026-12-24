@@ -12,6 +12,7 @@ import {
   type LevelRun,
   type NarrationTrigger,
 } from '../levels'
+import { troubleIn, type Trouble } from './advice'
 
 export type GameState = {
   level: Level
@@ -41,6 +42,13 @@ export type GameState = {
    * speech bubble, an open report), and forget them all when this changes (ADR 0061).
    */
   attempt: number
+  /**
+   * Flights in a row, up to the last, in which something went wrong that would not in the
+   * level's reference solution (advice.ts). Back to none after a flight in which nothing
+   * did, and after one the narrator was waiting for: that trouble was the story's. From the
+   * third, Professor Oktas says which setting to look at (ADR 0063).
+   */
+  troubledFlights: number
 }
 
 export type Store = {
@@ -85,6 +93,16 @@ export function rehearse(
     byStep.set(narrationIndex, rehearsal)
   }
   return rehearsal
+}
+
+/** What went wrong in the last flight, if anything, against a sound sky's at the same step. */
+export function troubleOnShow(
+  state: Pick<GameState, 'level' | 'lastRun' | 'flown'>,
+): Trouble | null {
+  const { level, lastRun, flown } = state
+  if (!lastRun || !flown) return null
+  const sound = rehearse(level, level.referenceSolution, flown.narrationIndex)
+  return troubleIn(level, flown.scene, lastRun, sound)
 }
 
 /**
@@ -154,6 +172,7 @@ export function createStore(level: Level): Store {
     openedCards: [],
     hintTiers: {},
     attempt,
+    troubledFlights: 0,
   })
 
   let state = initial(1)
@@ -218,8 +237,10 @@ export function createStore(level: Level): Store {
         (level.pipeline?.nights.some((night) => night.fromStep === stepId) ?? false) ||
         // The night begins (Level 12): flights from here play the crowd.
         level.crowdFrom === stepId)
+    const left = level.narration[state.narrationIndex]?.advanceWhen.kind
     state = {
       ...state,
+      troubledFlights: left === 'scene' ? state.troubledFlights : 0,
       narrationIndex,
       narrationRunBaseline: state.runCount,
       openedCards: [],
@@ -336,7 +357,8 @@ export function createStore(level: Level): Store {
 
     finishRun() {
       if (state.phase !== 'flying') return
-      commit({ ...state, phase: 'landed', runCount: state.runCount + 1 })
+      const troubledFlights = troubleOnShow(state) ? state.troubledFlights + 1 : 0
+      commit({ ...state, phase: 'landed', runCount: state.runCount + 1, troubledFlights })
     },
 
     noteCardOpened(subjectId) {

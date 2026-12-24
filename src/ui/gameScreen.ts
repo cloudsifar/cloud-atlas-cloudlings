@@ -13,6 +13,7 @@ import {
   placeFromPalette,
   objectiveTickTimes,
   playSound,
+  professorAdvises,
   professorSays,
   readyToFly,
   recordLevelResult,
@@ -89,6 +90,11 @@ export function mountGameScreen(
    * step changes, whichever way: done, read past, or gone back to.
    */
   let professorOpenAt: string | null = null
+  /**
+   * What he says unasked, once flight after flight has had something wrong (ADR 0063), and
+   * the step it was said at. It closes like the other bubble, and when the kites fly again.
+   */
+  let advice: { words: string; stepId: string | undefined } | null = null
   let explanation: { resourceId: string; text: string } | null = null
   let message: string | null = null
   let messageTimer = 0
@@ -126,6 +132,7 @@ export function mountGameScreen(
     selectedCrowdKite = null
     factCardId = null
     professorOpenAt = null
+    advice = null
     explanation = null
     message = null
     window.clearTimeout(messageTimer)
@@ -448,8 +455,13 @@ export function mountGameScreen(
     // Professor Oktas can be asked on a step that waits for the sky to change; while the
     // kites fly, like the cards, he waits.
     if (professorOpenAt !== null && professorOpenAt !== step?.id) professorOpenAt = null
-    const askable = step !== undefined && canAskProfessor(level, state.narrationIndex) && !flying
-    const professorOpen = askable && professorOpenAt === step.id
+    if (advice !== null && (flying || advice.stepId !== step?.id)) advice = null
+    const askable =
+      step !== undefined &&
+      (canAskProfessor(level, state.narrationIndex) || advice !== null) &&
+      !flying
+    // Past the last step he has nothing to be asked, but still speaks up.
+    const professorOpen = advice !== null || (askable && professorOpenAt === step.id)
     redraw(
       narrator,
       ...renderNarrator(
@@ -468,6 +480,7 @@ export function mountGameScreen(
               open: professorOpen,
               toggle: () => {
                 professorOpenAt = professorOpen ? null : step.id
+                advice = null
                 playSound('click')
                 draw()
               },
@@ -619,11 +632,12 @@ export function mountGameScreen(
       floating.push(h('div', { class: 'toast', textContent: message, attrs: { role: 'status' } }))
     // What he says follows the sky: build a part while it's open and it's in his list. A
     // click on the bubble closes it, and focus goes back to him.
-    const professorWords = professorOpen ? professorSays(state) : null
+    const professorWords = professorOpen ? (advice?.words ?? professorSays(state)) : null
     if (professorWords)
       floating.push(
         renderProfessorBubble(professorWords, () => {
           professorOpenAt = null
+          advice = null
           draw()
           narrator.querySelector<HTMLElement>('[data-focus-key="professor"]')?.focus()
         }),
@@ -670,6 +684,12 @@ export function mountGameScreen(
     // the level's order, then celebrate if the level is complete (ADR 0011).
     if (previousPhase === 'flying' && state.phase === 'landed' && state.lastRun) {
       const run = state.lastRun
+      // Flight after flight with something wrong: Professor Oktas says where to look.
+      const words = professorAdvises(state)
+      if (words !== null) {
+        advice = { words, stepId: level.narration[state.narrationIndex]?.id }
+        if (active) playSound('card-open')
+      }
       const stillShowing = () =>
         store.getState().lastRun === run && store.getState().phase === 'landed'
       clearTickTimers()
@@ -717,8 +737,10 @@ export function mountGameScreen(
     if (event.key !== 'Escape' || !active) return
     if (factCardId) factCardId = null
     else if (resultsOpen) resultsOpen = false
-    else if (professorOpenAt) professorOpenAt = null
-    else if (openCard || selectedKiteId) {
+    else if (professorOpenAt || advice) {
+      professorOpenAt = null
+      advice = null
+    } else if (openCard || selectedKiteId) {
       openCard = null
       selectedKiteId = null
       selectedCrowdKite = null

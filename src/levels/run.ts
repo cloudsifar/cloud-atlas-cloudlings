@@ -79,6 +79,7 @@ export function kiteToFlow(kite: Kite, sequence: number): Flow {
     sequence,
     ...(kite.address === undefined ? {} : { address: kite.address }),
     ...(kite.object === undefined ? {} : { object: kite.object }),
+    ...(kite.method === undefined ? {} : { method: kite.method }),
     ...(kite.file ? { file: kite.file } : {}),
     ...(kite.signedIn ? { signedIn: true } : {}),
     ...(kite.kind === 'operator' ? { shell: kite.via ? { jumpHostId: kite.via } : {} } : {}),

@@ -462,6 +462,12 @@ Running log. Newest state first; updated at the end of every milestone.
     too little, the hops after the rain, the 1.5 seconds before a flight in which a string
     snaps, how faintly the internet gateway shows through the city, and the softer buckets of
     Levels 3, 8, 11 and 12.
+28. **Bookings that need the booking app, and Professor Oktas speaking up** (ADR 0063, 24
+    December 2026). Checked in tests, and in headless Chromium on Level 12: `seats` pointed at
+    the preview, three flights, his bubble on the third and the fourth, closed by a click, by
+    Escape and by flying, Aoi's bubble and trace, and the step passed once the record was put
+    right. Still to see on Simon's screen: whether three flights is the right number, whether
+    he is a help or a nag from the fourth on, and how his advice reads in the other levels.
 
 ## Known issues
 
@@ -1879,3 +1885,13 @@ Two places where the brief's wording was made more exact:
   and left as it is: once `seats` has its failover record, a load balancer with no healthy
   target sends red kites, like everyone, to the public back-soon page, and the sky shows them
   as having got through. 1119 tests pass offline.
+- **Session 3, continued: a booking needs the booking app, and Professor Oktas speaks up (24
+  December 2026, ADR 0063).** Simon found what had held him on Level 12: `seats` pointed at
+  the preview, where the script and the flood were answered with index.html and counted as
+  having got in, and Aoi's booking as made. The web ACL's association, fixed just before, was
+  a different fault. A booking is now a form (POST), which a distribution refuses, and an
+  application has none of the preview's files. And, as he asked, Professor Oktas says which
+  setting to look at once three flights in a row have had something wrong, worked out from the
+  flight against the level's own solution. This also settles what the entry before this one
+  left as it was: a red kite sent to the back-soon page no longer shows as having got through.
+  1148 tests pass offline.

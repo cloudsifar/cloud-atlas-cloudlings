@@ -6,7 +6,8 @@
 
 import { evaluatePredicate } from '../engine'
 import { goalParts, type Level, type NarrationStep } from '../levels'
-import type { GameState } from './store'
+import { adviceAfter } from './advice'
+import { troubleOnShow, type GameState } from './store'
 
 export const PROFESSOR_NAME = 'Professor Oktas'
 
@@ -65,6 +66,21 @@ export function wordsFor(level: Level, step: NarrationStep, done: readonly boole
   if (nudge !== undefined) return `${so}${nudge}`
   if (finished.length > 0) return `${so}${WHAT_ELSE}`
   return done.length > 1 ? WHAT_FIRST : WHAT_TO_DO
+}
+
+/** Where he can be asked about the step as well, after his advice on the flights. */
+export const ASK_AGAIN = 'Ask me again for what this step still needs.'
+
+/**
+ * What he says unasked as a flight lands, once several in a row have had something wrong
+ * (ADR 0063): what went wrong in this one, and the setting to look at. Null otherwise.
+ */
+export function professorAdvises(
+  state: Pick<GameState, 'level' | 'narrationIndex' | 'lastRun' | 'flown' | 'troubledFlights'>,
+): string | null {
+  const advice = adviceAfter(state.troubledFlights, troubleOnShow(state))
+  if (advice === null) return null
+  return canAskProfessor(state.level, state.narrationIndex) ? `${advice} ${ASK_AGAIN}` : advice
 }
 
 /** What he says on the current step, over the sky as it is; null where he can't be asked. */

@@ -286,11 +286,14 @@ carries a complete resource with a fixed id (for example the bucket `photos`).
 - `address` and `object` (optional, Level 12): a kite aimed at a Route 53 hosted zone
   (`destinationId`) asks for one of its records by name (`"seats"`), and Route 53 answers
   first, as the first step of its journey. `object` is the file it asks a CloudFront
-  distribution for (`"opening-scene-1080p.mp4"`); left out, it asks for the address itself,
-  and gets the default root object.
+  distribution for (`"opening-scene-1080p.mp4"`), or `"/"` for its front page, the default
+  root object. An application behind a load balancer has neither (ADR 0063).
+- `method` (optional, Level 12): `"POST"` for a kite that sends a form for an application to
+  act on: a booking, or an attack on the bookings. At an address that leads to a CloudFront
+  distribution it is refused. Without it a booking would count as made by whatever answered.
 - `then` (optional, Level 12): what the Cloudling does from later narrator steps on, in
   step order. Each turn gives `atStep` and the fields that change (`kind`, `destinationId`,
-  `address`, `object`, `port`, `action`, `backendCall`, `label`, `says`, `saysAfter`,
+  `address`, `object`, `method`, `port`, `action`, `backendCall`, `label`, `says`, `saysAfter`,
   `labelAfter`, `hood`, `name`, `look`); `null` takes a field away. The anonymous
   Cloudling tries a new trick at each phase and, at the night, turns friendly and books a
   ticket: her hood comes down, her name shows, because a paying customer has one, and her

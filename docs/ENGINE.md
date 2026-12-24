@@ -765,7 +765,10 @@ fix that takes the booking app down.
     the bucket stays private and its policy admits it with a statement whose principal is
     the distribution (`{ kind: 'distribution', distributionId }`); without it, it asks as
     anyone, and Block Public Access refuses. A request for "/" gets the
-    `defaultRootObject`; with none, S3 is asked to list the bucket.
+    `defaultRootObject`; with none, S3 is asked to list the bucket. It takes GET and HEAD
+    alone, so a form (`method: 'POST'`) gets 403, on its own pages and on a failover's; and
+    it answers on ports 80 and 443 alone. A request for a file, sent to a load balancer
+    instead, gets 404 from the application there (ADR 0063).
   - **Files and listing.** A bucket may track its `files` by name. Asked for a file it
     doesn't hold, S3 answers 404 Not Found to a caller allowed to list the bucket
     (`s3:List`, the game's s3:ListBucket) and 403 Access Denied to anyone else, so they

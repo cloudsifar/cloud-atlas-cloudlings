@@ -93,3 +93,7 @@ steps banner. Speech bubble when you click on him. I agree with the nudges fade 
   narrator".
 - To verify by a person (PROGRESS, "Not verified"): Professor Oktas in a real browser on
   Simon's screen, his bubble in each kind of level, and whether his lines read well.
+
+**Addendum, 24 December 2026 (ADR 0063).** He also speaks unasked, in any level and on any
+step, as the third flight in a row with something wrong lands: what went wrong, and which
+setting to look at.

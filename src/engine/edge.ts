@@ -15,7 +15,12 @@
 //   to list the bucket (s3:ListBucket); anyone else gets 403 Access Denied, so they can't
 //   tell whether the file exists.
 // - With no default root object, a request for "/" asks S3 to list the bucket.
+// - A distribution takes GET and HEAD requests unless it is set to take more, so a form sent
+//   to it (POST) gets 403: a booking, or an attack on one, gets nowhere at an address that
+//   leads to the preview by mistake. And it answers on ports 80 and 443 alone.
 //
+// https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/template-preconfigured-origin-settings.html
+// https://aws.amazon.com/blogs/networking-and-content-delivery/charting-the-life-of-an-amazon-cloudfront-request/
 // https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-restricting-access-to-s3.html
 // https://aws.amazon.com/premiumsupport/knowledge-center/s3-website-cloudfront-error-403
 
@@ -36,6 +41,22 @@ export function evaluateDistributionRequest(
   before: TraceStep[] = [],
 ): FlowResult {
   const at = { kind: 'resource' as const, id: distribution.id }
+  const refused = (ruleRef: string, explanation: string): FlowResult => ({
+    outcome: 'blocked',
+    trace: [...before, { leg: 'request', at, check: 'edge', result: 'fail', ruleRef, explanation }],
+  })
+  if (flow.port !== 443 && flow.port !== 80)
+    return refused(
+      'ports 80 and 443 only',
+      `The CloudFront distribution "${distribution.name}" answers HTTP and HTTPS, on ports 80 and 443. Nothing there listens on port ${flow.port}.`,
+    )
+  if (flow.method === 'POST')
+    return refused(
+      page === undefined ? '403: GET and HEAD only' : `"${page}", not the application`,
+      page === undefined
+        ? `This address leads to the CloudFront distribution "${distribution.name}", which only hands out files: by default it takes requests to read (GET and HEAD), and refuses a form (POST) with 403 Forbidden. There is no application here to act on what this kite sends. Is this where the address should lead?`
+        : `Route 53 has sent this kite to "${page}" on the CloudFront distribution "${distribution.name}", because the application has no healthy targets. It is a page to read, not the application: nothing the kite sends is acted on.`,
+    )
   const trace: TraceStep[] = [
     ...before,
     {
@@ -63,7 +84,8 @@ export function evaluateDistributionRequest(
     return { outcome: 'blocked', trace }
   }
 
-  const object = page ?? flow.object ?? distribution.defaultRootObject
+  const asked = flow.object === '/' ? undefined : flow.object
+  const object = page ?? asked ?? distribution.defaultRootObject
   const caller: Caller = distribution.originAccessControl
     ? { kind: 'distribution', distribution }
     : { kind: 'anonymous' }

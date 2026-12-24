@@ -763,6 +763,7 @@
           "atStep": "bookings",
           "address": "seats",
           "object": null,
+          "method": "POST",
           "backendCall": {
             "destinationId": "bookings-db"
           },
@@ -786,6 +787,7 @@
       "ip": "203.0.113.32",
       "destinationId": "studio-zone",
       "address": "watch",
+      "object": "/",
       "port": 443,
       "payload": "clean",
       "name": "Mei, in-between animator",
@@ -879,6 +881,7 @@
           "hood": "down",
           "name": "Akane, ticket holder",
           "look": "akane",
+          "method": "POST",
           "port": 443,
           "backendCall": {
             "destinationId": "bookings-db"
@@ -904,6 +907,7 @@
       "ip": "203.0.113.99",
       "destinationId": "studio-zone",
       "address": "seats",
+      "method": "POST",
       "port": 443,
       "payload": "malicious",
       "appearsAt": "bookings",
@@ -922,6 +926,7 @@
       "ip": "192.0.2.66",
       "destinationId": "studio-zone",
       "address": "seats",
+      "method": "POST",
       "port": 443,
       "payload": "clean",
       "rate": 3000,

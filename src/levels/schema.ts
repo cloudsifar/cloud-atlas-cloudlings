@@ -52,6 +52,7 @@ export type KiteTurn = {
   destinationId?: string
   address?: string | null
   object?: string | null
+  method?: 'POST' | null
   port?: number
   payload?: 'clean' | 'malicious'
   action?: ServiceAction | null
@@ -94,9 +95,15 @@ export type Kite = {
   address?: string
   /**
    * The file the kite asks a CloudFront distribution for (Level 12), e.g.
-   * "extended-trailer-2160p.mp4". Left out, it asks for "/", the default root object.
+   * "extended-trailer-2160p.mp4", or "/" for its front page, the default root object.
    */
   object?: string
+  /**
+   * "POST" for a kite that sends a form for an application to act on (Level 12: a booking,
+   * or an attack on the bookings). At an address that leads to a CloudFront distribution it
+   * gets nowhere. See `Flow.method`.
+   */
+  method?: 'POST'
   port: number
   payload: 'clean' | 'malicious'
   /** For kites that call a service directly, e.g. reading a bucket. */

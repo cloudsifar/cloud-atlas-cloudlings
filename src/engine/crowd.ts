@@ -491,6 +491,11 @@ export function simulateCrowd(
         source: { kind: 'internet', ip: crowd.ip },
         destination: { kind: 'resource', id: crowd.address?.zoneId ?? crowd.loadBalancerId },
         ...(crowd.address ? { address: crowd.address.name } : {}),
+        // At an address, a booking: a form for the application. While Route 53 answers with
+        // the failover record, a visitor gets no further than opening its page.
+        ...(crowd.address && answer?.result === 'pass' && answer.via === 'primary'
+          ? { method: 'POST' as const }
+          : {}),
         port: HTTPS_PORT,
         payload: 'clean',
         intent: 'legitimate',

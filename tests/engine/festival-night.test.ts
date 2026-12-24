@@ -315,6 +315,16 @@ describe('an application failure', () => {
     expect(record.ticks[5]?.delivered).toBe(10)
   })
 
+  it('a crowd whose address leads to the preview books nothing, and gets no back-soon page', () => {
+    // It is the record itself that is wrong, not a failover (Simon, 24 December 2026).
+    const record = night(
+      nightScene({ records: [{ name: 'seats', targetId: 'cdn' }] }),
+      crowd(3, 10),
+    )
+    for (const tick of record.ticks)
+      expect(tick).toMatchObject({ answeredBy: 'primary', blocked: 10, backSoon: 0, delivered: 0 })
+  })
+
   it('a crowd at an address without a working record is turned away at Route 53', () => {
     const record = night(nightScene({ records: [] }), crowd(3, 10))
     expect(record.ticks.every((tick) => tick.blocked === 10 && tick.answeredBy === undefined)).toBe(

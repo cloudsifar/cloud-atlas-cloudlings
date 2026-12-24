@@ -980,7 +980,8 @@
       "Each edge location keeps a file for the whole night, and viewers reach six of them. Real caches expire, and requests spread over hundreds of edge locations and regional caches.",
       "The preview's viewers are counted, not flown one by one: one journey per file decides for all of them.",
       "The bucket policy statement reads \"allow s3:Read to the distribution\". In AWS it allows s3:GetObject to the CloudFront service principal, with a condition naming the distribution.",
-      "Certificates are assumed, and viewers always use HTTPS. Real distributions set a viewer protocol policy, which can also allow HTTP or redirect it to HTTPS."
+      "Certificates are assumed, and viewers always use HTTPS. Real distributions set a viewer protocol policy, which can also allow HTTP or redirect it to HTTPS.",
+      "The distribution takes only requests to read (GET and HEAD), so a form sent to it is refused. That is the default in AWS, where a distribution can be set to take the other methods too and pass them to its origin."
     ],
     "awsDocs": [
       {
