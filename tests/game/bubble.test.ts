@@ -96,14 +96,14 @@ describe('a speech bubble beside an open log', () => {
 
 describe('the sky, with a log open', () => {
   const opening = LEVELS.find((each) => each.slug === 'opening-night')!
-  /** Where the speaker's face is drawn: the bubble's left end. */
+  /** Where the speaker's face starts, turned round or not (ADR 0065). */
   const faceIn = (calls: string[]) => {
     const [face] = picturesIn(calls, 'face.')
     if (!face) return null
     const numbers = calls[face.order]!.split(',')
       .slice(-4)
       .map((each) => parseFloat(each))
-    return numbers[0]!
+    return face.mirrored ? face.at.x - numbers[0]! - 90 : numbers[0]!
   }
 
   it('moves the bubble for the log, and leaves it there while both close', () =>

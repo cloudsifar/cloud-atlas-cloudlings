@@ -552,6 +552,7 @@ function drawShadow(
  * Draws a Cloudling with its feet at (x, y) and returns the hand that holds the string.
  * `costume` is the colour of the regional outfit; hostile Cloudlings always wear the black
  * hoodie, and so does a Cloudling with its hood down (`hood-down`), its face now showing.
+ * Painted facing right; `mirrored`, it faces left, its string in the other hand (ADR 0065).
  */
 export function drawCloudling(
   context: CanvasRenderingContext2D,
@@ -567,6 +568,7 @@ export function drawCloudling(
   look?: string,
   /** How dark its shadow is at its middle (`shadowStrength`); none at 0. */
   shadow = 0,
+  mirrored = false,
 ): { x: number; y: number } {
   // Final art first: the Cloudling's own picture for the mood, or its side's; the region's
   // costume over the shared friendly one; and the hand where the picture says it is. A
@@ -594,15 +596,15 @@ export function drawCloudling(
       air: (pictured ? entry.bounce : mood === 'cheer') ? jump / JUMP.height : 0,
     }),
   )
-  if (drawArtAt(context, art, placed, { time })) {
+  if (drawArtAt(context, art, placed, { time, mirrored })) {
     // Only the shared friendly body wears the region's costume; a picture of someone
     // in particular (Lena, Thiago, the hooded Cloudling) is painted in their own clothes.
     const shared = art.startsWith('cloudling.friendly.')
     const overlay = shared && region ? regionArtId(region, 'costume') : null
-    if (overlay) drawArtAt(context, overlay, placed, { time })
+    if (overlay) drawArtAt(context, overlay, placed, { time, mirrored })
     return (
-      artPoint(art, 'hand', placed) ?? {
-        x: placed.x + ART[art].width * 0.35,
+      artPoint(art, 'hand', placed, 1, mirrored) ?? {
+        x: placed.x + ART[art].width * 0.35 * (mirrored ? -1 : 1),
         y: placed.y - ART[art].height * 0.48,
       }
     )
@@ -614,7 +616,7 @@ export function drawCloudling(
 
   context.save()
   context.translate(x + shake, y - jump)
-  context.scale(GROWN, GROWN)
+  context.scale(mirrored ? -GROWN : GROWN, GROWN)
   context.lineCap = 'round'
   context.lineJoin = 'round'
   context.strokeStyle = PENCIL
@@ -721,7 +723,7 @@ export function drawCloudling(
     context.stroke()
   }
   context.restore()
-  return { x: x + shake + hand.x * GROWN, y: y - jump + hand.y * GROWN }
+  return { x: x + shake + hand.x * (mirrored ? -GROWN : GROWN), y: y - jump + hand.y * GROWN }
 }
 
 export type KiteState = 'flying' | 'crumpled' | 'tangled' | 'netted'

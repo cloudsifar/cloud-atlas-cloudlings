@@ -40,6 +40,11 @@ export type ArtEntry = {
    * the air in one picture (ADR 0057). Left out, it stays where it is put.
    */
   bounce?: boolean
+  /**
+   * Has words on it, which would read backwards turned round: its Cloudling only ever
+   * stands left of the middle, where nobody is turned (ADR 0065).
+   */
+  oneWay?: boolean
   /** Between two points: stretched (default) or tiled along the way. */
   repeat?: 'stretch' | 'tile'
   states?: string
@@ -131,12 +136,18 @@ export function frameIndex(entry: Pick<ArtEntry, 'frames' | 'fps'>, time: number
 }
 
 /** A named point on a sprite placed with its anchor at `at`, at `scale`. */
-export function artPoint(id: ArtId, name: string, at: Point, scale = 1): Point | null {
+export function artPoint(
+  id: ArtId,
+  name: string,
+  at: Point,
+  scale = 1,
+  mirrored = false,
+): Point | null {
   const entry = ART[id]
   const point = entry.points?.[name]
   if (!point) return null
   return {
-    x: at.x + (point[0] - entry.anchor[0]) * entry.width * scale,
+    x: at.x + (point[0] - entry.anchor[0]) * entry.width * scale * (mirrored ? -1 : 1),
     y: at.y + (point[1] - entry.anchor[1]) * entry.height * scale,
   }
 }
@@ -194,13 +205,14 @@ export function drawArt(
 
 /**
  * Draws an entry's picture with its anchor on `at`, at its manifest size times `scale`,
- * turned by `angle` (radians) about the anchor. Returns false if there is no picture yet.
+ * turned by `angle` (radians) about the anchor, or `mirrored` left to right about it.
+ * Returns false if there is no picture yet.
  */
 export function drawArtAt(
   context: CanvasRenderingContext2D,
   id: ArtId,
   at: Point,
-  options: DrawOptions & { scale?: number; angle?: number } = {},
+  options: DrawOptions & { scale?: number; angle?: number; mirrored?: boolean } = {},
 ): boolean {
   const picture = artPicture(id)
   if (!picture) return false
@@ -212,6 +224,7 @@ export function drawArtAt(
   if (options.alpha !== undefined) context.globalAlpha *= options.alpha
   context.translate(at.x, at.y)
   if (options.angle) context.rotate(options.angle)
+  if (options.mirrored) context.scale(-1, 1)
   drawFrame(
     context,
     id,
@@ -283,6 +296,12 @@ export function drawArtBetween(
  * the game's only operator, in a distinct hat with a box kite.
  */
 export type CloudlingSide = KiteSide | 'hood-down'
+
+/** Whether a look has words on it, and so stands only where nobody is turned round. */
+export function isOneWay(look: string): boolean {
+  const id = `cloudling.${look}.idle`
+  return isArtId(id) && ART[id].oneWay === true
+}
 
 /**
  * A Cloudling's portrait for its speech bubble, in a mood (ADR 0059): its own look's, or

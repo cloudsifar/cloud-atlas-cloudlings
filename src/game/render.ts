@@ -46,6 +46,7 @@ import {
   drawArtAt,
   drawArtBetween,
   faceArtId,
+  isOneWay,
   regionArtId,
   type ArtId,
   type CloudlingSide,
@@ -80,7 +81,9 @@ import {
   shapeFor,
   skyExtrasOf,
   readoutOnBoard,
-  KITE_REST,
+  facesLeft,
+  kiteRestFrom,
+  kiteSide,
   spriteSize,
   STAGE,
   zoneAt,
@@ -2280,6 +2283,16 @@ const FLOCK: [number, number][] = [
   [-14, -18],
   [18, -16],
 ]
+/**
+ * ...and while the string is still in the hand: climbing above it, clear of the hand and of
+ * the kite of whoever stands opposite (Level 7's two attackers face each other).
+ */
+const FLOCK_IN_HAND: [number, number][] = [
+  [-13, -20],
+  [14, -18],
+  [-9, -37],
+  [11, -36],
+]
 
 /**
  * How a Cloudling is drawn: in the black hoodie when it wears one (Level 12's anonymous
@@ -2301,9 +2314,11 @@ function cloudlingShadow(model: SkyViewModel): number {
  * anonymous Cloudlings (`crowdLooks`), or the shared friendly one where it has none. They
  * are dealt out by the golden ratio, as the crowd's kites are spread, not in strict turn:
  * the places alternate between the rows, so strict turns would put one look in each row.
+ * One with words on it (the flat-cap visitor's Frankfurt Today) stands only where nobody is
+ * turned round: left of the middle (Simon, 24 December 2026).
  */
-function crowdLook(level: Level, member: number): string | undefined {
-  const looks = level.crowdLooks ?? []
+function crowdLook(level: Level, member: number, spot: Point): string | undefined {
+  const looks = (level.crowdLooks ?? []).filter((look) => !facesLeft(spot.x) || !isOneWay(look))
   return looks[Math.floor(((member * 0.618034) % 1) * looks.length)]
 }
 
@@ -2377,7 +2392,7 @@ function drawSnap(
   const fallen = { x: brokeAt.x, y: brokeAt.y + (feet.y - 10 - brokeAt.y) * progress * progress }
   drawString(context, hand, fallen, 0.6 + progress, model.time)
   // The kite tumbles out of the cloud to the ground beside its Cloudling.
-  const landing = { x: feet.x + 46, y: feet.y - 14 }
+  const landing = { x: feet.x + kiteSide(feet.x) * 46, y: feet.y - 14 }
   const kiteAt = lerp(snap.at, landing, progress * progress)
   drawKite(context, kiteAt.x, kiteAt.y, 'hostile', 'crumpled', model.time, 0.9)
   return kiteAt
@@ -2524,11 +2539,18 @@ function drawKiteAndCloudling(
   // A flood is a flock of kites from one Cloudling (brief, Section 6): one on the string,
   // the rest flying with it, so a flood looks like many requests, not one.
   const flock = (kite.rate ?? 0) > FLOOD_RATE
-  const kites = (x: number, y: number, state: KiteState, time: number, scale = 1) => {
+  const kites = (
+    x: number,
+    y: number,
+    state: KiteState,
+    time: number,
+    scale = 1,
+    around = FLOCK,
+  ) => {
     hits.kites[kite.id] = { x, y }
     drawKite(context, x, y, side, state, time, scale)
     if (!flock) return
-    for (const [dx, dy] of FLOCK)
+    for (const [dx, dy] of around)
       drawKite(context, x + dx * scale, y + dy * scale, side, state, time + dx * 37, scale * 0.75)
   }
   const frame: KiteFrame | undefined = script ? frameAt(script, model.runTime) : undefined
@@ -2563,6 +2585,7 @@ function drawKiteAndCloudling(
     model.level.region,
     kite.look,
     cloudlingShadow(model),
+    facesLeft(feet.x),
   )
   // A named Cloudling (Level 10's artists) carries its first name on the grass beneath it,
   // so the player can tell Aoi from Mei without opening a trace (Simon: the story named
@@ -2577,14 +2600,14 @@ function drawKiteAndCloudling(
       'center',
       hostile ? '#7c1d1d' : '#2f3b2b',
     )
-  const rest = script?.rest ?? { x: feet.x + KITE_REST.right, y: feet.y - KITE_REST.up }
+  const rest = script?.rest ?? kiteRestFrom(feet)
   if (snap) {
     hits.kites[kite.id] = drawSnap(context, model, snap, hand, feet)
     return mood
   }
   if (!frame || !script || frame.phase === 'waiting') {
     drawString(context, hand, rest, 0, model.time)
-    kites(rest.x, rest.y, 'flying', model.reducedMotion ? 0 : model.time)
+    kites(rest.x, rest.y, 'flying', model.reducedMotion ? 0 : model.time, 1, FLOCK_IN_HAND)
     return mood
   }
 
@@ -2725,7 +2748,7 @@ function drawKiteAndCloudling(
       }
       if (ending === 'foiled') {
         // A stopped hostile kite is a success: it crumples and drops to the ground.
-        const ground = { x: feet.x + 30, y: feet.y - 6 }
+        const ground = { x: feet.x + kiteSide(feet.x) * 30, y: feet.y - 6 }
         const position = lerp(bumped, ground, late)
         if (late < 1) drawString(context, hand, position, late, model.time)
         kites(position.x, position.y, late > 0.15 ? 'crumpled' : caughtState(caughtBy), model.time)
@@ -2733,7 +2756,7 @@ function drawKiteAndCloudling(
         // A stopped friendly kite is the player's misconfiguration: it falls to the ground
         // beside its Cloudling, on a slack string, so no one takes it for one that got its
         // answer (Simon, Level 10: "all 5 cloudlings received a response", ADR 0022).
-        const ground = { x: rest.x + 8, y: feet.y - 12 }
+        const ground = { x: rest.x + kiteSide(feet.x) * 8, y: feet.y - 12 }
         const position = lerp(bumped, ground, late)
         drawString(context, hand, position, 0.4 + late * 0.6, model.time)
         kites(
@@ -2843,11 +2866,13 @@ function drawCrowd(
   // or Cloudling hides a kite.
   const placed = members.map(({ member, view }) => {
     const feet = view!.feet
-    const inHand = { x: feet.x + 12, y: feet.y - 30 }
+    // It faces the way of the place it stands at, walking to it and from it too.
+    const side = kiteSide(spots[member]!.x)
+    const inHand = { x: feet.x + side * 12, y: feet.y - 30 }
     const sway = model.reducedMotion ? 0 : Math.sin(model.time / 900 + member) * 1.5
     const attached = attachTo(member)
     const up = { x: attached.x + sway, y: attached.y }
-    const fallen = { x: feet.x + 24, y: feet.y - 6 }
+    const fallen = { x: feet.x + side * 24, y: feet.y - 6 }
     // Once landed, a regular's own journey says how it went: its trace, its words and its
     // pose agree (ADR 0046).
     const regular = looks[member]
@@ -2884,8 +2909,9 @@ function drawCrowd(
       model.level.region,
       // ...and its own pictures (Hannah, Jonas); anyone else in the crowd is one of the
       // level's anonymous Cloudlings, in turn (ADR 0057).
-      looks[member] ? looks[member].look : crowdLook(model.level, member),
+      looks[member] ? looks[member].look : crowdLook(model.level, member, spots[member]!),
       cloudlingShadow(model),
+      facesLeft(spots[member]!.x),
     )
     // ...and its name on the grass, as outside the crowd: Aoi, and Akane once a booking
     // has given her one (Level 12).
@@ -2929,8 +2955,9 @@ function drawCrowd(
       model.level.region,
       kite.look,
       cloudlingShadow(model),
+      facesLeft(feet.x),
     )
-    const rest = { x: feet.x + KITE_REST.right, y: feet.y - KITE_REST.up }
+    const rest = kiteRestFrom(feet)
     drawString(context, hand, rest, 0, model.time)
     drawKite(context, rest.x, rest.y, kite.kind, 'flying', model.reducedMotion ? 0 : model.time)
     if (kite.name)
@@ -3758,8 +3785,11 @@ function drawSpeech(
   const plate = speaker ? (big ? 25 : 23) : 0
   const pad = 8
   const frame = portrait ? { width: ART[portrait].width, height: ART[portrait].height } : null
-  // Where the words start: after the portrait, or at the bubble's edge.
+  // The portrait's share of the width. It is at the bubble's left, the words after it; and
+  // for a Cloudling facing left, turned as its poses are, at the right: it always looks in
+  // over its words (ADR 0065).
   const column = frame ? pad + frame.width + 4 : 0
+  const turned = facesLeft(feet.x)
   const width = column + textWidth + 22
   const height = Math.max(
     plate + lines.length * lineHeight + 14,
@@ -3768,6 +3798,7 @@ function drawSpeech(
   // Over the speaker's head and above its kite, or beside its open log (bubble.ts).
   const bubble = placeBubble(feet, { width, height }, model.log ?? null)
   const { x, y } = bubble
+  const wordsFrom = turned ? x : x + column
   context.globalAlpha = speech.opacity
   const ink = hostile ? '#7c1d1d' : INK
 
@@ -3782,23 +3813,31 @@ function drawSpeech(
     roundedRectPath(context, { x, y, width, height }, 10)
     context.clip()
     context.fillStyle = theme.fill
-    context.fillRect(x + column, y, width - column, plate)
+    context.fillRect(wordsFrom, y, width - column, plate)
     context.restore()
     context.strokeStyle = ink
     context.lineWidth = 1
     context.beginPath()
-    context.moveTo(x + column, y + plate)
-    context.lineTo(x + width, y + plate)
+    context.moveTo(wordsFrom, y + plate)
+    context.lineTo(wordsFrom + width - column, y + plate)
     context.stroke()
   }
   // The portrait: the speaker's face, in a panel of the region's fill, inked round.
   if (portrait && frame) {
-    const panel = { x: x + pad, y: y + (height - frame.height) / 2, ...frame }
+    const panel = {
+      x: turned ? x + width - pad - frame.width : x + pad,
+      y: y + (height - frame.height) / 2,
+      ...frame,
+    }
     context.save()
     roundedRectPath(context, panel, 6)
     context.clip()
     context.fillStyle = withOpacity(theme.fill, 0.45)
     context.fillRect(panel.x, panel.y, panel.width, panel.height)
+    if (turned) {
+      context.translate(panel.x * 2 + panel.width, 0)
+      context.scale(-1, 1)
+    }
     drawArt(context, portrait, panel)
     context.restore()
     context.strokeStyle = ink
@@ -3829,11 +3868,11 @@ function drawSpeech(
   context.textBaseline = 'middle'
   if (speaker) {
     context.font = `bold ${big ? 13 : 12}px ${CAPTION_FONT}`
-    context.fillText(speaker, x + column + 11, y + plate / 2 + 1)
+    context.fillText(speaker, wordsFrom + 11, y + plate / 2 + 1)
     context.font = `${big ? 14 : 13}px ${CAPTION_FONT}`
   }
   lines.forEach((line, row) =>
-    context.fillText(line, x + column + 11, y + plate + 15 + row * lineHeight),
+    context.fillText(line, wordsFrom + 11, y + plate + 15 + row * lineHeight),
   )
   context.restore()
 }

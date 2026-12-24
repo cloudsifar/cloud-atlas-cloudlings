@@ -79,3 +79,7 @@ end, and both stay as the last flight left them until the next.
 
 **Addendum, 24 December 2026 (ADR 0064).** Beside an open log the bubble moves clear of it, and
 its pointer reaches back to the speaker.
+
+**Addendum, 24 December 2026 (ADR 0065).** For a Cloudling standing right of the middle, who
+faces left, the face is turned round as well and is at the bubble's right end, looking in over
+its words.

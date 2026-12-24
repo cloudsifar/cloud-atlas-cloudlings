@@ -172,9 +172,10 @@ export function flyAndLand(store: Store, sky: Sky, from: number): string[] {
 
 /**
  * A picture drawn: its id in the manifest, how far through the frame's calls, and the last
- * point moved to before it, which for a Cloudling is its feet and for a kite its middle.
+ * point moved to before it, which for a Cloudling is its feet and for a kite its middle;
+ * and whether it was turned left to right there (ADR 0065).
  */
-export type Drawn = { id: ArtId; at: Point; order: number }
+export type Drawn = { id: ArtId; at: Point; order: number; mirrored: boolean }
 
 const idsOf = new Map<string, ArtId>()
 for (const id of Object.keys(ART) as ArtId[]) {
@@ -186,15 +187,18 @@ for (const id of Object.keys(ART) as ArtId[]) {
 export function picturesIn(calls: readonly string[], prefix: string): Drawn[] {
   const drawn: Drawn[] = []
   let at: Point = { x: 0, y: 0 }
+  let mirrored = false
   calls.forEach((call, order) => {
     const [, name, args] = /^(\w+)\((.*)\)$/.exec(call) ?? []
     if (name === 'translate') {
       const [x, y] = args!.split(',').map(Number)
       at = { x: x!, y: y! }
+      mirrored = false
     }
+    if (name === 'scale') mirrored = args === '-1,1'
     if (name !== 'drawImage') return
     const id = idsOf.get(args!.split(',')[0]!.replace(/^art\//, ''))
-    if (id?.startsWith(prefix)) drawn.push({ id, at, order })
+    if (id?.startsWith(prefix)) drawn.push({ id, at, order, mirrored })
   })
   return drawn
 }

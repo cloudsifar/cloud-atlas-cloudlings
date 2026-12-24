@@ -1056,6 +1056,7 @@
       "points": {
         "hand": [0.92, 0.27]
       },
+      "oneWay": true,
       "group": "Cloudlings: the cast",
       "priority": 1,
       "description": "An older man in a flat cap visiting the book fair, not named (anyone in the crowds of Levels 4–6): a grey moustache, a navy pea coat over a checked shirt, a folded newspaper under his arm, grey trousers and black shoes, holding the string, smiling. Simon's sheet of 23 December 2026, cut by pose (ADR 0057, 0060)."
@@ -1069,6 +1070,7 @@
       "points": {
         "hand": [0.88, 0.11]
       },
+      "oneWay": true,
       "group": "Cloudlings: the cast",
       "priority": 1,
       "description": "An older man in a flat cap visiting the book fair, not named (anyone in the crowds of Levels 4–6), jumping, both fists up, his paper under his arm: his kite was answered. Bounced in code while it shows."
@@ -1081,6 +1083,7 @@
       "points": {
         "hand": [0.78, 0.41]
       },
+      "oneWay": true,
       "group": "Cloudlings: the cast",
       "priority": 1,
       "description": "An older man in a flat cap visiting the book fair, not named (anyone in the crowds of Levels 4–6), scowling over his newspaper, Frankfurt Today, its headline CLOUD BROKEN AGAIN: his kite was stopped or timed out. The masthead was relettered at Simon's request (23 December 2026): the sheet's imitated a real paper's."

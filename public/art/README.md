@@ -256,6 +256,12 @@ And of 23 December (ADR 0060):
 - Level 12's crowd: `tokyo-girl` (58), `tokyo-teen` (66), `tokyo-woman` (64),
   `tokyo-office-worker` (72), `tokyo-tall-man` (80) and `tokyo-grandmother` (60).
 
+**Every Cloudling is painted facing right**, the string in the hand on that side. The game
+turns the picture left to right for whoever stands right of the middle of the ground
+(ADR 0065), so a sheet needs only the one way. Words would read backwards turned round: the
+flat-cap visitor's newspaper is the only thing with any, so his three entries are marked
+`"oneWay": true`, and he only ever stands on the left.
+
 The game draws every Cloudling's shadow itself, a soft oval under the feet, so a sheet
 should have none. A cheer painted in mid-air is marked `"bounce": true`, and the game
 bounces it. Jonas, the male visitor and Gabriel celebrate with their feet, or a knee, on

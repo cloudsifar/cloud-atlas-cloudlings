@@ -747,19 +747,36 @@ export function cloudlingPosition(groundPosition: number): Point {
   return { x: 290 + groundPosition * 112, y: SKY.groundY }
 }
 
+/** The middle of the sky, and of the ground below it. */
+export const SKY_MIDDLE = (SKY.left + SKY.right) / 2
+
+/**
+ * Which way a Cloudling standing at `x` faces (Simon, 24 December 2026; ADR 0065): everyone
+ * is painted facing right, the string in the hand on that side, and anyone right of the
+ * middle is turned to face it, in every pose.
+ */
+export const facesLeft = (x: number): boolean => x > SKY_MIDDLE
+
+/** The side a Cloudling's hand and kite are on: 1 to its right on the stage, -1 to its left. */
+export const kiteSide = (x: number): 1 | -1 => (facesLeft(x) ? -1 : 1)
+
 /**
  * Where a Cloudling's kite rests before it flies, from its feet: held low beside its
  * shoulder on a short string (Simon, 8 December 2026). It used to float above the head,
- * `{ right: 22, up: 92 }`, where the third Cloudling's kite hid the Internet Gateway's
+ * `{ aside: 22, up: 92 }`, where the third Cloudling's kite hid the Internet Gateway's
  * label. To switch back, put those numbers here: everything that draws a resting kite
  * reads them.
  */
-export const KITE_REST = { right: 32, up: 62 }
+export const KITE_REST = { aside: 32, up: 62 }
+
+/** Where the kite of a Cloudling with its feet at `feet` rests, on the side it faces. */
+export function kiteRestFrom(feet: Point): Point {
+  return { x: feet.x + kiteSide(feet.x) * KITE_REST.aside, y: feet.y - KITE_REST.up }
+}
 
 /** Where a Cloudling's kite rests before it flies (KITE_REST). */
 export function kiteRestPosition(groundPosition: number): Point {
-  const cloudling = cloudlingPosition(groundPosition)
-  return { x: cloudling.x + KITE_REST.right, y: cloudling.y - KITE_REST.up }
+  return kiteRestFrom(cloudlingPosition(groundPosition))
 }
 
 /**

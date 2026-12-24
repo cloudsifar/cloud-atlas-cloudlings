@@ -472,6 +472,10 @@ Running log. Newest state first; updated at the end of every milestone.
     every Cloudling, and in headless Chromium for everyone from 626 pixels across in all
     twelve levels. Still to see on Simon's screen: whether the curved pointers read at a
     glance, and whether the shorter logs of the Cloudlings on the right scroll comfortably.
+30. **Everyone facing the middle** (ADR 0065, 24 December 2026). Checked in tests for every
+    level, and in headless Chromium in Levels 1, 4, 5, 7, 8, 9, 10 and 12. Still to see on
+    Simon's screen: how the attackers look, facing the visitors, and whether the face at the
+    right end of a bubble reads well for a Cloudling on the right.
 
 ## Known issues
 
@@ -540,6 +544,10 @@ or offline under `npm run offline:test` with `VITEST_MATCHERS` set to a `node_mo
 folder holding `chai` and `@vitest/expect` (Vitest's own matchers; ADR 0002 addendum),
 and the level has been played through in a browser. The stand-in alone has let a
 failure through before.
+
+**Done 24 December 2026: everyone faces the middle (ADR 0065).** Simon's idea: whoever stands
+right of the middle of the ground is turned round, in every pose, so most of the attackers now
+face the visitors. The visitor reading Frankfurt Today is always on the left.
 
 **Done 24 December 2026: speech bubbles clear of the logs (ADR 0064).** Simon's note of the
 night before: bubbles on the right of the ground were hidden behind the logs. A bubble a log
@@ -1909,3 +1917,9 @@ Two places where the brief's wording was made more exact:
   under the log and over the heads between; the log stops above the speaker's head. The note
   had it that a crowd level's regulars stand elsewhere: they don't, so they are covered too.
   1153 tests pass offline.
+- **Session 4, continued: everyone faces the middle (24 December 2026, ADR 0065).** Simon's
+  idea, for variety: whoever stands right of the middle of the ground is drawn turned round, in
+  every pose, with their string, kite and face in a speech bubble. The visitor reading
+  Frankfurt Today, the only one with words on him, is always on the left. Found on the way:
+  with Level 7's two attackers face to face, the flood's extra kites covered the other's kite,
+  so they climb above their flyer's hand until they fly. 1173 tests pass offline.
