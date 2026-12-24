@@ -719,6 +719,31 @@ São Paulo's Brazilian, tan and dark tan; Tokyo's Japanese. The crowds in Levels
   floods; in Level 8 the woman reads the open bucket; in Level 9 the man probes SSH. Open:
   Level 12 stands three dark hooded figures side by side (Akane before the night, Tokyo's
   stranger, the hooded Cloudling).
+- **The kites and the last effects, prompted 24 December** (Simon: "I don't want the
+  cloudlings to be carrying all identical kites"). Kites are painted flying only, without a
+  string; the net and the ribbon that catch them are drawn over them in code, and only red
+  kites crumple. Files, each ending in `£.png`:
+  - `kites-regional`: four, left to right, for N. Virginia (white stars), Frankfurt (a
+    golden oak leaf), São Paulo (Brazil's flag) and Tokyo (a white sun among cherry
+    petals). Each flies in its own Region, among the plain ones;
+  - `kites-green-1` and `kites-green-2`: three plain green ones each, with and without
+    tails. Their shades and sizes are varied in code, and they are dealt out as the crowd's
+    clothes are (ADR 0066);
+  - `kites-red`: three birds of prey, the third on a black diamond, and the same three
+    crumpled below them. Only attackers' kites are birds, so the sides can be told apart
+    without colour: no bird goes on a green kite (Frankfurt's eagle was left out for this);
+  - `kite-box`: the operator's;
+  - `lightning`: a bolt from sky to ground, and one from cloud to cloud;
+  - `smoke` (on white) and `bell-jar` and `wisp-bridge` (on black): the plain background is
+    turned into transparency from their brightness;
+  - `bell-jar`: Simon's idea for Block Public Access, a vast glass jar the bucket's cloud
+    stands inside. Planned: it is there for as long as Block Public Access is on, and flashes
+    when a kite is turned away, where today's shell shows only then. Level 11's two short
+    buckets need its straight sides shortened, not the whole jar squashed;
+  - `nacl-ribbon` (one repeat is cut out and tiled) and `skyway`;
+  - `world-map` (the cities are pinned to the painting once it is here, so its projection
+    need not be exact) and `plane`;
+  - optional: `tokyo-dusk`, `professor-poses` (pointing, pleased) and `field-guide-book`.
 - **The shared friendly body, the costume overlays and the hood-down side's
   placeholders** are drawn in no level now that every Cloudling has pictures; they stay as
   the fallback for a Cloudling without a look, and could go.
