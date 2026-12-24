@@ -537,6 +537,31 @@ folder holding `chai` and `@vitest/expect` (Vitest's own matchers; ADR 0002 adde
 and the level has been played through in a browser. The stand-in alone has let a
 failure through before.
 
+**First thing on 24 December 2026: speech bubbles hidden behind the logs.** Simon, that
+night: "The speech bubbles for some cloudlings on the right side of the ground have speech
+bubbles obscured by their logs. Logs are always on the right, so speech bubbles need to be
+adjusted, with longer pointers for some cloudlings. That's the 2 red kite hackers on level
+12, but I'm sure it shows up on other levels too." Not started. What a look at the code shows:
+
+- **Why.** After a flight, a click on a Cloudling opens its bubble and its kite's journey
+  together. The journey's card starts about 732 pixels across the stage and is drawn over the
+  sky; the bubble is centred on its speaker (`drawSpeech`, `src/game/render.ts`), and kept
+  only inside the sky's own edge.
+- **Who.** A bubble with a face is up to about 300 pixels wide, so anyone from 626 pixels
+  across may be partly covered, and from 738 mostly. That is somebody in every level:
+  the red kite in 1 to 4; the fourth visitor in 5; Felix in 6; the script, the flood and
+  Camila in 7; Gabriel and the reader in 8; Thiago, in both his places, and the probe in 9;
+  Ren, Sora and the stranger in 10; Kaito in 11; the anonymous Cloudling, the script and the
+  flood in 12. In the crowd levels (4, 5, 6 and 12's night) the regulars stand elsewhere.
+- **The fix he asks for.** With the card open, keep the bubble left of it and give it a longer
+  tail, reaching to its speaker. With no card open, leave it where it is now.
+- **Two things to mind.** A bubble to the left of its speaker once read as the neighbour's
+  (Simon, Level 10), which is why it is centred: the longer tail has to make plain whose it
+  is. And a long journey's card reaches down over the Cloudlings themselves, so check that the
+  tail's tip and the speaker's head can be seen, or the card must stop above them.
+- **To check it.** A test over every Cloudling of every level, that its bubble and the open
+  card do not overlap; then every one of those above in the browser.
+
 **Done 23 December 2026: faces in the speech bubbles (ADR 0059).** Simon's note of the
 night before, and that evening: "If a player clicks a cloudling the bubble and headshot
 appears at any time and closes with another click. If the player clicks nothing it
