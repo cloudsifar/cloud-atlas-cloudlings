@@ -18,6 +18,7 @@ import {
   isArtId,
   kiteArtId,
   regionArtId,
+  versionsOf,
   type ArtId,
 } from '../../src/game/art'
 import { CLOUDLING_HEIGHT, GENUS_OF, spriteIdOf } from '../../src/game/layout'
@@ -68,10 +69,17 @@ for (const level of LEVELS) {
 }
 /**
  * Every look a level gives a Cloudling (ADR 0057): the speakers', and the anonymous
- * Cloudlings of a level's crowd, who fly green kites but say nothing.
+ * Cloudlings of a level's crowd, who fly green kites but say nothing, in every colour
+ * their garment comes in (ADR 0066).
  */
 const LOOKS = new Map<string, keyof typeof MOODS>(SPEAKERS)
-for (const level of LEVELS) for (const look of level.crowdLooks ?? []) LOOKS.set(look, 'friendly')
+const paintedAs = new Map<string, string>()
+for (const level of LEVELS)
+  for (const look of level.crowdLooks ?? [])
+    for (const version of versionsOf(look)) {
+      LOOKS.set(version, 'friendly')
+      paintedAs.set(version, look)
+    }
 /** A look's pictures: `cloudling.<look>.<mood>`, not a side's own or a costume overlay. */
 const castIds = ids.filter((id) => {
   const look = /^cloudling\.([^.]+)\./.exec(id)?.[1]
@@ -202,11 +210,13 @@ describe('the cast: Cloudlings with pictures of their own', () => {
     ]
     for (const id of [...castIds, 'cloudling.operator.cheer' as ArtId].filter((candidate) =>
       candidate.endsWith('.cheer'),
-    ))
+    )) {
+      const look = id.split('.')[1]!
       expect({ id, bounce: ART[id].bounce === true }).toEqual({
         id,
-        bounce: !grounded.includes(id.split('.')[1]!),
+        bounce: !grounded.includes(paintedAs.get(look) ?? look),
       })
+    }
     for (const id of ids.filter((candidate) => !candidate.endsWith('.cheer')))
       expect(ART[id].bounce, id).toBeUndefined()
   })
@@ -228,7 +238,7 @@ describe('the cast: Cloudlings with pictures of their own', () => {
   // Simon, 23 December 2026: 72 pixels tall, and in the crowd "some are as much as 80
   // pixels (tall men) and some only 58 pixels (short women or children)" (ADR 0058).
   it('stands the cast at the Cloudlings’ height, and the crowds’ faces from 58 to 80', () => {
-    const crowds = new Set(LEVELS.flatMap((level) => level.crowdLooks ?? []))
+    const crowds = new Set(paintedAs.keys())
     // A standing picture is the figure and a pixel of margin above and below it.
     const stands = (look: string) => ART[`cloudling.${look}.idle` as ArtId].height - 2
     for (const [look] of LOOKS) {

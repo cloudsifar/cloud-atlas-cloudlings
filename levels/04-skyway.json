@@ -433,13 +433,13 @@
     }
   ],
   "crowdLooks": [
-    "visitor-woman",
     "visitor-man",
+    "visitor-flat-cap",
+    "visitor-woman",
+    "visitor-tall-man",
     "visitor-girl",
     "visitor-boy",
     "visitor-teen",
-    "visitor-tall-man",
-    "visitor-flat-cap",
     "visitor-grandmother"
   ],
   "crowd": {

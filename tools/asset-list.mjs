@@ -70,6 +70,9 @@ export function renderAssetList(manifest) {
           entry.highlight !== undefined ? 'base + highlight layers' : '',
           entry.emblem ? `emblem in its own colours: \`${entry.emblem}\`` : '',
           entry.states ?? '',
+          entry.colours
+            ? `also in ${entry.colours.join(', ')}: \`${entry.file.replace(/-([a-z]+)\.webp$/, '-<colour>-$1.webp')}\``
+            : '',
         ].filter(Boolean)
         lines.push(
           `| \`${id}\` | ${entry.width} × ${entry.height} | ${entry.anchor.join(', ')} | ${

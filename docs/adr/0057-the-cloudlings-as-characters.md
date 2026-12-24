@@ -83,3 +83,7 @@ None had been drawn; the placeholders were drawn in code.
 **Superseded in part by ADR 0058 (23 December 2026).** Cloudlings stand 72 pixels tall,
 each sheet cut to its character's own height (a crowd's faces from 58 to 80), and every
 Cloudling casts a shadow.
+
+**Addendum, 24 December 2026 (ADR 0066).** A crowd's anonymous Cloudlings are no longer dealt by
+the golden ratio: each place goes to whoever's double is furthest from it, and each face comes
+in several colours, so that nobody in a crowd is there twice.

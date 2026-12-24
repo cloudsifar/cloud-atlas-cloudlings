@@ -653,6 +653,7 @@
       "points": {
         "hand": [0.89, 0.25]
       },
+      "colours": ["burgundy", "teal", "camel", "green"],
       "group": "Cloudlings: the cast",
       "priority": 1,
       "description": "A visitor to the book fair, not named (Level 5; and anyone in the crowds of Levels 4–6): an older woman with a grey bob and glasses, a grey coat and scarf, dark trousers and brown shoes, holding the string, smiling. Simon's sheet of 22 December 2026, cut by pose (ADR 0057)."
@@ -666,6 +667,7 @@
       "points": {
         "hand": [0.87, 0.06]
       },
+      "colours": ["burgundy", "teal", "camel", "green"],
       "group": "Cloudlings: the cast",
       "priority": 1,
       "description": "A visitor to the book fair, not named (Level 5; and anyone in the crowds of Levels 4–6), jumping for joy, fists up: her kite was answered. Bounced in code while it shows."
@@ -678,6 +680,7 @@
       "points": {
         "hand": [0.86, 0.6]
       },
+      "colours": ["burgundy", "teal", "camel", "green"],
       "group": "Cloudlings: the cast",
       "priority": 1,
       "description": "A visitor to the book fair, not named (Level 5; and anyone in the crowds of Levels 4–6), drooping, head down: her kite was stopped or timed out."
@@ -690,6 +693,7 @@
       "points": {
         "hand": [0.91, 0.28]
       },
+      "colours": ["green", "blue", "burgundy", "mustard"],
       "group": "Cloudlings: the cast",
       "priority": 1,
       "description": "A visitor to the book fair, not named (Level 5; and anyone in the crowds of Levels 4–6): an older man, bald but for grey sides, with glasses, a brown jumper over a collared shirt, jeans and brown shoes, holding the string, smiling. Simon's sheet of 22 December 2026, cut by pose (ADR 0057)."
@@ -702,6 +706,7 @@
       "points": {
         "hand": [0.8, 0.28]
       },
+      "colours": ["green", "blue", "burgundy", "mustard"],
       "group": "Cloudlings: the cast",
       "priority": 1,
       "description": "A visitor to the book fair, not named (Level 5; and anyone in the crowds of Levels 4–6), a thumbs up, feet on the ground: his kite was answered. Not bounced: Simon, \"neither does the male anonymous visitor\"."
@@ -714,6 +719,7 @@
       "points": {
         "hand": [0.8, 0.52]
       },
+      "colours": ["green", "blue", "burgundy", "mustard"],
       "group": "Cloudlings: the cast",
       "priority": 1,
       "description": "A visitor to the book fair, not named (Level 5; and anyone in the crowds of Levels 4–6), hands in his pockets, glum: his kite was stopped or timed out."
@@ -910,6 +916,7 @@
       "points": {
         "hand": [0.87, 0.28]
       },
+      "colours": ["yellow", "purple", "blue", "pink"],
       "group": "Cloudlings: the cast",
       "priority": 1,
       "description": "A girl visiting the book fair, not named (anyone in the crowds of Levels 4–6): blonde plaits under a red bobble hat, a green duffel coat over a blue pinafore, red tights and brown boots, a picture book under her arm, holding the string, smiling. Simon's sheet of 23 December 2026, cut by pose (ADR 0057, 0060)."
@@ -923,6 +930,7 @@
       "points": {
         "hand": [0.89, 0.07]
       },
+      "colours": ["yellow", "purple", "blue", "pink"],
       "group": "Cloudlings: the cast",
       "priority": 1,
       "description": "A girl visiting the book fair, not named (anyone in the crowds of Levels 4–6), jumping for joy, arms up: her kite was answered. Bounced in code while it shows."
@@ -935,6 +943,7 @@
       "points": {
         "hand": [0.86, 0.62]
       },
+      "colours": ["yellow", "purple", "blue", "pink"],
       "group": "Cloudlings: the cast",
       "priority": 1,
       "description": "A girl visiting the book fair, not named (anyone in the crowds of Levels 4–6), head down, her book at her side: her kite was stopped or timed out."
@@ -947,6 +956,7 @@
       "points": {
         "hand": [0.89, 0.27]
       },
+      "colours": ["red", "green", "grey", "teal"],
       "group": "Cloudlings: the cast",
       "priority": 1,
       "description": "A boy visiting the book fair, not named (anyone in the crowds of Levels 4–6): tousled light-brown hair, round glasses, an orange hoodie under a navy puffer jacket, grey joggers and trainers, holding the string, grinning. Simon's sheet of 23 December 2026, cut by pose (ADR 0057, 0060)."
@@ -960,6 +970,7 @@
       "points": {
         "hand": [0.89, 0.07]
       },
+      "colours": ["red", "green", "grey", "teal"],
       "group": "Cloudlings: the cast",
       "priority": 1,
       "description": "A boy visiting the book fair, not named (anyone in the crowds of Levels 4–6), jumping for joy, arms up: his kite was answered. Bounced in code while it shows."
@@ -972,6 +983,7 @@
       "points": {
         "hand": [0.86, 0.57]
       },
+      "colours": ["red", "green", "grey", "teal"],
       "group": "Cloudlings: the cast",
       "priority": 1,
       "description": "A boy visiting the book fair, not named (anyone in the crowds of Levels 4–6), head down, glum: his kite was stopped or timed out."
@@ -984,6 +996,7 @@
       "points": {
         "hand": [0.89, 0.26]
       },
+      "colours": ["pink", "olive", "mustard", "black"],
       "group": "Cloudlings: the cast",
       "priority": 1,
       "description": "A teenage girl visiting the book fair, not named (anyone in the crowds of Levels 4–6): auburn hair in a high ponytail, a rainbow-striped scarf, a denim jacket over a grey hoodie, a tote bag of books, black jeans and white trainers, holding the string, smiling. Simon's sheet of 23 December 2026, cut by pose (ADR 0057, 0060)."
@@ -996,6 +1009,7 @@
       "points": {
         "hand": [0.74, 0.25]
       },
+      "colours": ["pink", "olive", "mustard", "black"],
       "group": "Cloudlings: the cast",
       "priority": 1,
       "description": "A teenage girl visiting the book fair, not named (anyone in the crowds of Levels 4–6), a peace sign, one foot kicked up behind her: her kite was answered. Not bounced: painted with her feet on the ground."
@@ -1008,6 +1022,7 @@
       "points": {
         "hand": [0.86, 0.53]
       },
+      "colours": ["pink", "olive", "mustard", "black"],
       "group": "Cloudlings: the cast",
       "priority": 1,
       "description": "A teenage girl visiting the book fair, not named (anyone in the crowds of Levels 4–6), head down, glum: her kite was stopped or timed out."
@@ -1020,6 +1035,7 @@
       "points": {
         "hand": [0.89, 0.29]
       },
+      "colours": ["blue", "green", "yellow", "cream"],
       "group": "Cloudlings: the cast",
       "priority": 1,
       "description": "A tall man visiting the book fair, not named (anyone in the crowds of Levels 4–6): fair hair and a beard, glasses, a long charcoal coat, a red scarf, a takeaway coffee, jeans and brown boots, holding the string, smiling. Simon's sheet of 23 December 2026, cut by pose (ADR 0057, 0060)."
@@ -1032,6 +1048,7 @@
       "points": {
         "hand": [0.11, 0.28]
       },
+      "colours": ["blue", "green", "yellow", "cream"],
       "group": "Cloudlings: the cast",
       "priority": 1,
       "description": "A tall man visiting the book fair, not named (anyone in the crowds of Levels 4–6), crouched in a fist pump, his coffee still in hand: his kite was answered. Not bounced: painted with his feet on the ground."
@@ -1044,6 +1061,7 @@
       "points": {
         "hand": [0.86, 0.31]
       },
+      "colours": ["blue", "green", "yellow", "cream"],
       "group": "Cloudlings: the cast",
       "priority": 1,
       "description": "A tall man visiting the book fair, not named (anyone in the crowds of Levels 4–6), wailing, his free hand thrown up, his coffee in the other: his kite was stopped or timed out."
@@ -1057,6 +1075,7 @@
         "hand": [0.92, 0.27]
       },
       "oneWay": true,
+      "colours": ["red", "camel"],
       "group": "Cloudlings: the cast",
       "priority": 1,
       "description": "An older man in a flat cap visiting the book fair, not named (anyone in the crowds of Levels 4–6): a grey moustache, a navy pea coat over a checked shirt, a folded newspaper under his arm, grey trousers and black shoes, holding the string, smiling. Simon's sheet of 23 December 2026, cut by pose (ADR 0057, 0060)."
@@ -1071,6 +1090,7 @@
         "hand": [0.88, 0.11]
       },
       "oneWay": true,
+      "colours": ["red", "camel"],
       "group": "Cloudlings: the cast",
       "priority": 1,
       "description": "An older man in a flat cap visiting the book fair, not named (anyone in the crowds of Levels 4–6), jumping, both fists up, his paper under his arm: his kite was answered. Bounced in code while it shows."
@@ -1084,6 +1104,7 @@
         "hand": [0.78, 0.41]
       },
       "oneWay": true,
+      "colours": ["red", "camel"],
       "group": "Cloudlings: the cast",
       "priority": 1,
       "description": "An older man in a flat cap visiting the book fair, not named (anyone in the crowds of Levels 4–6), scowling over his newspaper, Frankfurt Today, its headline CLOUD BROKEN AGAIN: his kite was stopped or timed out. The masthead was relettered at Simon's request (23 December 2026): the sheet's imitated a real paper's."
@@ -1096,6 +1117,7 @@
       "points": {
         "hand": [0.89, 0.28]
       },
+      "colours": ["blue", "green", "camel", "grey"],
       "group": "Cloudlings: the cast",
       "priority": 1,
       "description": "A grandmother visiting the book fair, not named (anyone in the crowds of Levels 4–6): white curls under a plum cloche hat, round glasses on a chain, a long plum coat with a brooch, a walking stick and black shoes, holding the string, smiling. Simon's sheet of 23 December 2026, cut by pose (ADR 0057, 0060)."
@@ -1108,6 +1130,7 @@
       "points": {
         "hand": [0.87, 0.37]
       },
+      "colours": ["blue", "green", "camel", "grey"],
       "group": "Cloudlings: the cast",
       "priority": 1,
       "description": "A grandmother visiting the book fair, not named (anyone in the crowds of Levels 4–6), waving her walking stick in the air: her kite was answered. Not bounced: painted with her feet on the ground."
@@ -1120,6 +1143,7 @@
       "points": {
         "hand": [0.33, 0.45]
       },
+      "colours": ["blue", "green", "camel", "grey"],
       "group": "Cloudlings: the cast",
       "priority": 1,
       "description": "A grandmother visiting the book fair, not named (anyone in the crowds of Levels 4–6), leaning on her stick with both hands, frowning over her glasses: her kite was stopped or timed out."
@@ -1388,6 +1412,7 @@
       "points": {
         "hand": [0.88, 0.27]
       },
+      "colours": ["yellow", "blue", "pink", "green"],
       "group": "Cloudlings: the cast",
       "priority": 1,
       "description": "A girl in the opening night's crowd, not named (anyone in the crowd of Level 12): black bunches under a cream bobble hat with ear flaps, a red duffel coat, a grey skirt, white tights and black boots, a picture book in her arms, holding the string, smiling. Simon's sheet of 23 December 2026, cut by pose (ADR 0057, 0060)."
@@ -1401,6 +1426,7 @@
       "points": {
         "hand": [0.89, 0.07]
       },
+      "colours": ["yellow", "blue", "pink", "green"],
       "group": "Cloudlings: the cast",
       "priority": 1,
       "description": "A girl in the opening night's crowd, not named (anyone in the crowd of Level 12), jumping for joy, arms up: her kite was answered. Bounced in code while it shows."
@@ -1413,6 +1439,7 @@
       "points": {
         "hand": [0.86, 0.62]
       },
+      "colours": ["yellow", "blue", "pink", "green"],
       "group": "Cloudlings: the cast",
       "priority": 1,
       "description": "A girl in the opening night's crowd, not named (anyone in the crowd of Level 12), head down, her book at her side: her kite was stopped or timed out."
@@ -1425,6 +1452,7 @@
       "points": {
         "hand": [0.89, 0.26]
       },
+      "colours": ["red", "lime", "turquoise", "white"],
       "group": "Cloudlings: the cast",
       "priority": 1,
       "description": "A teenage boy in the opening night's crowd, not named (anyone in the crowd of Level 12): spiky blue hair, headphones round his neck, a black-and-yellow puffer jacket over a grey hoodie, a phone, jeans and white trainers, holding the string, grinning. Simon's sheet of 23 December 2026, cut by pose (ADR 0057, 0060)."
@@ -1438,6 +1466,7 @@
       "points": {
         "hand": [0.9, 0.12]
       },
+      "colours": ["red", "lime", "turquoise", "white"],
       "group": "Cloudlings: the cast",
       "priority": 1,
       "description": "A teenage boy in the opening night's crowd, not named (anyone in the crowd of Level 12), jumping, arms up, his phone in one hand: his kite was answered. Bounced in code while it shows."
@@ -1450,6 +1479,7 @@
       "points": {
         "hand": [0.9, 0.41]
       },
+      "colours": ["red", "lime", "turquoise", "white"],
       "group": "Cloudlings: the cast",
       "priority": 1,
       "description": "A teenage boy in the opening night's crowd, not named (anyone in the crowd of Level 12), furious, a fist up, teeth gritted: his kite was stopped or timed out."
@@ -1462,6 +1492,7 @@
       "points": {
         "hand": [0.91, 0.26]
       },
+      "colours": ["pink", "blue", "red", "green", "navy"],
       "group": "Cloudlings: the cast",
       "priority": 1,
       "description": "A young woman in the opening night's crowd, not named (anyone in the crowd of Level 12): her hair in two buns with yellow ribbons, a cream knitted scarf, a camel jacket, a tote bag, a white skirt, white tights and white boots, holding the string, smiling. Simon's sheet of 23 December 2026, cut by pose (ADR 0057, 0060)."
@@ -1474,6 +1505,7 @@
       "points": {
         "hand": [0.86, 0.36]
       },
+      "colours": ["pink", "blue", "red", "green", "navy"],
       "group": "Cloudlings: the cast",
       "priority": 1,
       "description": "A young woman in the opening night's crowd, not named (anyone in the crowd of Level 12), a high kick, fists up, one foot on the ground: her kite was answered. Not bounced: painted with her feet on the ground."
@@ -1486,6 +1518,7 @@
       "points": {
         "hand": [0.93, 0.53]
       },
+      "colours": ["pink", "blue", "red", "green", "navy"],
       "group": "Cloudlings: the cast",
       "priority": 1,
       "description": "A young woman in the opening night's crowd, not named (anyone in the crowd of Level 12), arms flung wide, crying out: her kite was stopped or timed out."
@@ -1498,6 +1531,7 @@
       "points": {
         "hand": [0.91, 0.25]
       },
+      "colours": ["camel", "grey", "burgundy", "green", "brown"],
       "group": "Cloudlings: the cast",
       "priority": 1,
       "description": "An office worker in the opening night's crowd, not named (anyone in the crowd of Level 12): short black hair, a navy overcoat over a grey suit and black tie, a briefcase, black shoes, holding the string, smiling. Simon's sheet of 23 December 2026, cut by pose (ADR 0057, 0060)."
@@ -1511,6 +1545,7 @@
       "points": {
         "hand": [0.19, 0.07]
       },
+      "colours": ["camel", "grey", "burgundy", "green", "brown"],
       "group": "Cloudlings: the cast",
       "priority": 1,
       "description": "An office worker in the opening night's crowd, not named (anyone in the crowd of Level 12), leaping, one fist punched in the air, his briefcase in the other hand: his kite was answered. Bounced in code while it shows."
@@ -1523,6 +1558,7 @@
       "points": {
         "hand": [0.56, 0.39]
       },
+      "colours": ["camel", "grey", "burgundy", "green", "brown"],
       "group": "Cloudlings: the cast",
       "priority": 1,
       "description": "An office worker in the opening night's crowd, not named (anyone in the crowd of Level 12), slumped on his briefcase, arms folded: his kite was stopped or timed out."
@@ -1535,6 +1571,7 @@
       "points": {
         "hand": [0.9, 0.25]
       },
+      "colours": ["orange", "navy", "mustard", "grey"],
       "group": "Cloudlings: the cast",
       "priority": 1,
       "description": "A tall young man in the opening night's crowd, not named (anyone in the crowd of Level 12): a black beanie, round glasses, an olive parka over a black jumper, a lanyard pass, olive cargo trousers and brown boots, holding the string, smiling. Simon's sheet of 23 December 2026, cut by pose (ADR 0057, 0060)."
@@ -1548,6 +1585,7 @@
       "points": {
         "hand": [0.89, 0.07]
       },
+      "colours": ["orange", "navy", "mustard", "grey"],
       "group": "Cloudlings: the cast",
       "priority": 1,
       "description": "A tall young man in the opening night's crowd, not named (anyone in the crowd of Level 12), jumping for joy, arms up: his kite was answered. Bounced in code while it shows."
@@ -1560,6 +1598,7 @@
       "points": {
         "hand": [0.87, 0.58]
       },
+      "colours": ["orange", "navy", "mustard", "grey"],
       "group": "Cloudlings: the cast",
       "priority": 1,
       "description": "A tall young man in the opening night's crowd, not named (anyone in the crowd of Level 12), head down, glum: his kite was stopped or timed out."
@@ -1572,6 +1611,7 @@
       "points": {
         "hand": [0.89, 0.26]
       },
+      "colours": ["blue", "green", "ochre", "red", "teal"],
       "group": "Cloudlings: the cast",
       "priority": 1,
       "description": "A grandmother in the opening night's crowd, not named (anyone in the crowd of Level 12): grey hair under a lilac knitted hat, a floral scarf, a quilted plum jacket, a handbag over her arm, a long grey skirt and black shoes, holding the string, smiling. Simon's sheet of 23 December 2026, cut by pose (ADR 0057, 0060)."
@@ -1584,6 +1624,7 @@
       "points": {
         "hand": [0.52, 0.34]
       },
+      "colours": ["blue", "green", "ochre", "red", "teal"],
       "group": "Cloudlings: the cast",
       "priority": 1,
       "description": "A grandmother in the opening night's crowd, not named (anyone in the crowd of Level 12), clapping, laughing: her kite was answered. Not bounced: painted with her feet on the ground."
@@ -1596,6 +1637,7 @@
       "points": {
         "hand": [0.42, 0.41]
       },
+      "colours": ["blue", "green", "ochre", "red", "teal"],
       "group": "Cloudlings: the cast",
       "priority": 1,
       "description": "A grandmother in the opening night's crowd, not named (anyone in the crowd of Level 12), checking her watch, worried: her kite was stopped or timed out."

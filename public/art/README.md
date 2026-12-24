@@ -262,6 +262,43 @@ turns the picture left to right for whoever stands right of the middle of the gr
 flat-cap visitor's newspaper is the only thing with any, so his three entries are marked
 `"oneWay": true`, and he only ever stands on the left.
 
+**The crowds' anonymous Cloudlings come in several colours** (ADR 0066): the painted one, and
+those in the `colours` of their entries in the manifest. `cloudling-visitor-man-green-idle.webp`
+is `cloudling-visitor-man-idle.webp` in a green jumper, the same size, with the same anchor and
+hand. One garment of each is dyed:
+
+| Look                  | What is dyed        | Painted    | Its other colours                   |
+| --------------------- | ------------------- | ---------- | ----------------------------------- |
+| `visitor-woman`       | coat                | grey       | burgundy, teal, camel, green        |
+| `visitor-man`         | jumper              | brown      | green, blue, burgundy, mustard      |
+| `visitor-girl`        | duffel coat         | green      | yellow, purple, blue, pink          |
+| `visitor-boy`         | jacket              | navy       | red, green, grey, teal              |
+| `visitor-teen`        | jacket              | denim blue | pink, olive, mustard, black         |
+| `visitor-tall-man`    | scarf               | burgundy   | blue, green, yellow, cream          |
+| `visitor-flat-cap`    | coat                | navy       | red, camel                          |
+| `visitor-grandmother` | coat and hat        | plum       | blue, green, camel, grey            |
+| `tokyo-girl`          | duffel coat         | red        | yellow, blue, pink, green           |
+| `tokyo-teen`          | jacket's band, hair | yellow     | red, lime, turquoise, white         |
+| `tokyo-woman`         | jacket              | camel      | pink, blue, red, green, navy        |
+| `tokyo-office-worker` | overcoat            | navy       | camel, grey, burgundy, green, brown |
+| `tokyo-tall-man`      | parka               | olive      | orange, navy, mustard, grey         |
+| `tokyo-grandmother`   | jacket              | plum       | blue, green, ochre, red, teal       |
+
+To dye one more:
+
+- work on the sheet at its full size, before it is cut, and cut it as the others were: the cut
+  of an undyed sheet comes out the same as the picture here, pixel for pixel;
+- the garment is found by its hue where nothing else has it, and otherwise panel by panel, each
+  grown out to the ink lines round it (a watershed). Look at the mask over the whole sheet
+  first: the first ones caught a mouth, an eye and a book's cover;
+- each pixel keeps its lightness as a share of the cloth's middle tone (in Lab), darker or
+  lighter, and takes the new hue; the ink stays ink;
+- the flat-cap visitor's newspaper is taken from the picture here, not the sheet, whose
+  masthead is a real paper's look-alike;
+- add the colour to the entry of every pose, then `npm run assets:list`.
+
+A new anonymous Cloudling is painted once, as before, and dyed the same way.
+
 The game draws every Cloudling's shadow itself, a soft oval under the feet, so a sheet
 should have none. A cheer painted in mid-air is marked `"bounce": true`, and the game
 bounces it. Jonas, the male visitor and Gabriel celebrate with their feet, or a knee, on

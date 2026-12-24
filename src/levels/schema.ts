@@ -456,8 +456,10 @@ export type Level = {
   crowd?: Crowd
   /**
    * Who the crowd's anonymous Cloudlings are, by their looks (`Kite.look`): everyone in the
-   * crowd who is not one of `population` is one of these, in turn (Levels 4–6: the book
-   * fair's two visitors, ADR 0057). Left out, they have the shared friendly look.
+   * crowd who is not one of `population` is one of these (Levels 4–6: the book fair's
+   * visitors, ADR 0057), in this order while the crowd is small. The same face comes again
+   * in other colours, well away from the last (ADR 0066: the art manifest has them). Left
+   * out, they have the shared friendly look.
    */
   crowdLooks?: string[]
   /**

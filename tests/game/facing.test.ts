@@ -5,7 +5,7 @@
 // applies to all of their poses."
 
 import { describe, expect, it } from 'vitest'
-import { ART, artPoint, isOneWay, type ArtId } from '../../src/game/art'
+import { ART, artPoint, isOneWay, versionsOf as coloursOf, type ArtId } from '../../src/game/art'
 import { crowdRunDuration } from '../../src/game/crowdPlayback'
 import {
   cloudlingPosition,
@@ -146,10 +146,16 @@ describe('the string', () => {
 describe('the man with Frankfurt Today', () => {
   it('is the only one with words on him', () => {
     const marked = (Object.keys(ART) as ArtId[]).filter((id) => ART[id].oneWay)
-    expect(marked).toEqual(
-      ['idle', 'cheer', 'droop'].map((pose) => `cloudling.${NEWSPAPER_MAN}.${pose}`),
+    // In his navy coat, and in his red and his camel ones (ADR 0066).
+    expect(new Set(marked)).toEqual(
+      new Set(
+        coloursOf(NEWSPAPER_MAN).flatMap((look) =>
+          ['idle', 'cheer', 'droop'].map((pose) => `cloudling.${look}.${pose}`),
+        ),
+      ),
     )
-    expect(isOneWay(NEWSPAPER_MAN)).toBe(true)
+    expect(coloursOf(NEWSPAPER_MAN)).toContain('visitor-flat-cap-red')
+    for (const look of coloursOf(NEWSPAPER_MAN)) expect(isOneWay(look)).toBe(true)
     expect(isOneWay('visitor-man')).toBe(false)
   })
 

@@ -942,11 +942,11 @@
   ],
   "crowdLooks": [
     "tokyo-girl",
-    "tokyo-teen",
-    "tokyo-woman",
-    "tokyo-office-worker",
     "tokyo-tall-man",
-    "tokyo-grandmother"
+    "tokyo-teen",
+    "tokyo-grandmother",
+    "tokyo-office-worker",
+    "tokyo-woman"
   ],
   "crowd": {
     "loadBalancerId": "bookings-alb",

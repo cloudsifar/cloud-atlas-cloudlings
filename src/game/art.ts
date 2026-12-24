@@ -45,6 +45,13 @@ export type ArtEntry = {
    * stands left of the middle, where nobody is turned (ADR 0065).
    */
   oneWay?: boolean
+  /**
+   * The other colours its garment comes in, each a picture of its own the same size: a
+   * crowd's anonymous Cloudling in `green` is the look `visitor-man-green` (ADR 0066).
+   */
+  colours?: string[]
+  /** In one of those colours: the picture it was dyed from, drawn until its own arrives. */
+  plain?: string | null
   /** Between two points: stretched (default) or tiled along the way. */
   repeat?: 'stretch' | 'tile'
   states?: string
@@ -55,7 +62,26 @@ export type ArtEntry = {
   description: string
 }
 
-export const ART = manifest.sprites as unknown as Record<ArtId, ArtEntry>
+export const ART = withColours(manifest.sprites as unknown as Record<ArtId, ArtEntry>)
+
+/**
+ * The manifest's entries, and after them one for each other colour a Cloudling's garment
+ * comes in: `cloudling.visitor-man.idle` in green is `cloudling.visitor-man-green.idle`,
+ * the same but for its picture. They come last, so they are the last to load.
+ */
+function withColours(sprites: Record<ArtId, ArtEntry>): Record<ArtId, ArtEntry> {
+  const all: Record<string, ArtEntry> = { ...sprites }
+  for (const [id, entry] of Object.entries(sprites)) {
+    const [kind, look, mood] = id.split('.')
+    for (const colour of entry.colours ?? []) {
+      const file = `${kind}-${look}-${colour}-${mood}.webp`
+      const dyed: ArtEntry = { ...entry, file, plain: entry.file }
+      delete dyed.colours
+      all[`${kind}.${look}-${colour}.${mood}`] = dyed
+    }
+  }
+  return all
+}
 
 /** Where final pictures are served from: public/art/, copied to the top of dist/ by both builds. */
 export const ART_FOLDER = 'art'
@@ -111,8 +137,8 @@ export function loadArt(onChange?: () => void): void {
 
 /** The picture for an entry, once it has loaded; null while the placeholder is in use. */
 export function artPicture(id: ArtId): HTMLImageElement | null {
-  const file = ART[id].file
-  return file ? (pictures.get(file) ?? null) : null
+  const { file, plain } = ART[id]
+  return (file && pictures.get(file)) || (plain && pictures.get(plain)) || null
 }
 
 /** A cloud's own highlight picture, if it has one and it has loaded. */
@@ -296,6 +322,13 @@ export function drawArtBetween(
  * the game's only operator, in a distinct hat with a box kite.
  */
 export type CloudlingSide = KiteSide | 'hood-down'
+
+/** A look as painted, then in each other colour its garment comes in (ADR 0066). */
+export function versionsOf(look: string): string[] {
+  const id = `cloudling.${look}.idle`
+  const colours = isArtId(id) ? (ART[id].colours ?? []) : []
+  return [look, ...colours.map((colour) => `${look}-${colour}`)]
+}
 
 /** Whether a look has words on it, and so stands only where nobody is turned round. */
 export function isOneWay(look: string): boolean {

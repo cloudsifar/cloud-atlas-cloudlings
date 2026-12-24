@@ -476,6 +476,9 @@ Running log. Newest state first; updated at the end of every milestone.
     level, and in headless Chromium in Levels 1, 4, 5, 7, 8, 9, 10 and 12. Still to see on
     Simon's screen: how the attackers look, facing the visitors, and whether the face at the
     right end of a bubble reads well for a Cloudling on the right.
+31. **A crowd of different people** (ADR 0066, 24 December 2026). Every dyed picture was looked
+    at, and Levels 5, 6 and 12 flown in headless Chromium. Still to see on Simon's screen:
+    whether he likes the colours, and how long 171 more small pictures take to load.
 
 ## Known issues
 
@@ -544,6 +547,10 @@ or offline under `npm run offline:test` with `VITEST_MATCHERS` set to a `node_mo
 folder holding `chai` and `@vitest/expect` (Vitest's own matchers; ADR 0002 addendum),
 and the level has been played through in a browser. The stand-in alone has let a
 failure through before.
+
+**Done 24 December 2026: a crowd of different people (ADR 0066).** Simon's idea: one garment of
+each anonymous Cloudling in several colours, so that the 14 painted are 71, and nobody is in a
+crowd twice. More faces are welcome, and can be dyed the same.
 
 **Done 24 December 2026: everyone faces the middle (ADR 0065).** Simon's idea: whoever stands
 right of the middle of the ground is turned round, in every pose, so most of the attackers now
@@ -1923,3 +1930,9 @@ Two places where the brief's wording was made more exact:
   Frankfurt Today, the only one with words on him, is always on the left. Found on the way:
   with Level 7's two attackers face to face, the flood's extra kites covered the other's kite,
   so they climb above their flyer's hand until they fly. 1173 tests pass offline.
+- **Session 4, continued: a crowd of different people (24 December 2026, ADR 0066).** Simon's
+  idea: a garment of each anonymous Cloudling dyed in the sheet, folds and ink kept, in four
+  other colours or so; the Tokyo teenager's blue hair too. Nobody on Level 5 (40 people) or
+  Level 12 (36) is there twice now. Found on the way: the golden ratio put doubles as little as
+  30 pixels apart, so a place now goes to whoever's double is furthest from it. 1186 tests
+  pass offline.

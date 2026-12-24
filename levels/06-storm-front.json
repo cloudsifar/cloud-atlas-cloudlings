@@ -391,14 +391,14 @@
     }
   ],
   "crowdLooks": [
-    "visitor-woman",
-    "visitor-man",
-    "visitor-girl",
     "visitor-boy",
-    "visitor-teen",
+    "visitor-woman",
     "visitor-tall-man",
-    "visitor-flat-cap",
-    "visitor-grandmother"
+    "visitor-girl",
+    "visitor-grandmother",
+    "visitor-teen",
+    "visitor-man",
+    "visitor-flat-cap"
   ],
   "crowd": {
     "loadBalancerId": "alb",

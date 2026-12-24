@@ -46,7 +46,6 @@ import {
   drawArtAt,
   drawArtBetween,
   faceArtId,
-  isOneWay,
   regionArtId,
   type ArtId,
   type CloudlingSide,
@@ -127,6 +126,7 @@ import {
   crowdShower,
   RISE_TICKS,
 } from './crowdPlayback'
+import { dealLooks } from './crowdLooks'
 import { frameAt, runDuration, showerStrength, type KiteFrame, type KiteScript } from './playback'
 import {
   bellRinging,
@@ -2309,19 +2309,6 @@ function cloudlingShadow(model: SkyViewModel): number {
   return shadowStrength(model.level.region, model.minutesOfDay)
 }
 
-/**
- * Who stands at `member`'s place in the crowd when no regular does: one of the level's
- * anonymous Cloudlings (`crowdLooks`), or the shared friendly one where it has none. They
- * are dealt out by the golden ratio, as the crowd's kites are spread, not in strict turn:
- * the places alternate between the rows, so strict turns would put one look in each row.
- * One with words on it (the flat-cap visitor's Frankfurt Today) stands only where nobody is
- * turned round: left of the middle (Simon, 24 December 2026).
- */
-function crowdLook(level: Level, member: number, spot: Point): string | undefined {
-  const looks = (level.crowdLooks ?? []).filter((look) => !facesLeft(spot.x) || !isOneWay(look))
-  return looks[Math.floor(((member * 0.618034) % 1) * looks.length)]
-}
-
 /** How a stopped kite looks while it is held: tangled in a NACL's ribbon, netted by WAF. */
 function caughtState(stoppedBy: CheckKind | undefined): KiteState {
   return stoppedBy === 'nacl' ? 'tangled' : stoppedBy === 'waf' ? 'netted' : 'flying'
@@ -2819,6 +2806,13 @@ function drawCrowd(
   const looks = model.level.population
     .filter((kite) => !outsideIds.has(kite.id))
     .map((kite) => model.population.find((each) => each.id === kite.id) ?? kite)
+  // Who stands where: the regulars with their own pictures (Hannah, Jonas), and the
+  // level's anonymous Cloudlings everywhere else (ADR 0057, 0066).
+  const cast = dealLooks(
+    model.level.crowdLooks ?? [],
+    looks.map((kite) => kite.look),
+    spots.slice(0, biggest),
+  )
   const lerp = (from: Point, to: Point, amount: number): Point => ({
     x: from.x + (to.x - from.x) * amount,
     y: from.y + (to.y - from.y) * amount,
@@ -2907,9 +2901,7 @@ function drawCrowd(
       costume,
       poseTime(model, mood, member, rained),
       model.level.region,
-      // ...and its own pictures (Hannah, Jonas); anyone else in the crowd is one of the
-      // level's anonymous Cloudlings, in turn (ADR 0057).
-      looks[member] ? looks[member].look : crowdLook(model.level, member, spots[member]!),
+      cast[member],
       cloudlingShadow(model),
       facesLeft(spots[member]!.x),
     )
