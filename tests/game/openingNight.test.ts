@@ -17,10 +17,17 @@
 //   https://docs.aws.amazon.com/autoscaling/ec2/userguide/mixed-instances-groups-set-up-overview.html
 
 import { describe, expect, it } from 'vitest'
-import { clockAt, failingStep, fleetCostOfRun, type Scene } from '../../src/engine'
+import {
+  clockAt,
+  evaluatePredicate,
+  failingStep,
+  fleetCostOfRun,
+  type Scene,
+} from '../../src/engine'
 import {
   addSecurityGroupRule,
   placeFromPalette,
+  removeResource,
   removeSecurityGroupRule,
   setDatabaseMultiAz,
   setDistribution,
@@ -384,5 +391,77 @@ describe('the Cloudlings’ shadows in each Region’s light', () => {
       expect(middling).toBeGreaterThan(frankfurt! * 1.5)
       expect(middling).toBeLessThan(saoPaulo! / 1.3)
     }
+  })
+})
+
+describe('the front door, in whatever order it is built', () => {
+  // Simon, 24 December 2026: "I can't get past step 14 ... All settings appear correct but
+  // two red kites are still getting through." The web ACL was associated only as it was
+  // dropped in, so one dropped before the load balancer, or one whose load balancer went
+  // back to the tray, hung under it protecting nothing. In AWS a web ACL is associated with
+  // a resource it protects, and a resource has one web ACL at most:
+  // https://docs.aws.amazon.com/waf/latest/developerguide/how-aws-waf-works-resources.html
+  const webAcl = (scene: Scene) => {
+    const found = scene.resources.find((each) => each.id === 'bookings-waf')
+    return found?.kind === 'waf-web-acl' ? found : undefined
+  }
+  const frontDoor = level.narration.find((step) => step.id === 'front-door')!.advanceWhen
+  const passes = (scene: Scene) =>
+    frontDoor.kind === 'scene' && evaluatePredicate(scene, [], frontDoor.predicate)
+  /** Everything built but the front door, whose clouds are still on the tray. */
+  const withoutFrontDoor = ['igw', 'bookings-alb', 'bookings-waf'].reduce(
+    (scene, id) => removeResource(scene, id),
+    structuredClone(level.referenceSolution),
+  )
+  /** The settings the step asks for, made on the clouds' own cards. */
+  const setUp = (scene: Scene) =>
+    [
+      (now: Scene) =>
+        setRoute(now, 'rt-public', {
+          destination: 'internet',
+          target: { kind: 'internet-gateway' },
+        }),
+      (now: Scene) => setListener(now, 'bookings-alb', 'https'),
+      (now: Scene) => setTargetRegistered(now, 'bookings-alb', 'bookings-fleet', true),
+      (now: Scene) => setRecordTarget(now, 'studio-zone', 'seats', 'bookings-alb'),
+      (now: Scene) =>
+        setWebAclRule(now, 'bookings-waf', 'core-rule-set', { kind: 'core-rule-set' }),
+      (now: Scene) =>
+        setWebAclRule(now, 'bookings-waf', 'rate-based', { kind: 'rate-based', limit: 100 }),
+    ].reduce((now, change) => change(now), scene)
+  const redKites = (scene: Scene) => {
+    const run = runLevel(level, scene, stepIndex('bookings-fly'))
+    return ['red-script', 'red-flood'].map((id) => stopOf(run, id)?.check)
+  }
+
+  for (const order of [
+    ['igw', 'bookings-alb', 'bookings-waf'],
+    ['igw', 'bookings-waf', 'bookings-alb'],
+    ['bookings-alb', 'igw', 'bookings-waf'],
+    ['bookings-alb', 'bookings-waf', 'igw'],
+    ['bookings-waf', 'igw', 'bookings-alb'],
+    ['bookings-waf', 'bookings-alb', 'igw'],
+  ])
+    it(`passes the step and stops both red kites: ${order.join(', then ')}`, () => {
+      const placed = order.reduce(
+        (scene, id) => placeFromPalette(scene, entry(id)),
+        withoutFrontDoor,
+      )
+      expect(webAcl(placed)?.loadBalancerId).toBe('bookings-alb')
+      const scene = setUp(placed)
+      expect(passes(scene)).toBe(true)
+      expect(redKites(scene)).toEqual(['waf', 'waf'])
+    })
+
+  it('protects a load balancer that went back to the tray and came out again', () => {
+    const without = removeResource(structuredClone(level.referenceSolution), 'bookings-alb')
+    expect(webAcl(without)?.loadBalancerId).toBeNull()
+    expect(passes(without)).toBe(false)
+    const back = placeFromPalette(without, entry('bookings-alb'))
+    // Its rules never left it.
+    expect(webAcl(back)?.rules.map((rule) => rule.kind)).toEqual(['core-rule-set', 'rate-based'])
+    const scene = setUp(back)
+    expect(passes(scene)).toBe(true)
+    expect(redKites(scene)).toEqual(['waf', 'waf'])
   })
 })

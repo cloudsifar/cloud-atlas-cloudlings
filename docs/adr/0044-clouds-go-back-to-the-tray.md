@@ -70,3 +70,11 @@ delete a referenced group: Level 1's `alb-sg`, which `ec2-app-sg` names, and Lev
 `bookings-alb-sg`, which the fleet's group names. The message says so after its usual
 words: "Its security group, alb-sg, stays in the sky with its rules: a rule in
 ec2-app-sg names it." Put back, the cloud wears that group again.
+
+**Addendum, 24 December 2026.** A load balancer taken out left its web ACL protecting
+nothing, and put back, it was not protected again: a web ACL was associated only as it was
+itself dropped in. The same went for a web ACL dropped in first. Either way it hung under the
+load balancer looking just as it should, only a line on its card said otherwise, and Level
+12's step 14 could not be passed (Simon: "All settings appear correct but two red kites are
+still getting through"). Now whichever of the two is dropped in second makes the association
+(`placeFromPalette`), and the web ACL keeps its rules.

@@ -66,6 +66,13 @@ export function placeFromPalette(scene: Scene, entry: PaletteEntry, subnetId?: s
       resource.subnetIds = draft.subnets
         .filter((subnet) => subnet.band === 'low')
         .map((subnet) => subnet.id)
+      // A web ACL already hanging there with nothing to protect is associated with it, as
+      // when the web ACL goes in second: the two look the same in either order, so they
+      // must be the same (Simon, stuck on Level 12's step 14, 24 December 2026).
+      const waiting = draft.resources.find(
+        (each) => each.kind === 'waf-web-acl' && each.loadBalancerId === null,
+      )
+      if (waiting?.kind === 'waf-web-acl') waiting.loadBalancerId = resource.id
     }
     if (resource.kind === 'nat-gateway' || resource.kind === 'ec2-instance') {
       resource.subnetId = subnetId ?? validSubnetsFor(draft, resource)[0]?.id ?? ''

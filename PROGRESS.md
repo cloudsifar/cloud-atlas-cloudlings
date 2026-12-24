@@ -1870,3 +1870,12 @@ Two places where the brief's wording was made more exact:
   0060's warp had bent it; the night is his painting again, only scaled and placed, and the
   evening's cut-outs are a stencil for the backdrop, which took away a pale outline round the
   buildings halfway through the fade. 1112 tests pass offline.
+- **Session 3, continued: Level 12's step 14 (24 December 2026).** Simon could not pass it,
+  with every setting right and the script and the flood getting in: the web ACL was
+  associated with the load balancer only if it was dropped in second. It dates from Level 7,
+  whose load balancer is there from the start; Level 12 lets either go first, and since ADR
+  0044 the load balancer can go back to the tray. Now either order associates them
+  (ADR 0044's addendum), tested in all six orders of the front door's three clouds. Noticed,
+  and left as it is: once `seats` has its failover record, a load balancer with no healthy
+  target sends red kites, like everyone, to the public back-soon page, and the sky shows them
+  as having got through. 1119 tests pass offline.
