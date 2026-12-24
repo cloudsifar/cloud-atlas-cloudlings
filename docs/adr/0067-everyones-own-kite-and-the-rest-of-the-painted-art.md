@@ -58,3 +58,8 @@ cover. The glass jar and pipe of the same evening are ADR 0068's.
 - `tests/game/kites.test.ts`, `tests/game/segue.test.ts` and `tests/ui/professorPose.test.ts`.
   The tests' record of what is drawn now follows `save` and `restore`: until a kite was painted
   and turned, nothing had shown that it didn't.
+
+**Addendum, 24 December 2026, late.** The map's colours were much stronger than anything else in
+the game, and Simon made a less saturated version of the same painting, which replaces it. The two
+were compared round each city: nothing had moved, so `PAINTED_PLACES` stands. The halos stay, since
+the sea is still dark.

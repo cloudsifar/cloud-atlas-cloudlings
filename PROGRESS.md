@@ -484,8 +484,8 @@ Running log. Newest state first; updated at the end of every milestone.
     Public Access switched on, off and reset on Level 8, the flights of 6 to 7 and 9 to 10, and
     Professor Oktas's poses. Still to see on Simon's screen: whether the ripples in the glass
     are noticed, whether the ribbon round a subnet now reads as a ribbon, the lightning's flash
-    at full speed, the sizes of the crowd's kites, and how the map's strong blue sits after
-    Frankfurt's pale sky.
+    at full speed, the sizes of the crowd's kites, and the map (Simon's less saturated version)
+    after Frankfurt's pale sky.
 
 ## Known issues
 
@@ -1965,3 +1965,6 @@ Two places where the brief's wording was made more exact:
   the way: the kites' tails covered the load balancer's name, the network ACL's ribbon was far too
   heavy at its painted size, and Level 11's pipe ran under Cognito's caption, so its own is
   lettered on the glass. 1235 tests pass offline.
+- **Session 4, continued: a quieter world map (24 December 2026, ADR 0067's addendum).** Simon's
+  less saturated version of the same painting. Its coasts match the first one's at all four
+  cities, so the pins are unchanged. 1235 tests pass offline.

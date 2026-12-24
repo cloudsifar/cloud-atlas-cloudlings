@@ -396,3 +396,5 @@ Simon's pictures of 24 December 2026 (ADRs 0067 and 0068).
   mist to the database's standby (Levels 6 and 12).
 - `world-map.webp`, `plane.webp`: the flight between Regions. The cities are pinned to the map by
   hand (`PAINTED_PLACES` in `src/game/segue.ts`, in stage pixels); a new map needs new pins.
+  The map is Simon's second, less saturated version of the same painting; its coasts are where
+  the first one's were, so the pins are the same.
