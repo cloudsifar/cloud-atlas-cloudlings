@@ -555,6 +555,26 @@ folder holding `chai` and `@vitest/expect` (Vitest's own matchers; ADR 0002 adde
 and the level has been played through in a browser. The stand-in alone has let a
 failure through before.
 
+**To do next session: Professor Oktas introduces the screen on Level 1 (Simon, 25 December 2026).**
+"On level 1 the screen is darkened and Professor Oktas appears. Underneath him is text telling the
+player what to do, a standard intro to a lot of games."
+
+- **It takes the place of step 1** (`welcome`), whose words go into it. Step 2 and everything
+  after it stay as they are.
+- **What he goes through,** each lit up through the dark as he comes to it: the clouds panel, and
+  that a cloud can be picked up and dropped; the Cloudlings, and that each can be clicked; the
+  objectives; the stars; and so on through every part of the player's screen.
+- **A click moves him on.** After the last part the dark clears and the whole screen shows.
+- **From step 1, to keep:** Kitepost is about to go live above N. Virginia; the dashed border is
+  the VPC (and its card's link); the Cloudlings are the internet and their kites are requests;
+  there is no way in yet.
+- **His picture:** cut large from Simon's sheets in `verify-logs`; the ones in the game are only
+  68 by 54.
+- **Suggested by Claude, for Simon to settle:** two more stops, the Fly kites button and the
+  professor's own window; a Skip button; shown the first time Level 1 is opened, not after Reset
+  level, with a way to see it again from the menu; and whether it replaces the introduction screen
+  after Start that he described on 16 December ("Also waiting on Simon", below).
+
 **Done 24 December 2026: the bucket behind glass (ADR 0068).** Simon's idea. A bell jar stands
 over a bucket while Block Public Access is on, and the S3 gateway endpoint is a glass pipe into
 its side. Strangers stop at the glass; signed requests ripple through it.
