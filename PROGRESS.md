@@ -690,6 +690,29 @@ To do, for the kites' connections (Simon, 16 December 2026; ADRs 0054 and 0061):
 - a whoosh for kites in flight;
 - light droplets for traffic moving between the VPC's clouds.
 
+**The sounds to make, counted 25 December 2026 (not started).** Simon: "The start screen and menu
+can have the same music. Each region gets its own music. Every cloud event gets a noise, including
+moving a component like an internet gateway into the vpc. removing gets a different sound.
+notifications and kites have sounds. Multiple kites should have its own flurry sound. Changing a
+config in the menu gets a simple click. Lightning gets a crack of thunder. Rain fall. Level
+complete. All objectives gets a more triumphant sound. Then things like aircraft engine when in
+flight." That makes 41 files: 5 of music and 36 effects.
+
+- **Music (5):** `music-title` (start screen and menu), `music-virginia`, `music-frankfurt`,
+  `music-sao-paulo`, `music-tokyo`. Looped; `src/game/sound.ts` has the volume and mute but does
+  not play music yet.
+- **Effects he has named (13):** `placed`, `removed`, `click`, `change-applied`, `hint`,
+  `whoosh`, `flurry`, `forwarded` (the droplets), `rain`, `thunder`, `level-complete`,
+  `three-stars`, `flight`.
+- **The rest (23):** the other sounds in `assets/sounds.json`, each with a synthesised stand-in,
+  and `jar`, for the bell jar.
+- **New ids, with no stand-in (5):** `removed`, `whoosh`, `flurry`, `three-stars`, `jar`.
+- A setting changed is a `click`; the woodwind of 16 December (`change-applied`) is for the change
+  that completes what the step asks. Today it plays on every change.
+- Meeting every objective is what completes a level, so the more triumphant sound is for all three
+  stars.
+- One recording of rain does for both: the distant one is the same, quieter and muffled in code.
+
 **Cloudling art, agreed 18 December 2026; Levels 1–9 painted 22 December (ADRs 0057,
 0058).**
 Simon is painting the Cloudlings as individuals: "cheerful anime characters with regular
