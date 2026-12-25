@@ -570,10 +570,32 @@ player what to do, a standard intro to a lot of games."
   there is no way in yet.
 - **His picture:** cut large from Simon's sheets in `verify-logs`; the ones in the game are only
   68 by 54.
-- **Suggested by Claude, for Simon to settle:** two more stops, the Fly kites button and the
-  professor's own window; a Skip button; shown the first time Level 1 is opened, not after Reset
-  level, with a way to see it again from the menu; and whether it replaces the introduction screen
-  after Start that he described on 16 December ("Also waiting on Simon", below).
+- **Agreed with Simon the same night:** two more stops, the Fly kites button and the professor's
+  own window; a Skip button; shown the first time Level 1 is opened, not after Reset level, with a
+  way to see it again from the menu.
+
+**To do next session: one screen after Start (Simon, 25 December 2026).** "It will just be Oktas
+saying what the game is and the training for AWS Cloud Practitioner. The player clicks ok then they
+see the menu with all 12 levels. Level 1 provides the proper guidance on the UI." It is the
+introduction he described on 16 December, made shorter. To settle: whether it shows at every Start
+or only the first.
+
+**To do next session: a fourth pose for the attackers (Simon, 25 December 2026).** "The foot stamp
+is good, but he needs to bring it down afterwards so he is standing on both feet. Remaining on one
+foot makes him look odd, like a statue, especially when the other cloudlings are jumping up and down
+in celebration."
+
+- **Four of them stamp on one foot,** so four pictures: `cloudling-hooded-stand`,
+  `cloudling-sp-hacker-man-stand`, `cloudling-sp-hacker-woman-stand` and
+  `cloudling-hooded-tokyo-stand`. Akane, hooded, has one picture for every mood and never stamps.
+- **In code:** the foot goes up and comes down, a few times, and he ends on both feet, still
+  furious. With reduced motion he just stands.
+- **Prompt,** with the character's own sheet attached: "Using the attached character sheet, draw the
+  same character once, in one new pose: the moment after stamping a foot down in anger. Both feet
+  flat on the ground, a little apart, knees slightly bent, shoulders hunched, scowling. Arms, hands
+  and anything carried exactly as in the stamping figure on the sheet, and facing the same way as
+  that figure. Same face, clothes, proportions, ink outline, colours and size. Full figure,
+  transparent background, no shadow, no text, nothing else in the picture."
 
 **Done 24 December 2026: the bucket behind glass (ADR 0068).** Simon's idea. A bell jar stands
 over a bucket while Block Public Access is on, and the S3 gateway endpoint is a glass pipe into
@@ -787,16 +809,11 @@ São Paulo's Brazilian, tan and dark tan; Tokyo's Japanese. The crowds in Levels
 
 - his play of Level 12 ("Not verified" above). Its night is his painting now (ADR 0060);
   a dusk painting of the same park is optional (`scene.ap-northeast-1.dusk`, 1280 × 720);
-- Professor Oktas's introduction (Simon, 16 December 2026): a skippable screen after
-  Start, where he explains the game and its design, and how to use it to learn AWS and
-  DevOps. It takes over from the ground's old label in saying that the Cloudlings on
-  the ground are the internet;
 - the skies, later (Simon, 14 December 2026): the sky stays painted in code for now, but
   "A properly rendered starry night will look far better than current game graphics,
   and even the regular sky may need adjusting once the new landscapes are added".
   Tokyo's night is now his painting, sky, stars and moon included (ADR 0060);
 - which earlier level should teach the ⊕ drag handle (not Level 11);
-- the prologue page between Start and Level 1, with his painting of the cloud professor;
 - open questions from earlier: "not yet" words for Levels 7–10, the art variant lookup,
   and whether a level may finish before its last step (Known issues).
 
