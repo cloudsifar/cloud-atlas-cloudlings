@@ -232,6 +232,10 @@ export function mountMenu(root: HTMLElement, actions: MenuActions): void {
           textContent:
             'Concept, teaching design and art direction by Simon Farrell. Implementation AI-assisted.',
         }),
+        h('p', {
+          textContent:
+            'Chimes, bells, glass, woodwind and brass are played on recordings by Versilian Studios: VCSL and VSCO 2 Community Edition, both CC0.',
+        }),
         h(
           'p',
           null,

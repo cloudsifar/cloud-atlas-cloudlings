@@ -23,6 +23,7 @@ import {
   standsUnderLog,
   type GameState,
   type TrayDrag,
+  soundOfCompletion,
 } from '../game'
 import {
   kiteToFlow,
@@ -184,7 +185,6 @@ export function mountGameScreen(
 
   function place(entry: PaletteEntry, subnetId: string | undefined): void {
     store.applyEdit((scene) => placeFromPalette(scene, entry, subnetId))
-    playSound('placed')
     // An earlier message (a rejected drop, a cloud gone back to the tray) is out of date.
     message = null
     // Every placement explains why the cloud belongs in its band.
@@ -736,7 +736,7 @@ export function mountGameScreen(
         window.clearTimeout(resultsTimer)
         resultsTimer = window.setTimeout(() => {
           if (!stillShowing()) return
-          if (active) playSound('level-complete')
+          if (active) playSound(soundOfCompletion(run.starCount))
           resultsOpen = true
           draw()
         }, resultsDelay(level.objectives.length))

@@ -65,7 +65,7 @@
       ]
     },
     "change-applied": {
-      "file": null,
+      "file": "change-applied.mp3",
       "placeholder": [
         {
           "wave": "square",
@@ -209,7 +209,7 @@
       ]
     },
     "hostile-foiled": {
-      "file": null,
+      "file": "hostile-foiled.mp3",
       "placeholder": [
         {
           "wave": "triangle",
@@ -301,7 +301,7 @@
       ]
     },
     "placed": {
-      "file": null,
+      "file": "placed.mp3",
       "placeholder": [
         {
           "wave": "noise",
@@ -310,6 +310,27 @@
           "start": 0,
           "duration": 0.14,
           "gain": 0.25
+        }
+      ]
+    },
+    "removed": {
+      "file": "removed.mp3",
+      "placeholder": [
+        {
+          "wave": "sine",
+          "from": 1397,
+          "to": 1397,
+          "start": 0,
+          "duration": 0.18,
+          "gain": 0.05
+        },
+        {
+          "wave": "sine",
+          "from": 932,
+          "to": 932,
+          "start": 0.12,
+          "duration": 0.3,
+          "gain": 0.05
         }
       ]
     },
@@ -334,6 +355,27 @@
         }
       ]
     },
+    "jar": {
+      "file": "jar.mp3",
+      "placeholder": [
+        {
+          "wave": "sine",
+          "from": 932,
+          "to": 932,
+          "start": 0,
+          "duration": 0.6,
+          "gain": 0.05
+        },
+        {
+          "wave": "sine",
+          "from": 1175,
+          "to": 1175,
+          "start": 0.02,
+          "duration": 0.6,
+          "gain": 0.04
+        }
+      ]
+    },
     "card-open": {
       "file": null,
       "placeholder": [
@@ -348,7 +390,7 @@
       ]
     },
     "hint": {
-      "file": null,
+      "file": "hint.mp3",
       "placeholder": [
         {
           "wave": "sine",
@@ -361,7 +403,7 @@
       ]
     },
     "objective-ticked": {
-      "file": null,
+      "file": "objective-ticked.mp3",
       "placeholder": [
         {
           "wave": "square",
@@ -374,7 +416,7 @@
       ]
     },
     "level-complete": {
-      "file": null,
+      "file": "level-complete.mp3",
       "placeholder": [
         {
           "wave": "triangle",
@@ -399,6 +441,43 @@
           "start": 0.3,
           "duration": 0.3,
           "gain": 0.2
+        }
+      ]
+    },
+    "three-stars": {
+      "file": "three-stars.mp3",
+      "placeholder": [
+        {
+          "wave": "triangle",
+          "from": 466,
+          "to": 466,
+          "start": 0,
+          "duration": 0.18,
+          "gain": 0.1
+        },
+        {
+          "wave": "triangle",
+          "from": 587,
+          "to": 587,
+          "start": 0.18,
+          "duration": 0.18,
+          "gain": 0.1
+        },
+        {
+          "wave": "triangle",
+          "from": 698,
+          "to": 698,
+          "start": 0.36,
+          "duration": 0.24,
+          "gain": 0.1
+        },
+        {
+          "wave": "triangle",
+          "from": 932,
+          "to": 932,
+          "start": 0.6,
+          "duration": 0.9,
+          "gain": 0.12
         }
       ]
     },
@@ -482,7 +561,7 @@
       ]
     },
     "connected": {
-      "file": null,
+      "file": "connected.mp3",
       "placeholder": [
         {
           "wave": "sine",
@@ -503,7 +582,7 @@
       ]
     },
     "alarm-bell": {
-      "file": null,
+      "file": "alarm-bell.mp3",
       "placeholder": [
         {
           "wave": "sine",

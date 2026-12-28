@@ -486,6 +486,9 @@ Running log. Newest state first; updated at the end of every milestone.
     are noticed, whether the ribbon round a subnet now reads as a ribbon, the lightning's flash
     at full speed, the sizes of the crowd's kites, and the map (Simon's less saturated version)
     after Frankfurt's pale sky.
+33. **The eleven recorded sounds** (ADR 0069, 28 December 2026). Their pitches, lengths and loudness
+    are measured, and Chromium was seen to play them at the right moments. Nobody has listened to
+    them yet: whether they are pleasant, and still are at the fiftieth hearing, is for Simon.
 
 ## Known issues
 
@@ -596,6 +599,13 @@ in celebration."
   and anything carried exactly as in the stamping figure on the sheet, and facing the same way as
   that figure. Same face, clothes, proportions, ink outline, colours and size. Full figure,
   transparent background, no shadow, no text, nothing else in the picture."
+
+**Done 28 December 2026: the first eleven recorded sounds (ADR 0069).** Chimes, bells, glass,
+clarinet and brass, played on CC0 recordings. Putting a cloud in and taking it out sound different,
+a setting clicks unless it is what the step asked for, and three stars have their own fanfare.
+
+**Hosting (Simon, 28 December 2026):** Cloudflare, to keep running costs minimal, on a domain he
+will buy; not S3 and CloudFront, unless he is persuaded back.
 
 **Done 24 December 2026: the bucket behind glass (ADR 0068).** Simon's idea. A bell jar stands
 over a bucket while Block Public Access is on, and the S3 gateway endpoint is a glass pipe into
@@ -732,7 +742,7 @@ To do, for the kites' connections (Simon, 16 December 2026; ADRs 0054 and 0061):
 - a whoosh for kites in flight;
 - light droplets for traffic moving between the VPC's clouds.
 
-**The sounds to make, counted 25 December 2026 (not started).** Simon: "The start screen and menu
+**The sounds to make, counted 25 December 2026 (eleven made on the 28th, ADR 0069).** Simon: "The start screen and menu
 can have the same music. Each region gets its own music. Every cloud event gets a noise, including
 moving a component like an internet gateway into the vpc. removing gets a different sound.
 notifications and kites have sounds. Multiple kites should have its own flurry sound. Changing a
@@ -748,9 +758,14 @@ flight." That makes 41 files: 5 of music and 36 effects.
   `three-stars`, `flight`.
 - **The rest (23):** the other sounds in `assets/sounds.json`, each with a synthesised stand-in,
   and `jar`, for the bell jar.
-- **New ids, with no stand-in (5):** `removed`, `whoosh`, `flurry`, `three-stars`, `jar`.
+- **Made (11):** `placed`, `removed`, `change-applied`, `hint`, `objective-ticked`, `connected`,
+  `alarm-bell`, `jar`, `hostile-foiled`, `level-complete`, `three-stars`, on CC0 recordings
+  (`public/sounds/README.md`). That leaves 25, seven of them named by Simon: `click`, `whoosh`,
+  `flurry`, `forwarded`, `rain`, `thunder` and `flight`. `whoosh` and `flurry` are still new ids.
+- **For the rest:** Freesound's CC0 sounds, and Kenney's for the clicks; Suno for the music, on a
+  paid plan. The repository stays public for now, so whether the music goes in it is to be settled.
 - A setting changed is a `click`; the woodwind of 16 December (`change-applied`) is for the change
-  that completes what the step asks. Today it plays on every change.
+  that completes what the step asks.
 - Meeting every objective is what completes a level, so the more triumphant sound is for all three
   stars.
 - One recording of rain does for both: the distant one is the same, quieter and muffled in code.
@@ -800,7 +815,7 @@ São Paulo's Brazilian, tan and dark tan; Tokyo's Japanese. The crowds in Levels
   the Field Guide's cover (beside "What you learned" until the Field Guide is built). How each
   was cut is in `public/art/README.md`.
 - **Still to come, all optional:** `tokyo-dusk` (Level 12 fades from day to night without it);
-  a third attacker for Tokyo, not in black; the 31 sounds, which are synthesised.
+  a third attacker for Tokyo, not in black.
 - **The shared friendly body, the costume overlays and the hood-down side's
   placeholders** are drawn in no level now that every Cloudling has pictures; they stay as
   the fallback for a Cloudling without a look, and could go.
@@ -2028,3 +2043,7 @@ Two places where the brief's wording was made more exact:
 - **Session 4, continued: a quieter world map (24 December 2026, ADR 0067's addendum).** Simon's
   less saturated version of the same painting. Its coasts match the first one's at all four
   cities, so the pins are unchanged. 1235 tests pass offline.
+- **Session 5: the first recorded sounds (28 December 2026, ADR 0069).** Eleven effects played on
+  notes from VCSL and VSCO 2 CE (CC0) by `tools/sounds/make.py`, all in B flat major. New sounds for
+  taking a cloud out, for the bell jar and for three stars; the woodwind now only for the setting a
+  step asked for. 1243 tests pass offline.

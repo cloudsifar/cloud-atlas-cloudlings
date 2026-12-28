@@ -52,6 +52,8 @@ import {
   type Speech,
 } from './speech'
 import { playSound } from './sound'
+import { soundOfChange } from './changeSounds'
+import { JAR_MOVES } from './glass'
 import { prefersReducedMotion } from './storage'
 import type { GameState, Store } from './store'
 
@@ -217,8 +219,12 @@ export function createSkyView(
   let lastHits: SkyHits = { kites: {} }
 
   let lastScene = store.getState().scene
+  /** The state as last seen here, to tell what a change did (changeSounds.ts). */
+  let lastSeen = store.getState()
   let sunlightStartedAt: Record<string, number> = {}
   let jarsMoved: Record<string, number> = {}
+  /** When each moving jar rings: as it lands, or as it lifts off (ADR 0069). */
+  let jarsRing: Record<string, number> = {}
   /** Which go at the level the sky is showing (GameState.attempt). */
   let attempt = store.getState().attempt
   let frameRequest = 0
@@ -232,26 +238,30 @@ export function createSkyView(
     }
   }
 
-  /** Golden sunlight on every cloud whose own settings, or whose security groups, just changed. */
+  /**
+   * Golden sunlight on every cloud whose own settings, or whose security groups, just changed,
+   * or whose routes did; and a bell jar on its way.
+   */
   function noteSceneChange(previous: Scene, next: Scene): void {
     const groupChanged = (id: string) =>
       JSON.stringify(previous.securityGroups.find((group) => group.id === id)) !==
       JSON.stringify(next.securityGroups.find((group) => group.id === id))
-    let changed = false
     for (const resource of next.resources) {
       const before = previous.resources.find((candidate) => candidate.id === resource.id)
       const groups = securityGroupIdsOf(resource)
       if (JSON.stringify(before) !== JSON.stringify(resource) || groups.some(groupChanged)) {
         sunlightStartedAt[resource.id] = now
-        changed = true
       }
       // A bucket's bell jar comes down, or lifts (ADR 0068).
       if (
         resource.kind === 's3-bucket' &&
         before?.kind === 's3-bucket' &&
         before.blockPublicAccess !== resource.blockPublicAccess
-      )
+      ) {
         jarsMoved[resource.id] = now
+        const landing = resource.blockPublicAccess && !prefersReducedMotion()
+        jarsRing[resource.id] = landing ? now + JAR_MOVES : now
+      }
     }
     if (JSON.stringify(previous.routeTables) !== JSON.stringify(next.routeTables)) {
       // A route change takes effect at the gateway it concerns.
@@ -261,9 +271,7 @@ export function createSkyView(
       ]) {
         sunlightStartedAt[gateway.id] = now
       }
-      changed = true
     }
-    if (changed) playSound('change-applied')
   }
 
   /**
@@ -279,6 +287,8 @@ export function createSkyView(
     speech = null
     sunlightStartedAt = {}
     jarsMoved = {}
+    jarsRing = {}
+    lastSeen = state
     lastScene = state.scene // no golden sunlight: nothing was changed, only put back
     drag = null
     dragAction = null
@@ -308,8 +318,16 @@ export function createSkyView(
     dirty = false
     if (state.scene !== lastScene) {
       noteSceneChange(lastScene, state.scene)
+      const sound = soundOfChange(lastSeen, state)
+      if (sound) playSound(sound)
       lastScene = state.scene
     }
+    lastSeen = state
+    for (const [id, at] of Object.entries(jarsRing))
+      if (now >= at) {
+        playSound('jar')
+        delete jarsRing[id]
+      }
     const layout = layoutScene(state.scene, skyExtrasOf(state.level))
     const reducedMotion = prefersReducedMotion()
 
