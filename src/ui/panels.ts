@@ -48,6 +48,7 @@ import {
   listOf,
   OUTCOME_LABELS,
   playedTicks,
+  portOfJourney,
   PROFESSOR_NAME,
   resultsToHand,
   spriteIdOf,
@@ -1206,6 +1207,8 @@ const LEG_HEADINGS: Record<TraceStep['leg'], string> = {
   'backend-response': 'That service replies',
   response: 'The response',
   event: 'After the bucket: the frame’s events',
+  'sign-in-request': 'The load balancer asks Cognito who signed in',
+  'sign-in-response': 'Cognito answers',
 }
 
 /** The operator's session runs over the SSM Agent's own connection (Level 9). */
@@ -1259,7 +1262,12 @@ export function renderTraceInspector(
   let previousLeg: TraceStep['leg'] | null = null
   steps.forEach((step, index) => {
     if (step.leg !== previousLeg) {
-      body.append(h('li', { class: 'leg-heading', textContent: headings[step.leg] }))
+      // After the load balancer has asked Cognito who signed in, the request carries on.
+      const heading =
+        step.leg === 'request' && previousLeg === 'sign-in-response'
+          ? 'Signed in: the request goes on'
+          : headings[step.leg]
+      body.append(h('li', { class: 'leg-heading', textContent: heading }))
       previousLeg = step.leg
     }
     const passed = step.result === 'pass'
@@ -1286,7 +1294,7 @@ export function renderTraceInspector(
     )
   })
 
-  const titles = traceTitles(kite, landedLabel(kite, result.outcome))
+  const titles = traceTitles(kite, landedLabel(kite, result.outcome), portOfJourney(kiteRun, scene))
   return h(
     'div',
     { class: 'config-card trace-card', attrs: { role: 'dialog', 'aria-label': 'Kite journey' } },
@@ -1339,6 +1347,21 @@ export function renderTraceInspector(
     frames.length > 0 ? h('h4', { textContent: 'The approval, step by step' }) : null,
     body,
   )
+}
+
+/** How much of the step before the stop is left in view above it: there is more to read up there. */
+const STEP_BEFORE_STOP = 30
+
+/**
+ * How far to scroll a newly opened log, so that the step that stopped the kite is in view
+ * under the heading: on Level 10 it can be the fifteenth, and the log opened at the first
+ * (29 December 2026). Nought when nothing stopped it, or it can be seen already.
+ */
+export function scrollToTheStop(card: HTMLElement): number {
+  const stop = card.querySelector<HTMLElement>('.trace-step.fail, .trace-step.blocked')
+  if (!stop || stop.offsetTop + stop.offsetHeight <= card.clientHeight) return 0
+  const heading = card.querySelector<HTMLElement>('.card-header')?.offsetHeight ?? 0
+  return Math.max(0, stop.offsetTop - heading - STEP_BEFORE_STOP)
 }
 
 /** Where the security groups that refused a step are kept, and how to get there. */

@@ -15,7 +15,6 @@ import { gotThrough, inCrowd, populationAt, type LevelRun, type PaletteEntry } f
 import { canStartConnection, connect, moveToSubnet, validSubnetsFor } from './edits'
 import { cloudDragFor, cloudDrop, trayDragAt, type CloudDrag, type TrayDrag } from './trayDrag'
 import {
-  cidrLabelRect,
   CLOUDLING_HEIGHT,
   cloudlingPosition,
   contains,
@@ -502,7 +501,7 @@ export function createSkyView(
     }
     // A click anywhere else closes a Cloudling's bubble (Simon, 23 December 2026).
     speech = closeSpeech(speech, performance.now())
-    if (contains(cidrLabelRect(layoutScene(state.scene, skyExtrasOf(state.level)).vpc), point)) {
+    if (contains(layoutScene(state.scene, skyExtrasOf(state.level)).vpcLabel, point)) {
       press = { kind: 'cidr', at: point }
       return
     }
@@ -539,7 +538,7 @@ export function createSkyView(
     const layout = layoutScene(state.scene, skyExtrasOf(state.level))
     const clickable =
       kiteAt(point) !== undefined ||
-      contains(cidrLabelRect(layout.vpc), point) ||
+      contains(layout.vpcLabel, point) ||
       resourceAt(state.scene, layout, point) !== undefined ||
       stationAt(point) ||
       subnetAt(state.scene, layout, point) !== undefined

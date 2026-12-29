@@ -16,6 +16,12 @@ export const S3_ENDPOINT_ADDRESS = '52.216.0.10'
  */
 export const SSM_ENDPOINT_ADDRESS = '52.94.0.20'
 
+/**
+ * A stand-in public address for Amazon Cognito's endpoints, which a load balancer that
+ * signs visitors in connects out to, outside every listed range.
+ */
+export const COGNITO_ENDPOINT_ADDRESS = '52.94.0.30'
+
 function toNumber(ip: string): number {
   const parts = ip.split('.').map(Number)
   if (

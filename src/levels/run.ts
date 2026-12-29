@@ -23,6 +23,7 @@ import {
   scoreScene,
   tidyUpNotes,
   type FileLedger,
+  type FrameRecord,
   type Finding,
   type Flow,
   type FlowResult,
@@ -338,7 +339,17 @@ export function narrationFigures(run: LevelRun): Record<NarrationFigure, string>
   const audience = run.audience
   const served = audience?.results.filter((each) => each.result.outcome === 'delivered').length ?? 0
   const count = (value: number) => value.toLocaleString('en-GB')
+  const frames = run.pipeline?.frames ?? []
+  const having = (what: (frame: FrameRecord) => Record<string, number>) =>
+    frames.filter((frame) => Object.keys(what(frame)).length > 0)
+  const setAside = having((frame) => frame.deadLetteredAt)
   return {
+    'frames-logged': count(having((frame) => frame.recordedAt).length),
+    'thumbnails-saved': count(having((frame) => frame.storedAt).length),
+    'frames-set-aside':
+      setAside.length === 1
+        ? (setAside[0]!.label.split(', ').at(-1) ?? '1 frame')
+        : `${count(setAside.length)} frames`,
     'seats-sold': count(sold),
     'back-soon-visitors': count(backSoon),
     'preview-views': count(audience?.delivered ?? 0),
@@ -350,9 +361,13 @@ export function narrationFigures(run: LevelRun): Record<NarrationFigure, string>
 }
 
 /** Narration text with its figures (`{seats-sold}`) filled in from a flight. */
-export function withFigures(text: string, figures: Record<NarrationFigure, string>): string {
-  return text.replace(/\{([a-z-]+)\}/g, (whole, name: string) =>
-    name in figures ? figures[name as NarrationFigure] : whole,
+export function withFigures(
+  text: string,
+  figures: Partial<Record<NarrationFigure, string>>,
+): string {
+  return text.replace(
+    /\{([a-z-]+)\}/g,
+    (whole, name: string) => figures[name as NarrationFigure] ?? whole,
   )
 }
 

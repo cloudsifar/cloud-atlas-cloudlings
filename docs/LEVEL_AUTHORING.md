@@ -69,7 +69,7 @@ In practice:
 | `crowdLooks`                     | Optional (Levels 4–6 and 12). Who the crowd's anonymous Cloudlings are: looks, as a kite's `look`, for everyone in the crowd who is not a regular (ADR 0057): in this order while the crowd is small, then each again in another colour, well away from the last (ADR 0066). They say nothing, so need no faces (ADR 0060) |
 | `crowdFrom`                      | Optional (Level 12). The narrator step from which flights play the crowd, its events and the audience; before it, flights are the named Cloudlings alone. Reaching it marks the last flight out of date                                                                                                                    |
 | `audience`                       | Optional (Level 12). Viewers of a CloudFront distribution, counted over the crowd's minutes rather than flown (see "The edge" below)                                                                                                                                                                                       |
-| `timeOfDay`                      | Optional (Level 12). `[{ fromStep, time }]`: the time of day from each narrator step on ("16:00"), for the light over the sky. During a flight with a clock, the clock decides                                                                                                                                             |
+| `timeOfDay`                      | Optional (Levels 11 and 12). `[{ fromStep, time }]`: the time of day from each narrator step on ("16:00"), for the light over the sky. During a flight with a clock, the clock decides                                                                                                                                     |
 | `offersSpot`                     | Optional (Level 12). `true`: the Auto Scaling group card offers purchase options, an On-Demand base and Spot above it                                                                                                                                                                                                      |
 | `resizableIds`                   | Optional (Level 4). EC2 instances in the initial scene whose size the player may change on their cards. Cost and room follow the size. Left out, sizes are fixed                                                                                                                                                           |
 | `flyOutsideCrowd`                | Optional (Level 4). `true`: during a crowd's flight, the named Cloudlings outside the crowd fly their own journeys too. Left out, they stand with their kites in hand                                                                                                                                                      |
@@ -160,6 +160,8 @@ Sign-in (Level 10). An Amazon Cognito user pool is `{ "kind": "cognito-user-pool
 visitors in with it when it has `"signInUserPoolId": "studio-artists"`, on an HTTPS
 listener only. Kites with `"signedIn": true` get through; the rest are stopped by the
 `sign-in` check, so a red kite's objective is `flows-stopped` with `"by": "sign-in"`.
+The load balancer must also be able to ask Cognito who signed in (ADR 0071): its security group
+needs HTTPS 443 out to anywhere (`0.0.0.0/0`), as well as its rule out to the targets.
 
 An AWS WAF web ACL (Level 7) protects one load balancer:
 
@@ -445,6 +447,10 @@ night: `{seats-sold}`, `{back-soon-visitors}`, `{preview-views}`, `{edge-terabyt
 one quoted before the crowd's first step. Count a figure as seven characters against
 the 330-character limit.
 
+After Level 11's night (`FRAME_FIGURES`): `{frames-logged}`, `{thumbnails-saved}` and
+`{frames-set-aside}`. The last is written "frame 312" when there is one and "6 frames" when there
+are more, so the sentence round it must read well both ways.
+
 ## A night's pipeline
 
 Level 11 (ADRs 0027 and 0030, `src/engine/pipeline.ts`). One Cloudling's approvals upload frames to a
@@ -544,6 +550,8 @@ The predicates available today (`src/engine/predicates.ts`):
 | `group-can-scale`                         | The Auto Scaling group has a scaling policy and a maximum above its minimum                                                                 |
 | `none-of`                                 | None of the listed `predicates` holds, e.g. neither fixed instance is a target any more                                                     |
 | `group-spans-zones`                       | The Auto Scaling group `groupId` has subnets in every one of `zones`                                                                        |
+| `group-keeps-one-per-zone`                | The group's minimum covers one instance in each of its zones, and it spans at least `zones` (a number) of them                              |
+| `group-has-room-for`                      | At its maximum, the group can carry `kites` at once                                                                                         |
 | `database-multi-az`                       | The RDS database `databaseId` is Multi-AZ                                                                                                   |
 | `security-group-allows-group`             | The group `securityGroupId` allows `ports` inbound from the group `fromSecurityGroupId` (security group chaining)                           |
 | `crowd-answered-at-end`                   | Every crowd kite in the last tick was answered (needs `crowd`)                                                                              |
@@ -622,20 +630,27 @@ If a level needs a statement none of these can make, add a predicate to
 
 `advanceWhen` says what moves the narrator on:
 
-| Trigger                                      | Moves on when                                                                                                                                                            |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `{ "kind": "acknowledged" }`                 | The player presses Next                                                                                                                                                  |
-| `{ "kind": "scene", "predicate": … }`        | The scene satisfies the predicate. If it is already true, the step is skipped, so players who work ahead are not held back                                               |
-| `{ "kind": "card-opened", "subjectId": … }`  | The player opens that config card                                                                                                                                        |
-| `{ "kind": "run-finished" }`                 | The kites have flown, whatever happened                                                                                                                                  |
-| `{ "kind": "run-finished", "predicate": … }` | The kites have flown with the scene as it is now, and that scene satisfies the predicate: "make this change, then fly". A run from before the latest edit does not count |
-| `{ "kind": "level-complete" }`               | The kites have flown and every objective was met. Use this before a step that congratulates                                                                              |
+| Trigger                                        | Moves on when                                                                                                                                                            |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `{ "kind": "acknowledged" }`                   | The player presses Next                                                                                                                                                  |
+| `{ "kind": "scene", "predicate": … }`          | The scene satisfies the predicate. If it is already true, the step is skipped, so players who work ahead are not held back                                               |
+| `{ "kind": "card-opened", "subjectId": … }`    | The player opens that config card                                                                                                                                        |
+| `{ "kind": "run-finished" }`                   | The kites have flown, whatever happened                                                                                                                                  |
+| `{ "kind": "run-finished", "predicate": … }`   | The kites have flown with the scene as it is now, and that scene satisfies the predicate: "make this change, then fly". A run from before the latest edit does not count |
+| `{ "kind": "level-complete" }`                 | The kites have flown and every objective was met. Use this before a step that congratulates                                                                              |
+| `{ "kind": "level-complete", "predicate": … }` | The same, and the scene also satisfies the predicate                                                                                                                     |
+
+`run-finished` is satisfied by a flight that fails. So **the step before the closing words waits for
+`level-complete`**, and the last step is `acknowledged`: Professor Oktas must not declare a victory
+that hasn't happened (ADR 0071). The validator refuses a level that ends any other way. A flight that
+completed the level before the step began counts, if the sky is still as it was flown.
 
 A step that waits for a flight shows no Next button, so its text must tell the player to
 fly (a level test checks for the word). With a predicate, the Fly button also points
 itself out once the sky would satisfy it.
 
-`notYet` is optional, on a step that waits for a flight with a predicate. Once the kites
+`notYet` is optional, on a step that waits for a flight with a predicate, or for
+`level-complete`. Once the kites
 have flown in that step without satisfying it, the narrator shows `notYet` instead of
 `text`, until the step moves on. `text` says what to build; `notYet` says that something
 is still in the way and where to look (the kite whose log names the stop), not the

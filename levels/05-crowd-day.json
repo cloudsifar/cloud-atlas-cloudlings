@@ -44,17 +44,41 @@
       "id": "configure",
       "text": "Click the web fleet and set it up for the day: a scaling policy that keeps average CPU near 50%, never fewer than one instance in each Availability Zone, and room to grow for all forty Cloudlings. The policy watches CPU through CloudWatch: above its target the group adds instances, below it removes them.",
       "highlight": "resource:asg",
-      "pulse": ["group-scaling:asg"],
+      "pulse": ["group-size:asg", "group-scaling:asg"],
       "advanceWhen": {
         "kind": "scene",
         "predicate": {
-          "kind": "group-can-scale",
-          "groupId": "asg"
+          "kind": "all-of",
+          "predicates": [
+            {
+              "kind": "group-can-scale",
+              "groupId": "asg"
+            },
+            {
+              "kind": "group-keeps-one-per-zone",
+              "groupId": "asg",
+              "zones": 2
+            },
+            {
+              "kind": "group-has-room-for",
+              "groupId": "asg",
+              "kites": 40
+            }
+          ]
         }
       },
       "professor": [
         {
+          "done": "given the web fleet a scaling policy and room to grow",
           "nudge": "Check the web fleet's scaling policy, and its maximum."
+        },
+        {
+          "done": "kept an instance in each Availability Zone",
+          "nudge": "Check the web fleet's minimum, and its subnets."
+        },
+        {
+          "done": "made room for all forty Cloudlings",
+          "nudge": "Check the web fleet's maximum: is there room for forty kites?"
         }
       ]
     },
@@ -110,14 +134,15 @@
       "text": "Fly the kites again. As each group arrives, watch the dial climb past your target, the bell ring, new instances launch in the fleet, and the dial fall back once they are serving.",
       "highlight": "button:fly",
       "advanceWhen": {
-        "kind": "run-finished"
-      }
+        "kind": "level-complete"
+      },
+      "notYet": "Some kites still got no answer. The weather station on the right shows when. Was there room for every kite by then, and did the new instances start early enough? Look at the web fleet's card again, then fly the kites once more."
     },
     {
       "id": "wrap",
       "text": "Capacity followed the ticket rush: the fleet grew as the groups arrived and shrank as they left, so every kite was answered, Hannah's and Jonas's among them, and the quiet hours ran on two small instances. That is elasticity: CloudWatch measured, the scaling policy decided, and the Auto Scaling group did the work.",
       "advanceWhen": {
-        "kind": "level-complete"
+        "kind": "acknowledged"
       }
     }
   ],
@@ -349,6 +374,7 @@
     {
       "id": "green-3",
       "kind": "friendly",
+      "name": "Visitor A",
       "look": "visitor-woman",
       "groundPosition": 2,
       "ip": "203.0.113.12",
@@ -366,6 +392,7 @@
     {
       "id": "green-4",
       "kind": "friendly",
+      "name": "Visitor B",
       "look": "visitor-man",
       "groundPosition": 3,
       "ip": "203.0.113.13",

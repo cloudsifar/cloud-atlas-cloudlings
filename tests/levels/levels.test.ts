@@ -112,7 +112,7 @@ describe('shipped levels', () => {
         // A step that moves on only after a run shows no Next button, so its text must
         // say what to do once the change is made (Simon, Level 7 step 5).
         for (const step of level.narration) {
-          if (step.advanceWhen.kind !== 'run-finished') continue
+          if (!['run-finished', 'level-complete'].includes(step.advanceWhen.kind)) continue
           expect(step.text, `narration step "${step.id}"`).toMatch(/\bfly\b/i)
           // Its "not yet" words replace the text after a flight that fell short (ADR 0031).
           if (step.notYet !== undefined)
@@ -366,6 +366,25 @@ describe('validateLevel', () => {
       expect(withWords('See [this](card:concept-bastion-host).')).toEqual([])
     })
 
+  it('refuses closing words that a failed flight could bring on (ADR 0071)', () => {
+    // Levels 4 to 7 went on to them after any flight at all (29 December 2026).
+    type Step = { advanceWhen: { kind: string } }
+    const refused = (errors: string[]) => {
+      expect(errors).toHaveLength(1)
+      expect(errors[0]).toMatch('must wait for "level-complete"')
+    }
+    const anyFlight = broken((level) => {
+      const steps = level.narration as Step[]
+      steps.at(-2)!.advanceWhen = { kind: 'run-finished' }
+    })
+    refused(anyFlight)
+    const itself = broken((level) => {
+      const steps = level.narration as Step[]
+      steps.at(-1)!.advanceWhen = { kind: 'level-complete' }
+    })
+    refused(itself)
+  })
+
   describe('"not yet" words, after a flight that fell short (ADR 0031)', () => {
     const rain = LEVELS.find((level) => level.slug === 'rain-on-demand')
     type Step = { id: string; notYet?: string; advanceWhen: { kind: string } }
@@ -385,7 +404,7 @@ describe('validateLevel', () => {
         steps[index(steps, 'welcome')]!.notYet = 'Not yet: fly the kites again.'
       })
       expect(onNext).toEqual([
-        'narration[0].notYet: only a step that waits for a flight with a predicate can say "not yet"',
+        'narration[0].notYet: only a step that waits for a flight with a predicate, or for the level to be complete, can say "not yet"',
       ])
       const anyFlight = brokenRain((steps) => {
         steps[index(steps, 'first-flight')]!.notYet = 'Not yet: fly the kites again.'
@@ -497,7 +516,7 @@ describe('validateLevel', () => {
       expect(before).toMatchObject({
         hood: 'up',
         kind: 'hostile',
-        name: 'The anonymous Cloudling',
+        name: 'Anonymous',
         look: 'akane-hooded',
       })
       const after = populationAt(festival!, night).find((each) => each.id === 'anonymous')!

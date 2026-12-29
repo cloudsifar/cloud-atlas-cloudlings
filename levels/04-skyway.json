@@ -130,14 +130,15 @@
       "text": "With the NAT Gateway gone, its public address has gone too. So the hooded Cloudling goes for next season's covers in catalogue-bucket itself, at S3's public endpoint, which every bucket has. Fly the kites once more, and watch what stops him.",
       "highlight": "resource:photos",
       "advanceWhen": {
-        "kind": "run-finished"
-      }
+        "kind": "level-complete"
+      },
+      "notYet": "Not yet: the objectives on the right show what is still missing, and Trusted Advisor's report names the check behind it. Put that right, then fly the kites again."
     },
     {
       "id": "wrap",
       "text": "Block Public Access turned him away, as Trusted Advisor's security check said it would. No NAT Gateway charges now, no road from the private subnets to the internet, and losing a zone no longer takes every upload with it. The fair is ready. Its opening morning will be far busier: Trusted Advisor named the tool, Auto Scaling.",
       "advanceWhen": {
-        "kind": "level-complete"
+        "kind": "acknowledged"
       }
     }
   ],

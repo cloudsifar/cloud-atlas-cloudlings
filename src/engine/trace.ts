@@ -91,6 +91,9 @@ export type Leg =
   | 'backend-request'
   | 'backend-response'
   | 'response'
+  /** The load balancer asking Amazon Cognito who has just signed in, and the answer (Level 10). */
+  | 'sign-in-request'
+  | 'sign-in-response'
   /** What happens to a new object's event after S3 has stored it (Level 11, pipeline.ts). */
   | 'event'
 

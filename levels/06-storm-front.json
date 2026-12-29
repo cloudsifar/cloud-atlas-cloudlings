@@ -86,15 +86,16 @@
       "text": "Fly the kites again. Watch the lightning over AZ a, the database fail over to its standby in AZ b, and the fleet carry on from AZ b. CloudWatch's log on the right says what happens, minute by minute. Then click Felix: two minutes after the storm, his kite should reach the database in AZ b.",
       "highlight": "button:fly",
       "advanceWhen": {
-        "kind": "run-finished"
-      }
+        "kind": "level-complete"
+      },
+      "notYet": "The storm still got the better of it. CloudWatch's log on the right shows the minute things went wrong, and the objectives show what is missing. Put that right, then fly the kites again."
     },
     {
       "id": "wrap",
       "text": "AZ a went down, and Felix's reading is still on: the fleet carried on in AZ b, the database failed over, and its security group still knew the app tier.",
       "pulse": ["group-size:asg"],
       "advanceWhen": {
-        "kind": "level-complete"
+        "kind": "acknowledged"
       }
     }
   ],

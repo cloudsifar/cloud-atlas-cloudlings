@@ -136,15 +136,16 @@
       "text": "Fly the kites and watch the net beneath the load balancer: the Core rule set catches the hidden script, and the rate-based rule catches the flood. Click any kite to follow it through the edge, the security group, the listener and WAF.",
       "highlight": "button:fly",
       "advanceWhen": {
-        "kind": "run-finished"
-      }
+        "kind": "level-complete"
+      },
+      "notYet": "Not yet: an attack got through, or a visitor was turned away. The objectives on the right show which. Click that kite: its log shows every layer it passed. Which one should have decided differently? Put that right, then fly again."
     },
     {
       "id": "wrap",
       "text": "Each attack stopped at the [layer that can see it](card:concept-defence-in-depth): the range at the subnet edge, the script and the flood in WAF. [VPC Flow Logs](card:vpc-flow-logs) would show the next range to block.",
       "pulse": ["network-acl:edge-acl"],
       "advanceWhen": {
-        "kind": "level-complete"
+        "kind": "acknowledged"
       }
     }
   ],

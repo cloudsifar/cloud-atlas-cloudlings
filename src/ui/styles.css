@@ -700,6 +700,14 @@ button.narrator-portrait.askable.open::after {
 .trace-card {
   width: 350px;
 }
+/* A log opens at the step that stopped the kite, which can be a long way down: whose log it
+   is, and the way to close it, stay in view (ADR 0071). */
+.trace-card .card-header {
+  position: sticky;
+  /* Over the card's own padding, so nothing shows above it. */
+  top: -10px;
+  z-index: 1;
+}
 /* Over the speaker whose kite it follows, it stops above its head, and scrolls: the speech
    bubble's pointer has to reach somebody the player can see (Simon, Level 12; ADR 0064). */
 .trace-card.above-speaker {
@@ -1119,6 +1127,15 @@ label.field input[type='number'] {
   padding: 0 22px 10px;
   background: var(--fill);
   border-bottom: 1.5px solid var(--ink);
+}
+/* However long the results are, the ways on from them are always in view (ADR 0071). */
+.fact-card.results .button-row {
+  position: sticky;
+  bottom: -18px;
+  margin: 10px -22px -18px;
+  padding: 10px 22px 14px;
+  background: var(--paper);
+  border-top: 1.5px solid var(--ink);
 }
 /* What the level taught, beside the field guide (ui.field-guide-book), once it has loaded. */
 .has-art-ui-field-guide-book .fact-card h4.learned {

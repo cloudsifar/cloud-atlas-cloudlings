@@ -6,15 +6,22 @@
 //   authenticate-cognito and authenticate-oidc actions work only on HTTPS listeners; a
 //   visitor who is not signed in is sent to sign in (or refused) before any forwarding:
 //   https://docs.aws.amazon.com/elasticloadbalancing/latest/application/listener-authenticate-users.html
+// - The same page: once the visitor has signed in, the load balancer itself presents the code
+//   to the token endpoint, and its security groups and the VPC's network ACLs must allow that.
+// - Troubleshooting: it answers HTTP 500 when it can't. Rules for HTTPS 443 out and ephemeral
+//   ports in: https://repost.aws/knowledge-center/elb-configure-authentication-alb
 
 import { describe, expect, it } from 'vitest'
 import {
   evaluateFlow,
   failingStep,
+  scoreScene,
   validateScene,
   type Flow,
   type LoadBalancer,
+  type NetworkAcl,
   type Scene,
+  type SecurityGroupRule,
 } from '../../src/engine'
 import { byId, sceneWith, webRequest } from './fixtures'
 
@@ -72,6 +79,92 @@ describe('sign-in at the load balancer', () => {
       true,
     )
     expect(failingStep(evaluateFlow(gone, artist()))?.check).toBe('sign-in')
+  })
+
+  describe('and the load balancer’s own trip to Cognito (ADR 0071)', () => {
+    const toTargetsOnly: SecurityGroupRule[] = [
+      { ports: 'http', peer: { kind: 'cidr', cidr: '10.0.0.0/16' } },
+    ]
+    const withOutbound = (outbound: SecurityGroupRule[]) =>
+      withPool(true, (scene) => {
+        const alb = byId(scene.resources, 'alb') as LoadBalancer
+        for (const id of alb.securityGroupIds) byId(scene.securityGroups, id).outbound = outbound
+      })
+
+    it('locks everyone with an account out when its security group won’t let it ask', () => {
+      const result = evaluateFlow(withOutbound(toTargetsOnly), artist())
+      expect(result.outcome).toBe('blocked')
+      const failed = failingStep(result)
+      expect(failed?.check).toBe('security-group')
+      expect(failed?.leg).toBe('sign-in-request')
+      expect(failed?.at).toEqual({ kind: 'resource', id: 'alb' })
+      expect(failed?.refusedBy?.direction).toBe('outbound')
+      expect(failed?.explanation).toMatch(/no outbound rule allowing HTTPS 443 to Amazon Cognito/)
+      expect(failed?.explanation).toMatch(/HTTP 500/)
+      // Nothing was forwarded: no target was even chosen.
+      expect(result.trace.some((step) => step.check === 'target-selection')).toBe(false)
+    })
+
+    it('still turns a stranger away at the sign-in page, which needs no rule', () => {
+      const failed = failingStep(evaluateFlow(withOutbound(toTargetsOnly), stranger()))
+      expect(failed?.check).toBe('sign-in')
+    })
+
+    it('lets them in once HTTPS 443 may leave, and shows the trip', () => {
+      const scene = withOutbound([...toTargetsOnly, { ports: 'https', peer: { kind: 'anywhere' } }])
+      const result = evaluateFlow(scene, artist())
+      expect(result.outcome).toBe('delivered')
+      const trip = result.trace.filter((step) => step.leg.startsWith('sign-in'))
+      expect(trip.map((step) => `${step.leg} ${step.check}`)).toEqual([
+        'sign-in-request security-group',
+        'sign-in-request nacl',
+        'sign-in-request sign-in',
+        'sign-in-response nacl',
+      ])
+      // The rule is one the visitors rely on, so least privilege has nothing against it.
+      const about = (judged: Scene, flow: Flow) =>
+        scoreScene(judged, [{ flow, result: evaluateFlow(judged, flow) }], [], {
+          judgeOutbound: true,
+        }).filter((finding) => finding.message.includes('HTTPS 443 to anywhere'))
+      expect(about(scene, artist())).toEqual([])
+      // Without sign-in, nothing needs it.
+      const open = structuredClone(scene)
+      delete (byId(open.resources, 'alb') as LoadBalancer).signInUserPoolId
+      expect(about(open, artist())).toHaveLength(1)
+    })
+
+    it('needs its subnet’s network ACL to let it out, and the answer back in', () => {
+      const guarded = (change: (acl: NetworkAcl) => void) =>
+        withPool(true, (scene) => {
+          const alb = byId(scene.resources, 'alb') as LoadBalancer
+          const anywhere = { kind: 'anywhere' } as const
+          const inside = { kind: 'cidr', cidr: '10.0.0.0/16' } as const
+          const acl: NetworkAcl = {
+            id: 'edge',
+            name: 'edge-acl',
+            inbound: [
+              { number: 100, action: 'allow', peer: anywhere, ports: 'https' },
+              { number: 110, action: 'allow', peer: anywhere, ports: 'ephemeral' },
+            ],
+            outbound: [
+              { number: 100, action: 'allow', peer: anywhere, ports: 'ephemeral' },
+              { number: 110, action: 'allow', peer: inside, ports: 'http' },
+              { number: 120, action: 'allow', peer: anywhere, ports: 'https' },
+            ],
+          }
+          change(acl)
+          scene.networkAcls.push(acl)
+          for (const subnet of scene.subnets)
+            if (alb.subnetIds.includes(subnet.id)) subnet.networkAclId = 'edge'
+        })
+      const stop = (change: (acl: NetworkAcl) => void) => {
+        const step = failingStep(evaluateFlow(guarded(change), artist()))
+        return step && [step.leg, step.check, step.explanation.includes('HTTP 500')]
+      }
+      expect(stop(() => {})).toBe(undefined)
+      expect(stop((acl) => void acl.outbound.pop())).toEqual(['sign-in-request', 'nacl', true])
+      expect(stop((acl) => void acl.inbound.pop())).toEqual(['sign-in-response', 'nacl', true])
+    })
   })
 
   it('leaves health checks alone: sign-in is for visitors, not the load balancer', () => {

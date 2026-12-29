@@ -538,6 +538,32 @@ describe('predicates about attaching and scaling a group', () => {
     expect(can({ min: 2, max: 2, scaling: { targetCpuPercent: 50 } })).toBe(false)
   })
 
+  it('group-keeps-one-per-zone needs a minimum of one instance for each zone it spans', () => {
+    const keeps = (overrides: Partial<AutoScalingGroup>) =>
+      evaluatePredicate(sceneWithGroup(overrides), [], {
+        kind: 'group-keeps-one-per-zone',
+        groupId: 'asg',
+        zones: 2,
+      })
+    expect(keeps({ subnetIds: ['private-a', 'private-b'], min: 2 })).toBe(true)
+    expect(keeps({ subnetIds: ['private-a', 'private-b'], min: 1 })).toBe(false)
+    expect(keeps({ subnetIds: ['private-a'], min: 2 })).toBe(false)
+  })
+
+  it('group-has-room-for counts the kites its largest fleet can hold, by size', () => {
+    const holds = (overrides: Partial<AutoScalingGroup>) =>
+      evaluatePredicate(sceneWithGroup(overrides), [], {
+        kind: 'group-has-room-for',
+        groupId: 'asg',
+        kites: 40,
+      })
+    // Room for 5, 10 and 20 kites an instance.
+    expect(holds({ size: 'small', max: 8 })).toBe(true)
+    expect(holds({ size: 'small', max: 7 })).toBe(false)
+    expect(holds({ size: 'medium', max: 4 })).toBe(true)
+    expect(holds({ size: 'large', max: 2 })).toBe(true)
+  })
+
   it('none-of holds only when none of its predicates do', () => {
     const scene = sceneWithGroup()
     const targets = (targetId: string) =>

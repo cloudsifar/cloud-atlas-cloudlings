@@ -2,7 +2,7 @@
   "id": 10,
   "slug": "shared-ground",
   "title": "Shared Ground",
-  "concept": "An EBS volume belongs to one instance in one zone, so servers behind a load balancer cannot share it. An EFS file system can be mounted by servers in every zone at once, each through a mount target in its own zone, over NFS (TCP 2049): out through the servers' security group, in through the mount target's. Files already on the servers' own disks stay there until each server copies them across. And an app only the studio should see signs people in first: the load balancer checks an Amazon Cognito user pool before it forwards.",
+  "concept": "An EBS volume belongs to one instance in one zone, so servers behind a load balancer cannot share it. An EFS file system can be mounted by servers in every zone at once, each through a mount target in its own zone, over NFS (TCP 2049): out through the servers' security group, in through the mount target's. Files already on the servers' own disks stay there until each server copies them across. And an app only the studio should see signs people in first: the load balancer checks an Amazon Cognito user pool before it forwards, which takes a rule of its own: out to Cognito over HTTPS 443.",
   "guidance": "hints",
   "professor": "asks",
   "judgeOutboundRules": true,
@@ -101,7 +101,6 @@
     {
       "id": "investigate",
       "text": "From here I will leave you to figure it out. Click an artist who came back empty-handed and follow the kite: the trace names what stopped it, and where. Fix that and fly again, until every artist gets their frame. The hints are there if you need them.",
-      "highlight": "button:fly",
       "advanceWhen": {
         "kind": "run-finished",
         "predicate": {
@@ -129,10 +128,18 @@
       }
     },
     {
-      "id": "wrap",
-      "text": "Only the studio's own artists get in now, and they all see the same files. [EFS](card:efs-file-system) keeps one folder, with a mount target in each zone; [Cognito](card:cognito-user-pool) signs people in before the load balancer forwards.",
+      "id": "locked-out",
+      "text": "The stranger is stopped at the sign-in page. But the artists are locked out too: they sign in, then get an HTTP 500 error. Signing in takes one more journey, and the load balancer makes it itself. Click an artist and follow the kite to where it stopped. Put that right, then fly.",
       "advanceWhen": {
         "kind": "level-complete"
+      },
+      "notYet": "Not yet: the objectives on the right show what is still missing. If an artist is locked out, the log names the security group that refused, where the load balancer was trying to go, and on which port. Let that out, and no more than that. Then fly again."
+    },
+    {
+      "id": "wrap",
+      "text": "Only the studio's own artists get in now, and they all see the same files. [EFS](card:efs-file-system) keeps one folder that servers in every zone share. [Cognito](card:cognito-user-pool) signs people in before the load balancer forwards, and the load balancer may ask it who they are.",
+      "advanceWhen": {
+        "kind": "acknowledged"
       }
     }
   ],
@@ -238,9 +245,10 @@
         ],
         "outbound": [
           {
-            "ports": "all",
+            "ports": "http",
             "peer": {
-              "kind": "anywhere"
+              "kind": "security-group",
+              "securityGroupId": "sg-app"
             }
           }
         ]
@@ -599,10 +607,10 @@
       "objectiveId": "same-files",
       "nudge": "Click an artist who came back with nothing and follow the kite: which check stopped it, and whose rule was it?",
       "pointer": {
-        "text": "An NFS connection (TCP 2049) needs a rule at each end: out through the servers' security group, and in through the mount target's. And the morning's files stay on each server's own disk until that server copies them across.",
+        "text": "An NFS connection (TCP 2049) needs a rule at each end: out through the servers' security group, and in through the mount target's. And the morning's files stay on each server's own disk until that server copies them across. Later, once visitors sign in, the load balancer needs a way out too, to ask Cognito who they are.",
         "highlight": "resource:asset-a"
       },
-      "nearAnswer": "On ec2-app-sg, add an outbound rule: NFS 2049 to efs-sg. On efs-sg, add an inbound rule: NFS 2049 from ec2-app-sg. On each server's card, tick the copy of its disk into studio-files. For the third star, give the file system a mount target in Private subnet B on its card."
+      "nearAnswer": "On ec2-app-sg, add an outbound rule: NFS 2049 to efs-sg. On efs-sg, add an inbound rule: NFS 2049 from ec2-app-sg. On each server's card, tick the copy of its disk into studio-files. If the artists are locked out once they sign in, add an outbound rule on alb-sg: HTTPS 443 to anywhere, which is where Cognito is. For the third star, give the file system a mount target in Private subnet B on its card."
     },
     {
       "objectiveId": "only-artists",
@@ -611,7 +619,7 @@
         "text": "A load balancer can make every visitor sign in before it forwards anything: an Amazon Cognito user pool keeps the accounts, and the HTTPS listener checks them.",
         "highlight": "resource:alb"
       },
-      "nearAnswer": "Drag the studio-artists user pool from the tray into the top band of the sky. Then, on the load balancer's card, set Sign-in to studio-artists."
+      "nearAnswer": "Drag the studio-artists user pool from the tray into the top band of the sky. Then, on the load balancer's card, set Sign-in to studio-artists. The load balancer has to reach Cognito itself, so its security group, alb-sg, needs an outbound rule: HTTPS 443 to anywhere."
     }
   ],
   "factCards": [
@@ -728,6 +736,12 @@
             "peer": {
               "kind": "security-group",
               "securityGroupId": "sg-app"
+            }
+          },
+          {
+            "ports": "https",
+            "peer": {
+              "kind": "anywhere"
             }
           }
         ]

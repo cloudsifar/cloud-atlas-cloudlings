@@ -62,7 +62,6 @@ import {
   cabinetSpots,
   captionRoom,
   centreOf,
-  cidrLabelRect,
   cloudlingPosition,
   contains,
   databaseCaptionSide,
@@ -355,6 +354,66 @@ export type Snap = { kiteId: string; at: Point; startedAt: number }
 /** How long a snapped string takes to fall away (brief, Section 6: "the snapped string when a breach is fixed"). */
 export const SNAP_DURATION = 1500
 
+/**
+ * Where each caption of the frame has been written so far, so that a kite's marker can put
+ * its words where there are none yet (`clearOf`). Emptied as each frame begins.
+ */
+const written = new WeakMap<CanvasRenderingContext2D, Rect[]>()
+
+/**
+ * Whether the frame is lettered for the night: pale ink with a dark edge, where the day has
+ * dark ink with a pale one. By Level 11's night the smallest captions could hardly be read.
+ */
+let lampLit = false
+/** How dark it has to be: past the height of dusk (light.ts). */
+const LAMPS_ON = 0.5
+
+const nightInks = new Map<string, string>()
+/** An ink of the day, as pale as the night needs it, keeping its colour. */
+export function nightInk(ink: string): string {
+  const known = nightInks.get(ink)
+  if (known !== undefined) return known
+  const parts = /^#(..)(..)(..)$/.exec(ink)
+  if (!parts) return ink
+  const [red, green, blue] = parts.slice(1).map((part) => parseInt(part, 16)) as [
+    number,
+    number,
+    number,
+  ]
+  // Towards white, far enough to read; an ink that is nearly grey goes further.
+  const strong = Math.max(red, green, blue) - Math.min(red, green, blue) > 60
+  const peak = Math.max(red, green, blue, 1)
+  const pale = [red, green, blue].map((part) => {
+    const bright = (part / peak) * 255
+    return Math.round(bright + (255 - bright) * (strong ? 0.55 : 0.8))
+  })
+  const made = `#${pale.map((part) => part.toString(16).padStart(2, '0')).join('')}`
+  nightInks.set(ink, made)
+  return made
+}
+
+/** The place words would take up, written as `caption` writes them. */
+function captionRect(
+  context: CanvasRenderingContext2D,
+  text: string,
+  x: number,
+  y: number,
+  size: number,
+  align: 'left' | 'right',
+): Rect {
+  const width = captionWidth(context, text, size)
+  return { x: align === 'left' ? x : x - width, y: y - size / 2 - 1, width, height: size + 2 }
+}
+
+/** How much of `rect` other captions already cover, in square pixels. */
+function coveredBy(context: CanvasRenderingContext2D, rect: Rect): number {
+  return (written.get(context) ?? []).reduce((sum, other) => {
+    const wide = Math.min(rect.x + rect.width, other.x + other.width) - Math.max(rect.x, other.x)
+    const high = Math.min(rect.y + rect.height, other.y + other.height) - Math.max(rect.y, other.y)
+    return sum + Math.max(0, wide) * Math.max(0, high)
+  }, 0)
+}
+
 function caption(
   context: CanvasRenderingContext2D,
   text: string,
@@ -369,9 +428,9 @@ function caption(
   context.textBaseline = 'middle'
   // A paper-coloured halo keeps hand-lettered captions legible over the sky.
   context.lineWidth = 3
-  context.strokeStyle = 'rgba(246, 239, 220, 0.85)'
+  context.strokeStyle = lampLit ? 'rgba(14, 20, 46, 0.85)' : 'rgba(246, 239, 220, 0.85)'
   context.lineJoin = 'round'
-  context.fillStyle = colour
+  context.fillStyle = lampLit ? nightInk(colour) : colour
   // Zone and subnet letters are bold, as everywhere (letterSegments): laid out piece by
   // piece from the left, halos first so none covers a neighbour's letters.
   const measure = (at: number) =>
@@ -392,6 +451,7 @@ function caption(
   const start =
     align === 'center' ? x - total / 2 : align === 'right' || align === 'end' ? x - total : x
   context.textAlign = 'left'
+  written.get(context)?.push({ x: start, y: y - size / 2 - 1, width: total, height: size + 2 })
   for (const pass of ['halo', 'ink'] as const) {
     let cursor = start
     for (const piece of pieces) {
@@ -719,19 +779,22 @@ function drawContainers(context: CanvasRenderingContext2D, model: SkyViewModel):
   context.setLineDash([])
   context.lineWidth = 1
   context.beginPath()
-  context.moveTo(vpc.x + vpc.width - 74, vpc.y - 11)
-  context.lineTo(vpc.x + vpc.width - 48, vpc.y)
+  // From the caption to the border. One that has moved to clear another has no room for it.
+  const { vpcLabel } = layout
+  if (vpcLabel.x + vpcLabel.width === vpc.x + vpc.width - 82) {
+    context.moveTo(vpc.x + vpc.width - 74, vpc.y - 11)
+    context.lineTo(vpc.x + vpc.width - 48, vpc.y)
+  }
   context.stroke()
   context.restore()
   // The address range can be clicked to learn what the /16 means: dotted underline and an "i".
   const cidrText = `VPC ${scene.vpc.cidr}`
-  const cidrRect = cidrLabelRect(layout.vpc)
-  const cidrRight = cidrRect.x + cidrRect.width - 18
+  const cidrRight = vpcLabel.x + vpcLabel.width - 18
   caption(context, cidrText, cidrRight, vpc.y - 14, 13, 'right')
   context.save()
   context.font = `13px ${CAPTION_FONT}`
   const cidrWidth = context.measureText(cidrText).width
-  context.strokeStyle = 'rgba(61, 58, 72, 0.6)'
+  context.strokeStyle = lampLit ? 'rgba(214, 220, 240, 0.7)' : 'rgba(61, 58, 72, 0.6)'
   context.lineWidth = 1
   context.setLineDash([2, 2])
   context.beginPath()
@@ -741,7 +804,7 @@ function drawContainers(context: CanvasRenderingContext2D, model: SkyViewModel):
   context.setLineDash([])
   context.beginPath()
   context.arc(cidrRight + 10, vpc.y - 14, 6.5, 0, Math.PI * 2)
-  context.fillStyle = 'rgba(246, 239, 220, 0.95)'
+  context.fillStyle = lampLit ? 'rgba(14, 20, 46, 0.85)' : 'rgba(246, 239, 220, 0.95)'
   context.fill()
   context.stroke()
   context.restore()
@@ -1096,24 +1159,71 @@ function drawPadlock(context: CanvasRenderingContext2D, x: number, y: number): v
   context.restore()
 }
 
-function drawSunRays(
-  context: CanvasRenderingContext2D,
-  centre: Point,
-  radius: number,
-  strength: number,
-): void {
+/**
+ * Where the rays of a changed cloud start, and which way each points: all round it, just
+ * outside its edge, however long it is. They used to stand on a circle as wide as the cloud's
+ * longest side, which for a fleet across both zones threw them over the whole sky (Simon's
+ * "peculiar" glitch on Level 5, 29 December 2026).
+ */
+export function sunRays(rect: Rect): { from: Point; towards: Point }[] {
+  const centre = centreOf(rect)
+  const long = Math.max(rect.width, rect.height) > 2.2 * Math.min(rect.width, rect.height)
+  if (!long) {
+    // Round a cloud of ordinary shape, ten rays on an ellipse.
+    return Array.from({ length: 10 }, (_, ray) => {
+      const angle = (ray / 10) * Math.PI * 2
+      const towards = { x: Math.cos(angle), y: Math.sin(angle) }
+      return {
+        from: {
+          x: centre.x + towards.x * (rect.width / 2 + 2),
+          y: centre.y + towards.y * (rect.height / 2 + 2),
+        },
+        towards,
+      }
+    })
+  }
+  // Along the sides of a long one, about one every 60 pixels, and out from its corners.
+  const rays: { from: Point; towards: Point }[] = []
+  const across = Math.max(1, Math.round(rect.width / 60))
+  const down = Math.max(1, Math.round(rect.height / 60))
+  for (const side of [-1, 1]) {
+    for (let index = 0; index < across; index++) {
+      const x = rect.x + ((index + 0.5) / across) * rect.width
+      rays.push({
+        from: { x, y: centre.y + side * (rect.height / 2 + 4) },
+        towards: { x: 0, y: side },
+      })
+    }
+    for (let index = 0; index < down; index++) {
+      const y = rect.y + ((index + 0.5) / down) * rect.height
+      rays.push({
+        from: { x: centre.x + side * (rect.width / 2 + 4), y },
+        towards: { x: side, y: 0 },
+      })
+    }
+    for (const end of [-1, 1])
+      rays.push({
+        from: {
+          x: centre.x + side * (rect.width / 2 + 2),
+          y: centre.y + end * (rect.height / 2 + 2),
+        },
+        towards: { x: side * Math.SQRT1_2, y: end * Math.SQRT1_2 },
+      })
+  }
+  return rays
+}
+
+function drawSunRays(context: CanvasRenderingContext2D, rect: Rect, strength: number): void {
   // Rays make the "change took effect" cue readable without relying on its gold colour.
   context.save()
   context.strokeStyle = `rgba(214, 160, 30, ${0.8 * strength})`
   context.lineWidth = 2
   context.lineCap = 'round'
-  for (let ray = 0; ray < 10; ray++) {
-    const angle = (ray / 10) * Math.PI * 2
-    const inner = radius * 0.75
-    const outer = radius * (0.95 + 0.25 * strength)
+  const length = 10 + 10 * strength
+  for (const { from, towards } of sunRays(rect)) {
     context.beginPath()
-    context.moveTo(centre.x + Math.cos(angle) * inner, centre.y + Math.sin(angle) * inner * 0.7)
-    context.lineTo(centre.x + Math.cos(angle) * outer, centre.y + Math.sin(angle) * outer * 0.7)
+    context.moveTo(from.x, from.y)
+    context.lineTo(from.x + towards.x * length, from.y + towards.y * length)
     context.stroke()
   }
   context.restore()
@@ -1657,8 +1767,7 @@ function drawClouds(
     const started = model.sunlightStartedAt[resource.id]
     const age = started === undefined ? Infinity : time - started
     const sunlight = age < SUNLIGHT_DURATION ? Math.sin((age / SUNLIGHT_DURATION) * Math.PI) : 0
-    if (sunlight > 0)
-      drawSunRays(context, centreOf(rect), Math.max(rect.width, rect.height) * 0.62, sunlight)
+    if (sunlight > 0) drawSunRays(context, jarOver(scene, layout, resource.id) ?? rect, sunlight)
 
     context.save()
     // Dark, smoky edges, so "compromised" does not depend on the red tint alone: the
@@ -1833,7 +1942,14 @@ function drawCloudCaptions(
       }
     } else if (resource.kind === 'efs-file-system') {
       // On the mist itself, so nothing hangs below the mid band.
-      caption(context, `${resource.name} · EFS`, centreOf(rect).x, y + rect.height / 2 + 4, 12)
+      const words = `${resource.name} · EFS`
+      caption(
+        context,
+        words,
+        mistNameX(context, model, resource, words),
+        y + rect.height / 2 + 4,
+        12,
+      )
     } else if (resource.kind === 'ebs-volume') {
       caption(context, `${resource.name} · EBS`, centreOf(rect).x + 4, y + rect.height + 9, 10)
     } else if (resource.kind === 'cloudwatch-alarm') {
@@ -1965,6 +2081,39 @@ function drawNettedNames(context: CanvasRenderingContext2D, model: SkyViewModel)
   }
 }
 
+/**
+ * How far below a cloud its captions reach (drawCloudCaptions): its name, and the line under
+ * it for some. Nought for one whose name is beside it, or on it.
+ */
+function captionsBelow(model: SkyViewModel, id: string): number {
+  const { scene, layout } = model
+  const resource = scene.resources.find((each) => each.id === id)
+  const rect = layout.clouds[id]
+  if (!resource || !rect || nettedBy(scene, resource)) return 0
+  const half = 7
+  switch (resource.kind) {
+    case 'rds-database':
+    case 'efs-file-system':
+    case 'waf-web-acl':
+    case 'cloudwatch-alarm':
+      return 0
+    case 'ebs-volume':
+      return 9 + half
+    case 'auto-scaling-group':
+      return (isAttached(scene, id) ? 9 : 22) + half
+    default: {
+      const name = resource.kind === 's3-bucket' ? 12 : 'securityGroupIds' in resource ? 16 : 10
+      const twoLines =
+        encryptionCaption(scene, resource) !== null ||
+        SERVICE_CAPTIONS[resource.kind] !== undefined ||
+        resource.kind === 'cognito-user-pool' ||
+        resource.kind === 'kms-key'
+      const compromised = model.compromisedIds.includes(id)
+      return name + (twoLines ? 14 : 0) + (compromised ? 14 : 0) + half
+    }
+  }
+}
+
 function drawHighlight(context: CanvasRenderingContext2D, model: SkyViewModel): void {
   for (const highlight of model.highlights) {
     const [kind, id] = highlight.split(':')
@@ -1976,11 +2125,14 @@ function drawHighlight(context: CanvasRenderingContext2D, model: SkyViewModel): 
           : undefined
     if (!rect) continue
     const pulse = model.reducedMotion ? 0 : Math.sin(model.time / 260) * 3
+    // Round the cloud's name as well: the frame used to run straight through it.
+    const names = kind === 'resource' ? captionsBelow(model, id ?? '') : 0
+    const framed = { ...rect, height: rect.height + Math.max(0, names + 5 - 12) }
     context.save()
     context.strokeStyle = '#c86a1c'
     context.lineWidth = 3
     context.setLineDash([10, 6])
-    roundedRectPath(context, rect, 20, 12 + pulse)
+    roundedRectPath(context, framed, 20, 12 + pulse)
     context.stroke()
     context.restore()
   }
@@ -2036,18 +2188,29 @@ function marker(
   context.restore()
   if (!label) return
   // A blocked red kite's label goes to the left, so it never sits on top of a green
-  // kite's label at the same cloud.
-  if (kind === 'blocked') caption(context, label, at.x - 12, at.y - 12, 12, 'right', '#255c31')
-  else
-    caption(
-      context,
-      label,
-      at.x + 12,
-      at.y - 12,
-      12,
-      'left',
-      kind === 'fail' ? '#8c1f1f' : '#255c31',
-    )
+  // kite's label at the same cloud. If other words are there already ("AWS WAF · shop-web-acl"
+  // under "Block Public Access: blocked", Level 8), the first place round the mark that is
+  // clear, or failing that the clearest.
+  const [near, far] =
+    kind === 'blocked' ? (['right', 'left'] as const) : (['left', 'right'] as const)
+  const spots = [-12, 14, -26, 28, -40, 42].flatMap((dy) =>
+    [near, far].map((align) => ({ align, x: at.x + (align === 'left' ? 12 : -12), y: at.y + dy })),
+  )
+  let best = spots[0]!
+  let least = Infinity
+  // A number, on a kite the player follows step by step, stays beside its mark.
+  for (const spot of /^\d+$/.test(label) ? [] : spots) {
+    const rect = captionRect(context, label, spot.x, spot.y, 12, spot.align)
+    if (rect.x < SKY.left || rect.x + rect.width > SKY.right) continue
+    const covered = coveredBy(context, rect)
+    if (covered < least) {
+      least = covered
+      best = spot
+    }
+    if (covered === 0) break
+  }
+  const colour = kind === 'fail' ? '#8c1f1f' : '#255c31'
+  caption(context, label, best.x, best.y, 12, best.align, colour)
 }
 
 // ---------------------------------------------------------------------------
@@ -2536,6 +2699,36 @@ function drawMountTargets(
     context.restore()
     caption(context, mountTargetCaption(subnet), x + 11, middle + 1, 10, 'left')
   }
+}
+
+/**
+ * Where a file system's name goes on its mist: the middle, unless a mount target's own caption
+ * is there (Level 11's narrower VPC, where the second began under the end of the name). Then
+ * in the middle of the room before it.
+ */
+function mistNameX(
+  context: CanvasRenderingContext2D,
+  { scene, layout }: SkyViewModel,
+  fileSystem: EfsFileSystem,
+  words: string,
+): number {
+  const middle = centreOf(layout.clouds[fileSystem.id]!).x
+  const half = captionRect(context, words, 0, 0, 12, 'left').width / 2
+  const ends = fileSystem.mountTargets.flatMap((target) => {
+    const cell = layout.subnets[target.subnetId]
+    const subnet = scene.subnets.find((each) => each.id === target.subnetId)
+    if (!cell || !subnet) return []
+    const from = mountTargetX(cell) - 7
+    const { width } = captionRect(context, mountTargetCaption(subnet), 0, 0, 10, 'left')
+    return [{ from, to: from + 18 + width }]
+  })
+  const next = ends.find((each) => each.from < middle + half + 4 && each.to > middle)
+  if (!next) return middle
+  const before = Math.max(
+    layout.clouds[fileSystem.id]!.x,
+    ...ends.filter((each) => each.to <= next.from).map((each) => each.to),
+  )
+  return Math.min(middle, (before + next.from) / 2)
 }
 
 const mountTargetCaption = (subnet: { availabilityZone: string }) =>
@@ -3115,8 +3308,12 @@ function drawCrowdStream(
   const origin = { x: (SKY.left + WEATHER_STATION.x) / 2, y: SKY.groundY - 102 }
   const stream = crowdStream(frame.tick, model.scene, model.layout, origin)
   const seconds = model.reducedMotion ? 0 : model.runTime / 1000
+  // Kites on the move, so only while they are: once they have landed the flight's clock reads
+  // Infinity, whose remainder is NaN, and each dot was left standing at the end of its road
+  // (Level 5's two blue dots, 29 December 2026).
+  const moving = Number.isFinite(model.runTime)
   const dots = (path: Point[], count: number, colour: string) => {
-    if (path.length < 2 || count <= 0) return
+    if (!moving || path.length < 2 || count <= 0) return
     const length = path.slice(1).reduce((sum, point, index) => {
       const from = path[index]!
       return sum + Math.hypot(point.x - from.x, point.y - from.y)
@@ -4369,6 +4566,8 @@ export type SkyHits = { kites: Record<string, Point> }
 
 export function drawSky(context: CanvasRenderingContext2D, model: SkyViewModel): SkyHits {
   const hits: SkyHits = { kites: {} }
+  written.set(context, [])
+  lampLit = model.minutesOfDay !== null && lightAt(model.minutesOfDay).night >= LAMPS_ON
   const theme = REGION_THEMES[model.level.region]
   drawBackdrop(context, theme, model.level.region)
   drawLight(context, model)

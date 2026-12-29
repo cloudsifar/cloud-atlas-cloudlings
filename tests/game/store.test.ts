@@ -230,15 +230,23 @@ describe('the flight that completes a level stays on show', () => {
       const arrivals = level.population
         .filter((kite) => kite.appearsAt !== undefined)
         .map((kite) => level.narration.findIndex((step) => step.id === kite.appearsAt))
-      const from = Math.min(level.narration.length - 1, ...arrivals)
+      const completing = level.narration.findIndex(
+        (step) => step.advanceWhen.kind === 'level-complete',
+      )
+      const from = Math.min(completing, ...arrivals)
       const narration = level.narration.slice(from)
       const store = createStore({ ...level, narration })
       store.applyEdit(() => structuredClone(level.referenceSolution))
-      // One flight per remaining step, until the flight that completes the level.
-      for (let flight = 0; flight < narration.length; flight++) {
-        store.startRun()
-        store.finishRun()
-        if (store.getState().narrationIndex === narration.length) break
+      // One flight per remaining step, until the flight that completes the level; then past
+      // the closing words, which are there to read (ADR 0071).
+      for (let turn = 0; turn < narration.length; turn++) {
+        const step = narration[store.getState().narrationIndex]
+        if (step === undefined) break
+        if (step.advanceWhen.kind === 'acknowledged') store.acknowledgeNarration()
+        else {
+          store.startRun()
+          store.finishRun()
+        }
       }
       expect(store.getState().narrationIndex).toBe(narration.length)
       expect(store.getState().lastRunIsCurrent).toBe(true)

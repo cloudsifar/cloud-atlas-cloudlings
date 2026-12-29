@@ -7,7 +7,12 @@
 // networkAcls, iam, s3); this file only puts them in the order AWS applies them.
 
 import { expandAutoScalingGroups } from './autoScaling'
-import { addressInSubnet, S3_ENDPOINT_ADDRESS, SSM_ENDPOINT_ADDRESS } from './address'
+import {
+  addressInSubnet,
+  COGNITO_ENDPOINT_ADDRESS,
+  S3_ENDPOINT_ADDRESS,
+  SSM_ENDPOINT_ADDRESS,
+} from './address'
 import {
   findResource,
   findResourceOfKind,
@@ -298,6 +303,10 @@ function evaluateInternetToLoadBalancer(
       : []),
   ])
   if (!reachedLoadBalancer) return { outcome: 'blocked', trace }
+  if (loadBalancer.signInUserPoolId !== undefined) {
+    const known = runChecks(trace, signInExchangeChecks(scene, loadBalancer, nodeSubnet))
+    if (!known) return { outcome: 'blocked', trace }
+  }
 
   // Healthy target selection.
   const selection = selectTarget(scene, loadBalancer, nodeSubnet, Math.floor(sequence / nodeCount))
@@ -474,9 +483,91 @@ function signInStep(scene: Scene, loadBalancer: LoadBalancer, flow: Flow): Trace
     result: flow.signedIn ? 'pass' : 'fail',
     ruleRef,
     explanation: flow.signedIn
-      ? `"${loadBalancer.name}" sends the visitor to sign in with "${pool.name}" (Amazon Cognito) first. They have an account and sign in, so the load balancer forwards the request, with who they are.`
+      ? `"${loadBalancer.name}" sends the visitor to sign in with "${pool.name}" (Amazon Cognito) first. They have an account, sign in, and come back with a code from Cognito.`
       : `"${loadBalancer.name}" sends the visitor to sign in with "${pool.name}" (Amazon Cognito) first. The Cloudling has no account there, so it never gets past the sign-in page, and the request never reaches the servers.`,
   })
+}
+
+/**
+ * AWS behaviour modelled (ADR 0071): a visitor comes back from the sign-in page with a code,
+ * and the load balancer itself takes it to Cognito's token endpoint, over HTTPS 443, to learn
+ * who they are before it forwards anything. Its security group and its subnet's network ACL
+ * must let that out, and the answer back in. If they don't, every visitor who signs in gets
+ * an HTTP 500 error, and one without an account is still turned away at the sign-in page.
+ *
+ * - https://docs.aws.amazon.com/elasticloadbalancing/latest/application/listener-authenticate-users.html
+ * - https://repost.aws/knowledge-center/elb-configure-authentication-alb ("HTTP 500")
+ *
+ * The way out is the node's own public subnet, whose route to the Internet Gateway the
+ * kite's arrival has already checked.
+ */
+function signInExchangeChecks(
+  scene: Scene,
+  loadBalancer: LoadBalancer,
+  nodeSubnet: Subnet,
+): PendingCheck[] {
+  const poolId = loadBalancer.signInUserPoolId!
+  const pool = findResourceOfKind(scene, 'cognito-user-pool', poolId)
+  const cognito: ConnectionPeer = {
+    ip: COGNITO_ENDPOINT_ADDRESS,
+    securityGroupIds: [],
+    description: "Amazon Cognito's endpoints",
+  }
+  const saying = (before: string, step: TraceStep): TraceStep => ({
+    ...step,
+    explanation: `${before} ${step.explanation}${
+      step.result === 'fail'
+        ? " So the sign-in can't finish, and the visitor gets an HTTP 500 error."
+        : ''
+    }`,
+  })
+  return [
+    () =>
+      saying(
+        `Before it forwards anything, "${loadBalancer.name}" takes that code to Amazon Cognito itself, to learn who signed in: a connection of its own, out on HTTPS 443.`,
+        makeStep(
+          'sign-in-request',
+          atResource(loadBalancer.id),
+          'security-group',
+          evaluateSecurityGroups(
+            scene,
+            loadBalancer.securityGroupIds,
+            'outbound',
+            cognito,
+            HTTPS_PORT,
+          ),
+        ),
+      ),
+    () =>
+      saying(
+        `The connection leaves "${nodeSubnet.name}" for Amazon Cognito (${COGNITO_ENDPOINT_ADDRESS}).`,
+        naclStep(
+          scene,
+          nodeSubnet,
+          'outbound',
+          COGNITO_ENDPOINT_ADDRESS,
+          HTTPS_PORT,
+          'sign-in-request',
+        ),
+      ),
+    () =>
+      makeStep('sign-in-request', atResource(poolId), 'sign-in', {
+        result: 'pass',
+        explanation: `"${pool?.name ?? poolId}" takes the code and says who signed in.`,
+      }),
+    () =>
+      saying(
+        `Cognito's answer comes back into "${nodeSubnet.name}" on an ephemeral port.`,
+        naclStep(
+          scene,
+          nodeSubnet,
+          'inbound',
+          COGNITO_ENDPOINT_ADDRESS,
+          REPRESENTATIVE_EPHEMERAL_PORT,
+          'sign-in-response',
+        ),
+      ),
+  ]
 }
 
 function listenerStep(loadBalancer: LoadBalancer, port: number): TraceStep {

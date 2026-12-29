@@ -267,6 +267,9 @@ only the S3 access decision applies.
   `validateScene` reports a group whose settings break minimum ≤ desired ≤ maximum,
   and the fleet card keeps them in that order as the player edits (`setGroupSettings`
   in `src/game/edits.ts`).
+  Level 5's narrator waits for three of its settings (ADR 0071): a policy with room to grow
+  (`group-can-scale`), a minimum of one instance in each zone (`group-keeps-one-per-zone`) and a
+  maximum that can carry the rush (`group-has-room-for`, from the size's capacity).
 - **AWS references.**
   [Auto Scaling groups](https://docs.aws.amazon.com/autoscaling/ec2/userguide/auto-scaling-groups.html),
   [scaling limits: desired capacity lies between minimum and maximum](https://docs.aws.amazon.com/autoscaling/ec2/userguide/asg-capacity-limits.html),
@@ -636,6 +639,17 @@ instanceIds}`.
 
     Health checks are not affected.
 
+  - **The load balancer's own journey to Cognito** (ADR 0071). After the `sign-in` check passes,
+    and before a target is chosen, the load balancer asks Cognito who signed in. That is a new
+    connection, on two legs of its own (`sign-in-request`, `sign-in-response`):
+    - out through the load balancer's security groups, HTTPS 443 to Cognito;
+    - out through its node's subnet's network ACL, and the answer back in on an ephemeral port;
+    - no check on the way back at the security group, which is stateful.
+
+    Cognito's addresses are public, so the peer is a stand-in (`COGNITO_ENDPOINT_ADDRESS`,
+    52.94.0.30) that only an address range can match, never a security group. A refusal on
+    either leg blocks the kite, and the visitor gets an HTTP 500 error.
+
   - **Validation.** The pool must exist, and the listener must be HTTPS.
   - **Edits.** Setting the listener to HTTP drops the sign-in, and so does removing the
     pool.
@@ -643,8 +657,14 @@ instanceIds}`.
 - **AWS reference.**
   [Authenticate users using an Application Load Balancer](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/listener-authenticate-users.html).
   It covers the OIDC or Cognito user pool authenticate action, HTTPS listeners only, and
-  unauthenticated requests sent to sign in or denied. Tokyo is among the Regions.
-- **Code.** `signInStep` in `src/engine/flow.ts`; `setSignIn` and `signInsWith` in
+  unauthenticated requests sent to sign in or denied. It also says that the load balancer's
+  security groups and its VPC's network ACLs must allow outbound access to the user pool's
+  endpoints. Tokyo is among the Regions.
+  [Troubleshoot your Application Load Balancers](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/load-balancer-troubleshooting.html)
+  gives the HTTP 500 error when they don't, and AWS re:Post's
+  [article on the same errors](https://repost.aws/knowledge-center/elb-configure-authentication-alb)
+  says the same.
+- **Code.** `signInStep` and `signInExchangeChecks` in `src/engine/flow.ts`; `setSignIn` and `signInsWith` in
   `src/game/edits.ts`.
 - **Tests.** `tests/engine/sign-in.test.ts`.
 

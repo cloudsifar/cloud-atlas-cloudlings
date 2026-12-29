@@ -24,6 +24,7 @@ import {
   setRoute,
   validSubnetsFor,
 } from '../../src/game/edits'
+import { portOfJourney } from '../../src/game/labels'
 import { layoutScene, SKY } from '../../src/game/layout'
 import { createStore, readyToFly, type Store } from '../../src/game/store'
 import { LEVELS, populationAt } from '../../src/levels'
@@ -112,6 +113,7 @@ describe('Level 9 played through', () => {
     )
     run = fly(store)
     expect(kiteRun(run, 'operator')?.result.outcome).toBe('delivered')
+    expect(portOfJourney(kiteRun(run, 'operator')!, store.getState().scene)).toBe(22)
     // The probe knocks at the bastion and edge-acl turns it away.
     expect(kiteRun(run, 'red-probe')?.result.outcome).toBe('blocked')
     expect(store.getState().scene).toEqual(level.narrationCheckpoints?.['app-sg'])
@@ -177,6 +179,10 @@ describe('Level 9 played through', () => {
     )
     run = fly(store)
     expect(kiteRun(run, 'operator')?.result.outcome).toBe('delivered')
+    // The log says which port he used: HTTPS 443, for a session never touches SSH. It said
+    // "port 22", which is what the level is there to be rid of (29 December 2026).
+    expect(portOfJourney(kiteRun(run, 'operator')!, store.getState().scene)).toBe(443)
+    expect(portOfJourney(kiteRun(run, 'red-probe')!, store.getState().scene)).toBe(22)
     // A session works with the bastion still there; the door is still open, though.
     expect(run.objectives.find((objective) => objective.id === 'no-ssh-in')?.met).toBe(false)
 

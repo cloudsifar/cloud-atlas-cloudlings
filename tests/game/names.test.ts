@@ -96,14 +96,16 @@ describe('each chapter’s cast', () => {
 
   it('brings Frankfurt’s cast back through its chapter (ADR 0040)', () => {
     expect(firstNames('skyway')).toEqual(['Lena', 'Felix'])
-    expect(firstNames('crowd-day')).toEqual(['Hannah', 'Jonas'])
+    // The other two in the queue are known by what they are (Simon, 29 December 2026).
+    expect(firstNames('crowd-day')).toEqual(['Hannah', 'Jonas', 'Visitor A', 'Visitor B'])
     expect(firstNames('storm-front')).toEqual(['Lena', 'Hannah', 'Jonas', 'Felix'])
   })
 
   it('gathers all four in Level 6: the couple from Level 4 joins the couple from Level 5 (ADR 0046)', () => {
     // Simon: "all 4 German cloudling characters are present in level 6".
     const finale = firstNames('storm-front')
-    for (const name of [...firstNames('skyway'), ...firstNames('crowd-day')])
+    const cast = [...firstNames('skyway'), ...firstNames('crowd-day')]
+    for (const name of cast.filter((each) => !each.startsWith('Visitor ')))
       expect(finale, name).toContain(name)
     // And none of Level 6's regulars is left anonymous.
     const level = LEVELS.find((candidate) => candidate.slug === 'storm-front')

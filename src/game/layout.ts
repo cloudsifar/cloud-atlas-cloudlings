@@ -341,6 +341,8 @@ export type SceneLayout = {
   subnets: Record<string, Rect>
   /** The rectangle of every cloud, by resource id. */
   clouds: Record<string, Rect>
+  /** The VPC's address range above its top border, which opens the CIDR card (`cidrLabelRect`). */
+  vpcLabel: Rect
 }
 
 /** Kinds whose caption isn't the plain centred name under the cloud (render.ts). */
@@ -675,7 +677,7 @@ function computeLayout(scene: Scene, extras: SkyExtras): SceneLayout {
     }
   })
 
-  return { vpc, subnets, clouds }
+  return { vpc, subnets, clouds, vpcLabel: cidrLabelRect(vpc, ...topCaptions(scene, clouds)) }
 }
 
 /**
@@ -727,11 +729,57 @@ export const contains = (rect: Rect, point: Point): boolean =>
   point.y <= rect.y + rect.height
 
 /**
- * The VPC's address-range caption above its top border ("VPC 10.0.0.0/16" and its
- * "i"). Clicking it opens the CIDR card.
+ * Where the captions of the top band's clouds can be: the second line that some have under
+ * their name, level with the VPC's address range, and the names just above it.
  */
-export function cidrLabelRect(vpc: Rect = SKY.vpc): Rect {
-  return { x: vpc.x + vpc.width - 250, y: vpc.y - 26, width: 168, height: 22 }
+function topCaptions(scene: Scene, clouds: Record<string, Rect>): [Rect[], Rect[]] {
+  const top = scene.resources.flatMap((resource) => {
+    const cloud = clouds[resource.id]
+    return cloud && cloud.y + cloud.height < SKY.high.bottom ? [{ resource, cloud }] : []
+  })
+  const under = (cloud: Rect, down: number, width: number): Rect => ({
+    x: cloud.x + cloud.width / 2 - width / 2,
+    y: cloud.y + cloud.height + down,
+    width,
+    height: 14,
+  })
+  return [
+    top
+      .filter(({ resource: { kind } }) => kind === 'cognito-user-pool' || kind === 'kms-key')
+      .map(({ cloud }) => under(cloud, 16, 136)),
+    top.map(({ resource, cloud }) => under(cloud, 3, resource.name.length * 6.6)),
+  ]
+}
+
+/**
+ * The VPC's address-range caption above its top border ("VPC 10.0.0.0/16" and its
+ * "i"), near the right-hand end. Where another caption is already on that line (Level 11's
+ * user pool, over a narrower VPC), it moves along the border to the nearest clear place,
+ * clear of the names just above that line too if it can be.
+ */
+export function cidrLabelRect(
+  vpc: Rect = SKY.vpc,
+  taken: readonly Rect[] = [],
+  names: readonly Rect[] = [],
+): Rect {
+  const at = (x: number): Rect => ({ x, y: vpc.y - 26, width: 168, height: 22 })
+  // The words are at the right-hand end of the area that can be clicked.
+  const clear = (label: Rect, of: readonly Rect[]) =>
+    of.every(
+      (each) =>
+        each.y > label.y + label.height ||
+        each.y + each.height < label.y ||
+        each.x >= label.x + label.width + 4 ||
+        each.x + each.width <= label.x + 46,
+    )
+  const usual = at(vpc.x + vpc.width - 250)
+  if (clear(usual, taken)) return usual
+  const others: Rect[] = []
+  for (let shift = 4; shift < vpc.width; shift += 4)
+    for (const label of [at(usual.x - shift), at(usual.x + shift)])
+      if (label.x >= vpc.x - 40 && label.x + label.width <= vpc.x + vpc.width + 40)
+        if (clear(label, taken)) others.push(label)
+  return others.find((label) => clear(label, names)) ?? others[0] ?? usual
 }
 
 /**
@@ -1031,17 +1079,23 @@ export function dropZones(
           },
         },
       ]
-    case 'high':
+    case 'high': {
+      // The whole top band up to the S3 column, though a column beside the VPC has made the
+      // VPC narrower: Level 11 refused a role dropped at the band's right-hand end, and said
+      // that it belonged in the high band (29 December 2026).
+      const left = Math.min(layout.vpc.x, SKY.vpc.x)
+      const right = Math.max(layout.vpc.x + layout.vpc.width, SKY.vpc.x + SKY.vpc.width)
       return [
         {
           rect: {
-            x: layout.vpc.x,
+            x: left,
             y: SKY.high.top,
-            width: layout.vpc.width,
+            width: right - left,
             height: SKY.high.bottom - SKY.high.top,
           },
         },
       ]
+    }
     case 'mid':
       // The mid band inside the VPC: an Auto Scaling group spans both private subnets.
       return [

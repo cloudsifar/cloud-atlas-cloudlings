@@ -1,8 +1,8 @@
 // Player-facing names for the engine's check kinds. Kept in one place so the
 // sky, the trace inspector and the hints all use the same words.
 
-import type { CheckKind, FlowOutcome } from '../engine'
-import type { Kite } from '../levels'
+import type { CheckKind, FlowOutcome, Scene } from '../engine'
+import type { Kite, KiteRun } from '../levels'
 
 export const CHECK_LABELS: Record<CheckKind, string> = {
   route: 'Route',
@@ -54,13 +54,31 @@ const KIND_NAMES: Record<Kite['kind'], string> = {
 }
 
 /**
+ * The port a kite's journey really used. An admin who sets out for a server's SSH port and
+ * is given a session by Session Manager instead never touches it: that runs over HTTPS 443
+ * (Level 9; https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager.html).
+ */
+export function portOfJourney({ kite, result }: KiteRun, scene: Scene): number {
+  const bySession = result.trace.some(
+    ({ at }) =>
+      at.kind === 'resource' &&
+      scene.resources.some((each) => each.id === at.id && each.kind === 'session-manager'),
+  )
+  return bySession ? 443 : kite.port
+}
+
+/**
  * The trace inspector's heading and small print for a kite. A named Cloudling's heading
  * leads with its name ("Aoi: uploads key frame 12"); an unnamed one keeps its kite's colour.
  */
-export function traceTitles(kite: Kite, landed: string): { heading: string; subtitle: string } {
+export function traceTitles(
+  kite: Kite,
+  landed: string,
+  port = kite.port,
+): { heading: string; subtitle: string } {
   const kind = KIND_NAMES[kite.kind]
   // A kite that flies at a minute of the crowd's run says which (ADR 0046).
-  const where = `${kite.ip} · port ${kite.port}${kite.payload === 'malicious' ? ' · malicious payload' : ''}${kite.atMinute !== undefined ? ` · minute ${kite.atMinute}` : ''}`
+  const where = `${kite.ip} · port ${port}${kite.payload === 'malicious' ? ' · malicious payload' : ''}${kite.atMinute !== undefined ? ` · minute ${kite.atMinute}` : ''}`
   if (!kite.name) return { heading: `${kind}: ${landed}`, subtitle: `From ${where}` }
   const { first, role } = splitName(kite.name)
   const lead = role

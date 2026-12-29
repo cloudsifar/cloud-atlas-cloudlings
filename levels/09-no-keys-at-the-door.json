@@ -190,7 +190,7 @@
     },
     {
       "id": "temptation",
-      "text": "Locked out: every rule names the old address. This is where people widen the rule to anywhere - just for today - and today lasts for years. Session Manager needs no open port at all, so there is no address to keep up with.",
+      "text": "Locked out: the rules that let the admin in name the old address. This is where people widen the rule to anywhere - just for today - and today lasts for years. Session Manager needs no open port at all, so there is no address to keep up with.",
       "advanceWhen": {
         "kind": "acknowledged"
       }
@@ -276,32 +276,24 @@
       "text": "A session, and no inbound port. Now close the door: remove the bastion host, then every rule that still mentions SSH, on edge-acl and on ec2-app-sg. Then fly.",
       "highlight": "resource:bastion",
       "advanceWhen": {
-        "kind": "run-finished",
+        "kind": "level-complete",
         "predicate": {
-          "kind": "all-of",
+          "kind": "none-of",
           "predicates": [
             {
-              "kind": "security-groups-closed-to",
-              "ports": "ssh"
-            },
-            {
-              "kind": "none-of",
-              "predicates": [
-                {
-                  "kind": "resource-exists",
-                  "resourceId": "bastion"
-                }
-              ]
+              "kind": "resource-exists",
+              "resourceId": "bastion"
             }
           ]
         }
-      }
+      },
+      "notYet": "Not closed yet. Is the bastion host gone? Does any rule still mention SSH? And do the visitors and the admin still get through? The objectives on the right show what is missing. Put that right, then fly again."
     },
     {
       "id": "wrap",
       "text": "No keys at the door: no open port, no bastion, no key to lose and no address to keep up with. IAM decides who may start a session, and [CloudTrail records each one](card:cloudtrail). What a real account adds: [Session Manager in the real world](card:session-manager-real-world).",
       "advanceWhen": {
-        "kind": "level-complete"
+        "kind": "acknowledged"
       }
     }
   ],

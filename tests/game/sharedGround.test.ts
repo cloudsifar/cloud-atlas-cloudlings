@@ -34,7 +34,7 @@ import {
 } from '../../src/game/edits'
 import { sharedFolderReachable } from '../../src/engine'
 import { layoutScene, SKY } from '../../src/game/layout'
-import { createStore, type Store } from '../../src/game/store'
+import { createStore, narrationTextFor, type Store } from '../../src/game/store'
 import { filesSavedBefore, landedLabel, LEVELS, populationAt, runLevel } from '../../src/levels'
 
 const level = LEVELS.find((candidate) => candidate.slug === 'shared-ground')
@@ -204,29 +204,44 @@ describe('Level 10 played through', () => {
     edit((scene) => placeFromPalette(scene, entry('studio-artists')))
     edit((scene) => setSignIn(scene, 'alb', 'studio-artists'))
     run = fly(store)
+    // The stranger is stopped, and so are the artists (ADR 0071): they sign in, but the load
+    // balancer's group lets it reach only the servers, so it can't ask Cognito who they are.
+    expect(stop(run, 'red-1')?.check).toBe('sign-in')
+    for (const id of ARTISTS) {
+      expect(outcomes(run)[id]).toBe('blocked')
+      expect(stop(run, id)?.check).toBe('security-group')
+      expect(stop(run, id)?.at).toEqual({ kind: 'resource', id: 'alb' })
+      expect(stop(run, id)?.explanation).toMatch(/alb-sg.*HTTPS 443 to Amazon Cognito.*HTTP 500/)
+    }
+    expect(stepId(store)).toBe('locked-out')
+    expect(run.stars.works).toBe(false)
+    // Flying again without a change moves nothing on, and he says where to look.
+    fly(store)
+    expect(stepId(store)).toBe('locked-out')
+    expect(narrationTextFor(store.getState())).toMatch(/^Not yet/)
+
+    // Everything out, anywhere, works, but it's more than the job needs. Least privilege
+    // judges outbound rules from this level on (ADR 0024); and efs-sg kept AWS's default
+    // outbound rule, which a mount target never uses.
+    const letOut = (ports: 'all' | 'https') =>
+      edit((scene) =>
+        addSecurityGroupRule(scene, 'sg-alb', 'outbound', { ports, peer: { kind: 'anywhere' } }),
+      )
+    letOut('all')
+    run = fly(store)
     const safe = {
       ...Object.fromEntries(ARTISTS.map((id) => [id, 'delivered'])),
       'red-1': 'blocked',
     }
     expect(outcomes(run)).toEqual(safe)
-    expect(stop(run, 'red-1')?.check).toBe('sign-in')
     expect(stepId(store)).toBe('wrap')
-
-    // Least privilege judges outbound rules from this level on (ADR 0024): the load
-    // balancer's group still sends everything anywhere, and efs-sg kept AWS's default
-    // outbound rule, which a mount target never uses.
     expect(run.stars).toEqual({ works: true, leastPrivilege: false, wellArchitected: false })
     expect(run.findings.map((finding) => finding.message)).toEqual([
       'Security group "alb-sg" allows all traffic out to anywhere (0.0.0.0/0) where one port would do.',
       'Security group "efs-sg" has an outbound rule that no friendly kite needs: All traffic to anywhere (0.0.0.0/0). Security groups are stateful: replies need no outbound rule.',
     ])
-    edit((scene) => removeSecurityGroupRule(scene, 'sg-alb', 'outbound', 0))
-    edit((scene) =>
-      addSecurityGroupRule(scene, 'sg-alb', 'outbound', {
-        ports: 'http',
-        peer: { kind: 'security-group', securityGroupId: 'sg-app' },
-      }),
-    )
+    edit((scene) => removeSecurityGroupRule(scene, 'sg-alb', 'outbound', 1))
+    letOut('https')
     edit((scene) => removeSecurityGroupRule(scene, 'sg-efs', 'outbound', 0))
     run = fly(store)
     expect(outcomes(run)).toEqual(safe)
@@ -240,6 +255,22 @@ describe('Level 10 played through', () => {
     expect(route('green-3')).toBe('mount target in this zone')
     expect(run.stars).toEqual({ works: true, leastPrivilege: true, wellArchitected: true })
     expect(store.getState().scene).toEqual(level.referenceSolution)
+  })
+
+  it('doesn’t send a player who saw the outbound rule coming round again', () => {
+    const store = createStore({
+      ...level,
+      narration: level.narration.slice(level.narration.findIndex((step) => step.id === 'leak')),
+      initialScene: level.referenceSolution,
+    })
+    expect(store.getState().level.narration.map((step) => step.id)).toEqual([
+      'leak',
+      'locked-out',
+      'wrap',
+    ])
+    fly(store)
+    // Nobody was ever locked out, so he doesn't say that they were.
+    expect(narrationTextFor(store.getState())).toBe(level.narration.at(-1)!.text)
   })
 
   it('gives every artist words for after the flight, for both jobs', () => {

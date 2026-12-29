@@ -577,7 +577,7 @@
       "text": "Fly the kites and follow the flight path. The night plays fast, and slows down when something happens. The weather station counts a seat sold for each booking kite answered (a real booking takes several requests), and says what's going wrong.",
       "highlight": "button:fly",
       "advanceWhen": {
-        "kind": "run-finished",
+        "kind": "level-complete",
         "predicate": {
           "kind": "all-of",
           "predicates": [
@@ -591,7 +591,7 @@
           ]
         }
       },
-      "notYet": "The night didn't hold up: some visitors got nothing. The weather station showed when; click Aoi's kite, or open the weather station's log, to see why. Fix that, then fly the kites again."
+      "notYet": "Something is still wrong: the objectives on the right show what. If visitors got nothing, the weather station shows when; click Aoi's kite, or open the weather station's log, to see why. Fix that, then fly the kites again."
     },
     {
       "id": "morning",
@@ -611,7 +611,7 @@
       "id": "finale",
       "text": "That's the festival, and the last level of the atlas. You began with one load balancer over N. Virginia, and you have just opened a whole festival to the world. Well done.",
       "advanceWhen": {
-        "kind": "level-complete"
+        "kind": "acknowledged"
       }
     }
   ],
@@ -839,7 +839,7 @@
       "object": "full-film-2160p.mp4",
       "port": 443,
       "payload": "clean",
-      "name": "The anonymous Cloudling",
+      "name": "Anonymous",
       "look": "akane-hooded",
       "label": "asks the edge for full-film-2160p.mp4",
       "says": "A preview? I want the whole film. Let's try full-film-2160p.mp4.",

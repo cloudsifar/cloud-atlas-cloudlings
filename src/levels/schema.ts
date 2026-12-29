@@ -239,8 +239,13 @@ export type NarrationTrigger =
    * step can say "add this rule and fly", and the next one explain what the flight showed.
    */
   | { kind: 'run-finished'; predicate?: Predicate }
-  /** The kites have flown and every objective was met. Use this before a step that congratulates. */
-  | { kind: 'level-complete' }
+  /**
+   * The latest flight, of the sky as it is now, met every objective, and the `predicate` held
+   * in it if there is one. A flight before this step began counts, as long as nothing has
+   * changed since. Every level's closing words come after this one (ADR 0071): what they say
+   * is only true of a flight that did it.
+   */
+  | { kind: 'level-complete'; predicate?: Predicate }
 
 export type NarrationStep = {
   id: string
@@ -259,7 +264,8 @@ export type NarrationStep = {
   pulse?: string[]
   advanceWhen: NarrationTrigger
   /**
-   * Only on a step that waits for a flight with a predicate: what the narrator says
+   * Only on a step that waits for a flight with a predicate, or for the level to be
+   * complete: what the narrator says
    * instead of `text` once the kites have flown in this step without doing what it asked.
    * `text` says what to build; this says that something is still in the way and where to
    * look (Kaito's kite, whose log names the stop). It must still tell the player to fly.
@@ -349,6 +355,13 @@ export const PULSE_SECTIONS = [
 ] as const
 
 /**
+ * Figures a narrator step may quote from a night of frames (Level 11's morning): the rows in
+ * the frame log, the results saved, and what was set aside in a dead-letter queue ("frame
+ * 312", or "6 frames"). Only steps after a night begins may quote them.
+ */
+export const FRAME_FIGURES = ['frames-logged', 'thumbnails-saved', 'frames-set-aside'] as const
+
+/**
  * Figures a narrator step may quote from the last flight, written `{seats-sold}` in its
  * text (Level 12's morning): the seats booked before the app failed, the visitors who got
  * the back-soon page, the preview's views and terabytes from the edge, and how many times
@@ -356,6 +369,7 @@ export const PULSE_SECTIONS = [
  * true. Only steps from the level's `crowdFrom` step on may quote them.
  */
 export const NARRATION_FIGURES = [
+  ...FRAME_FIGURES,
   'seats-sold',
   'back-soon-visitors',
   'preview-views',

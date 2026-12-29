@@ -494,6 +494,12 @@ Running log. Newest state first; updated at the end of every milestone.
     there. Still to see on Simon's screen: whether the "See results" button is noticed without the
     dimmed screen, whether his hints say too much or too little, and how the ending feels in the
     levels where all three stars come at once.
+35. **Honest endings, Level 10's new lesson and clearer captions** (ADR 0071, 29 December 2026).
+    Checked in tests for every level. In headless Chromium: Level 10 played from its opening sky,
+    through the lock-out, to three stars; Level 5 with a failed flight and a good one; Levels 7 and
+    8 with a wrong setting; Levels 9, 11 and 12 flown with the finished sky. Still to see on Simon's
+    screen: whether Level 10's lock-out can be worked out from the log alone, and whether the
+    pale captions suit his Tokyo night painting.
 
 ## Known issues
 
@@ -523,14 +529,11 @@ Running log. Newest state first; updated at the end of every milestone.
 - Level 6: the load balancer is one cloud across both zones, so in the storm only its
   left half is greyed; its node in AZ a is out of service, which the CloudWatch log and
   the trace say in words.
-- **A level can be finished before its last narrator step** (Simon, 30 November 2026;
-  ADR 0029). The results open on any flight where every objective is met. A player who
-  builds the answer straight away can finish Levels 1–9 and 11 on the first flight;
-  Level 10 can't, because its objectives depend on later steps. Level 11's evening no
-  longer counts (the night must be flown), and Level 12's bookings are judged on the
-  night. Awaiting Simon's choice: the results wait
-  until the narrator reaches the last step, and/or the player can page back and forward
-  through the steps already seen.
+- **The skyline hides Level 11's Internet Gateway in places** (29 December 2026). Simon is
+  thinking about it; nothing to do until he has.
+- Small wording faults seen while playing (29 December 2026), not fixed: "2 healthy target(s)";
+  "dead-letter-alarm watches nothing, not thumbnail-dlq"; a Cloudling whose bubble says "Click me"
+  when they have been clicked. Level 10's evening still has a daytime sky.
 
 - Level 9: the private route table is unlocked and starts with an S3 gateway endpoint
   route, which the player can remove but not add back (the level offers no gateway
@@ -562,6 +565,11 @@ or offline under `npm run offline:test` with `VITEST_MATCHERS` set to a `node_mo
 folder holding `chai` and `@vitest/expect` (Vitest's own matchers; ADR 0002 addendum),
 and the level has been played through in a browser. The stand-in alone has let a
 failure through before.
+
+**Done 29 December 2026: what playing Levels 5 to 11 to the end turned up (ADR 0071).** Professor
+Oktas closes a level only after a flight that completed it. Level 10 has a new last lesson: the
+load balancer needs its own way out to Cognito over HTTPS 443. Level 5's streaks and dots are gone,
+and captions no longer cover one another.
 
 **Done 29 December 2026: Professor Oktas first, then the results (ADR 0070).** The results open from
 his "See results" button, and he has something to say about every flight after that: where the next
@@ -2072,3 +2080,10 @@ Two places where the brief's wording was made more exact:
   long steps were shortened, so nothing he says has to be scrolled. Found on the way: the
   Cloudlings' closing lines in Levels 4 to 12 waited for a second flight. 1307 tests pass
   offline.
+- **Session 5, continued: no victory before it is won (29 December 2026, ADR 0071).** What playing
+  Levels 5 to 11 to the end turned up, put right. Professor Oktas closes a level only after a flight
+  that completed it, and the validator now refuses a level that ends any other way. Level 10 gains a
+  last lesson, the load balancer's own way out to Cognito. Level 5's yellow streaks were rays on
+  too large a circle, and its two blue dots were traffic drawn after the flight's clock had
+  stopped. Captions keep clear of one another, and are pale after dark. 1340 tests pass offline;
+  Prettier, the type check and ESLint are clean on Simon's machine.

@@ -33,8 +33,17 @@ import {
   WORDS_LIMIT,
 } from '../../src/game/lastWords'
 import { cloudlingPosition } from '../../src/game/layout'
-import { createStore, type Store } from '../../src/game/store'
-import { LEVELS, plainText, populationAt, runLevel, type Level, type Stars } from '../../src/levels'
+import { createStore, narrationTextFor, type Store } from '../../src/game/store'
+import {
+  LEVELS,
+  narrationFigures,
+  plainText,
+  populationAt,
+  runLevel,
+  type Level,
+  type Stars,
+  withFigures,
+} from '../../src/levels'
 import { openSky, withBrowser } from './skyRecorder'
 
 type Change = (scene: Scene) => void
@@ -125,6 +134,9 @@ function toTheEnd(level: Level, scene: Scene): Store {
   return store
 }
 const change = (store: Store, scene: Scene) => store.applyEdit(() => scene)
+/** The step that waits for the level to be complete. */
+const completingStep = (level: Level) =>
+  level.narration.findIndex((step) => step.advanceWhen.kind === 'level-complete')
 const saysIn = (store: Store, verdictIn = true) => lastWords(store.getState(), verdictIn)
 const starsOf = (store: Store) => store.getState().completions.at(-1)
 /** The name of what `loosen` opened, as the flight's finding has it. */
@@ -137,12 +149,35 @@ const looseIn = (store: Store) => {
 }
 const firstLevel = LEVELS[0]!
 
+describe('before the end of a level, after a flight that fell short', () => {
+  for (const level of LEVELS)
+    it(`Level ${level.id}: keeps his closing words to himself, and says what to look at`, () => {
+      // He used to announce that every kite had been answered when 34 of 40 had timed out
+      // (Level 5), and that the flood had been stopped as it compromised a server (Level 7).
+      const at = completingStep(level)
+      const narration = level.narration.slice(at)
+      const store = createStore({ ...level, narration, initialScene: solutionOf(level, BROKEN) })
+      const asked = narrationTextFor(store.getState())
+      for (let flight = 0; flight < 3; flight++) {
+        fly(store)
+        expect(store.getState().lastRun?.stars.works).toBe(false)
+        expect(store.getState().narrationIndex).toBe(0)
+        const says = narrationTextFor(store.getState())
+        if (level.id > 3) expect(says).toBe(level.narration[at]!.notYet)
+        else expect(says).toBe(asked)
+        expect(resultsToHand(store.getState(), true)).toBe(false)
+      }
+    })
+})
+
 describe('Professor Oktas after the end of every level', () => {
   for (const level of LEVELS) {
     const { hint, earned } = level.stars.wellArchitected
     const without = WITHOUT_THE_THIRD[level.id]
     const short = () => solutionOf(level, without!)
-    const closing = level.narration.at(-1)!.text
+    // Level 11's quotes the night just flown: see tests/game/rainOnDemand.test.ts.
+    const closing = (store: Store) =>
+      withFigures(level.narration.at(-1)!.text, narrationFigures(store.getState().lastRun!))
     const loose = loosen(level)
 
     if (without)
@@ -155,7 +190,7 @@ describe('Professor Oktas after the end of every level', () => {
         })
 
         // His closing words, whole, before any results; which are his to offer.
-        expect(saysIn(store)).toEqual({ words: closing, pose: 'pleased' })
+        expect(saysIn(store)).toEqual({ words: closing(store), pose: 'pleased' })
         expect(resultsToHand(store.getState(), true)).toBe(true)
         expect(standing(store.getState())).toEqual({ stars: '★★☆', note: '1 star still to earn' })
 

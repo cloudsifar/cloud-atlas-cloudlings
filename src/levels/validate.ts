@@ -18,6 +18,7 @@ import { textSegments } from './markup'
 import { goalParts, MAX_DONE_LENGTH, MAX_POINTER_LENGTH } from './professor'
 import {
   MAX_CROWD,
+  FRAME_FIGURES,
   NARRATION_FIGURES,
   PROFESSOR_TONES,
   PULSE_SECTIONS,
@@ -491,6 +492,8 @@ export function validateLevel(value: unknown, knownFactCardIds: string[]): strin
   // the crowd, so there is a night to quote.
   const crowdStep =
     level.crowdFrom === undefined ? 0 : level.narration.findIndex((s) => s.id === level.crowdFrom)
+  const lastNight = level.pipeline?.nights.at(-1)?.fromStep
+  const nightStep = level.narration.findIndex((s) => s.id === lastNight)
   level.narration.forEach((step, index) => {
     for (const field of ['text', 'notYet'] as const) {
       const words = step[field]
@@ -498,7 +501,12 @@ export function validateLevel(value: unknown, knownFactCardIds: string[]): strin
       for (const [, name] of words.matchAll(/\{([a-z-]+)\}/g)) {
         if (!(NARRATION_FIGURES as readonly string[]).includes(name ?? ''))
           errors.push(`narration[${index}].${field}: there is no figure "{${name}}"`)
-        else if (level.crowd === undefined || crowdStep < 0 || index <= crowdStep)
+        else if ((FRAME_FIGURES as readonly string[]).includes(name ?? '')) {
+          if (nightStep < 0 || index <= nightStep)
+            errors.push(
+              `narration[${index}].${field}: "{${name}}" quotes a night of frames, so it needs a step after one begins (pipeline.nights)`,
+            )
+        } else if (level.crowd === undefined || crowdStep < 0 || index <= crowdStep)
           errors.push(
             `narration[${index}].${field}: "{${name}}" quotes the night, so it needs a step after the crowd's first (crowdFrom)`,
           )
@@ -557,15 +565,34 @@ export function validateLevel(value: unknown, knownFactCardIds: string[]): strin
           `stars.wellArchitected.${field}: links to a fact card "${segment.factCardId}" that does not exist`,
         )
   }
+  // Every level's closing words are only true of a flight that completed it, so they come
+  // after a step that waits for one, with nothing but steps to read in between (ADR 0071).
+  const waits = level.narration.reduce(
+    (last, step, index) => (step.advanceWhen.kind === 'acknowledged' ? last : index),
+    -1,
+  )
+  if (
+    level.narration.length > 0 &&
+    (level.narration[waits]?.advanceWhen.kind !== 'level-complete' ||
+      waits === level.narration.length - 1)
+  )
+    errors.push(
+      'narration: the last step the player has to do something in must wait for "level-complete", with the closing words, to be acknowledged, after it',
+    )
   // "Not yet" words are shown after a flight that fell short, so only a step that waits
-  // for a flight of a particular scene (a predicate) can have them (ADR 0031).
+  // for a flight of a particular scene (a predicate), or for the level to be complete, can
+  // have them (ADR 0031).
   level.narration.forEach((step, index) => {
     if (step.notYet === undefined) return
     if (typeof step.notYet !== 'string' || step.notYet.trim() === '')
       errors.push(`narration[${index}].notYet: expected the narrator's words`)
-    if (step.advanceWhen.kind !== 'run-finished' || step.advanceWhen.predicate === undefined)
+    const { advanceWhen } = step
+    if (
+      advanceWhen.kind !== 'level-complete' &&
+      (advanceWhen.kind !== 'run-finished' || advanceWhen.predicate === undefined)
+    )
       errors.push(
-        `narration[${index}].notYet: only a step that waits for a flight with a predicate can say "not yet"`,
+        `narration[${index}].notYet: only a step that waits for a flight with a predicate, or for the level to be complete, can say "not yet"`,
       )
   })
 

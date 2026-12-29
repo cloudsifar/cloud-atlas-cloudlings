@@ -228,6 +228,7 @@
     "body": "A user pool is a directory of the people who may sign in to an application: their accounts, passwords and sign-in settings. Cognito shows them a sign-in page and checks who they are, so the application never has to keep passwords itself.",
     "points": [
       "An Application Load Balancer can sign visitors in with a user pool before it forwards anything: an authenticate action on an HTTPS listener. Anyone without an account never reaches the servers.",
+      "The load balancer makes a journey of its own to finish each sign-in: out over HTTPS 443 to Cognito, to learn who the visitor is. Its security group and its subnets' network ACLs must let it out, and the answer back in. If they don't, visitors sign in and then get an HTTP 500 error.",
       "Authentication is who you are; authorisation is what you may do. Members can be put into groups, such as supervisors, which the application can read to decide what each person may do.",
       "A user pool can also let people sign in with a company directory or a social login, and can require multi-factor authentication."
     ],
@@ -243,6 +244,10 @@
       {
         "title": "Authenticate users with an Application Load Balancer",
         "url": "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/listener-authenticate-users.html"
+      },
+      {
+        "title": "Troubleshoot your Application Load Balancers: HTTP 500",
+        "url": "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/load-balancer-troubleshooting.html"
       }
     ],
     "atlasPage": "TODO(Simon)"

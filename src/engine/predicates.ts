@@ -11,6 +11,7 @@ import {
   deliveredShare,
   HEALTH_CHECK_TICKS,
   LAUNCH_TICKS,
+  REQUESTS_PER_TICK,
   type CrowdRecord,
   type TickRecord,
 } from './crowd'
@@ -66,6 +67,10 @@ export type Predicate =
   | { kind: 'targets-include'; loadBalancerId: string; targetId: string }
   /** The Auto Scaling group has a scaling policy and room to grow: its maximum is above its minimum. */
   | { kind: 'group-can-scale'; groupId: string }
+  /** The group never runs fewer instances than it has zones, and spans at least this many. */
+  | { kind: 'group-keeps-one-per-zone'; groupId: string; zones: number }
+  /** At its maximum, the group has room for this many kites at once. */
+  | { kind: 'group-has-room-for'; groupId: string; kites: number }
   /** None of these holds, e.g. neither fixed instance is a target any more. */
   | { kind: 'none-of'; predicates: Predicate[] }
   /** Every one of these holds, e.g. a network ACL rule in each direction. */
@@ -277,6 +282,16 @@ function selectRuns(runs: FlowRun[], selector: FlowSelector): FlowRun[] {
     : runs.filter((run) => selector.flowIds.includes(run.flow.id))
 }
 
+/** How many Availability Zones an Auto Scaling group's subnets span. */
+function zonesOfGroup(scene: Scene, groupId: string): number {
+  const group = findResourceOfKind(scene, 'auto-scaling-group', groupId)
+  return new Set(
+    (group?.subnetIds ?? []).map(
+      (id) => scene.subnets.find((subnet) => subnet.id === id)?.availabilityZone,
+    ),
+  ).size
+}
+
 function samePeer(first: SecurityGroupPeer, second: SecurityGroupPeer): boolean {
   return JSON.stringify(first) === JSON.stringify(second)
 }
@@ -354,14 +369,16 @@ export function evaluatePredicate(
       const group = findResourceOfKind(authoredScene, 'auto-scaling-group', predicate.groupId)
       return group !== undefined && group.scaling !== null && group.max > group.min
     }
-    case 'group-spans-zones': {
+    case 'group-spans-zones':
+      return zonesOfGroup(authoredScene, predicate.groupId) >= predicate.zones
+    case 'group-keeps-one-per-zone': {
       const group = findResourceOfKind(authoredScene, 'auto-scaling-group', predicate.groupId)
-      const zones = new Set(
-        (group?.subnetIds ?? []).map(
-          (id) => authoredScene.subnets.find((subnet) => subnet.id === id)?.availabilityZone,
-        ),
-      )
-      return group !== undefined && zones.size >= predicate.zones
+      const zones = zonesOfGroup(authoredScene, predicate.groupId)
+      return group !== undefined && zones >= predicate.zones && group.min >= zones
+    }
+    case 'group-has-room-for': {
+      const group = findResourceOfKind(authoredScene, 'auto-scaling-group', predicate.groupId)
+      return group !== undefined && group.max * REQUESTS_PER_TICK[group.size] >= predicate.kites
     }
     case 'database-multi-az':
       return (

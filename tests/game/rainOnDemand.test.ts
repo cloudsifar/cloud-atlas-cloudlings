@@ -51,7 +51,14 @@ import {
   type Rect,
 } from '../../src/game/layout'
 import { createStore, narrationTextFor, type Store } from '../../src/game/store'
-import { FACT_CARDS, LEVELS, nightAt, runLevel } from '../../src/levels'
+import {
+  FACT_CARDS,
+  LEVELS,
+  narrationFigures,
+  nightAt,
+  runLevel,
+  withFigures,
+} from '../../src/levels'
 
 const level = LEVELS.find((candidate) => candidate.slug === 'rain-on-demand')
 if (!level) throw new Error('Level 11 is missing')
@@ -490,8 +497,23 @@ describe('Level 11 played through', () => {
     expect(text('max-receives')).toContain('5 minutes on these queues')
     // The morning check.
     const stored = frames.filter((frame) => frame.storedAt['thumbnails-bucket'] !== undefined)
-    expect(text('morning')).toContain(
-      `${frames.length} rows in the frame log, ${stored.length} thumbnails`,
+    expect(withFigures(text('morning'), narrationFigures(run))).toContain(
+      `${frames.length} rows in the frame log, ${stored.length} thumbnails, and frame 312 set aside`,
+    )
+  })
+
+  it('counts the player’s own night in the morning, not the best one', () => {
+    // After 3 receives instead of 5, five good frames caught by the outage are set aside
+    // too. He used to announce 479 thumbnails and one frame all the same (29 December 2026).
+    const hasty = structuredClone(level.referenceSolution)
+    const queue = hasty.resources.find((resource) => resource.id === 'thumbnail-queue')
+    if (queue?.kind !== 'sqs-queue' || !queue.redrive) throw new Error('no redrive')
+    queue.redrive.maxReceiveCount = 3
+    const run = runLevel(level, hasty)
+    expect(run.stars.works).toBe(true)
+    const morning = level.narration.at(-1)!.text
+    expect(withFigures(morning, narrationFigures(run))).toContain(
+      '480 rows in the frame log, 474 thumbnails, and 6 frames set aside',
     )
   })
 

@@ -127,6 +127,8 @@ export function troubleOnShow(
 export function readyToFly(state: GameState): boolean {
   if (state.phase === 'flying' || state.lastRunIsCurrent) return false
   const trigger = state.level.narration[state.narrationIndex]?.advanceWhen
+  if (trigger?.kind === 'level-complete')
+    return completes(trigger, state.scene, rehearse(state.level, state.scene, state.narrationIndex))
   if (trigger?.kind !== 'run-finished' || trigger.predicate === undefined) return false
   const rehearsal = rehearse(state.level, state.scene, state.narrationIndex)
   return evaluatePredicate(
@@ -138,16 +140,36 @@ export function readyToFly(state: GameState): boolean {
   )
 }
 
+/** Did this run, of this sky, complete the level as the step asks (a `level-complete` trigger)? */
+function completes(
+  trigger: Extract<NarrationTrigger, { kind: 'level-complete' }>,
+  scene: Scene,
+  run: LevelRun,
+): boolean {
+  return (
+    run.objectives.every((objective) => objective.met) &&
+    (trigger.predicate === undefined ||
+      evaluatePredicate(
+        scene,
+        run.kiteRuns,
+        trigger.predicate,
+        run.crowd ?? null,
+        run.pipeline ?? null,
+      ))
+  )
+}
+
 /**
  * Whether the kites have flown in the current step without moving the narrator on: a
- * step that waits for a flight with a predicate, and a flight has finished since it began.
+ * step that waits for a flight with a predicate, or for the level to be complete, and a
+ * flight has finished since it began.
  * Had that flight satisfied it, the narrator would have moved on, so it fell short.
  */
 export function flownWithoutAdvancing(state: GameState): boolean {
   const trigger = state.level.narration[state.narrationIndex]?.advanceWhen
   return (
-    trigger?.kind === 'run-finished' &&
-    trigger.predicate !== undefined &&
+    (trigger?.kind === 'level-complete' ||
+      (trigger?.kind === 'run-finished' && trigger.predicate !== undefined)) &&
     state.runCount > state.narrationRunBaseline
   )
 }
@@ -222,11 +244,12 @@ export function createStore(level: Level): Store {
               )))
         )
       case 'level-complete':
+        // Whenever it was flown: a player who has done it all already isn't sent up again.
         return (
           state.phase !== 'flying' &&
-          state.runCount > state.narrationRunBaseline &&
+          state.lastRunIsCurrent &&
           state.lastRun !== null &&
-          state.lastRun.objectives.every((objective) => objective.met)
+          completes(trigger, state.scene, state.lastRun)
         )
     }
   }

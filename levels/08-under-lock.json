@@ -118,19 +118,16 @@
       "highlight": "resource:db",
       "pulse": ["database-encryption:db"],
       "advanceWhen": {
-        "kind": "run-finished",
-        "predicate": {
-          "kind": "database-encrypted",
-          "databaseId": "db"
-        }
-      }
+        "kind": "level-complete"
+      },
+      "notYet": "Not yet: the objectives on the right show what is still missing. Is the orders database encrypted, and does every visitor still get an answer? Click a kite that came back to see what stopped it. Put that right, then fly again."
     },
     {
       "id": "wrap",
       "text": "The receipts are closed to the internet, and both stores are [encrypted at rest](card:concept-encryption-at-rest): access control decides who reads, encryption protects the disks.",
       "pulse": ["database-encryption:db"],
       "advanceWhen": {
-        "kind": "level-complete"
+        "kind": "acknowledged"
       }
     }
   ],

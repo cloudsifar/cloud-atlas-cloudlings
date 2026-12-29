@@ -10,6 +10,7 @@ import {
   createSkyView,
   createStore,
   earnedMore,
+  flownWithoutAdvancing,
   layoutScene,
   skyExtrasOf,
   placeFromPalette,
@@ -50,6 +51,7 @@ import {
   renderStationLog,
   renderAdvisorReport,
   renderTraceInspector,
+  scrollToTheStop,
   type CrowdKiteChoice,
 } from './panels'
 
@@ -124,6 +126,11 @@ export function mountGameScreen(
   let trayDrag: { state: TrayDrag; resourceId: string | null } = { state: 'off', resourceId: null }
   /** A control to focus once the cards are redrawn (a redrawn card scrolls back to its top). */
   let focusAfterDraw: string | null = null
+  /**
+   * How far down the open kite's log is, and whose it is, on which flight: a redraw keeps
+   * the reader's place, and a newly opened log starts at what stopped the kite (ADR 0071).
+   */
+  let logPlace: { of: string; top: number } | null = null
   let active = true
   let previousPhase: GameState['phase'] = 'editing'
   /** Which go at the level the screen is showing (GameState.attempt). */
@@ -429,8 +436,13 @@ export function mountGameScreen(
       pendingRemoval = null
     const step = state.level.narration[state.narrationIndex]
     const highlights = step?.highlight === undefined ? [] : [step.highlight].flat()
+    // After a flight that fell short, flying again is not the next thing to do: the button
+    // points itself out once a change would get through (readyToFly).
+    const fellShort = flownWithoutAdvancing(state)
     const highlight =
-      highlights.find((item) => item.startsWith('palette:') || item === 'button:fly') ?? null
+      highlights.find(
+        (item) => item.startsWith('palette:') || (item === 'button:fly' && !fellShort),
+      ) ?? null
     const flying = state.phase === 'flying'
 
     sky.setHighlights(
@@ -681,6 +693,8 @@ export function mountGameScreen(
           draw()
         }),
       )
+    const logBefore = cardLayer.querySelector('.trace-card')
+    if (logBefore && logPlace) logPlace.top = logBefore.scrollTop
     redraw(cardLayer, ...floating)
     // A log over the Cloudling it follows stops above its head; and the Cloudling's bubble
     // keeps clear of the log.
@@ -691,6 +705,11 @@ export function mountGameScreen(
       const feet = cloudlingPosition(speaker.groundPosition)
       card.classList.toggle('above-speaker', standsUnderLog(feet, card.offsetLeft))
     }
+    if (card && kiteRun) {
+      const of = `${attempt}·${state.runCount}·${kiteRun.kite.id}`
+      if (logPlace?.of !== of) logPlace = { of, top: scrollToTheStop(card) }
+      card.scrollTop = logPlace.top
+    } else logPlace = null
     sky.setOpenCard(
       card && {
         x: card.offsetLeft,

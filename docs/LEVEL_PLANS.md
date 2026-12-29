@@ -491,6 +491,11 @@ In the evening a stranger comes looking for the unreleased short (ADR 0025).
   places the `studio-artists` user pool and sets the listener's Sign-in. The artists
   have accounts; the stranger never gets past the sign-in page. It is the level's
   second objective.
+- **The evening's second lesson: the load balancer's own way out** (ADR 0071, Simon, 29 December
+  2026). `alb-sg` starts with one outbound rule, HTTP 80 to the app servers' group. Once sign-in is
+  on, the stranger is stopped and so are the artists, with an HTTP 500 error, until the player
+  lets the load balancer out to Cognito over HTTPS 443. The narrator says a journey is missing and
+  the kite's log says which; neither names the rule before the player has looked.
 - **No custom network ACL.** The first version put `app-acl` on the private subnets,
   so the cross-zone mount was blocked. Opening it earned two stars, and then cost ★2
   once the mount target made the rules unnecessary. Simon found that incoherent

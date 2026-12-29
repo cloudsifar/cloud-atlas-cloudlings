@@ -144,7 +144,8 @@ describe('what a Cloudling says, and with which face', () => {
 
 describe('the level done', () => {
   it('is done once the narrator passes the step that waits for the level to be complete', () => {
-    // Level 1 has a step to read after it; Level 4 ends with it.
+    // Every level has its closing words to read after it (ADR 0071): Level 4 used to end
+    // with that step itself.
     const first = level(1)
     const completing = first.narration.findIndex(
       (step) => step.advanceWhen.kind === 'level-complete',
@@ -153,7 +154,8 @@ describe('the level done', () => {
     expect(levelDone(first, completing)).toBe(false)
     expect(levelDone(first, completing + 1)).toBe(true)
     const skyway = level(4)
-    expect(levelDone(skyway, skyway.narration.length - 1)).toBe(false)
+    expect(levelDone(skyway, skyway.narration.length - 2)).toBe(false)
+    expect(levelDone(skyway, skyway.narration.length - 1)).toBe(true)
     expect(levelDone(skyway, skyway.narration.length)).toBe(true)
   })
 })

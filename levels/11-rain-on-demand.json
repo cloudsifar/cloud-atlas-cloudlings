@@ -384,8 +384,22 @@
       "text": "Fly the kites and follow the flight path. The night plays fast, and slows down when something goes wrong. Then click Kaito and open the frames: which waited out the outage in thumbnail-queue, and what happened to frame 312?",
       "highlight": "button:fly",
       "advanceWhen": {
-        "kind": "run-finished"
-      }
+        "kind": "run-finished",
+        "predicate": {
+          "kind": "all-of",
+          "predicates": [
+            {
+              "kind": "pipeline-frames-recorded",
+              "tableId": "frame-log-table"
+            },
+            {
+              "kind": "pipeline-none-lost",
+              "throughFailure": true
+            }
+          ]
+        }
+      },
+      "notYet": "Some frames were lost in the night, or never reached the frame log. Click Kaito: his card lists every frame, and where each one stopped. Put that right, then fly the kites again."
     },
     {
       "id": "stuck",
@@ -414,31 +428,15 @@
       "text": "Drag in thumbnail-dlq. On thumbnail-queue's card, choose the redrive policy: the dead-letter queue, and after how many receives. Then drag in dead-letter-alarm and configure it on its card: watch thumbnail-dlq, threshold 1, publish to night-shift-topic, the locked topic that texts the night shift. Fly the kites.",
       "highlight": "palette:thumbnail-dlq",
       "advanceWhen": {
-        "kind": "run-finished",
-        "predicate": {
-          "kind": "all-of",
-          "predicates": [
-            {
-              "kind": "pipeline-frames-accounted",
-              "bucketId": "thumbnails-bucket"
-            },
-            {
-              "kind": "pipeline-frames-recorded",
-              "tableId": "frame-log-table"
-            },
-            {
-              "kind": "pipeline-none-lost",
-              "throughFailure": true
-            }
-          ]
-        }
-      }
+        "kind": "level-complete"
+      },
+      "notYet": "Some frames are still not accounted for, or the rest no longer works: the objectives on the right show which. Click Kaito, and his card lists where every frame ended the night. Does thumbnail-queue have a dead-letter queue to send frame 312 to? Put that right, then fly the kites again."
     },
     {
       "id": "morning",
-      "text": "Morning. The producer opens the check: 480 rows in the frame log, 479 thumbnails, and frame 312 set aside with its reason. No frame lost, no gap unexplained.",
+      "text": "Morning. The producer opens the check: {frames-logged} rows in the frame log, {thumbnails-saved} thumbnails, and {frames-set-aside} set aside for someone to look at. No frame lost, no gap unexplained.",
       "advanceWhen": {
-        "kind": "level-complete"
+        "kind": "acknowledged"
       }
     }
   ],
@@ -548,6 +546,12 @@
             "peer": {
               "kind": "security-group",
               "securityGroupId": "sg-app"
+            }
+          },
+          {
+            "ports": "https",
+            "peer": {
+              "kind": "anywhere"
             }
           }
         ]
@@ -787,6 +791,16 @@
         "delivered": "approved animation frames reached the S3 bucket",
         "failed": "approved animation frames never reached the S3 bucket"
       }
+    }
+  ],
+  "timeOfDay": [
+    {
+      "fromStep": "night",
+      "time": "22:00"
+    },
+    {
+      "fromStep": "morning",
+      "time": "08:00"
     }
   ],
   "pipeline": {
@@ -1068,6 +1082,12 @@
             "peer": {
               "kind": "security-group",
               "securityGroupId": "sg-app"
+            }
+          },
+          {
+            "ports": "https",
+            "peer": {
+              "kind": "anywhere"
             }
           }
         ]
