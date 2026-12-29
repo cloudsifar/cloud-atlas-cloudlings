@@ -558,6 +558,23 @@ folder holding `chai` and `@vitest/expect` (Vitest's own matchers; ADR 0002 adde
 and the level has been played through in a browser. The stand-in alone has let a
 failure through before.
 
+**To do next session: let the player read Professor Oktas's last words (Simon, 29 December 2026).**
+Found at the end of Level 2: "I don't like the current system where educational text is dimmed and
+the player is being pushed on to the next stage without the opportunity to read Oktas and absorb his
+lesson."
+
+- **Every level does it.** The results open by themselves once the objectives have ticked, over a
+  dimmed screen, and his last step arrives at the same moment. In Levels 1 to 3 that step sums up
+  the lesson; in several later ones it says how to earn the third star.
+- **Simon's two choices:** light up both windows and darken the rest; or have him read first, and
+  open the results from his Next button, with Keep building and Next level as now.
+- **Claude recommends the second.** One thing to read at a time, and how to earn the third star is
+  worth knowing before choosing between Keep building and Next level. The fanfare and the stars
+  would still come as the level is completed, his window would be the lit one, and his button would
+  say "See results".
+- **To settle with it:** when the level is completed again after Keep building, his words have been
+  read, so the results could open at once, unless he has something new to say.
+
 **To do next session: Professor Oktas introduces the screen on Level 1 (Simon, 25 December 2026).**
 "On level 1 the screen is darkened and Professor Oktas appears. Underneath him is text telling the
 player what to do, a standard intro to a lot of games."
