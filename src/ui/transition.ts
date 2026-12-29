@@ -107,6 +107,20 @@ function animate(durationMs: number, step: (progress: number) => void): Promise<
   })
 }
 
+/** How long Professor Oktas takes to dissolve at the end of his tour (ADR 0072). */
+export const DISSOLVE_AWAY_MS = 900
+
+/** Dissolves one thing on the screen into the same pixels, and out of sight. */
+export async function dissolveAway(target: HTMLElement): Promise<void> {
+  if (!prefersReducedMotion())
+    await animate(DISSOLVE_AWAY_MS, (t) => {
+      // Smaller blocks than a whole sky's: he is a tenth of its size.
+      setDissolve(target, easeIn(t) * 0.35)
+      target.style.opacity = String(1 - easeIn(t))
+    })
+  target.style.opacity = '0'
+}
+
 const wait = (ms: number): Promise<void> => new Promise((resolve) => window.setTimeout(resolve, ms))
 
 let busy = false
@@ -176,7 +190,8 @@ function playFlight(stage: HTMLElement, from: Level, to: Level): Promise<HTMLEle
  * Plays the move into `level`. `swap` mounts the new level; it runs at the peak of the
  * transition, out of sight. `dissolve` is true when leaving a level with "Next level",
  * and `from` is the level being left: when it's in another Region, the plane flies there
- * first (Levels 3 to 4, 6 to 7, 9 to 10).
+ * first (Levels 3 to 4, 6 to 7, 9 to 10). Resolves to whether it played: not if another
+ * move is still under way.
  */
 export async function playLevelChange(
   stage: HTMLElement,
@@ -185,8 +200,8 @@ export async function playLevelChange(
   swap: () => void,
   dissolve: boolean,
   from?: Level,
-): Promise<void> {
-  if (busy) return
+): Promise<boolean> {
+  if (busy) return false
   busy = true
   // The title layer sits over everything and takes the clicks while it is up.
   // In the new level's colours: its region's fill behind the title (ADR 0038).
@@ -225,4 +240,5 @@ export async function playLevelChange(
     intro.remove()
     busy = false
   }
+  return true
 }

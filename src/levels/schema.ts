@@ -225,12 +225,25 @@ export type PaletteEntry = {
   securityGroups?: SecurityGroup[]
 }
 
+export const GAME_WINDOWS = ['note', 'card'] as const
+export type GameWindow = (typeof GAME_WINDOWS)[number]
+
 /** What moves the narrator on to the next step. */
 export type NarrationTrigger =
   /** The player presses "Next". */
   | { kind: 'acknowledged' }
-  /** The player opens the config card of this resource, subnet or security group. */
-  | { kind: 'card-opened'; subjectId: string }
+  /**
+   * The player opens the config card of this resource, subnet or security group; or it is
+   * open already. With `unless`, a scene that holds it already will do: whoever has added
+   * the route by another way isn't asked to open the card.
+   */
+  | { kind: 'card-opened'; subjectId: string; unless?: Predicate }
+  /**
+   * The player has closed a window (Level 1, where he says how: ADR 0072): the note that opens
+   * beside a cloud just placed, or whatever config card is open. Passed at once if there is
+   * none.
+   */
+  | { kind: 'window-closed'; window: GameWindow }
   /** The scene satisfies a predicate (e.g. a cloud was placed, a rule was added). */
   | { kind: 'scene'; predicate: Predicate }
   /**
@@ -251,8 +264,8 @@ export type NarrationStep = {
   id: string
   text: string
   /**
-   * UI elements to draw attention to: 'palette:<id>', 'resource:<id>', 'subnet:<id>' or
-   * 'button:fly'. A list points at several at once, e.g. both EC2 instances that wear the
+   * UI elements to draw attention to: 'palette:<id>', 'resource:<id>', 'subnet:<id>',
+   * 'button:fly', or 'button:close', the × of whatever window is open. A list points at several at once, e.g. both EC2 instances that wear the
    * security group a step asks about.
    */
   highlight?: string | string[]
@@ -394,6 +407,43 @@ export type Hint = {
 }
 
 /**
+ * What can be lit through the dark while Professor Oktas shows the player round (ADR 0072): the
+ * tray, the objectives, the stars, the buttons along the top, the banner below, the VPC, the
+ * Cloudlings on the grass, or those and the room above them for what they say (`speech`); or
+ * one subnet, `subnet:<id>`.
+ */
+export const TOUR_LIGHTS = [
+  'tray',
+  'objectives',
+  'stars',
+  'buttons',
+  'banner',
+  'vpc',
+  'cloudlings',
+  'speech',
+] as const
+
+/** How he sits in his cloud: a finger raised, pointing up and away to a side, or thumbs up. */
+export const TOUR_POSES = ['idle', 'pointing', 'pointing-left', 'pleased'] as const
+export type TourPose = (typeof TOUR_POSES)[number]
+
+/** One thing Professor Oktas says on the tour, and what is lit while he says it. */
+export type TourStop = { says: string; light: string[]; pose?: TourPose }
+
+/**
+ * Professor Oktas shows the player round the screen (Level 1, the training level; Simon, 29
+ * December 2026: ADR 0072). A level with a tour doesn't count its steps.
+ */
+export type Tour = {
+  /** In the middle of the dark screen, one after another, as the level opens. */
+  opening: TourStop[]
+  /** Then up in the high band, one for each of the narrator's steps, from the first. */
+  steps: (TourStop & { step: string })[]
+  /** His goodbye, at the step after those: then he dissolves, and the lights come up. */
+  farewell: TourStop & { step: string }
+}
+
+/**
  * Scripted events on the level's timeline (src/engine/timeline.ts). So far: crowd
  * surges and crowd waves, which need the level to have a `crowd`. AZ and instance
  * failures will follow.
@@ -423,6 +473,8 @@ export type Level = {
   azs: 1 | 2
   /** Narrator steps, in order. May be empty for unguided levels. */
   narration: NarrationStep[]
+  /** Professor Oktas's tour of the screen, in the level a player starts with (ADR 0072). */
+  tour?: Tour
   /**
    * The scene a player has at a "run-finished" step whose flight shows something the
    * finished level no longer has: Level 9 builds a bastion host, then takes it away.

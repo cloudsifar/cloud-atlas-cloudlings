@@ -634,11 +634,14 @@ If a level needs a statement none of these can make, add a predicate to
 | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `{ "kind": "acknowledged" }`                   | The player presses Next                                                                                                                                                  |
 | `{ "kind": "scene", "predicate": … }`          | The scene satisfies the predicate. If it is already true, the step is skipped, so players who work ahead are not held back                                               |
-| `{ "kind": "card-opened", "subjectId": … }`    | The player opens that config card                                                                                                                                        |
+| `{ "kind": "card-opened", "subjectId": … }`    | The player opens that config card, or it is open already. With `"unless": <predicate>`, a scene that holds it will do instead                                            |
+| `{ "kind": "window-closed", "window": … }`     | The player has closed the `"note"` beside a cloud just placed, or whatever config `"card"` is open. Passed at once if there is none (Level 1)                            |
 | `{ "kind": "run-finished" }`                   | The kites have flown, whatever happened                                                                                                                                  |
 | `{ "kind": "run-finished", "predicate": … }`   | The kites have flown with the scene as it is now, and that scene satisfies the predicate: "make this change, then fly". A run from before the latest edit does not count |
 | `{ "kind": "level-complete" }`                 | The kites have flown and every objective was met. Use this before a step that congratulates                                                                              |
 | `{ "kind": "level-complete", "predicate": … }` | The same, and the scene also satisfies the predicate                                                                                                                     |
+
+`highlight` can also be `"button:close"`: the × of whatever window is open pulses.
 
 `run-finished` is satisfied by a flight that fails. So **the step before the closing words waits for
 `level-complete`**, and the last step is `acknowledged`: Professor Oktas must not declare a victory
@@ -735,6 +738,31 @@ comes out from its card's button or by dragging it onto the tray. It goes into t
 as it was at the start of the level, whatever the player set on it; what pointed at it
 (a route, a load balancer's targets) stays gone (ADR 0044). A `removalWarnings` entry
 asks first either way.
+
+### The tour of the screen
+
+Level 1 only (ADR 0072). `tour` is what Professor Oktas says, large, over a dark screen:
+
+```json
+"tour": {
+  "opening": [{ "says": "On the left is your tray, …", "light": ["tray"], "pose": "pointing-left" }],
+  "steps": [{ "step": "welcome", "says": "I'll stay up here …", "light": ["speech", "banner"] }],
+  "farewell": { "step": "place-alb", "says": "… tap me in the banner, down there.", "light": ["banner"] }
+}
+```
+
+- `opening`: his stops in the middle of the screen, one after another. The player can only answer
+  him, or skip the tour.
+- `steps`: one for each of the narrator's steps, from the first, missing none. He hovers in the high
+  band and says how to do what the banner asks. `farewell` belongs to the step after the last of them.
+- `light`: what is lit. `tray`, `objectives`, `stars`, `buttons`, `banner`, `vpc`, `cloudlings`,
+  `speech` (the Cloudlings and the room for what they say), or `subnet:<id>`. Light the banner with
+  every step.
+- `pose`: `idle` (a finger raised; the default), `pointing` (up and to the right), `pointing-left` or
+  `pleased`.
+- Keep `says` to 230 characters in the middle of the screen, and 150 in the high band.
+
+A level with a tour doesn't count its steps.
 
 ## Hints
 

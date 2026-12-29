@@ -10,14 +10,14 @@
   "narration": [
     {
       "id": "welcome",
-      "text": "Welcome to the sky above N. Virginia, where Kitepost, a new photo-sharing app, is about to go live. The dashed border is [your VPC](card:vpc): your own part of the AWS network. The Cloudlings on the ground are the internet, and their kites are requests. Right now there is no way in. Click any Cloudling to hear what it wants.",
+      "text": "Welcome to the sky above N. Virginia, where Kitepost, a new photo-sharing app, is about to go live. The dashed border is [your VPC](card:vpc): your own part of the AWS network. The Cloudlings on the ground are the internet, and their kites are requests. Click any Cloudling to hear what it wants, then press Next.",
       "advanceWhen": {
         "kind": "acknowledged"
       }
     },
     {
       "id": "instances",
-      "text": "Two EC2 instances already run Kitepost in the mid band, in private subnets; they are locked for now. Their security group, ec2-app-sg, lets in HTTP 80 only from alb-sg, which the load balancer you are about to add will wear, so nothing else in the VPC can reach them. Our job is to let the green kites through to them safely.",
+      "text": "Two EC2 instances already run Kitepost, in private subnets. They are locked for now. Their security group, ec2-app-sg, lets in HTTP 80 only from alb-sg, which the load balancer you are about to add will wear, so nothing else can reach them. Our job is to let the green kites through to them safely. Press Next when you are ready.",
       "highlight": "resource:app-a",
       "advanceWhen": {
         "kind": "acknowledged"
@@ -25,7 +25,7 @@
     },
     {
       "id": "place-igw",
-      "text": "First, a gate. Drag the Internet Gateway from the tray down to the bottom edge of the VPC, in the band marked Low – public. When that part of the sky lights up, let go. Let go anywhere else and it comes back to the tray.",
+      "text": "First, a gate. In the tray on the left, press on the Internet Gateway and keep the mouse button down. Drag it to the bottom edge of the VPC, in the band marked Low – public. When that part of the sky lights up, let go. Let go anywhere else and it comes back to the tray.",
       "highlight": "palette:igw",
       "advanceWhen": {
         "kind": "scene",
@@ -41,8 +41,32 @@
       ]
     },
     {
+      "id": "close-note",
+      "text": "The gate is in place, and a note has opened beside it to say why it belongs there. You will get one of these for every cloud you add. When you have read it, click the × in its corner to close it.",
+      "highlight": "button:close",
+      "advanceWhen": {
+        "kind": "window-closed",
+        "window": "note"
+      }
+    },
+    {
+      "id": "open-subnet",
+      "text": "A gate is no use without a signpost. Click Public subnet A, the large box at the bottom left of the VPC. Its card opens, with its settings. Everything in the sky opens the same way: click it.",
+      "highlight": "subnet:public-a",
+      "advanceWhen": {
+        "kind": "card-opened",
+        "subjectId": "public-a",
+        "unless": {
+          "kind": "route-present",
+          "routeTableId": "rt-public",
+          "destination": "internet",
+          "target": "internet-gateway"
+        }
+      }
+    },
+    {
       "id": "add-route",
-      "text": "A gate is no use without a signpost. Click a public subnet in the low band and add a route: Internet (0.0.0.0/0) to the Internet Gateway. That route is what makes a subnet public. (0.0.0.0/0 means every address. Click the VPC's own range, 10.0.0.0/16, above its border to see how these numbers work.)",
+      "text": "On Public subnet A's card, under Route table, the route to add is already chosen: Internet (0.0.0.0/0) to the Internet Gateway. Press Add route. That route is what makes a subnet public. (0.0.0.0/0 means every address: [how these numbers work](card:concept-cidr).)",
       "highlight": "subnet:public-a",
       "pulse": ["route-table:rt-public"],
       "advanceWhen": {
@@ -61,8 +85,17 @@
       ]
     },
     {
+      "id": "close-subnet",
+      "text": "Done: both public subnets use that route table, so one route has made both of them public. You have finished with this card, so close it: click the × in its top right corner.",
+      "highlight": "button:close",
+      "advanceWhen": {
+        "kind": "window-closed",
+        "window": "card"
+      }
+    },
+    {
       "id": "place-alb",
-      "text": "Now the front door. Drag the Application Load Balancer into the low band, over the public subnets. When they light up, let go: it settles across both, one node in each Availability Zone.",
+      "text": "Now the front door. Drag the Application Load Balancer from the tray into the low band, over the public subnets. When they light up, let go: it settles across both, one node in each Availability Zone.",
       "highlight": "palette:alb",
       "advanceWhen": {
         "kind": "scene",
@@ -79,7 +112,7 @@
     },
     {
       "id": "open-sg",
-      "text": "The load balancer wears a security group, drawn as a pencilled outline, and it starts with no inbound rules, so everything is refused. Click the load balancer and add an inbound rule: HTTPS 443 from Anywhere.",
+      "text": "The load balancer wears a security group, drawn as a pencilled outline, and it starts with no inbound rules, so everything is refused. Click the load balancer to open its card. Under Inbound rules, check that it says HTTPS 443 and Anywhere, then press Add rule.",
       "highlight": "resource:alb",
       "pulse": ["security-group:sg-alb"],
       "advanceWhen": {
@@ -101,7 +134,7 @@
     },
     {
       "id": "listener",
-      "text": "The green kites fly on HTTPS 443. On the same card, set the listener to HTTPS 443 so the load balancer is listening on that port.",
+      "text": "The green kites fly on HTTPS 443. At the top of the same card, set the Listener to HTTPS 443, so the load balancer is listening on that port.",
       "highlight": "resource:alb",
       "pulse": ["listener:alb"],
       "advanceWhen": {
@@ -120,7 +153,7 @@
     },
     {
       "id": "targets",
-      "text": "Last, tell the load balancer where to send requests. On its card, tick both EC2 instances as targets (or drag from its handle to each EC2 instance).",
+      "text": "Last, tell the load balancer where to send requests. On the same card, under Targets, tick both EC2 instances (or drag from its handle to each EC2 instance).",
       "highlight": "resource:alb",
       "pulse": ["targets:alb"],
       "advanceWhen": {
@@ -139,7 +172,7 @@
     },
     {
       "id": "fly",
-      "text": "Ready. Press \"Fly kites\" and watch. Three green kites are Kitepost's first visitors; the red one is aiming at SSH 22.",
+      "text": "Ready. Press Fly kites, at the top of the screen, and watch. Three green kites are Kitepost's first visitors; the red one is aiming at SSH 22.",
       "highlight": "button:fly",
       "advanceWhen": {
         "kind": "level-complete"
@@ -147,12 +180,99 @@
     },
     {
       "id": "inspect",
-      "text": "Click any Cloudling to see its kite's journey, check by check. The red kite bounced off the outline: no rule allows port 22, and a security group refuses whatever it does not allow.",
+      "text": "Click any Cloudling to see its kite's journey, check by check, and click the × to close it. The red kite bounced off the outline: no rule allows port 22, and a security group refuses whatever it does not allow. When you have seen enough, press See results.",
       "advanceWhen": {
         "kind": "acknowledged"
       }
     }
   ],
+  "tour": {
+    "opening": [
+      {
+        "says": "Welcome to N. Virginia! I'm Professor Oktas. This is one of the AWS Regions: a part of the world where AWS keeps its data centres. We're going to put an app on the internet from here. First, let me show you round the screen.",
+        "light": []
+      },
+      {
+        "says": "This is your sky. Every cloud in it is a piece of AWS: a server here, a gateway there. The dashed line is your VPC, your own private part of the AWS network. This is where you'll build.",
+        "light": ["vpc"]
+      },
+      {
+        "says": "Down on the grass are the Cloudlings. They are the people on the internet, and their kites are requests to your app. Green kites are welcome. Red ones are up to no good.",
+        "light": ["cloudlings"]
+      },
+      {
+        "says": "On the left is your tray, with the clouds you can add. Press on one, keep the mouse button down, drag it into the sky and let go. That's how you'll build everything.",
+        "light": ["tray"],
+        "pose": "pointing-left"
+      },
+      {
+        "says": "On the right are your objectives. The level is finished when every box is ticked. If you get stuck, click Hint under the one that's giving you trouble.",
+        "light": ["objectives"],
+        "pose": "pointing"
+      },
+      {
+        "says": "Below them are your three stars. One for getting it working, one for opening nothing more than you need to, and one for building it the way AWS recommends.",
+        "light": ["stars"],
+        "pose": "pointing"
+      },
+      {
+        "says": "Fly kites sends the kites up to test what you've built. If something is wrong, nothing breaks, so test as often as you like. Undo takes back your last change, and Reset level starts again.",
+        "light": ["buttons"],
+        "pose": "pointing"
+      },
+      {
+        "says": "Down here is the banner. It tells you what to do next, one step at a time, so keep an eye on it. Its blue underlined words open Cloudspotter cards, which tell you more about AWS. Click them whenever you like.",
+        "light": ["banner"]
+      }
+    ],
+    "steps": [
+      {
+        "step": "welcome",
+        "says": "I'll stay up here while you find your feet. Follow the instructions in the banner below. Go on: click a Cloudling and see what it says.",
+        "light": ["speech", "banner"]
+      },
+      {
+        "step": "instances",
+        "says": "See the little padlocks? A locked cloud can be opened and looked at, but not changed. You won't need to touch these two.",
+        "light": ["subnet:private-a", "subnet:private-b", "banner"]
+      },
+      {
+        "step": "place-igw",
+        "says": "Press, hold, drag, let go. If you miss, the cloud drifts back to the tray and you can try again.",
+        "light": ["tray", "vpc", "banner"],
+        "pose": "pointing-left"
+      },
+      {
+        "step": "close-note",
+        "says": "Well placed! Now, see the × in the corner of the note? Click it, and the note closes.",
+        "light": ["vpc", "banner"],
+        "pose": "pleased"
+      },
+      {
+        "step": "open-subnet",
+        "says": "One click will do. I've left the light on over it for you.",
+        "light": ["subnet:public-a", "banner"]
+      },
+      {
+        "step": "add-route",
+        "says": "When a heading glows, that's the part to change. \"What is this?\", at the top of a card, opens a Cloudspotter card. Click it to learn more.",
+        "light": ["subnet:public-a", "subnet:public-b", "banner"],
+        "pose": "pointing"
+      },
+      {
+        "step": "close-subnet",
+        "says": "That's all we need from this card. Look for an × in that corner whenever you've finished with something and want your sky back.",
+        "light": ["subnet:public-a", "subnet:public-b", "banner"],
+        "pose": "pointing"
+      }
+    ],
+    "farewell": {
+      "step": "place-alb",
+      "says": "You've got the hang of it, so I'll get out of your light. If you need a hint, tap me in the banner, down there.",
+      "light": ["banner"],
+      "pose": "pleased"
+    }
+  },
   "initialScene": {
     "vpc": {
       "cidr": "10.0.0.0/16"

@@ -16,11 +16,14 @@ export type Settings = {
 export type SavedData = {
   /** Best star count per completed level id. */
   bestStars: Record<string, number>
+  /** Professor Oktas has shown this player round the screen, or been told to skip it (ADR 0072). */
+  seenTour: boolean
   settings: Settings
 }
 
 const DEFAULTS: SavedData = {
   bestStars: {},
+  seenTour: false,
   settings: {
     reducedMotion: null,
     musicVolume: 0.3,
@@ -43,6 +46,7 @@ export function loadSavedData(): SavedData {
   }
   cache = {
     bestStars: { ...stored.bestStars },
+    seenTour: stored.seenTour === true,
     settings: { ...DEFAULTS.settings, ...stored.settings },
   }
   return cache
@@ -68,8 +72,13 @@ export function updateSettings(change: Partial<Settings>): void {
   save({ ...data, settings: { ...data.settings, ...change } })
 }
 
+/** Whether Professor Oktas has shown the player round: false again to have him do it once more. */
+export function rememberTour(seen: boolean): void {
+  if (loadSavedData().seenTour !== seen) save({ ...loadSavedData(), seenTour: seen })
+}
+
 export function resetProgress(): void {
-  save({ ...loadSavedData(), bestStars: {} })
+  save({ ...loadSavedData(), bestStars: {}, seenTour: false })
 }
 
 /** The system's reduced-motion setting, looked up once: its `matches` follows changes. */

@@ -3081,6 +3081,33 @@
       "priority": 3,
       "description": "Professor Oktas, the narrator, pleased, for a finished level. The same box as ui.narrator.idle."
     },
+    "ui.guide.idle": {
+      "file": "professor-guide-idle.webp",
+      "width": 180,
+      "height": 142,
+      "anchor": [0.5, 1],
+      "group": "Narrator and interface",
+      "priority": 2,
+      "description": "Professor Oktas on his tour of the screen (Level 1, ADR 0072), as tall as a subnet: a finger raised, explaining. Simon's picture of 10 December 2026, the same as ui.narrator.idle but cut large."
+    },
+    "ui.guide.pointing": {
+      "file": "professor-guide-pointing.webp",
+      "width": 180,
+      "height": 142,
+      "anchor": [0.5, 1],
+      "group": "Narrator and interface",
+      "priority": 2,
+      "description": "Professor Oktas on his tour, pointing up at the part of the screen he is talking about; turned round to point the other way. Simon's sheet of 24 December 2026, cut large."
+    },
+    "ui.guide.pleased": {
+      "file": "professor-guide-pleased.webp",
+      "width": 180,
+      "height": 142,
+      "anchor": [0.5, 1],
+      "group": "Narrator and interface",
+      "priority": 2,
+      "description": "Professor Oktas on his tour, both thumbs up: something done well, and his goodbye. Simon's sheet of 24 December 2026, cut large."
+    },
     "ui.start-key-art": {
       "file": "start-key-art.webp",
       "width": 1280,

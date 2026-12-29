@@ -538,6 +538,10 @@ button.narrator-portrait.pointing:hover:not(:disabled) {
 button.narrator-portrait.pleased:hover:not(:disabled) {
   background-image: var(--art-ui-narrator-pleased, var(--art-ui-narrator-idle, none));
 }
+/* Out on his tour of the screen (ADR 0072): his place is kept for him. */
+:root .narrator-portrait.away {
+  visibility: hidden;
+}
 /* Until his picture has loaded, or if it can't: the placeholder, a face in a circle. */
 :root:not(.has-art-ui-narrator-idle) .narrator-portrait,
 :root:not(.has-art-ui-narrator-idle) button.narrator-portrait:hover:not(:disabled) {
@@ -1107,6 +1111,14 @@ label.field input[type='number'] {
   background: var(--fill);
   border-bottom: 1.5px solid var(--ink);
 }
+/* What kind of card it is, as Professor Oktas calls them, over its title. */
+.fact-card .fact-kind {
+  display: block;
+  font-family: var(--body-font);
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 14px;
+}
 /* The picture of what the card is about, at the right of its nameplate, 20 pixels tall. */
 .fact-card > h3.with-picture {
   display: flex;
@@ -1511,6 +1523,191 @@ h2.retro-heading {
     animation: none;
     text-shadow: 0 0 6px rgba(47, 111, 184, 0.6);
   }
+}
+
+/* ---- Professor Oktas's tour of the screen (ADR 0072) ----------------------- */
+
+/* The dark over the whole screen, with holes in it for what he is talking about. */
+.tour-dark {
+  position: absolute;
+  inset: 0;
+  width: 1280px;
+  height: 720px;
+  pointer-events: none;
+  opacity: 1;
+  transition: opacity 500ms ease;
+}
+.tour-dark.waiting,
+.tour-dark.lifted {
+  opacity: 0;
+}
+/* While he has the floor, a click in the dark goes nowhere. */
+.tour-dark.blocking {
+  pointer-events: auto;
+}
+.tour-shade {
+  fill: rgba(16, 14, 38, 0.72);
+}
+.tour-light {
+  opacity: 0;
+  transition: opacity 350ms ease;
+}
+.tour-light.up {
+  opacity: 1;
+}
+.tour-rim {
+  fill: none;
+  stroke: #fff3c9;
+  stroke-width: 2.5;
+}
+
+/* Him and his speech bubble: in the middle, then up in the high band, small enough for it. */
+.tour-guide {
+  position: absolute;
+  left: 354px;
+  top: 304px;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  pointer-events: none;
+  opacity: 1;
+  transition:
+    left 900ms ease-in-out,
+    top 900ms ease-in-out,
+    opacity 500ms ease;
+}
+.tour-guide.waiting,
+.tour-guide.lifted {
+  opacity: 0;
+}
+.tour-guide.high {
+  left: 226px;
+  top: 46px;
+  gap: 14px;
+}
+/* As tall as a subnet (Simon, 29 December 2026), on a cloud of his own that bobs a little. */
+.tour-oktas {
+  flex: none;
+  width: 180px;
+  height: 142px;
+  background: var(--art-ui-guide-idle, var(--art-ui-narrator-idle, none)) center bottom / contain
+    no-repeat;
+  animation: tour-bob 3.2s ease-in-out infinite alternate;
+  transition:
+    width 900ms ease-in-out,
+    height 900ms ease-in-out;
+}
+.tour-oktas.pointing,
+.tour-oktas.pointing-left {
+  background-image: var(--art-ui-guide-pointing, var(--art-ui-narrator-pointing, none));
+}
+/* Turned round, as a Cloudling on the right of the grass is. */
+.tour-oktas.pointing-left {
+  scale: -1 1;
+}
+.tour-oktas.pleased {
+  background-image: var(--art-ui-guide-pleased, var(--art-ui-narrator-pleased, none));
+}
+.tour-guide.high .tour-oktas {
+  width: 142px;
+  height: 112px;
+}
+@keyframes tour-bob {
+  from {
+    translate: 0 -2px;
+  }
+  to {
+    translate: 0 3px;
+  }
+}
+/* His words, in the bubble he has at the narrator's window (.professor-bubble), larger. */
+.tour-bubble {
+  position: relative;
+  width: 374px;
+  pointer-events: auto;
+  background: var(--paper);
+  border: 1.6px solid var(--ink);
+  border-radius: 12px;
+  box-shadow: 5px 5px 0 var(--shade);
+  font-family: var(--caption-font);
+}
+.tour-guide.high .tour-bubble {
+  width: 360px;
+}
+.tour-bubble .tour-name {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin: 0;
+  padding: 5px 13px;
+  background: var(--fill);
+  border-bottom: 1px solid var(--ink);
+  border-radius: 10.4px 10.4px 0 0;
+  font-size: 13px;
+  font-weight: 700;
+}
+.tour-bubble .tour-skip {
+  font-size: 12px;
+  font-weight: 400;
+}
+.tour-bubble .tour-words {
+  margin: 0;
+  padding: 10px 14px 12px;
+  font-size: 15px;
+  line-height: 20px;
+}
+.tour-bubble button.primary {
+  display: block;
+  margin: 0 14px 12px auto;
+}
+.tour-guide.high .tour-name {
+  padding: 3px 11px;
+  font-size: 12px;
+}
+.tour-guide.high .tour-words {
+  padding: 6px 11px 8px;
+  font-size: 13px;
+  line-height: 17px;
+}
+.tour-guide.high .tour-bubble button.primary {
+  margin: 0 11px 9px auto;
+  padding: 3px 12px;
+}
+.tour-bubble button[hidden] {
+  display: none;
+}
+/* The tail, towards him: an ink triangle, and a paper one inside it. */
+.tour-bubble::before,
+.tour-bubble::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  border-style: solid;
+  border-color: transparent var(--ink) transparent transparent;
+  border-width: 9px 16px 9px 0;
+  left: -16px;
+}
+.tour-bubble::after {
+  left: -12px;
+  margin-top: 2px;
+  border-color: transparent var(--paper) transparent transparent;
+  border-width: 7px 12.5px 7px 0;
+}
+/* Back in the narrator's window as his large self dissolves. */
+.narrator.arriving .narrator-portrait {
+  animation: tour-arrive 900ms ease-in;
+}
+@keyframes tour-arrive {
+  from {
+    opacity: 0;
+  }
+}
+.still.tour-dark,
+.still.tour-guide,
+.still .tour-oktas,
+.still .tour-light {
+  animation: none;
+  transition: none;
 }
 
 /* ---- between levels (ADR 0010) ------------------------------------------- */

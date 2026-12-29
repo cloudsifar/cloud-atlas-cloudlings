@@ -93,7 +93,17 @@ function showLevel(level: Level, guidedRun: boolean): void {
  */
 function changeLevel(level: Level, guidedRun: boolean, dissolve: boolean, from?: Level): void {
   useLayers()
-  void playLevelChange(stage, gameLayer, level, () => showLevel(level, guidedRun), dissolve, from)
+  void playLevelChange(
+    stage,
+    gameLayer,
+    level,
+    () => showLevel(level, guidedRun),
+    dissolve,
+    from,
+  ).then((played) => {
+    // The level is in full view: Level 1's tour can begin (ADR 0072).
+    if (played) game?.screen.inView()
+  })
 }
 
 function showStart(): void {

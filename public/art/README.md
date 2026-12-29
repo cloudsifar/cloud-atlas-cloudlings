@@ -42,6 +42,11 @@ What to make, at what size, with which anchor, frames and layers, is listed in
 - `professor-pointing.webp` and `professor-pleased.webp`: his other two poses, of 24
   December 2026, cut and fitted the same (ADR 0067). He points up at the sky while it is the
   player's turn, and is pleased once the level is done.
+- `professor-guide-idle.webp`, `-pointing` and `-pleased` (`ui.guide.*`): the same three poses,
+  large, for his tour of the screen on Level 1 (ADR 0072). Each fitted into 180 × 142, about a
+  subnet's height, standing on its lower edge, and stored at twice that. His head is the same size
+  in all three, so he doesn't jump. He points only to the right; the game turns the picture round
+  for the left.
 - `field-guide-book.webp` (`ui.field-guide-book`): the Field Guide's cover, beside "What you
   learned" in a level's results until the Field Guide itself is built.
 

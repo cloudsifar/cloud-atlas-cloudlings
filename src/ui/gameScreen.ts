@@ -12,7 +12,18 @@ import {
   earnedMore,
   flownWithoutAdvancing,
   layoutScene,
+  loadSavedData,
+  onTour,
+  rememberTour,
+  SKY,
+  STAGE,
+  type Rect,
   skyExtrasOf,
+  tourAnswered,
+  tourAt,
+  tourFor,
+  tourOpens,
+  tourView,
   placeFromPalette,
   objectiveTickTimes,
   playSound,
@@ -38,6 +49,7 @@ import {
 } from '../levels'
 import { removalBlocker, renderConfigCard, type CardSubject } from './configCards'
 import { button, h, redraw, wearRegion } from './dom'
+import { mountTour, type Lit } from './tour'
 import {
   backInTray,
   DRIFT_BACK_TIP,
@@ -67,6 +79,8 @@ export type GameScreen = {
   setActive(active: boolean): void
   /** Redraws the panels: a picture has arrived (ADR 0016). The sky redraws every frame anyway. */
   refresh(): void
+  /** The level has come into full view (ADR 0010): Level 1's tour begins (ADR 0072). */
+  inView(): void
   destroy(): void
 }
 
@@ -103,6 +117,8 @@ export function mountGameScreen(
    */
   let advice: { words: string; stepId: string | undefined } | null = null
   let explanation: { resourceId: string; text: string } | null = null
+  /** A cloud is being placed, and its explanation is about to open. */
+  let placing = false
   let message: string | null = null
   let messageTimer = 0
   let resultsOpen = false
@@ -131,6 +147,8 @@ export function mountGameScreen(
    * the reader's place, and a newly opened log starts at what stopped the kite (ADR 0071).
    */
   let logPlace: { of: string; top: number } | null = null
+  /** Where Professor Oktas's tour of the screen has got to: Level 1 alone has one (ADR 0072). */
+  let tour = tourFor(level, loadSavedData().seenTour)
   let active = true
   let previousPhase: GameState['phase'] = 'editing'
   /** Which go at the level the screen is showing (GameState.attempt). */
@@ -175,6 +193,96 @@ export function mountGameScreen(
   const narrator = h('section', { class: 'narrator', attrs: { 'aria-label': 'Narrator' } })
   const cardLayer = h('div', { class: 'card-layer' })
   root.replaceChildren(canvas, topBar, palette, sidePanel, narrator, cardLayer)
+  const tourScreen = onTour(tour)
+    ? mountTour(root, cardLayer, {
+        onAnswer() {
+          playSound('click')
+          tour = tourAnswered(level, tour)
+          draw()
+        },
+        onSkip() {
+          playSound('click')
+          tour = { at: 'over' }
+          draw()
+        },
+      })
+    : null
+
+  /** What a light on the tour falls on, in stage pixels. Read once the panels are drawn. */
+  function litBy(light: string, layout: ReturnType<typeof layoutScene>): Rect | null {
+    const scale = root.getBoundingClientRect().width / STAGE.width || 1
+    const origin = root.getBoundingClientRect()
+    const round = (elements: Iterable<Element>): Rect | null => {
+      const boxes = [...elements].map((each) => each.getBoundingClientRect())
+      if (boxes.length === 0) return null
+      const left = Math.min(...boxes.map((box) => box.left))
+      const top = Math.min(...boxes.map((box) => box.top))
+      return {
+        x: (left - origin.left) / scale,
+        y: (top - origin.top) / scale,
+        width: (Math.max(...boxes.map((box) => box.right)) - left) / scale,
+        height: (Math.max(...boxes.map((box) => box.bottom)) - top) / scale,
+      }
+    }
+    /** One headed section of the side panel, to the next heading. */
+    const section = (heading: string) => {
+      const parts = [...sidePanel.children]
+      const from = parts.findIndex((part) => part.tagName === 'H2' && part.textContent === heading)
+      const next = parts.findIndex((part, index) => index > from && part.tagName === 'H2')
+      return from < 0 ? null : round(parts.slice(from, next < 0 ? undefined : next))
+    }
+    const [kind, id] = light.split(':')
+    if (kind === 'subnet') return layout.subnets[id ?? ''] ?? null
+    switch (light) {
+      case 'tray':
+        return round(palette.children)
+      case 'objectives':
+        return section('Objectives')
+      case 'stars':
+        return section('Stars')
+      case 'buttons':
+        return round(topBar.querySelectorAll('.button-row'))
+      case 'banner':
+        return round([narrator])
+      case 'vpc':
+        // From its name to the names of what stands on its lower edge.
+        return { ...layout.vpc, y: layout.vpc.y - 24, height: layout.vpc.height + 64 }
+      case 'cloudlings':
+        return {
+          x: SKY.left + 4,
+          y: SKY.groundY - 86,
+          width: SKY.right - SKY.left - 8,
+          height: 106,
+        }
+      case 'speech':
+        return { x: SKY.left + 4, y: 330, width: SKY.right - SKY.left - 8, height: 302 }
+      default:
+        return null
+    }
+  }
+
+  /** Draws the tour, last of all: its lights fall on the panels as they now stand. */
+  function drawTour(state: GameState): void {
+    if (!tourScreen) return
+    tour = tourAt(level, tour, state.narrationIndex)
+    if (tour.at === 'over') {
+      rememberTour(true)
+      tourScreen.end(narrator)
+    }
+    const view = tourView(level, tour, state.narrationIndex)
+    if (view) {
+      const layout = layoutScene(state.scene, skyExtrasOf(level))
+      const lit = view.stop.light.flatMap((key): Lit[] => {
+        const rect = litBy(key, layout)
+        return rect ? [{ key, rect }] : []
+      })
+      tourScreen.show(view, lit, state.phase === 'flying')
+    }
+    // While he has the floor, nothing in the dark can be reached with the keyboard either.
+    const blocked = onTour(tour) && tourScreen.blocking
+    for (const part of [canvas, topBar, palette, sidePanel, narrator, cardLayer])
+      part.inert = blocked
+  }
 
   function showMessage(text: string): void {
     message = text
@@ -197,7 +305,12 @@ export function mountGameScreen(
   }
 
   function place(entry: PaletteEntry, subnetId: string | undefined): void {
+    // The note beside it is on its way: a step that waits for it to be closed (Level 1) must
+    // not think there is none.
+    placing = true
+    store.noteWindows({ ...store.getState().windows, note: true })
     store.applyEdit((scene) => placeFromPalette(scene, entry, subnetId))
+    placing = false
     // An earlier message (a rejected drop, a cloud gone back to the tray) is out of date.
     message = null
     // Every placement explains why the cloud belongs in its band.
@@ -520,6 +633,7 @@ export function mountGameScreen(
             draw()
           },
         },
+        onTour(tour),
       ),
     )
 
@@ -693,6 +807,9 @@ export function mountGameScreen(
           draw()
         }),
       )
+    // The step points at the × itself (Level 1).
+    if (highlights.includes('button:close'))
+      for (const box of floating) box?.querySelector('button.close')?.classList.add('pointed-at')
     const logBefore = cardLayer.querySelector('.trace-card')
     if (logBefore && logPlace) logPlace.top = logBefore.scrollTop
     redraw(cardLayer, ...floating)
@@ -722,6 +839,12 @@ export function mountGameScreen(
       cardLayer.querySelector<HTMLElement>(`[data-focus-key="${focusAfterDraw}"]`)?.focus()
       focusAfterDraw = null
     }
+    drawTour(state)
+    // Last: a step that waited for a window to be closed moves on, and all is drawn again.
+    store.noteWindows({
+      card: openCard && !flying ? openCard.id : null,
+      note: placing || (explained !== undefined && !flying),
+    })
   }
 
   const clearTickTimers = (): void => {
@@ -792,6 +915,8 @@ export function mountGameScreen(
 
   const onKeyDown = (event: KeyboardEvent): void => {
     if (event.key !== 'Escape' || !active) return
+    // Professor Oktas has the floor: Skip is there for whoever doesn't want the tour.
+    if (onTour(tour) && tourScreen?.blocking) return
     if (factCardId) factCardId = null
     else if (resultsOpen) closeResults()
     else if (professorOpenAt || advice) {
@@ -815,12 +940,17 @@ export function mountGameScreen(
     refresh() {
       draw()
     },
+    inView() {
+      tour = tourOpens(tour)
+      draw()
+    },
     destroy() {
       unsubscribe()
       window.removeEventListener('keydown', onKeyDown)
       window.clearTimeout(messageTimer)
       window.clearTimeout(verdictTimer)
       clearTickTimers()
+      tourScreen?.destroy()
       sky.destroy()
     },
   }

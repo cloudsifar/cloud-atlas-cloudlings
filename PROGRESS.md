@@ -504,6 +504,10 @@ Running log. Newest state first; updated at the end of every milestone.
     followed frame by frame in tests, and photographed 20 times a second in headless Chromium.
     Still to see on Simon's screen, at full speed: whether three stamps in 1.3 seconds is the right
     pace.
+37. **The tour of the screen** (ADR 0072, 29 December 2026). Played in headless Chromium from the first
+    word to three stars, by mouse and by keyboard. Still to see on Simon's screen: whether eight stops
+    are too many before the player does anything, whether the dark is dark enough, and how a person
+    new to the game gets on with it, which is the test that matters.
 
 ## Known issues
 
@@ -581,24 +585,10 @@ star is to be found, "Outstanding work!" and what the star means, or what went m
 file has a `hint` and an `earned` line for its third star, which are the place to say more in the
 later levels.
 
-**To do next session: Professor Oktas introduces the screen on Level 1 (Simon, 25 December 2026).**
-"On level 1 the screen is darkened and Professor Oktas appears. Underneath him is text telling the
-player what to do, a standard intro to a lot of games."
-
-- **It takes the place of step 1** (`welcome`), whose words go into it. Step 2 and everything
-  after it stay as they are.
-- **What he goes through,** each lit up through the dark as he comes to it: the clouds panel, and
-  that a cloud can be picked up and dropped; the Cloudlings, and that each can be clicked; the
-  objectives; the stars; and so on through every part of the player's screen.
-- **A click moves him on.** After the last part the dark clears and the whole screen shows.
-- **From step 1, to keep:** Kitepost is about to go live above N. Virginia; the dashed border is
-  the VPC (and its card's link); the Cloudlings are the internet and their kites are requests;
-  there is no way in yet.
-- **His picture:** cut large from Simon's sheets in `verify-logs`; the ones in the game are only
-  68 by 54.
-- **Agreed with Simon the same night:** two more stops, the Fly kites button and the professor's
-  own window; a Skip button; shown the first time Level 1 is opened, not after Reset level, with a
-  way to see it again from the menu.
+**Done 29 December 2026: Professor Oktas shows you round (ADR 0072).** Level 1 is the training level:
+a dark screen, him large in the middle going through each part of it, then above the player's first
+seven steps, then gone at the load balancer. Its steps aren't counted. "What is this?" cards are
+called Cloudspotter cards.
 
 **To do next session: one screen after Start (Simon, 25 December 2026).** "It will just be Oktas
 saying what the game is and the training for AWS Cloud Practitioner. The player clicks ok then they
@@ -2081,3 +2071,7 @@ Two places where the brief's wording was made more exact:
   pose for the hooded Cloudling, Tokyo's stranger and São Paulo's two hackers. They stamp three
   times and are left standing on both feet. The stamping and standing pictures are matched at the foot
   they stand on, so it doesn't slide. 1345 tests pass offline.
+- **Session 5, continued: Professor Oktas shows you round (29 December 2026, ADR 0072).** Level 1 opens
+  on a dark screen with him in the middle, large, going through each part of it, and he stays above
+  the player's first steps until the load balancer. Three new steps teach opening and closing a
+  window, and the steps are no longer counted. 1360 tests pass offline.

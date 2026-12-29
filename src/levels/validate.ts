@@ -19,11 +19,15 @@ import { goalParts, MAX_DONE_LENGTH, MAX_POINTER_LENGTH } from './professor'
 import {
   MAX_CROWD,
   FRAME_FIGURES,
+  GAME_WINDOWS,
   NARRATION_FIGURES,
   PROFESSOR_TONES,
   PULSE_SECTIONS,
   REGION_CODES,
+  TOUR_LIGHTS,
+  TOUR_POSES,
   type Level,
+  type TourStop,
 } from './schema'
 
 type JsonObject = Record<string, unknown>
@@ -597,6 +601,28 @@ export function validateLevel(value: unknown, knownFactCardIds: string[]): strin
   })
 
   checkProfessor(level, errors)
+  checkTour(level, errors)
+  level.narration.forEach((step, index) => {
+    const { advanceWhen } = step
+    if (
+      advanceWhen.kind === 'window-closed' &&
+      !(GAME_WINDOWS as readonly string[]).includes(advanceWhen.window)
+    )
+      errors.push(
+        `narration[${index}].advanceWhen.window: expected one of ${GAME_WINDOWS.join(', ')}`,
+      )
+    if (
+      advanceWhen.kind === 'card-opened' &&
+      ![level.initialScene, level.referenceSolution].some((scene) =>
+        [...scene.resources, ...scene.subnets, ...scene.securityGroups].some(
+          (each) => each.id === advanceWhen.subjectId,
+        ),
+      )
+    )
+      errors.push(
+        `narration[${index}].advanceWhen.subjectId: there is nothing called "${advanceWhen.subjectId}" to open`,
+      )
+  })
 
   level.factCards.forEach((id, index) => {
     if (!knownFactCardIds.includes(id))
@@ -1050,6 +1076,47 @@ function safeContains(range: string, ip: string): boolean {
   } catch {
     return false
   }
+}
+
+/**
+ * Professor Oktas's tour (ADR 0072): something said at every stop, only things the screen has
+ * lit, one stop for each of the narrator's first steps in order, and his goodbye at the next.
+ */
+function checkTour(level: Level, errors: string[]): void {
+  const { tour } = level
+  if (tour === undefined) return
+  if (
+    !isObject(tour) ||
+    !Array.isArray(tour.opening) ||
+    !Array.isArray(tour.steps) ||
+    !isObject(tour.farewell) ||
+    tour.opening.length === 0
+  ) {
+    errors.push('tour: expected { opening (at least one stop), steps, farewell }')
+    return
+  }
+  const subnets = new Set(level.initialScene.subnets.map((subnet) => `subnet:${subnet.id}`))
+  const check = (stop: TourStop, where: string) => {
+    if (typeof stop.says !== 'string' || stop.says.trim() === '')
+      errors.push(`${where}.says: expected Professor Oktas's words`)
+    if (!Array.isArray(stop.light)) errors.push(`${where}.light: expected a list`)
+    else
+      for (const light of stop.light)
+        if (!(TOUR_LIGHTS as readonly string[]).includes(light) && !subnets.has(light))
+          errors.push(`${where}.light: there is no "${light}" to light`)
+    if (stop.pose !== undefined && !(TOUR_POSES as readonly string[]).includes(stop.pose))
+      errors.push(`${where}.pose: expected one of ${TOUR_POSES.join(', ')}`)
+  }
+  tour.opening.forEach((stop, index) => check(stop, `tour.opening[${index}]`))
+  const stops = [...tour.steps, tour.farewell]
+  stops.forEach((stop, index) => {
+    const where = index < tour.steps.length ? `tour.steps[${index}]` : 'tour.farewell'
+    check(stop, where)
+    if (level.narration[index]?.id !== stop.step)
+      errors.push(
+        `${where}.step: expected "${String(level.narration[index]?.id)}", the narrator's step ${index + 1}: he goes with the player from the first, missing none`,
+      )
+  })
 }
 
 /**

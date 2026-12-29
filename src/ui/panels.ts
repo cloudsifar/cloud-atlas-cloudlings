@@ -1102,7 +1102,10 @@ function narrationText(text: string, onOpenCard: (factCardId: string) => void): 
 function professorPortrait(
   professor: ProfessorControl | null,
   pose: ProfessorPose = 'idle',
+  away = false,
 ): HTMLElement {
+  // Out on his tour (ADR 0072): his place is kept, so the words don't move when he is back.
+  if (away) return h('div', { class: 'narrator-portrait away', attrs: { 'aria-hidden': 'true' } })
   if (!professor)
     return h('div', { class: `narrator-portrait ${pose}`, attrs: { 'aria-hidden': 'true' } })
   return h('button', {
@@ -1148,6 +1151,16 @@ export function renderProfessorBubble(words: string, close: () => void): HTMLEle
   )
 }
 
+/**
+ * How far through the narrator's steps the player is. Not in Level 1, where they learn the game
+ * and are told each thing to do: numbers begin at Level 2 (Simon, 29 December 2026; ADR 0072).
+ */
+export function stepCount(level: Level, narrationIndex: number): string | null {
+  if (level.tour) return null
+  const steps = level.narration.length
+  return `Step ${Math.min(narrationIndex + 1, steps)} of ${steps}`
+}
+
 /** The level's end, for the narrator: is the last flight's verdict in, and the results. */
 export type Ending = { verdictIn: boolean; onResults: () => void }
 
@@ -1157,6 +1170,8 @@ export function renderNarrator(
   onOpenCard: (factCardId: string) => void,
   professor: ProfessorControl | null = null,
   ending: Ending = { verdictIn: true, onResults: () => {} },
+  /** He is on his tour of the screen, large, and not down here as well. */
+  away = false,
 ): HTMLElement[] {
   const { level, narrationIndex } = state
   const step = level.narration[narrationIndex]
@@ -1166,19 +1181,20 @@ export function renderNarrator(
   const results = resultsToHand(state, ending.verdictIn)
   const { stars, note } = endingStanding(state)
   return [
-    professorPortrait(step ? professor : null, last?.pose ?? professorPose(level, narrationIndex)),
+    professorPortrait(
+      step ? professor : null,
+      last?.pose ?? professorPose(level, narrationIndex),
+      away,
+    ),
     h(
       'div',
       { class: 'narrator-text', attrs: { 'aria-live': 'polite' } },
       // The step's own words, or its "not yet" words after a flight that fell short.
       narrationText(words, onOpenCard),
       // At the end the stars stand by the button instead, and leave the room to his words.
-      last && results
+      (last && results) || stepCount(level, narrationIndex) === null
         ? null
-        : h('p', {
-            class: 'step-count',
-            textContent: `Step ${Math.min(narrationIndex + 1, level.narration.length)} of ${level.narration.length}`,
-          }),
+        : h('p', { class: 'step-count', textContent: stepCount(level, narrationIndex) ?? '' }),
     ),
     ...(!last && step?.advanceWhen.kind === 'acknowledged'
       ? [button('Next', onNext, 'narrator-next', 'primary')]
@@ -1616,7 +1632,13 @@ export function renderFactCard(id: string, onClose: () => void): HTMLElement | n
       h(
         'h3',
         { class: picture ? 'with-picture' : '' },
-        h('span', { textContent: card.title }),
+        h(
+          'span',
+          null,
+          // The name Professor Oktas gives them (ADR 0072).
+          h('span', { class: 'fact-kind', textContent: 'Cloudspotter card' }),
+          card.title,
+        ),
         picture,
       ),
       h('p', { textContent: card.body }),

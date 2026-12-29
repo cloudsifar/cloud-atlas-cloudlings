@@ -1,0 +1,253 @@
+// Professor Oktas's tour of the screen (ADR 0072), and Level 1 as the training level it opens.
+// Simon, 29 December 2026: "We are then presented with a darkened view of the level and menus,
+// and Professor Oktas in the middle sat in his cloud … He will tell the player really obvious
+// things in level 1, like click x here to close the window". No AWS behaviour here.
+
+import { readdirSync, readFileSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+import { placeFromPalette, removeResource, setRoute } from '../../src/game/edits'
+import { loadSavedData, rememberTour, resetProgress } from '../../src/game/storage'
+import { createStore, type Store } from '../../src/game/store'
+import {
+  onTour,
+  tourAnswered,
+  tourAt,
+  tourFor,
+  tourOpens,
+  tourView,
+  type TourPlace,
+} from '../../src/game/tour'
+import { LEVELS, validateLevel, FACT_CARDS, type Level } from '../../src/levels'
+import { stepCount } from '../../src/ui/panels'
+
+const first = LEVELS[0]!
+const tour = first.tour!
+const stepOf = (store: Store) =>
+  first.narration[store.getState().narrationIndex]?.id ?? 'past the last step'
+
+/** The tour from the level coming into view to its end, as the player answers him. */
+function answered(times: number): TourPlace {
+  let place = tourOpens(tourFor(first, false))
+  for (let time = 0; time < times; time++) place = tourAnswered(first, place)
+  return place
+}
+
+describe('the tour', () => {
+  it('is Level 1’s, once: not for a player who has had it', () => {
+    expect(LEVELS.filter((level) => level.tour).map((level) => level.id)).toEqual([1])
+    expect(tourFor(first, false)).toEqual({ at: 'waiting' })
+    expect(tourFor(first, true)).toEqual({ at: 'over' })
+    expect(tourFor(LEVELS[1]!, false)).toEqual({ at: 'over' })
+  })
+
+  it('shows nothing of him until the level is in view, and keeps him out of the banner', () => {
+    const waiting = tourFor(first, false)
+    expect(tourView(first, waiting, 0)).toBeNull()
+    expect(onTour(waiting)).toBe(true)
+    expect(tourOpens({ at: 'over' })).toEqual({ at: 'over' })
+  })
+
+  it('goes through the screen in the middle of it, one answer at a time', () => {
+    const shown = tour.opening.map((_, index) => tourView(first, answered(index), 0)!)
+    expect(shown.map((view) => view.stop)).toEqual(tour.opening)
+    expect(new Set(shown.map((view) => view.place))).toEqual(new Set(['middle']))
+    expect(shown.map((view) => view.answer)).toEqual([
+      ...tour.opening.slice(1).map(() => 'Next'),
+      "Let's begin",
+    ])
+    // Every part of the screen is lit once, the first words said in the dark.
+    expect(shown.flatMap((view) => view.stop.light)).toEqual([
+      'vpc',
+      'cloudlings',
+      'tray',
+      'objectives',
+      'stars',
+      'buttons',
+      'banner',
+    ])
+  })
+
+  it('then keeps him above the player’s first steps, which move him on by themselves', () => {
+    const beside = answered(tour.opening.length)
+    expect(beside).toEqual({ at: 'beside' })
+    tour.steps.forEach((stop, index) => {
+      expect(tourAt(first, beside, index)).toEqual(beside)
+      const view = tourView(first, beside, index)!
+      expect(view).toEqual({ stop, place: 'high', answer: null })
+      // The banner says what to do, so it is always lit.
+      expect(stop.light).toContain('banner')
+    })
+  })
+
+  it('ends with his goodbye, at the load balancer: answered, or passed by', () => {
+    const beside = answered(tour.opening.length)
+    const goodbye = first.narration.findIndex((step) => step.id === 'place-alb')
+    expect(goodbye).toBe(tour.steps.length)
+    expect(tourView(first, beside, goodbye)).toEqual({
+      stop: tour.farewell,
+      place: 'high',
+      answer: 'Thanks, Professor',
+    })
+    expect(tour.farewell.says).toMatch(/hint.*tap me in the banner/)
+    expect(tourAnswered(first, beside)).toEqual({ at: 'over' })
+    expect(tourAt(first, beside, goodbye + 1)).toEqual({ at: 'over' })
+    expect(onTour({ at: 'over' })).toBe(false)
+  })
+
+  it('is remembered, until the player asks for it again or starts afresh', () => {
+    const before = loadSavedData().seenTour
+    rememberTour(true)
+    expect(loadSavedData().seenTour).toBe(true)
+    rememberTour(false)
+    expect(loadSavedData().seenTour).toBe(false)
+    rememberTour(true)
+    resetProgress()
+    expect(loadSavedData().seenTour).toBe(false)
+    rememberTour(before)
+  })
+
+  it('fits his bubble: 230 characters in the middle, 150 in the high band', () => {
+    // Measured in the browser: five lines of 15 pixels, and four of 13.
+    for (const { says } of tour.opening) expect(says.length, says).toBeLessThanOrEqual(230)
+    for (const { says } of [...tour.steps, tour.farewell])
+      expect(says.length, says).toBeLessThanOrEqual(150)
+  })
+
+  it('calls things what the screen calls them', () => {
+    const screen = readdirSync('src/ui')
+      .map((file) => readFileSync(`src/ui/${file}`, 'utf8'))
+      .join('\n')
+    const words = [...tour.opening, ...tour.steps].map((stop) => stop.says).join(' ')
+    for (const name of [
+      'Hint',
+      'Fly kites',
+      'Undo',
+      'Reset level',
+      'What is this?',
+      'Cloudspotter card',
+    ]) {
+      expect(words, name).toContain(name)
+      expect(screen, name).toContain(`'${name}'`)
+    }
+  })
+})
+
+describe('Level 1, the training level', () => {
+  const igw = first.palette.find((entry) => entry.resource.id === 'igw')!
+  const solved = first.referenceSolution.routeTables.find((table) => table.id === 'rt-public')!
+  const signpost = (store: Store) =>
+    store.applyEdit((scene) =>
+      setRoute(
+        scene,
+        'rt-public',
+        solved.routes.find((route) => route.destination === 'internet')!,
+      ),
+    )
+  /** The gate placed, with the note that opens beside it, as the screen does it. */
+  function placed(): Store {
+    const store = createStore(first)
+    store.acknowledgeNarration()
+    store.acknowledgeNarration()
+    store.noteWindows({ card: null, note: true })
+    store.applyEdit((scene) => placeFromPalette(scene, igw, undefined))
+    return store
+  }
+
+  it('waits for each window to be closed before it goes on', () => {
+    const store = placed()
+    expect(stepOf(store)).toBe('close-note')
+    store.noteWindows({ card: null, note: false })
+    expect(stepOf(store)).toBe('open-subnet')
+    store.noteCardOpened('public-a')
+    store.noteWindows({ card: 'public-a', note: false })
+    expect(stepOf(store)).toBe('add-route')
+    signpost(store)
+    expect(stepOf(store)).toBe('close-subnet')
+    store.noteWindows({ card: null, note: false })
+    // The load balancer: the eighth step, as Simon guessed.
+    expect(stepOf(store)).toBe('place-alb')
+    expect(store.getState().narrationIndex).toBe(7)
+  })
+
+  it('asks for nothing that is done already', () => {
+    // The card opened before the note was closed: it needn't be opened again.
+    const early = placed()
+    early.noteCardOpened('public-a')
+    early.noteWindows({ card: 'public-a', note: true })
+    expect(stepOf(early)).toBe('close-note')
+    early.noteWindows({ card: 'public-a', note: false })
+    expect(stepOf(early)).toBe('add-route')
+    // The route added from Public subnet B's card, which has the same route table.
+    const other = placed()
+    other.noteWindows({ card: 'public-b', note: false })
+    expect(stepOf(other)).toBe('open-subnet')
+    signpost(other)
+    expect(stepOf(other)).toBe('close-subnet')
+    // Everything built at once, with nothing left open.
+    const store = createStore(first)
+    store.acknowledgeNarration()
+    store.acknowledgeNarration()
+    store.applyEdit(() => structuredClone(first.referenceSolution))
+    expect(stepOf(store)).toBe('fly')
+  })
+
+  it('goes back to the gate if it is taken away, past the windows since', () => {
+    const store = placed()
+    store.noteWindows({ card: null, note: false })
+    signpost(store)
+    expect(stepOf(store)).toBe('place-alb')
+    store.applyEdit((scene) => removeResource(scene, 'igw'))
+    expect(stepOf(store)).toBe('place-igw')
+  })
+
+  it('doesn’t count its steps; Level 2 is the first that does', () => {
+    first.narration.forEach((_, index) => expect(stepCount(first, index)).toBeNull())
+    const second = LEVELS[1]!
+    expect(stepCount(second, 0)).toBe(`Step 1 of ${second.narration.length}`)
+    expect(stepCount(second, 99)).toBe(
+      `Step ${second.narration.length} of ${second.narration.length}`,
+    )
+  })
+})
+
+describe('a tour in a level file', () => {
+  const errorsWith = (change: (level: Level) => void) => {
+    const copy = structuredClone(first)
+    change(copy)
+    return validateLevel(copy, Object.keys(FACT_CARDS))
+  }
+
+  it('is refused for a light that isn’t there, a pose he hasn’t got, or nothing to say', () => {
+    expect(errorsWith(() => undefined)).toEqual([])
+    expect(errorsWith((level) => (level.tour!.opening[1]!.light = ['tray', 'moon']))).toEqual([
+      'tour.opening[1].light: there is no "moon" to light',
+    ])
+    expect(errorsWith((level) => (level.tour!.steps[0]!.light = ['subnet:public-z']))).toEqual([
+      'tour.steps[0].light: there is no "subnet:public-z" to light',
+    ])
+    expect(
+      errorsWith((level) => Object.assign(level.tour!.farewell, { pose: 'asleep', says: ' ' })),
+    ).toEqual([
+      "tour.farewell.says: expected Professor Oktas's words",
+      'tour.farewell.pose: expected one of idle, pointing, pointing-left, pleased',
+    ])
+  })
+
+  it('is refused if he misses one of the narrator’s steps, which would leave it dark', () => {
+    const errors = errorsWith((level) => level.tour!.steps.splice(2, 1))
+    expect(errors[0]).toMatch(/^tour\.steps\[2\]\.step: expected "place-igw"/)
+  })
+
+  it('and so is a step that waits for a window or a card there isn’t', () => {
+    const waits = (id: string, wrong: Record<string, string>) =>
+      errorsWith((level) =>
+        Object.assign(level.narration.find((step) => step.id === id)!.advanceWhen, wrong),
+      )
+    expect(waits('close-note', { window: 'curtain' })).toEqual([
+      'narration[3].advanceWhen.window: expected one of note, card',
+    ])
+    expect(waits('open-subnet', { subjectId: 'public-z' })).toEqual([
+      'narration[4].advanceWhen.subjectId: there is nothing called "public-z" to open',
+    ])
+  })
+})

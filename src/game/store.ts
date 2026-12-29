@@ -35,6 +35,8 @@ export type GameState = {
   narrationRunBaseline: number
   /** Ids whose config card has been opened during the current narration step. */
   openedCards: string[]
+  /** What stands open over the sky: whose config card, and whether a note is beside a cloud. */
+  windows: { card: string | null; note: boolean }
   /** How many hint tiers (0–3) are revealed, per objective id. */
   hintTiers: Record<string, number>
   /**
@@ -75,6 +77,8 @@ export type Store = {
   /** Called by playback when the last kite has landed, or by Stop. */
   finishRun(): void
   noteCardOpened(subjectId: string): void
+  /** What stands open over the sky now, for steps that wait for a window to be closed. */
+  noteWindows(windows: GameState['windows']): void
   acknowledgeNarration(): void
   revealHint(objectiveId: string): void
   /** The player has read the results and is staying to build (ADR 0070). */
@@ -190,6 +194,9 @@ export function narrationTextFor(state: GameState): string | null {
   return withFigures(text, narrationFigures(run))
 }
 
+/** Steps the narrator goes back over when something built is taken away (`rewindNarration`). */
+const PASSED_OVER: readonly NarrationTrigger['kind'][] = ['scene', 'card-opened', 'window-closed']
+
 export function createStore(level: Level): Store {
   const initial = (attempt: number): GameState => ({
     level,
@@ -204,6 +211,7 @@ export function createStore(level: Level): Store {
     narrationIndex: 0,
     narrationRunBaseline: 0,
     openedCards: [],
+    windows: { card: null, note: false },
     hintTiers: {},
     attempt,
     troubledFlights: 0,
@@ -220,7 +228,14 @@ export function createStore(level: Level): Store {
       case 'acknowledged':
         return false // only the Next button moves these on
       case 'card-opened':
-        return state.openedCards.includes(trigger.subjectId)
+        return (
+          state.openedCards.includes(trigger.subjectId) ||
+          state.windows.card === trigger.subjectId ||
+          (trigger.unless !== undefined &&
+            evaluatePredicate(state.scene, state.lastRun?.kiteRuns ?? [], trigger.unless))
+        )
+      case 'window-closed':
+        return trigger.window === 'note' ? !state.windows.note : state.windows.card === null
       case 'scene':
         return evaluatePredicate(
           state.scene,
@@ -296,12 +311,14 @@ export function createStore(level: Level): Store {
    * It goes back no further than the last step the player passed by reading or flying
    * (ADR 0032). Past that, going forward again would stop at that step and ask for it
    * again (a Next, a flight), and in Level 11 a night begins at a step: rewiring the
-   * bucket at the fan-out would have rolled the night back to the evening.
+   * bucket at the fan-out would have rolled the night back to the evening. Opening a card and
+   * closing a window are passed over (Level 1): going forward again, a step whose window isn't
+   * open is no stop at all.
    */
   function rewindNarration(next: GameState): GameState {
     let floor = 0
     for (let index = 0; index < next.narrationIndex; index++)
-      if (level.narration[index]?.advanceWhen.kind !== 'scene') floor = index + 1
+      if (!PASSED_OVER.includes(level.narration[index]!.advanceWhen.kind)) floor = index + 1
     for (let index = floor; index < next.narrationIndex; index++) {
       const trigger = level.narration[index]?.advanceWhen
       if (trigger?.kind !== 'scene') continue
@@ -406,6 +423,12 @@ export function createStore(level: Level): Store {
         completions: completes ? [...state.completions, run.stars] : state.completions,
         completed: completes ? { run, scene: state.flown!.scene } : state.completed,
       })
+    },
+
+    noteWindows(windows) {
+      const { card, note } = state.windows
+      if (windows.card === card && windows.note === note) return
+      commit({ ...state, windows })
     },
 
     noteCardOpened(subjectId) {

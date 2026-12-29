@@ -12,6 +12,7 @@ import {
   loadSavedData,
   playSound,
   prefersReducedMotion,
+  rememberTour,
   resetProgress,
   STAGE,
   updateSettings,
@@ -181,14 +182,31 @@ export function mountMenu(root: HTMLElement, actions: MenuActions): void {
               }),
             )
           : null,
-        button(
-          'Guided Run: start at Level 1',
-          () => {
-            const first = LEVELS[0]
-            if (first) actions.play(first, true)
-          },
-          'guided',
-          actions.resume ? 'quiet' : 'primary',
+        h(
+          'div',
+          { class: 'button-row' },
+          button(
+            'Guided Run: start at Level 1',
+            () => {
+              const first = LEVELS[0]
+              if (first) actions.play(first, true)
+            },
+            'guided',
+            actions.resume ? 'quiet' : 'primary',
+          ),
+          // He shows a new player round as Level 1 opens, once (ADR 0072).
+          saved.seenTour
+            ? button(
+                'Take the tour of the screen again',
+                () => {
+                  rememberTour(false)
+                  const first = LEVELS[0]
+                  if (first) actions.play(first, false)
+                },
+                'tour',
+                'quiet',
+              )
+            : null,
         ),
         h('h2', { class: 'retro-heading', textContent: 'Choose a level' }),
         h('p', { class: 'note', textContent: 'Every level is open from the start.' }),

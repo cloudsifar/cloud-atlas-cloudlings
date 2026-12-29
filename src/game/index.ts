@@ -21,6 +21,7 @@ export {
   centreOf,
   cloudlingPosition,
   STAGE,
+  SKY,
   BAND_OF,
   bandOf,
   GENUS_OF,
@@ -39,6 +40,16 @@ export {
   resultsDelay,
 } from './reveal'
 export * from './storage'
+export {
+  onTour,
+  tourAnswered,
+  tourAt,
+  tourFor,
+  tourOpens,
+  tourView,
+  type TourPlace,
+  type TourView,
+} from './tour'
 export {
   crowdLog,
   fleetSizes,
