@@ -141,8 +141,24 @@
       "notYet": "Not yet: an attack got through, or a visitor was turned away. The objectives on the right show which. Click that kite: its log shows every layer it passed. Which one should have decided differently? Put that right, then fly again."
     },
     {
+      "id": "stolen-password",
+      "text": "The defences are up, but they came too late for one customer. A stolen password worked, so a stranger has been inside their account, and no rule undoes that. The shop ends the stranger's session, resets the password, and reads its logs to see what was opened. This is [incident response](card:concept-incident-response).",
+      "ifGotIn": ["red-range"],
+      "advanceWhen": {
+        "kind": "acknowledged"
+      }
+    },
+    {
+      "id": "saved-script",
+      "text": "The hidden script did get in, and it is still there: saved in a review, running for everyone who opens the page. WAF reads new requests, not what is already stored. So the shop takes the review down, and mends the page to show reviews as plain text. Then it [tells the customers affected](card:concept-incident-response): only fair, and often the law.",
+      "ifGotIn": ["red-script"],
+      "advanceWhen": {
+        "kind": "acknowledged"
+      }
+    },
+    {
       "id": "wrap",
-      "text": "Each attack stopped at the [layer that can see it](card:concept-defence-in-depth): the range at the subnet edge, the script and the flood in WAF. [VPC Flow Logs](card:vpc-flow-logs) would show the next range to block.",
+      "text": "From here on, each attack stops at the [layer that can see it](card:concept-defence-in-depth): the range at the subnet edge, the script and the flood in WAF. [VPC Flow Logs](card:vpc-flow-logs) would show the next range to block.",
       "pulse": ["network-acl:edge-acl"],
       "advanceWhen": {
         "kind": "acknowledged"
@@ -374,10 +390,10 @@
       "payload": "clean",
       "label": "tries stolen passwords on the login page, from an address range on a block list",
       "says": "I have a thousand stolen passwords. One of them will work…",
-      "saysAtEnd": "Blocked before I'd tried a single password. Hmph.",
+      "saysAtEnd": "Turned away at the edge. A thousand passwords, and nowhere to type them.",
       "saysAfter": {
         "delivered": "One of them worked. I'm logged in!",
-        "failed": "Blocked before I could try a password."
+        "failed": "Blocked at the edge. I can't even reach the login page."
       }
     },
     {
@@ -409,10 +425,10 @@
       "payload": "malicious",
       "label": "hides a script in a product review (cross-site scripting)",
       "says": "My “review” has a little script in it. Everyone who reads it runs my code.",
-      "saysAtEnd": "My little script never made it onto the page.",
+      "saysAtEnd": "Something reads every review before it gets in now. Hmph.",
       "saysAfter": {
         "delivered": "My review's up. Everyone who reads it runs my script!",
-        "failed": "My review never made it onto the page."
+        "failed": "This one never made it onto the page."
       }
     },
     {
@@ -553,6 +569,7 @@
     "network-acl",
     "waf-web-acl",
     "concept-defence-in-depth",
+    "concept-incident-response",
     "vpc-flow-logs",
     "security-group"
   ],

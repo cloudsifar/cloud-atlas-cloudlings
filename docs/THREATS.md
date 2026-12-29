@@ -27,6 +27,11 @@ shield, not a red cross: red crosses mark only faults the player needs to fix (A
 | 9 No Keys at the Door | From 192.0.2.150: probing for SSH on port 22, first at nothing (no public address anywhere), then at the bastion host the player builds                                                                                        | edge-acl, at the public subnet                                                                          | edge-acl allows SSH from the operator's address only; once the bastion is gone there is nothing to reach        | Internet-facing SSH is scanned constantly and attacked with guessed and stolen credentials; a rule widened to anywhere "just for today" is a classic way in. Session Manager leaves no port to find.                                                     |
 | 10 Shared Ground      | A stranger outside the studio, in the evening, after frames of the unreleased winter short. The load balancer forwards anyone, so they reach the studio's web app (a breach)                                                   | Sign-in at the load balancer with an Amazon Cognito user pool: no account, no way past the sign-in page | `flows-stopped` by `sign-in`                                                                                    | Authentication at the edge, before any server sees the request; the security groups (`ec2-app-sg`, `efs-sg`) still decide which tier reaches the files                                                                                                   |
 
+**What Level 7's attacks leave behind** (ADR 0073). The stolen password and the script both work
+before the defences go up, and blocking the next ones undoes neither. The level says what the shop does
+about each: it ends the session, resets the password and reads its logs; it takes the review down, mends
+the page and tells the customers. The flood leaves nothing to clean up once it stops.
+
 Sources: subnets and routing, https://docs.aws.amazon.com/vpc/latest/userguide/configure-subnets.html;
 security groups, https://docs.aws.amazon.com/vpc/latest/userguide/vpc-security-groups.html;
 Block Public Access, https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-control-block-public-access.html;

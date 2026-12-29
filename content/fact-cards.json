@@ -699,6 +699,36 @@
     ],
     "atlasPage": "TODO(Simon)"
   },
+  "concept-incident-response": {
+    "title": "Incident response",
+    "body": "What to do once an attack has succeeded. Defences stop the next one; what the last one did stays done until somebody puts it right. AWS's guide gives an order for the work: find out what happened and how far it went, stop it going further, remove what was left behind, get back to normal, then learn from it.",
+    "points": [
+      "At Pé na Areia a stolen password opened a customer's account. The shop ends that session, resets the password, and searches its logs for other accounts treated the same way. Asking for a second proof of identity, multi-factor authentication, makes a stolen password far less use.",
+      "A script saved in a review runs until the review is removed. AWS WAF reads requests as they arrive, not what an application has already stored, and it is only one layer: the page itself must show a review as text and never run it.",
+      "The logs have to be there already. AWS CloudTrail records what is done in the AWS account, VPC Flow Logs the traffic, and the load balancer's access logs the requests. Amazon GuardDuty watches an account for signs of a threat.",
+      "Whose job is it? In the AWS shared responsibility model, AWS looks after the security of the cloud: the infrastructure its services run on. Security in the cloud is the customer's. Here that means the shop's code, its customers' accounts and the settings on its clouds.",
+      "Telling people is part of the work, and often the law. In Brazil, where this shop is, a business may have to tell the data protection authority and the people affected, usually within three working days."
+    ],
+    "simplifications": [
+      "The game tells this part and doesn't play it: ending a session, resetting a password and removing a review happen in the shop's own application, not in a cloud's settings.",
+      "Finding out what happened can take specialists weeks, and is its own profession. The steps here are the outline."
+    ],
+    "awsDocs": [
+      {
+        "title": "AWS Security Incident Response User Guide: operations",
+        "url": "https://docs.aws.amazon.com/security-ir/latest/userguide/operations.html"
+      },
+      {
+        "title": "Shared responsibility",
+        "url": "https://docs.aws.amazon.com/wellarchitected/latest/security-pillar/shared-responsibility.html"
+      },
+      {
+        "title": "What is Amazon GuardDuty?",
+        "url": "https://docs.aws.amazon.com/guardduty/latest/ug/what-is-guardduty.html"
+      }
+    ],
+    "atlasPage": "TODO(Simon)"
+  },
   "kms-key": {
     "title": "KMS key",
     "body": "AWS Key Management Service keeps encryption keys and uses them for you: the keys never leave it. S3, RDS and many other services ask KMS to use a key whenever they encrypt or decrypt your data. An AWS managed key (aws/s3, aws/rds) is created and controlled by AWS for one service. A customer managed key is yours: you decide who may use it, you can switch on yearly rotation, and every use is recorded in CloudTrail. It costs about a dollar a month.",

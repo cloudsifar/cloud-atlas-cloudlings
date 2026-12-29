@@ -611,6 +611,19 @@ export function validateLevel(value: unknown, knownFactCardIds: string[]): strin
       errors.push(
         `narration[${index}].advanceWhen.window: expected one of ${GAME_WINDOWS.join(', ')}`,
       )
+    if (step.ifGotIn !== undefined) {
+      const attackers = level.population.filter((kite) => kite.kind === 'hostile')
+      if (
+        !Array.isArray(step.ifGotIn) ||
+        step.ifGotIn.length === 0 ||
+        !step.ifGotIn.every((id) => attackers.some((kite) => kite.id === id))
+      )
+        errors.push(`narration[${index}].ifGotIn: expected the ids of red kites in the population`)
+      if (advanceWhen.kind !== 'acknowledged' || index === level.narration.length - 1)
+        errors.push(
+          `narration[${index}].ifGotIn: only a step to read, with another after it, can be passed over`,
+        )
+    }
     if (
       advanceWhen.kind === 'card-opened' &&
       ![level.initialScene, level.referenceSolution].some((scene) =>

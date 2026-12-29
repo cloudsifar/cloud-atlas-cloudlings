@@ -77,3 +77,12 @@ thinking about it. Level 5's other named visitor is Jonas in the game, and stays
   level to rule 4; `tests/game/crowdDay.test.ts` and `tests/game/sharedGround.test.ts` play the two
   changed levels; `tests/game/legible.test.ts` covers what is drawn. Each drawing fault was put back
   in turn to see its test fail.
+
+**Addendum, the same evening: the numbered marks.** Simon, on Level 7: "if I click camilla it shows the
+number 13 in private subnet B, however the traffic event was actually in public subnet B if you look at
+her logs." Each mark was nudged by its number alone, to keep it off its neighbours. That slid check 13
+off its subnet's fence and next door, and put it exactly on top of check 7; 14 hid 2, and 6 hid 3. The
+marks of a journey the player follows are now placed together (`src/game/marks.ts`): a subnet's check
+inside that subnet, checks made one after another at the same cloud in a row, and no mark over another.
+`tests/game/marks.test.ts` holds every journey in every level to it. What stopped a kite nobody has
+clicked is still marked at the fence, where it was stopped.

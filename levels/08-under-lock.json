@@ -38,7 +38,7 @@
   "narration": [
     {
       "id": "brief",
-      "text": "Under Lock, back at Pé na Areia. Visitors upload receipts to an S3 bucket and look up orders in an RDS database, behind the network ACL and WAF from last time. An auditor has two worries: who can read the receipts, and who holds the keys that protect the data. Read the bucket's card, then fly.",
+      "text": "Under Lock, back at Pé na Areia. Visitors upload receipts to an S3 bucket and look up orders in an RDS database, behind the network ACL and WAF from last time. An auditor, called in after the break-in, has two worries: who can read the receipts, and who holds the keys that protect the data. Read the bucket's card, then fly.",
       "highlight": "button:fly",
       "advanceWhen": {
         "kind": "run-finished"

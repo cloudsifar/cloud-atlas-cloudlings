@@ -5,11 +5,13 @@
 
 import { evaluatePredicate, type Scene } from '../engine'
 import {
+  gotThrough,
   narrationFigures,
   runLevel,
   withFigures,
   type Level,
   type LevelRun,
+  type NarrationStep,
   type NarrationTrigger,
   type Stars,
 } from '../levels'
@@ -29,6 +31,12 @@ export type GameState = {
   /** The sky the last flight flew in, and the narrator's step it flew at. Null before any. */
   flown: { scene: Scene; narrationIndex: number } | null
   runCount: number
+  /**
+   * The attackers who have got in on any flight since the level began, by kite id. Stopping them
+   * later doesn't change that (Simon, 29 December 2026: "I don't want to pretend that hacks
+   * weren't successful"; ADR 0073).
+   */
+  gotIn: string[]
   /** Index into level.narration; equal to its length when the narrator has finished. */
   narrationIndex: number
   /** `runCount` when the current narration step began, so "run-finished" means a new run. */
@@ -208,6 +216,7 @@ export function createStore(level: Level): Store {
     lastRunIsCurrent: false,
     flown: null,
     runCount: 0,
+    gotIn: [],
     narrationIndex: 0,
     narrationRunBaseline: 0,
     openedCards: [],
@@ -268,6 +277,10 @@ export function createStore(level: Level): Store {
         )
     }
   }
+
+  /** A step about an attack that never got through, this go at the level. */
+  const passedOver = (step: NarrationStep): boolean =>
+    step.ifGotIn !== undefined && !step.ifGotIn.some((id) => state.gotIn.includes(id))
 
   function nextNarrationStep(): void {
     const narrationIndex = state.narrationIndex + 1
@@ -344,7 +357,7 @@ export function createStore(level: Level): Store {
   function commit(next: GameState): void {
     state = rewindNarration(next)
     let step = level.narration[state.narrationIndex]
-    while (step && triggerMet(step.advanceWhen)) {
+    while (step && (passedOver(step) || triggerMet(step.advanceWhen))) {
       nextNarrationStep()
       step = level.narration[state.narrationIndex]
     }
@@ -419,6 +432,14 @@ export function createStore(level: Level): Store {
         ...state,
         phase: 'landed',
         runCount: state.runCount + 1,
+        gotIn: [
+          ...new Set([
+            ...state.gotIn,
+            ...(run?.kiteRuns ?? [])
+              .filter(({ kite, result }) => kite.kind === 'hostile' && gotThrough(result.outcome))
+              .map(({ kite }) => kite.id),
+          ]),
+        ],
         troubledFlights,
         completions: completes ? [...state.completions, run.stars] : state.completions,
         completed: completes ? { run, scene: state.flown!.scene } : state.completed,

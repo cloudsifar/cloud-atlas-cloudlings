@@ -107,6 +107,7 @@ import {
   type Mood,
   JUMP,
   STAMPED,
+  STAMPING,
 } from './placeholderArt'
 import {
   alarmAt,
@@ -2496,14 +2497,19 @@ const SHOWER_STREAKS = 90
 /** About as many streaks as a whole crowd's showers draw between them. */
 const CROWD_STREAKS = 700
 
-/** Between the hops of a Cloudling that got its answer, once the rain has stopped. */
+/**
+ * Between the hops of a Cloudling that got its answer, once the rain has stopped; and between
+ * the stamps of an attacker who was turned away, who doesn't forget it either (Simon, 29
+ * December 2026).
+ */
 const HOP_EVERY = 2600
 
 /**
  * The clock a Cloudling's pose moves by (drawCloudling). Rained on, it jumps for joy;
  * afterwards, for as long as it stays happy, a hop now and then, each Cloudling in its own
  * time. An attacker who has been stopped stamps by how long ago that was (`stoppedFor`),
- * then stands still on both feet: at once, with reduced motion.
+ * then stands on both feet, but for one more stamp now and then; and still, with reduced
+ * motion.
  */
 function poseTime(
   model: SkyViewModel,
@@ -2512,10 +2518,14 @@ function poseTime(
   fresh: boolean,
   stoppedFor = STAMPED,
 ): number {
-  if (mood === 'stamp') return model.reducedMotion || !fresh ? STAMPED : stoppedFor
+  const since = (model.time + seed * 0.618034 * HOP_EVERY) % HOP_EVERY
+  if (mood === 'stamp') {
+    if (model.reducedMotion) return STAMPED
+    if (fresh) return stoppedFor
+    return since < STAMPING.up + STAMPING.down ? since : STAMPED
+  }
   if (model.reducedMotion) return 0
   if (fresh || mood !== 'cheer') return model.time
-  const since = (model.time + seed * 0.618034 * HOP_EVERY) % HOP_EVERY
   return since < JUMP.pace * Math.PI ? since : 0
 }
 
@@ -2919,10 +2929,12 @@ function drawKiteAndCloudling(
     const failed = beat.step.result === 'fail'
     if (!(newest || failed || selected || model.reducedMotion)) return
     const at = beat.markAt ?? beat.position
-    const jitter = {
-      x: at.x + ((index % 3) - 1) * 9,
-      y: at.y + (((index * 2) % 3) - 1) * 9,
-    }
+    // Followed step by step, each mark stands where its log says (marks.ts). Otherwise only
+    // the newest shows, and what stopped a kite, which was at the fence and not inside it: a
+    // little apart from the other kites'.
+    const spread = { x: ((index % 3) - 1) * 9, y: (((index * 2) % 3) - 1) * 9 }
+    const drawnAt =
+      selected || model.reducedMotion ? beat.mark : { x: at.x + spread.x, y: at.y + spread.y }
     // A red kite stopped by a check is a defence working: no red cross on a cloud that
     // is configured correctly.
     const kind: MarkKind = !failed ? 'pass' : hostile ? 'blocked' : 'fail'
@@ -2936,7 +2948,7 @@ function drawKiteAndCloudling(
       : selected
         ? String(number)
         : undefined
-    marker(context, jitter, kind, label)
+    marker(context, drawnAt, kind, label)
   })
 
   // A session runs from Session Manager's cloud to the server, never from the ground

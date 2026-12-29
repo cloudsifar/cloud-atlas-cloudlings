@@ -660,6 +660,10 @@ is still in the way and where to look (the kite whose log names the stop), not t
 answer. It must also tell the player to fly (the same level test checks it) and fit the
 narrator's box. The validator rejects it on any other step (ADR 0031).
 
+`ifGotIn` is optional, on a step there is only to read: a list of red kites, by id. The step is told
+only if one of them has got in on some flight since the level began, and is passed over otherwise.
+Level 7 uses it for what a break-in leaves behind (ADR 0073). It can't be the last step.
+
 `professor` is on every step that waits for the scene (kind `"scene"`), and on no other:
 what Professor Oktas, the narrator, says when the player clicks him (ADR 0047). It is one
 line for each part of the step's goal, in order: the parts of an `all-of`, or the goal

@@ -500,10 +500,9 @@ Running log. Newest state first; updated at the end of every milestone.
     8 with a wrong setting; Levels 9, 11 and 12 flown with the finished sky. Still to see on Simon's
     screen: whether Level 10's lock-out can be worked out from the log alone, and whether the
     pale captions suit his Tokyo night painting.
-36. **The attackers' stamp** (ADR 0062's addendum, 29 December 2026). Every attacker in Level 7 was
-    followed frame by frame in tests, and photographed 20 times a second in headless Chromium.
-    Still to see on Simon's screen, at full speed: whether three stamps in 1.3 seconds is the right
-    pace.
+36. **The attackers' stamp every 2.6 seconds** (ADR 0062's addendum, 29 December 2026). Simon has seen
+    the first three stamps and likes them. Still to see: whether the one after them, for as long as he
+    stands there, is angry or merely restless.
 37. **The tour of the screen** (ADR 0072, 29 December 2026). Played in headless Chromium from the first
     word to three stars, by mouse and by keyboard. Still to see on Simon's screen: whether eight stops
     are too many before the player does anything, whether the dark is dark enough, and how a person
@@ -584,6 +583,11 @@ his "See results" button, and he has something to say about every flight after t
 star is to be found, "Outstanding work!" and what the star means, or what went missing. Each level
 file has a `hint` and an `earned` line for its third star, which are the place to say more in the
 later levels.
+
+**Done 29 December 2026: what a break-in leaves behind (ADR 0073).** Level 7 now says what the shop does
+about the stolen password that worked and the script that was saved, to a player on whose sky they did.
+Attackers who were turned away stamp again every 2.6 seconds, and the numbered marks of a journey stand
+where its log says.
 
 **Done 29 December 2026: Professor Oktas shows you round (ADR 0072).** Level 1 is the training level:
 a dark screen, him large in the middle going through each part of it, then above the player's first
@@ -2075,3 +2079,8 @@ Two places where the brief's wording was made more exact:
   on a dark screen with him in the middle, large, going through each part of it, and he stays above
   the player's first steps until the load balancer. Three new steps teach opening and closing a
   window, and the steps are no longer counted. 1360 tests pass offline.
+- **Session 5, continued: what a break-in leaves behind (29 December 2026, ADR 0073).** Two steps and a
+  Cloudspotter card in Level 7 on incident response, told only to a player whose defences came too late.
+  The attackers' own lines no longer deny what they did, and Level 8's auditor was called in after it.
+  Found on the way to Camila's thirteenth check: marks 7 and 13, 2 and 14, and 3 and 6 stood on one
+  another. 1382 tests pass offline.

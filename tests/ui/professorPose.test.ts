@@ -12,7 +12,9 @@ describe('Professor Oktas', () => {
     it(`explains, points and is pleased at the right steps of Level ${level.id}`, () => {
       const poses = level.narration.map((_, index) => professorPose(level, index))
       level.narration.forEach((step, index) => {
-        if (levelDone(level, index)) expect(poses[index]).toBe('pleased')
+        // Not while he tells what a break-in left behind, though the level is won (ADR 0073).
+        if (step.ifGotIn) expect(poses[index]).toBe('idle')
+        else if (levelDone(level, index)) expect(poses[index]).toBe('pleased')
         else
           expect(poses[index]).toBe(step.advanceWhen.kind === 'acknowledged' ? 'idle' : 'pointing')
       })

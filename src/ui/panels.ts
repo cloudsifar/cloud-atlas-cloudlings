@@ -1130,6 +1130,8 @@ export type ProfessorPose = 'idle' | 'pointing' | 'pleased'
 
 export function professorPose(level: Level, narrationIndex: number): ProfessorPose {
   const step = level.narration[narrationIndex]
+  // Nothing to be pleased about while he tells what an attack left behind (Level 7).
+  if (step?.ifGotIn) return 'idle'
   if (levelDone(level, narrationIndex)) return 'pleased'
   return step && step.advanceWhen.kind !== 'acknowledged' ? 'pointing' : 'idle'
 }

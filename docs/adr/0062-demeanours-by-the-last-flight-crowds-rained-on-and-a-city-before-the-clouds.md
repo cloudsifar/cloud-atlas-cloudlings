@@ -106,3 +106,9 @@ furious (`stampAt`, `STAMPING` in `src/game/placeholderArt.ts`). It is over with
 his kite takes to fall. Where motion is reduced he stands at once. Akane's one hooded picture is
 unchanged. The poses after a flight in `demeanour.test.ts` are `stand` where they were `stamp`, which
 is the change asked for.
+
+**And once more now and then.** Simon, the same evening: "Even after completing successfully beatriz
+larissa and camilla still do a little jump every 3 seconds. Lets see how it would look if the hackers
+also did an angry foot stomp every 3 seconds, after being thwarted". They do: one stamp every 2.6
+seconds, as often as the others hop and each in his own time (`HOP_EVERY`), until the next flight. None
+with reduced motion.

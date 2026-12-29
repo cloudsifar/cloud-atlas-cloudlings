@@ -22,6 +22,7 @@ import {
   type Point,
   type SceneLayout,
 } from './layout'
+import { placeMarks } from './marks'
 import type { SoundId } from './sound'
 
 // How high a kite goes (ADRs 0054 and 0061, in every level): as far as its own connection
@@ -59,6 +60,11 @@ export type Beat = {
    * at its centre, so their labels never land on one another.
    */
   markAt?: Point
+  /**
+   * Where its mark stands: there, or where the carrier is, beside the journey's other marks
+   * and never over one, and inside the subnet whose check it is (`placeMarks`).
+   */
+  mark: Point
   /**
    * A stretch of the way with no check of its own, which the droplets cover before the
    * answer can fall: back to the distribution, or on to the internet gateway. No mark.
@@ -193,12 +199,12 @@ export function buildScript(
   const beats: Beat[] = []
   let clock = 0
   let previous = rest
-  const travel = (beat: Omit<Beat, 'departAt' | 'arriveAt'>) => {
+  const travel = (beat: Omit<Beat, 'departAt' | 'arriveAt' | 'mark'>) => {
     const { via, position, carrier } = beat
     const distance = pathLength(via ? [previous, via, position] : [previous, position])
     const departAt = clock
     const arriveAt = departAt + distance / (carrier === 'fall' ? FALL_SPEED : SPEED)
-    beats.push({ ...beat, departAt, arriveAt })
+    beats.push({ ...beat, mark: beat.markAt ?? position, departAt, arriveAt })
     clock = arriveAt + PAUSE_AT_CHECK
     previous = position
   }
@@ -224,6 +230,19 @@ export function buildScript(
       carrier,
     })
   })
+
+  const marked = beats.filter((beat) => !beat.unmarked)
+  const marks = placeMarks(
+    marked.map(({ step, position, markAt }) => {
+      const within = step.at.kind === 'subnet' ? layout.subnets[step.at.id] : undefined
+      return {
+        at: JSON.stringify(step.at),
+        point: markAt ?? position,
+        ...(within ? { within } : {}),
+      }
+    }),
+  )
+  marked.forEach((beat, index) => (beat.mark = marks[index]!))
 
   const cues: KiteScript['cues'] = []
   for (const beat of beats) {

@@ -24,6 +24,18 @@ const poses = (calls: string[]) =>
   picturesIn(calls, 'cloudling.')
     .filter(({ id }) => !id.startsWith('cloudling.costume.'))
     .map(({ id, at }) => `${id} at ${Math.round(at.x)}`)
+/**
+ * The same, as their last flight left them: an attacker who was turned away stamps again now
+ * and then (Simon, 29 December 2026), a foot up for a moment and a shudder as it lands, and is
+ * in the same mood all the while.
+ */
+const demeanours = (calls: string[]) =>
+  poses(calls).map((pose) =>
+    pose.replace(
+      /\.(?:stamp|stand) at (\d+)$/,
+      (_, x) => `.stand at ${290 + Math.round((Number(x) - 290) / 112) * 112}`,
+    ),
+  )
 /** Every kite in the sky, on the ground or in a hand, and where. */
 const kites = (calls: string[]) =>
   picturesIn(calls, 'kite.').map(({ id, at }) => `${id} at ${Math.round(at.x)},${Math.round(at.y)}`)
@@ -161,7 +173,7 @@ describe('every level', () => {
         sky.draw(1000)
         const { referenceSolution, lockedIds } = level
         const flyThenBuild = (from: number) => {
-          const landed = poses(flyAndLand(store, sky, from))
+          const landed = demeanours(flyAndLand(store, sky, from))
           expect(landed.some((pose) => !pose.includes('.idle'))).toBe(true)
           const was = structuredClone(store.getState().scene)
           for (const [index, next] of [
@@ -174,7 +186,7 @@ describe('every level', () => {
             structuredClone(referenceSolution),
           ].entries()) {
             store.applyEdit(() => next)
-            expect(poses(sky.draw(from + 1000 * (index + 1)))).toEqual(landed)
+            expect(demeanours(sky.draw(from + 1000 * (index + 1)))).toEqual(landed)
           }
         }
         flyThenBuild(1000)
@@ -187,7 +199,7 @@ describe('every level', () => {
 // Simon, 25 December 2026: "Remaining on one foot makes him look odd, like a statue,
 // especially when the other cloudlings are jumping up and down in celebration."
 describe('an attacker who is stopped', () => {
-  /** The pictures each of Level 7's attackers is shown with, from the kites going up. */
+  /** The pictures each of Level 7's attackers is shown with from the kites going up, and when. */
   function shownThrough(frames: Set<FrameRequestCallback>) {
     const store = createStore({ ...wrongKite, initialScene: wrongKite.referenceSolution })
     const sky = openSky(store, frames)
@@ -195,14 +207,14 @@ describe('an attacker who is stopped', () => {
     store.startRun()
     sky.view.play()
     const attackers = wrongKite.population.filter((kite) => kite.kind === 'hostile')
-    const shown = attackers.map(() => [] as string[])
+    const shown = attackers.map(() => [] as { pose: string; from: number }[])
     const look = (time: number) => {
       const drawn = poses(sky.draw(time))
       // A quiet sky is drawn less often (framePacing.ts): nothing drawn, nothing changed.
       if (drawn.length === 0) return
       attackers.forEach((kite, index) => {
         const pose = /\.(\w+) at/.exec(drawn[kite.groundPosition]!)![1]!
-        if (pose !== shown[index]!.at(-1)) shown[index]!.push(pose)
+        if (pose !== shown[index]!.at(-1)?.pose) shown[index]!.push({ pose, from: time })
       })
     }
     // Every 40 milliseconds for longer than the flight takes, whoever is stopped first.
@@ -212,20 +224,33 @@ describe('an attacker who is stopped', () => {
     return shown
   }
 
-  it('stamps three times, puts his foot down, and keeps it down', () =>
+  it('stamps three times, puts his foot down, and stamps once more every 2.6 seconds', () =>
     withPictures((frames) => {
-      const stamps = ['stamp', 'stand', 'stamp', 'stand', 'stamp', 'stand']
-      for (const shown of shownThrough(frames)) expect(shown).toEqual(['idle', ...stamps])
+      for (const shown of shownThrough(frames)) {
+        const [first, ...after] = shown
+        expect(first!.pose).toBe('idle')
+        // A foot up, a foot down, and always down in the end.
+        after.forEach(({ pose }, index) => expect(pose).toBe(index % 2 ? 'stand' : 'stamp'))
+        const stamps = after
+          .filter(({ pose, from }) => pose === 'stamp' && from < 60_000)
+          .map(({ from }) => from)
+        const gaps = stamps.slice(1).map((from, index) => from - stamps[index]!)
+        // Three in a row as his kite falls…
+        for (const gap of gaps.slice(0, 2)) expect(gap).toBeLessThanOrEqual(480)
+        // …then as often as the Cloudlings who got their answers hop: seen every 40 or 50
+        // milliseconds, so to within two of those.
+        expect(gaps.length).toBeGreaterThan(10)
+        for (const gap of gaps.slice(3)) expect(Math.abs(gap - 2600)).toBeLessThanOrEqual(100)
+      }
     }))
 
-  it('stands on both feet at once where motion is reduced', () =>
+  it('stands on both feet at once, and stays so, where motion is reduced', () =>
     withPictures((frames) => {
       const before = loadSavedData().settings.reducedMotion
       updateSettings({ reducedMotion: true })
       try {
         for (const shown of shownThrough(frames)) {
-          expect(shown).not.toContain('stamp')
-          expect(shown.at(-1)).toBe('stand')
+          expect(shown.map(({ pose }) => pose)).toEqual(['idle', 'stand'])
         }
       } finally {
         updateSettings({ reducedMotion: before })

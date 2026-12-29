@@ -286,6 +286,13 @@ export type NarrationStep = {
    */
   notYet?: string
   /**
+   * Only on a step there is only to read: attackers by kite id. It is told only if one of them
+   * has got in at some point since the level began, and passed over otherwise. Level 7 says
+   * what the shop does about the stolen password that worked and the script that was saved:
+   * the defences the player has built stop the next ones, and undo nothing (ADR 0073).
+   */
+  ifGotIn?: string[]
+  /**
    * Only on a step that waits for the scene (`advanceWhen` kind "scene"): what Professor
    * Oktas, the narrator, says when the player clicks him, one line for each part of the
    * step's goal, in order (the parts of an `all-of`, or the goal itself). He lists the
