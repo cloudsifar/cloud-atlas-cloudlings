@@ -2047,3 +2047,10 @@ Two places where the brief's wording was made more exact:
   notes from VCSL and VSCO 2 CE (CC0) by `tools/sounds/make.py`, all in B flat major. New sounds for
   taking a cloud out, for the bell jar and for three stars; the woodwind now only for the setting a
   step asked for. 1243 tests pass offline.
+- **Session 5, continued: a slow first load (29 December 2026).** Simon waited over a minute for the
+  first page after `npm run dev`. On his machine the same server then loads everything in 1.2
+  seconds, so the wait is something that happens once, and its cause is not known. Two things that
+  could only make it worse are gone: the start screen's painting was the 260th of 455 pictures
+  asked for and is now the first (`turnOf` in `src/game/art.ts`), and Vite no longer watches
+  `verify-logs`, 518 MB. If it happens again: does the terminal say "ready", and is the page blank
+  or only missing its pictures? 1244 tests pass offline.

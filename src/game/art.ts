@@ -101,6 +101,16 @@ export function artGeneration(): number {
 }
 
 /**
+ * How soon a picture is asked for. A browser fetches about six at a time over HTTP/1.1, and
+ * there are over 450, so the start screen's painting comes first and the rest of the
+ * interface next: by the manifest's own order the painting was the 260th.
+ */
+function turnOf(ids: readonly ArtId[]): number {
+  if (ids.includes('ui.start-key-art')) return 0
+  return ids.some((id) => id.startsWith('ui.')) ? 1 : 2
+}
+
+/**
  * Loads every picture the manifest names. Each one that arrives is drawn from then on;
  * one that fails to load leaves its placeholder. `onChange` is told when one arrives.
  * Interface pictures (ids starting `ui.`) are also offered to the stylesheet as
@@ -116,7 +126,8 @@ export function loadArt(onChange?: () => void): void {
       if (file) wanted.set(file, [...(wanted.get(file) ?? []), id])
     }
   }
-  for (const [file, ids] of wanted) {
+  const queue = [...wanted].sort(([, a], [, b]) => turnOf(a) - turnOf(b))
+  for (const [file, ids] of queue) {
     const picture = new Image()
     picture.onload = () => {
       pictures.set(file, picture)

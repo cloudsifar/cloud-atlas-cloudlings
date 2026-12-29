@@ -94,6 +94,31 @@ describe('the colours of a crowd’s clothes', () => {
     }
   })
 
+  // Six at a time, with over 450 to fetch: the painting used to be the 260th.
+  it('wait behind the start screen’s painting, and the rest of the interface', () => {
+    const asked: string[] = []
+    withBrowser(() => {
+      class Picture {
+        set src(address: string) {
+          asked.push(address.replace('art/', ''))
+        }
+      }
+      const globals = globalThis as Record<string, unknown>
+      globals.Image = Picture
+      try {
+        loadArt()
+      } finally {
+        delete globals.Image
+      }
+    })
+    const shown = (Object.keys(ART) as ArtId[]).filter((id) => id.startsWith('ui.'))
+    const files = new Set(shown.flatMap((id) => ART[id].file ?? []))
+    expect(files.size).toBeGreaterThanOrEqual(5)
+    expect(asked[0]).toBe(ART['ui.start-key-art'].file)
+    expect(new Set(asked.slice(0, files.size))).toEqual(files)
+    expect(new Set(asked).size).toBe(asked.length)
+  })
+
   it('load last, and show the picture they were dyed from until they have', () => {
     const asked: string[] = []
     const waiting: (() => void)[] = []
