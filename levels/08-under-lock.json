@@ -127,7 +127,7 @@
     },
     {
       "id": "wrap",
-      "text": "The receipts are closed to the internet, and both stores are [encrypted at rest](card:concept-encryption-at-rest): access control decides who reads, encryption protects the disks. No third star yet? Give the database's copy shop-key too: one key, one set of permissions, one log of every use.",
+      "text": "The receipts are closed to the internet, and both stores are [encrypted at rest](card:concept-encryption-at-rest): access control decides who reads, encryption protects the disks.",
       "pulse": ["database-encryption:db"],
       "advanceWhen": {
         "kind": "level-complete"
@@ -592,6 +592,8 @@
   "stars": {
     "wellArchitected": {
       "text": "One key, both stores: the receipts bucket and the orders database are encrypted with the same customer managed key, so one set of permissions and one log cover all the data",
+      "hint": "Encrypt the receipts bucket and the orders database with the same customer managed key, shop-key: one key, one set of permissions, one log of every use.",
+      "earned": "One customer managed key now covers the receipts and the orders: one set of permissions to check, and one log of every use.",
       "predicates": [
         {
           "kind": "one-customer-key",

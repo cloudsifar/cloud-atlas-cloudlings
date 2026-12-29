@@ -84,4 +84,5 @@ export {
   type FlightFrame,
 } from './segue'
 export { levelDone } from './speech'
+export { earnedMore, lastWords, resultsToHand, standing as endingStanding } from './lastWords'
 export { soundOfCompletion } from './changeSounds'

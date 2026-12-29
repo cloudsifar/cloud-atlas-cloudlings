@@ -77,7 +77,7 @@ In practice:
 | `advisorNotes`                   | Optional (Level 4). By check id: what the level offers of that check's advice, after "In this level:" under it while it isn't green. Starts in lower case. Needs `trustedAdvisor`                                                                                                                                          |
 | `events`                         | Scripted events on the crowd's timeline: crowd waves and crowd surges (see below); both need a `crowd`. `[]` for levels without                                                                                                                                                                                            |
 | `objectives`                     | Goals, each a machine-checkable predicate with player-facing text                                                                                                                                                                                                                                                          |
-| `stars.wellArchitected`          | The third star: its text and the predicates that must all hold                                                                                                                                                                                                                                                             |
+| `stars.wellArchitected`          | The third star: its text, the predicates that must all hold, and what Professor Oktas says of it: `hint`, where to look for it, and `earned`, what it means (see "Stars")                                                                                                                                                  |
 | `hints`                          | One entry per objective, three tiers each                                                                                                                                                                                                                                                                                  |
 | `factCards`                      | Ids from `content/fact-cards.json`, shown on the results card                                                                                                                                                                                                                                                              |
 | `referenceSolution`              | The intended finished scene. Never shown to players; the tests use it                                                                                                                                                                                                                                                      |
@@ -595,6 +595,16 @@ If a level needs a statement none of these can make, add a predicate to
   (`wellArchitectedShortfalls`, `src/game/starShortfalls.ts`, ADR 0034). So far it can for
   `pipeline-dead-lettered` and `alarm-warned-of-dead-letters`; for any other predicate the
   star's text has to say enough on its own, and a new explanation there is welcome.
+
+  `hint` and `earned` are Professor Oktas's words about this star once the level is complete
+  (`src/game/lastWords.ts`, ADR 0070). Both may link to fact cards, as narration does.
+  - `hint` follows "The third star is still to earn." Say where to look, in the tone of the level's
+    `professor`, and make it true however the star was missed. With "Ah, I see you're a
+    perfectionist! Good, keep exploring!" before it, the whole must keep to 330 characters.
+  - `earned` follows "Outstanding work!". Say what the star means here.
+
+  Leave both out of the last narrator step: its words are read by everyone, with or without the
+  star.
 
 ## Narration
 

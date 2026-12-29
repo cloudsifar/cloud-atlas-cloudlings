@@ -442,6 +442,8 @@
   "stars": {
     "wellArchitected": {
       "text": "Sized to demand: busy (CPU at least 30%) before the crowd, in two Availability Zones throughout, growing for the crowd and shrinking after it",
+      "hint": "It is for a fleet sized to demand, in two zones throughout. Before the crowd its CPU should be at least 30%, so keep fewer servers in the quiet hours, and let the group shrink again once the crowd has gone.",
+      "earned": "The fleet was busy in the quiet hours, grew for the crowd and shrank after it. You paid for the servers the crowd needed, when it needed them.",
       "predicates": [
         {
           "kind": "crowd-quiet-cpu-at-least",

@@ -141,7 +141,7 @@
     },
     {
       "id": "wrap",
-      "text": "Each attack stopped at the [layer that can see it](card:concept-defence-in-depth): the range at the subnet edge, the script and the flood in WAF. [VPC Flow Logs](card:vpc-flow-logs) would show the next range to block. No third star yet? Leave room between rule numbers, at least 10 apart like 90, 100, 110, so a rule can go between any two later without renumbering.",
+      "text": "Each attack stopped at the [layer that can see it](card:concept-defence-in-depth): the range at the subnet edge, the script and the flood in WAF. [VPC Flow Logs](card:vpc-flow-logs) would show the next range to block.",
       "pulse": ["network-acl:edge-acl"],
       "advanceWhen": {
         "kind": "level-complete"
@@ -499,6 +499,8 @@
   "stars": {
     "wellArchitected": {
       "text": "Room to grow: edge-acl's rule numbers leave gaps of at least 10 (like 90, 100, 110), so a rule can go between any two without renumbering",
+      "hint": "Leave room between edge-acl's rule numbers, at least 10 apart like 90, 100, 110, so a rule can go between any two later without renumbering.",
+      "earned": "There is room between edge-acl's rule numbers, so the next range to block goes in where it belongs, and nothing has to be renumbered during an attack.",
       "predicates": [
         {
           "kind": "network-acl-rules-spaced",

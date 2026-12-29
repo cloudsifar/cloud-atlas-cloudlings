@@ -7,17 +7,6 @@ import { FACT_CARDS, LEVELS, populationAt, runLevel, validateLevel } from '../..
 /** Levels 1–3 are the beginner levels: every setting the narrator asks for pulses. */
 const BEGINNER_LEVELS = 3
 
-/**
- * The narrator's box shows about 330 characters with "Step x of y" still in view
- * (PROGRESS, Level 9). These older steps run longer and scroll; they are to be shortened
- * when their levels are next touched (LEVEL_PLANS, open decision 3). No other may.
- */
-const LONG_STEPS_TO_SHORTEN = [
-  'into-the-middle:explain',
-  'into-the-middle:chain',
-  'into-the-middle:wrap',
-]
-
 /** The words as shown: a fact card link as its words, a figure as up to seven characters. */
 const shownLength = (text: string) =>
   text.replace(/\[([^\]]*)\]\(card:[^)]*\)/g, '$1').replace(/\{[a-z-]+\}/g, '1234567').length
@@ -133,7 +122,6 @@ describe('shipped levels', () => {
 
       it('keeps every narrator step to about 330 characters, so the step counter stays in view', () => {
         for (const step of level.narration) {
-          if (LONG_STEPS_TO_SHORTEN.includes(`${level.slug}:${step.id}`)) continue
           for (const words of [step.text, step.notYet]) {
             if (words === undefined) continue
             expect(shownLength(words), `narration step "${step.id}"`).toBeLessThanOrEqual(330)
@@ -362,6 +350,21 @@ describe('validateLevel', () => {
     })
     expect(errors).toEqual([])
   })
+
+  for (const field of ['hint', 'earned'] as const)
+    it(`checks Professor Oktas's words on the third star: ${field} (ADR 0070)`, () => {
+      type Star = Record<'hint' | 'earned', string | undefined>
+      const withWords = (words: string | undefined) =>
+        broken((level) => {
+          ;(level.stars as { wellArchitected: Star }).wellArchitected[field] = words
+        })
+      expect(withWords(undefined)).toEqual([
+        'stars.wellArchitected: expected { text, predicates, hint, earned }',
+      ])
+      expect(withWords(' ')[0]).toMatch(`stars.wellArchitected.${field}`)
+      expect(withWords('See [this](card:no-such-card).')[0]).toMatch('no-such-card')
+      expect(withWords('See [this](card:concept-bastion-host).')).toEqual([])
+    })
 
   describe('"not yet" words, after a flight that fell short (ADR 0031)', () => {
     const rain = LEVELS.find((level) => level.slug === 'rain-on-demand')

@@ -25,7 +25,7 @@
     },
     {
       "id": "explain",
-      "text": "The red kite could not aim at an EC2 instance at all: an instance in a private subnet has only a private address, and nothing on the internet can route to one. Getting in some other way would need something like a [bastion host](card:concept-bastion-host) and its credentials, and he has neither. So he tried the one public door, the load balancer, on SSH port 22. Its security group, alb-sg, allows only HTTPS 443, so it turned him away. But the green kites failed too: the load balancer has no targets yet.",
+      "text": "An EC2 instance in a private subnet has only a private address, which nothing on the internet can route to. With no [bastion host](card:concept-bastion-host) to go through, the red kite tried the one public door, the load balancer, on SSH port 22: alb-sg allows only HTTPS 443. The green kites failed too: the load balancer has no targets yet.",
       "advanceWhen": {
         "kind": "acknowledged"
       }
@@ -51,7 +51,7 @@
     },
     {
       "id": "chain",
-      "text": "Now open either EC2 instance. Both wear the same security group, ec2-app-sg, so a rule you change there applies to both of them at once. It allows HTTP 80 from Anywhere: far wider than it needs. Remove that rule, then add HTTP 80 with the source set to the load balancer's security group, alb-sg. That means only something wearing alb-sg, the load balancer, may call the EC2 instances.",
+      "text": "Now open either EC2 instance. Both wear the same security group, ec2-app-sg, so one change covers both. It allows HTTP 80 from Anywhere: far wider than it needs. Remove that rule, then add HTTP 80 with the load balancer's security group, alb-sg, as its source: then only something wearing alb-sg may call the EC2 instances.",
       "highlight": ["resource:app-a", "resource:app-b"],
       "pulse": ["security-group:sg-app"],
       "advanceWhen": {
@@ -82,7 +82,7 @@
     },
     {
       "id": "wrap",
-      "text": "Each tier now trusts only the tier in front of it. The load balancer and the EC2 instances each have their own security group, and the instances' group names the load balancer's group as its source: that is called chaining, and it stays correct however the load balancer's addresses change. One group shared by different kinds of component would open each to traffic only the other needs, which breaks least privilege.",
+      "text": "Each tier now trusts only the tier in front of it. The instances' security group names the load balancer's group as its source: that is called chaining, and it stays correct however the load balancer's addresses change. One group shared by both would open each to traffic only the other needs, which breaks least privilege.",
       "advanceWhen": {
         "kind": "acknowledged"
       }
@@ -362,6 +362,8 @@
   "stars": {
     "wellArchitected": {
       "text": "Targets in both Availability Zones",
+      "hint": "The load balancer has a target in only one Availability Zone. On its card, tick the EC2 instance in the other zone as well.",
+      "earned": "With a target in each Availability Zone, the app can lose a whole zone and carry on answering.",
       "predicates": [
         {
           "kind": "targets-in-both-azs",

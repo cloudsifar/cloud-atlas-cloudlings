@@ -415,6 +415,8 @@
   "stars": {
     "wellArchitected": {
       "text": "The listener uses HTTPS, not HTTP",
+      "hint": "The listener is still on HTTP, so what visitors send crosses the internet unencrypted. On the load balancer's card, choose HTTPS, and let HTTPS 443 in on its security group.",
+      "earned": "With HTTPS, whatever visitors send is encrypted all the way from their browsers to the load balancer.",
       "predicates": [
         {
           "kind": "listener-is",

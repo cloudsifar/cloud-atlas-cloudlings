@@ -130,7 +130,7 @@
     },
     {
       "id": "wrap",
-      "text": "Only the studio's own artists get in now, and they all see the same files. [EFS](card:efs-file-system) keeps one folder, with a mount target in each zone; [Cognito](card:cognito-user-pool) signs people in before the load balancer forwards. Missing a star? Outbound rules count now. And which mount target does app B use?",
+      "text": "Only the studio's own artists get in now, and they all see the same files. [EFS](card:efs-file-system) keeps one folder, with a mount target in each zone; [Cognito](card:cognito-user-pool) signs people in before the load balancer forwards.",
       "advanceWhen": {
         "kind": "level-complete"
       }
@@ -584,6 +584,8 @@
   "stars": {
     "wellArchitected": {
       "text": "Each zone stands on its own: every server reaches the shared folder without leaving its zone",
+      "hint": "Each server should reach the shared folder without leaving its own zone. Which mount target does each one use?",
+      "earned": "There is a mount target in each zone, so if one zone fails, the server in the other still has its files.",
       "predicates": [
         {
           "kind": "mount-targets-in-every-az",

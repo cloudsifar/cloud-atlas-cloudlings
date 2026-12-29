@@ -299,7 +299,7 @@
     },
     {
       "id": "wrap",
-      "text": "No keys at the door: no open port, no bastion, no key to lose and no address to keep up with. IAM decides who may start a session, and [CloudTrail records each one](card:cloudtrail). No third star? A rule still mentions SSH. What a real account adds: [Session Manager in the real world](card:session-manager-real-world).",
+      "text": "No keys at the door: no open port, no bastion, no key to lose and no address to keep up with. IAM decides who may start a session, and [CloudTrail records each one](card:cloudtrail). What a real account adds: [Session Manager in the real world](card:session-manager-real-world).",
       "advanceWhen": {
         "kind": "level-complete"
       }
@@ -2563,6 +2563,8 @@
   "stars": {
     "wellArchitected": {
       "text": "No keys at the door: no bastion host, and no security group or network ACL rule anywhere mentions SSH (port 22)",
+      "hint": "Something still leaves room for SSH: the bastion host, or a rule that mentions port 22 on edge-acl or in a security group.",
+      "earned": "No bastion, and no rule anywhere that mentions port 22. A door that isn't there can't be left open.",
       "predicates": [
         {
           "kind": "no-rule-names",

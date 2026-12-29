@@ -31,6 +31,7 @@ import {
   type Rect,
   type SceneLayout,
 } from './layout'
+import { atTheEnd } from './lastWords'
 import {
   crowdClock,
   crowdCuesBetween,
@@ -43,14 +44,7 @@ import { nightDuration } from './pipelinePlayback'
 import { drawSky, type SkyHits, SNAP_DURATION, type DragView, type Snap } from './render'
 import { standingResults, type Standing } from './aftermath'
 import { minutesOfDay, timeOfDayAt } from './light'
-import {
-  clickCloudling,
-  closeSpeech,
-  levelDone,
-  speechOpacity,
-  speechShowing,
-  type Speech,
-} from './speech'
+import { clickCloudling, closeSpeech, speechOpacity, speechShowing, type Speech } from './speech'
 import { playSound } from './sound'
 import { soundOfChange } from './changeSounds'
 import { JAR_MOVES } from './glass'
@@ -447,7 +441,7 @@ export function createSkyView(
         ? { kiteId: speech.kiteId, opacity: speechOpacity(speech, timestamp, reducedMotion) }
         : null,
       log: besideBubble,
-      levelDone: levelDone(state.level, state.narrationIndex),
+      levelDone: atTheEnd(state),
       reducedMotion,
     })
     frameRequest = requestAnimationFrame(frame)

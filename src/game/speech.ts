@@ -91,8 +91,8 @@ export function speechOf(
 
 /**
  * Is the level done: has the narrator passed the step that waits for the level to be
- * complete? From then on, as the player keeps building, its Cloudlings celebrate. (Levels
- * 1 to 3 have one more step after it, to read; the others end with it.)
+ * complete? (Levels 1 to 3 have one more step after it, to read; the others end with it, and
+ * pass it only at the next flight: `atTheEnd`, lastWords.ts, is true from the first.)
  */
 export function levelDone(level: Level, narrationIndex: number): boolean {
   const completing = level.narration.findIndex((step) => step.advanceWhen.kind === 'level-complete')

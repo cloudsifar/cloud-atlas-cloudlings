@@ -510,6 +510,8 @@
   "stars": {
     "wellArchitected": {
       "text": "Pays only for what it uses: a running cost of 10 coins an hour or less",
+      "hint": "The sky still costs more than 10 coins an hour. Read the running cost line by line: which cloud is far bigger than its work, or not needed at all?",
+      "earned": "The same uploads arrive, for 10 coins an hour or less. Cost optimization is a pillar of the Well-Architected Framework, just as security is.",
       "predicates": [
         {
           "kind": "cost-at-most",

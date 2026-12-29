@@ -505,7 +505,8 @@ canvas.sky {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 6px 12px;
+  /* Room for four lines of 18 px, with nothing to scroll. */
+  padding: 5px 12px;
   background: rgba(250, 248, 245, 0.97);
   border: 1.5px solid var(--ink);
   border-bottom: none;
@@ -653,6 +654,17 @@ button.narrator-portrait.askable.open::after {
 }
 .narrator-text p {
   margin: 0;
+}
+/* The level is complete: the best so far, the way to the results, and what is left. */
+.narrator .ending {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  font-size: 11px;
+  line-height: 14px;
+  color: var(--ink-soft);
 }
 
 /* ---- floating cards -------------------------------------------------------- */

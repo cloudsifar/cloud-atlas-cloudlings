@@ -609,7 +609,7 @@
     },
     {
       "id": "finale",
-      "text": "That's the festival, and the last level of the atlas. Missing a star? The results say which: least privilege is the bucket policy and the security groups, outbound rules included; the third is the fleet's bill, and selling through the Spot reclaim.",
+      "text": "That's the festival, and the last level of the atlas. You began with one load balancer over N. Virginia, and you have just opened a whole festival to the world. Well done.",
       "advanceWhen": {
         "kind": "level-complete"
       }
@@ -1132,6 +1132,8 @@
   "stars": {
     "wellArchitected": {
       "text": "A cost-optimised fleet: the night's instances cost no more than 38 coins, and seats still sell while AWS takes back the Spot Instances",
+      "hint": "It is for the fleet's bill, 38 coins at most, and for seats that still sell while AWS takes back the Spot Instances. Which instances does AWS never take back, and how few of them can carry the steady load?",
+      "earned": "Seats went on selling while AWS took back the Spot Instances, and the bill stayed within 38 coins: a small On-Demand base for the steady load, Spot above it for the rush.",
       "predicates": [
         {
           "kind": "crowd-fleet-cost-at-most",

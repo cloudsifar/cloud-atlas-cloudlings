@@ -723,12 +723,9 @@ Cloudspotter's Guide_ is already the title of Gavin Pretor-Pinney's 2006 book).
 1. **Decided: Tokyo's business** is Hatsuyuki Studio (ADR 0021).
 2. **Decided in Level 9:** the address change is a per-kite `moves` at a narrator step,
    and the "In the real world" card is a fact card of its own.
-3. **Long narrator steps.** Several older steps (Level 2's `explain`, `chain` and `wrap`,
-   and Level 5's `brief` by one character) run past three lines and scroll inside the
-   narrator box. They work, but the step counter is hidden until the player scrolls.
-   Shorten them when those levels are next touched, and take them off
-   `LONG_STEPS_TO_SHORTEN` in `tests/levels/levels.test.ts`, which holds every other step
-   to 330 characters.
+3. **Done: long narrator steps.** Level 2's `explain`, `chain` and `wrap` ran past the
+   narrator's window and had to be scrolled. They were shortened on 29 December 2026
+   (ADR 0070), and `tests/levels/levels.test.ts` now holds every step to 330 characters.
 4. **Decided (Simon, 7 December): no Region step.** Moving to a new Region is a segue
    between chapters, between Levels 3 and 4, 6 and 7, and 9 and 10:
    - an animation of about 8 seconds: a Cloudling engineer and the professor board a plane

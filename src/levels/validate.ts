@@ -165,8 +165,10 @@ export function validateLevel(value: unknown, knownFactCardIds: string[]): strin
     isObject(value.stars) &&
     isObject(value.stars.wellArchitected) &&
     typeof value.stars.wellArchitected.text === 'string' &&
+    typeof value.stars.wellArchitected.hint === 'string' &&
+    typeof value.stars.wellArchitected.earned === 'string' &&
     Array.isArray(value.stars.wellArchitected.predicates)
-  if (!starsOk) errors.push('stars.wellArchitected: expected { text, predicates }')
+  if (!starsOk) errors.push('stars.wellArchitected: expected { text, predicates, hint, earned }')
   const initialOk = checkSceneShape(value.initialScene, 'initialScene', errors)
   const referenceOk = checkSceneShape(value.referenceSolution, 'referenceSolution', errors)
   if (errors.length > 0 || !initialOk || !referenceOk) return errors
@@ -544,6 +546,17 @@ export function validateLevel(value: unknown, knownFactCardIds: string[]): strin
       }
     }
   })
+  // So must those in what Professor Oktas says of the third star (ADR 0070).
+  for (const field of ['hint', 'earned'] as const) {
+    const words = level.stars.wellArchitected[field]
+    if (words.trim() === '')
+      errors.push(`stars.wellArchitected.${field}: expected Professor Oktas's words`)
+    for (const segment of textSegments(words))
+      if (segment.factCardId !== undefined && !knownFactCardIds.includes(segment.factCardId))
+        errors.push(
+          `stars.wellArchitected.${field}: links to a fact card "${segment.factCardId}" that does not exist`,
+        )
+  }
   // "Not yet" words are shown after a flight that fell short, so only a step that waits
   // for a flight of a particular scene (a predicate) can have them (ADR 0031).
   level.narration.forEach((step, index) => {

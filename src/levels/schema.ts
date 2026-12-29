@@ -510,7 +510,17 @@ export type Level = {
   objectives: Objective[]
   stars: {
     /** The third star. The first two are the same for every level. */
-    wellArchitected: { text: string; predicates: Predicate[] }
+    wellArchitected: {
+      text: string
+      predicates: Predicate[]
+      /**
+       * Where Professor Oktas tells a player to look who keeps building without the star
+       * (src/game/lastWords.ts, ADR 0070). May link to fact cards, as narration does.
+       */
+      hint: string
+      /** What he says of it once it is earned, after "Outstanding work!". */
+      earned: string
+    }
   }
   hints: Hint[]
   /** Ids of fact cards (content/fact-cards.json) shown on the results card. */

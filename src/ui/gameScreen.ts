@@ -9,6 +9,7 @@ import {
   cloudlingPosition,
   createSkyView,
   createStore,
+  earnedMore,
   layoutScene,
   skyExtrasOf,
   placeFromPalette,
@@ -103,7 +104,12 @@ export function mountGameScreen(
   let message: string | null = null
   let messageTimer = 0
   let resultsOpen = false
-  let resultsTimer = 0
+  /**
+   * The last flight's verdict is in: its endings have played out and every objective has
+   * ticked. Only then does Professor Oktas speak of it, and offer the results (ADR 0070).
+   */
+  let verdictIn = true
+  let verdictTimer = 0
   /**
    * How many of the last run's objectives have ticked so far: they tick one at a time
    * after landing (ADR 0011). Everything counts as ticked until a run lands.
@@ -294,6 +300,13 @@ export function mountGameScreen(
     explanation = null
     store.startRun()
     sky.play()
+  }
+
+  /** Back to the sky from the results: Professor Oktas has something to say to that. */
+  function closeResults(): void {
+    resultsOpen = false
+    store.keepBuilding()
+    draw()
   }
 
   function removeNow(resourceId: string): void {
@@ -487,6 +500,14 @@ export function mountGameScreen(
               },
             }
           : null,
+        {
+          verdictIn,
+          onResults: () => {
+            resultsOpen = true
+            playSound('card-open')
+            draw()
+          },
+        },
       ),
     )
 
@@ -647,10 +668,7 @@ export function mountGameScreen(
     if (resultsOpen) {
       floating.push(
         renderResults(state, {
-          keepBuilding: () => {
-            resultsOpen = false
-            draw()
-          },
+          keepBuilding: closeResults,
           nextLevel: navigation.toNextLevel,
           toMenu: navigation.toMenu,
         }),
@@ -729,21 +747,23 @@ export function mountGameScreen(
             playSound('objective-ticked')
         } else tickTimers.push(window.setTimeout(tick, at))
       })
-      if (run.stars.works) {
-        recordLevelResult(level.id, run.starCount)
-        // The results card waits for the endings to play out (rain and data reaching the
-        // Cloudlings, ADR 0009) and for every objective to tick (ADR 0011).
-        window.clearTimeout(resultsTimer)
-        resultsTimer = window.setTimeout(() => {
-          if (!stillShowing()) return
-          if (active) playSound(soundOfCompletion(run.starCount))
-          resultsOpen = true
-          draw()
-        }, resultsDelay(level.objectives.length))
-      }
+      if (run.stars.works) recordLevelResult(level.id, run.starCount)
+      // The verdict waits for the endings to play out (rain and data reaching the
+      // Cloudlings, ADR 0009) and for every objective to tick (ADR 0011). The results never
+      // open by themselves: Professor Oktas has the floor first, and his button opens them.
+      verdictIn = false
+      window.clearTimeout(verdictTimer)
+      verdictTimer = window.setTimeout(() => {
+        if (!stillShowing()) return
+        verdictIn = true
+        if (run.stars.works && earnedMore(state.completions) && active)
+          playSound(soundOfCompletion(run.starCount))
+        draw()
+      }, resultsDelay(level.objectives.length))
     }
     if (state.phase !== 'landed') {
-      window.clearTimeout(resultsTimer)
+      window.clearTimeout(verdictTimer)
+      verdictIn = true
       clearTickTimers()
       objectivesTicked = Number.POSITIVE_INFINITY
     }
@@ -754,7 +774,7 @@ export function mountGameScreen(
   const onKeyDown = (event: KeyboardEvent): void => {
     if (event.key !== 'Escape' || !active) return
     if (factCardId) factCardId = null
-    else if (resultsOpen) resultsOpen = false
+    else if (resultsOpen) closeResults()
     else if (professorOpenAt || advice) {
       professorOpenAt = null
       advice = null
@@ -780,7 +800,7 @@ export function mountGameScreen(
       unsubscribe()
       window.removeEventListener('keydown', onKeyDown)
       window.clearTimeout(messageTimer)
-      window.clearTimeout(resultsTimer)
+      window.clearTimeout(verdictTimer)
       clearTickTimers()
       sky.destroy()
     },

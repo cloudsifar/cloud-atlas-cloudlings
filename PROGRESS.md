@@ -489,6 +489,11 @@ Running log. Newest state first; updated at the end of every milestone.
 33. **The eleven recorded sounds** (ADR 0069, 28 December 2026). Their pitches, lengths and loudness
     are measured, and Chromium was seen to play them at the right moments. Nobody has listened to
     them yet: whether they are pleasant, and still are at the fiftieth hearing, is for Simon.
+34. **Professor Oktas after the end of a level** (ADR 0070, 29 December 2026). Checked in tests for
+    every level, and in headless Chromium: Levels 2, 3, 4, 6 and 12 played to the end, and on from
+    there. Still to see on Simon's screen: whether the "See results" button is noticed without the
+    dimmed screen, whether his hints say too much or too little, and how the ending feels in the
+    levels where all three stars come at once.
 
 ## Known issues
 
@@ -558,22 +563,11 @@ folder holding `chai` and `@vitest/expect` (Vitest's own matchers; ADR 0002 adde
 and the level has been played through in a browser. The stand-in alone has let a
 failure through before.
 
-**To do next session: let the player read Professor Oktas's last words (Simon, 29 December 2026).**
-Found at the end of Level 2: "I don't like the current system where educational text is dimmed and
-the player is being pushed on to the next stage without the opportunity to read Oktas and absorb his
-lesson."
-
-- **Every level does it.** The results open by themselves once the objectives have ticked, over a
-  dimmed screen, and his last step arrives at the same moment. In Levels 1 to 3 that step sums up
-  the lesson; in several later ones it says how to earn the third star.
-- **Simon's two choices:** light up both windows and darken the rest; or have him read first, and
-  open the results from his Next button, with Keep building and Next level as now.
-- **Claude recommends the second.** One thing to read at a time, and how to earn the third star is
-  worth knowing before choosing between Keep building and Next level. The fanfare and the stars
-  would still come as the level is completed, his window would be the lit one, and his button would
-  say "See results".
-- **To settle with it:** when the level is completed again after Keep building, his words have been
-  read, so the results could open at once, unless he has something new to say.
+**Done 29 December 2026: Professor Oktas first, then the results (ADR 0070).** The results open from
+his "See results" button, and he has something to say about every flight after that: where the next
+star is to be found, "Outstanding work!" and what the star means, or what went missing. Each level
+file has a `hint` and an `earned` line for its third star, which are the place to say more in the
+later levels.
 
 **To do next session: Professor Oktas introduces the screen on Level 1 (Simon, 25 December 2026).**
 "On level 1 the screen is darkened and Professor Oktas appears. Underneath him is text telling the
@@ -2071,3 +2065,10 @@ Two places where the brief's wording was made more exact:
   asked for and is now the first (`turnOf` in `src/game/art.ts`), and Vite no longer watches
   `verify-logs`, 518 MB. If it happens again: does the terminal say "ready", and is the page blank
   or only missing its pictures? 1244 tests pass offline.
+- **Session 5, continued: Professor Oktas has the last word (29 December 2026, ADR 0070).** The
+  results no longer open over his lesson: his button opens them. After that he answers every flight,
+  with Simon's "Ah, I see you're a perfectionist!" and "Outstanding work!". The advice about missing
+  stars moved out of the last steps of Levels 6 to 12 into two new lines per level. Level 2's three
+  long steps were shortened, so nothing he says has to be scrolled. Found on the way: the
+  Cloudlings' closing lines in Levels 4 to 12 waited for a second flight. 1307 tests pass
+  offline.

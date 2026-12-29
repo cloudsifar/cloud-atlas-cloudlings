@@ -11,6 +11,7 @@ import {
   type Level,
   type LevelRun,
   type NarrationTrigger,
+  type Stars,
 } from '../levels'
 import { troubleIn, type Trouble } from './advice'
 
@@ -49,6 +50,15 @@ export type GameState = {
    * third, Professor Oktas says which setting to look at (ADR 0063).
    */
   troubledFlights: number
+  /** The stars of every flight that completed the level, this go at it, in order. */
+  completions: Stars[]
+  /** The last flight to complete the level, and the sky it flew in, for the results. */
+  completed: { run: LevelRun; scene: Scene } | null
+  /**
+   * `runCount` when the player last closed the results to keep building, once the narrator
+   * was at his last step; null until then.
+   */
+  keptBuildingAt: number | null
 }
 
 export type Store = {
@@ -67,6 +77,8 @@ export type Store = {
   noteCardOpened(subjectId: string): void
   acknowledgeNarration(): void
   revealHint(objectiveId: string): void
+  /** The player has read the results and is staying to build (ADR 0070). */
+  keepBuilding(): void
 }
 
 /** A quiet run of a scene nobody has flown yet, kept per scene (scenes are never edited in place). */
@@ -173,6 +185,9 @@ export function createStore(level: Level): Store {
     hintTiers: {},
     attempt,
     troubledFlights: 0,
+    completions: [],
+    completed: null,
+    keptBuildingAt: null,
   })
 
   let state = initial(1)
@@ -358,7 +373,16 @@ export function createStore(level: Level): Store {
     finishRun() {
       if (state.phase !== 'flying') return
       const troubledFlights = troubleOnShow(state) ? state.troubledFlights + 1 : 0
-      commit({ ...state, phase: 'landed', runCount: state.runCount + 1, troubledFlights })
+      const run = state.lastRun
+      const completes = run !== null && state.flown !== null && run.stars.works
+      commit({
+        ...state,
+        phase: 'landed',
+        runCount: state.runCount + 1,
+        troubledFlights,
+        completions: completes ? [...state.completions, run.stars] : state.completions,
+        completed: completes ? { run, scene: state.flown!.scene } : state.completed,
+      })
     },
 
     noteCardOpened(subjectId) {
@@ -377,6 +401,12 @@ export function createStore(level: Level): Store {
     revealHint(objectiveId) {
       const tier = Math.min(3, (state.hintTiers[objectiveId] ?? 0) + 1)
       commit({ ...state, hintTiers: { ...state.hintTiers, [objectiveId]: tier } })
+    },
+
+    keepBuilding() {
+      // Results read in the middle of the story change nothing: his closing words are to come.
+      if (state.completed === null || state.narrationIndex < level.narration.length - 1) return
+      commit({ ...state, keptBuildingAt: state.runCount })
     },
   }
 }

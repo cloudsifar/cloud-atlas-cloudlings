@@ -436,7 +436,7 @@
     },
     {
       "id": "morning",
-      "text": "Morning. The producer opens the check: 480 rows in the frame log, 479 thumbnails, and frame 312 set aside with its reason. No frame lost, no gap unexplained. Missing a star? Only frame 312 belongs in the dead-letter queue, and the night shift should hear about it.",
+      "text": "Morning. The producer opens the check: 480 rows in the frame log, 479 thumbnails, and frame 312 set aside with its reason. No frame lost, no gap unexplained.",
       "advanceWhen": {
         "kind": "level-complete"
       }
@@ -882,6 +882,8 @@
   "stars": {
     "wellArchitected": {
       "text": "The dead-letter queue works properly: only the frame that can never be processed is set aside, and an alarm tells the night shift",
+      "hint": "Only frame 312 belongs in the dead-letter queue, and the night shift should hear about it. How many tries does thumbnail-queue allow, and what is dead-letter-alarm watching?",
+      "earned": "Only the frame that could never be processed was set aside, and the night shift was told. The rest were tried again until they worked.",
       "predicates": [
         {
           "kind": "pipeline-dead-lettered",

@@ -35,8 +35,10 @@ import {
   CHECK_LABELS,
   crowdLog,
   drawCloud,
+  endingStanding,
   fleetSizes,
   GENUS_OF,
+  lastWords,
   levelDone,
   logStretches,
   membersFailed,
@@ -47,6 +49,7 @@ import {
   OUTCOME_LABELS,
   playedTicks,
   PROFESSOR_NAME,
+  resultsToHand,
   spriteIdOf,
   spriteSize,
   settledFrom,
@@ -1144,41 +1147,51 @@ export function renderProfessorBubble(words: string, close: () => void): HTMLEle
   )
 }
 
+/** The level's end, for the narrator: is the last flight's verdict in, and the results. */
+export type Ending = { verdictIn: boolean; onResults: () => void }
+
 export function renderNarrator(
   state: GameState,
   onNext: () => void,
   onOpenCard: (factCardId: string) => void,
   professor: ProfessorControl | null = null,
+  ending: Ending = { verdictIn: true, onResults: () => {} },
 ): HTMLElement[] {
   const { level, narrationIndex } = state
   const step = level.narration[narrationIndex]
-  const portrait = professorPortrait(step ? professor : null, professorPose(level, narrationIndex))
-  if (!step) {
-    // Past the last step: the level's summary, labelled so it isn't read as another step.
-    return [
-      portrait,
-      h(
-        'div',
-        { class: 'narrator-text' },
-        h('p', { textContent: level.concept }),
-        h('p', { class: 'step-count', textContent: 'Level summary' }),
-      ),
-    ]
-  }
+  // Once the level is complete he has words of his own, for every flight (ADR 0070).
+  const last = lastWords(state, ending.verdictIn)
+  const words = last?.words ?? narrationTextFor(state) ?? level.concept
+  const results = resultsToHand(state, ending.verdictIn)
+  const { stars, note } = endingStanding(state)
   return [
-    portrait,
+    professorPortrait(step ? professor : null, last?.pose ?? professorPose(level, narrationIndex)),
     h(
       'div',
       { class: 'narrator-text', attrs: { 'aria-live': 'polite' } },
       // The step's own words, or its "not yet" words after a flight that fell short.
-      narrationText(narrationTextFor(state) ?? step.text, onOpenCard),
-      h('p', {
-        class: 'step-count',
-        textContent: `Step ${narrationIndex + 1} of ${level.narration.length}`,
-      }),
+      narrationText(words, onOpenCard),
+      // At the end the stars stand by the button instead, and leave the room to his words.
+      last && results
+        ? null
+        : h('p', {
+            class: 'step-count',
+            textContent: `Step ${Math.min(narrationIndex + 1, level.narration.length)} of ${level.narration.length}`,
+          }),
     ),
-    ...(step.advanceWhen.kind === 'acknowledged'
+    ...(!last && step?.advanceWhen.kind === 'acknowledged'
       ? [button('Next', onNext, 'narrator-next', 'primary')]
+      : []),
+    ...(results
+      ? [
+          h(
+            'div',
+            { class: 'ending' },
+            h('span', { textContent: `Level complete ${stars}` }),
+            button('See results', ending.onResults, 'narrator-results', 'primary'),
+            h('span', { textContent: note }),
+          ),
+        ]
       : []),
   ]
 }
@@ -1619,8 +1632,9 @@ export function renderResults(
   state: GameState,
   actions: { keepBuilding(): void; nextLevel: (() => void) | null; toMenu(): void },
 ): HTMLElement | null {
-  const run = state.lastRun
-  if (!run) return null
+  // The last flight that completed the level, though the sky may have changed since.
+  if (!state.completed) return null
+  const { run, scene } = state.completed
   const star = (earned: boolean, label: string) =>
     h(
       'li',
@@ -1662,7 +1676,7 @@ export function renderResults(
         : null,
       // Why the well-architected star wasn't earned, where the game can tell (ADR 0034).
       ...(() => {
-        const shortfalls = wellArchitectedShortfalls(state.level, state.scene, run)
+        const shortfalls = wellArchitectedShortfalls(state.level, scene, run)
         return shortfalls.length > 0
           ? [
               h('p', { class: 'note', textContent: 'For the well-architected star:' }),
@@ -1685,6 +1699,7 @@ export function renderResults(
           ]
         : []),
       h('h4', { class: 'learned', textContent: 'What you learned' }),
+      h('p', { textContent: state.level.concept }),
       ...state.level.factCards.map((id) => {
         const card = FACT_CARDS[id]
         return card

@@ -435,6 +435,8 @@
   "stars": {
     "wellArchitected": {
       "text": "Block Public Access left on, bucket policy not public",
+      "hint": "Nothing here needs the bucket to be public. On its card, switch Block Public Access on, and leave out the policy that lets everyone read.",
+      "earned": "The bucket is closed to the public, and the app still gets in, because its role says it may.",
       "predicates": [
         {
           "kind": "bucket-locked-down",
