@@ -6,7 +6,16 @@
 import { describe, expect, it } from 'vitest'
 import { ART, artPoint, loadArt, type ArtId } from '../../src/game/art'
 import { CLOUDLING_HEIGHT } from '../../src/game/layout'
-import { drawCloudling, JUMP, SHAKE, shadowOf } from '../../src/game/placeholderArt'
+import {
+  drawCloudling,
+  JUMP,
+  shadowOf,
+  stampAt,
+  STAMPED,
+  STAMPING,
+} from '../../src/game/placeholderArt'
+import { ENDING_DURATION } from '../../src/game/playback'
+import { SNAP_DURATION } from '../../src/game/render'
 
 type Drawn = { file: string; x: number; y: number; width: number; height: number }
 type Shade = { x: number; y: number; strength: number }
@@ -178,14 +187,56 @@ describe('a Cloudling with a look of its own', () => {
     expect(lying).toEqual(artPoint('cloudling.gabriel.droop', 'hand', { x: 400, y: 612 }))
     expect(lying.y).toBeGreaterThan(612 - 8)
   })
+})
 
-  it('shakes the hooded Cloudling as he stamps, as the placeholder does', async () => {
-    await ready
-    const time = (35 * Math.PI) / 2 // sin(t / 35) is 1: all the way to the right
+// Simon, 25 December 2026: "The foot stamp is good, but he needs to bring it down afterwards
+// so he is standing on both feet. Remaining on one foot makes him look odd, like a statue".
+describe('a stamping attacker', () => {
+  const FLIERS = [
+    ['hooded', undefined],
+    ['hooded-tokyo', 'hooded-tokyo'],
+    ['sp-hacker-man', 'sp-hacker-man'],
+    ['sp-hacker-woman', 'sp-hacker-woman'],
+  ] as const
+  const posedAt = (look: string | undefined, since: number) => {
     const { context, drawn } = recorder()
-    drawCloudling(context, 400, 612, 'hostile', 'stamp', '#fff', time)
-    expect(drawn.map((each) => each.file)).toEqual(['cloudling-hooded-stamp.webp'])
-    expect(feetOf(drawn[0]!, 'cloudling.hostile.stamp').x).toBeCloseTo(400 + SHAKE.width, 6)
+    drawCloudling(context, 400, 612, 'hostile', 'stamp', '#fff', since, 'x', look)
+    return drawn[0]!
+  }
+
+  it('lifts a foot and brings it down, three times, and is left standing on both', async () => {
+    await ready
+    for (const [file, look] of FLIERS) {
+      const seen: string[] = []
+      for (let since = 0; since <= STAMPED + 5000; since += 10) {
+        const pose = posedAt(look, since).file.replace(`cloudling-${file}-`, '')
+        if (pose !== seen.at(-1)) seen.push(pose)
+      }
+      const once = ['stamp.webp', 'stand.webp']
+      expect(seen, file).toEqual(Array.from({ length: STAMPING.times }, () => once).flat())
+    }
+  })
+
+  it('shudders as the foot lands, and then stands still', async () => {
+    await ready
+    const id = 'cloudling.hostile.stand'
+    const landing = STAMPING.up + 25
+    expect(feetOf(posedAt(undefined, landing), id).x).not.toBeCloseTo(400, 1)
+    for (const since of [STAMPED, STAMPED + 37, 1e9])
+      expect(feetOf(posedAt(undefined, since), id).x).toBeCloseTo(400, 6)
+    expect(stampAt(0)).toEqual({ foot: 'up', shake: 0 })
+    expect(stampAt(Infinity)).toEqual({ foot: 'down', shake: 0 })
+  })
+
+  it('has done stamping before his kite has finished falling, or his string snapping', () => {
+    expect(STAMPED).toBeLessThanOrEqual(ENDING_DURATION)
+    expect(STAMPED).toBeLessThanOrEqual(SNAP_DURATION)
+  })
+
+  it('leaves Akane, who has one hooded picture, as she was', async () => {
+    await ready
+    for (const since of [0, STAMPING.up + 1, STAMPED])
+      expect(posedAt('akane-hooded', since).file).toBe('cloudling-akane-hooded.webp')
   })
 })
 

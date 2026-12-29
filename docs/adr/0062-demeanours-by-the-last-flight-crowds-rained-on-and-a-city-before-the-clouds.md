@@ -96,3 +96,13 @@ What was found:
 - Two expectations changed with the rule, not to get a pass: a Cloudling whose kite got
   through has the celebrating face in its bubble (`speech.test.ts`), and the pictures the
   code asks for include the cut-outs (`art.test.ts`).
+
+**Addendum, 29 December 2026: the foot comes down.** Simon, on 25 December: "The foot stamp is good,
+but he needs to bring it down afterwards so he is standing on both feet. Remaining on one foot makes
+him look odd, like a statue, especially when the other cloudlings are jumping up and down in
+celebration." He painted a fourth pose for the four attackers who stamp. A stopped attacker now
+stamps three times, with a short shudder as each lands, and is left standing on both feet, still
+furious (`stampAt`, `STAMPING` in `src/game/placeholderArt.ts`). It is over within the 1.4 seconds
+his kite takes to fall. Where motion is reduced he stands at once. Akane's one hooded picture is
+unchanged. The poses after a flight in `demeanour.test.ts` are `stand` where they were `stamp`, which
+is the change asked for.

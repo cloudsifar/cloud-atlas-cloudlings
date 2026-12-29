@@ -264,6 +264,17 @@ And of 24 December (ADR 0060): São Paulo's two hackers, `sp-hacker-man` (Levels
 `sp-hacker-woman` (Levels 7 and 8), each holding, triumphant and stamping, 72 pixels tall by
 their standing poses, hats included.
 
+And of 29 December (ADR 0062's addendum): the four who stamp, the hooded Cloudling, Tokyo's
+stranger and São Paulo's two, each on a wider sheet with a fourth pose, the stamped foot down
+again. Only the fourth is cut from it (`cloudling-<look>-stand.webp`, `cloudling.<look>.stand`),
+at the scale that makes the sheet's first pose 72 pixels tall; the other three are the pictures
+already here. The game swaps `stamp` and `stand` quickly, so the two are anchored together:
+
+- `stand` by its centre of mass, as every picture is: it is how he is left;
+- `stamp` so that the foot he stands on is where it is in `stand`. Matched by the head instead,
+  that foot slides along the grass at every stamp. This way it stays put, and his body rocks 3 to 7
+  pixels onto the foot that lands.
+
 **Every Cloudling is painted facing right**, the string in the hand on that side. The game
 turns the picture left to right for whoever stands right of the middle of the ground
 (ADR 0065), so a sheet needs only the one way. Words would read backwards turned round: the

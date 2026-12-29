@@ -306,13 +306,25 @@
       "file": "cloudling-hooded-stamp.webp",
       "width": 38,
       "height": 71,
-      "anchor": [0.5, 0.98],
+      "anchor": [0.394, 0.98],
       "points": {
         "hand": [0.91, 0.51]
       },
       "group": "Cloudlings",
       "priority": 1,
-      "description": "The hooded Cloudling, who flies the red kites, stamping, fists clenched and teeth gritted: his kite was stopped. Shaken in code, as the placeholder is."
+      "description": "The hooded Cloudling, who flies the red kites, stamping, fists clenched and teeth gritted: his kite was stopped. One foot raised: in code it comes down and goes up again (`stand`)."
+    },
+    "cloudling.hostile.stand": {
+      "file": "cloudling-hooded-stand.webp",
+      "width": 36,
+      "height": 70,
+      "anchor": [0.489, 0.984],
+      "points": {
+        "hand": [0.9, 0.51]
+      },
+      "group": "Cloudlings",
+      "priority": 1,
+      "description": "The hooded Cloudling with the foot he stamped down again: both feet on the ground, fists clenched and teeth gritted, still furious. How he is left once his kite has been stopped. Simon's sheet of 29 December 2026, its fourth pose."
     },
     "cloudling.hostile.snicker": {
       "file": "cloudling-hooded-snicker.webp",
@@ -1688,13 +1700,25 @@
       "file": "cloudling-hooded-tokyo-stamp.webp",
       "width": 33,
       "height": 73,
-      "anchor": [0.48, 0.98],
+      "anchor": [0.33, 0.98],
       "points": {
         "hand": [0.9, 0.51]
       },
       "group": "Cloudlings: the cast",
       "priority": 1,
-      "description": "Tokyo's hooded stranger, stamping, fists clenched and teeth gritted: his kite was stopped. Shaken in code, as the placeholder is."
+      "description": "Tokyo's hooded stranger, stamping, fists clenched and teeth gritted: his kite was stopped. One foot raised: in code it comes down and goes up again (`stand`)."
+    },
+    "cloudling.hooded-tokyo.stand": {
+      "file": "cloudling-hooded-tokyo-stand.webp",
+      "width": 34,
+      "height": 72,
+      "anchor": [0.491, 0.984],
+      "points": {
+        "hand": [0.89, 0.51]
+      },
+      "group": "Cloudlings: the cast",
+      "priority": 1,
+      "description": "Tokyo's hooded stranger with the foot he stamped down again: both feet on the ground, fists clenched and teeth gritted. How he is left once his kite has been stopped. Simon's sheet of 29 December 2026, its fourth pose."
     },
     "cloudling.sp-hacker-man.idle": {
       "file": "cloudling-sp-hacker-man-idle.webp",
@@ -1724,13 +1748,25 @@
       "file": "cloudling-sp-hacker-man-stamp.webp",
       "width": 40,
       "height": 70,
-      "anchor": [0.53, 0.98],
+      "anchor": [0.468, 0.98],
       "points": {
         "hand": [0.48, 0.39]
       },
       "group": "Cloudlings: the cast",
       "priority": 1,
-      "description": "São Paulo's masked hacker, stamping, glaring over his sunglasses and stabbing at his laptop: his kite was stopped. Shaken in code, as the placeholder is."
+      "description": "São Paulo's masked hacker, stamping, glaring over his sunglasses and stabbing at his laptop: his kite was stopped. One foot raised: in code it comes down and goes up again (`stand`)."
+    },
+    "cloudling.sp-hacker-man.stand": {
+      "file": "cloudling-sp-hacker-man-stand.webp",
+      "width": 40,
+      "height": 71,
+      "anchor": [0.55, 0.979],
+      "points": {
+        "hand": [0.48, 0.4]
+      },
+      "group": "Cloudlings: the cast",
+      "priority": 1,
+      "description": "São Paulo's masked hacker with the foot he stamped down again: both feet on the ground, glaring over his sunglasses, stabbing at his laptop. How he is left once his kite has been stopped. Simon's sheet of 29 December 2026, its fourth pose."
     },
     "cloudling.sp-hacker-woman.idle": {
       "file": "cloudling-sp-hacker-woman-idle.webp",
@@ -1760,13 +1796,25 @@
       "file": "cloudling-sp-hacker-woman-stamp.webp",
       "width": 39,
       "height": 71,
-      "anchor": [0.54, 0.98],
+      "anchor": [0.392, 0.98],
       "points": {
         "hand": [0.91, 0.51]
       },
       "group": "Cloudlings: the cast",
       "priority": 1,
-      "description": "São Paulo's hacker in red glasses, stamping, a fist clenched and teeth gritted, her laptop clamped under her arm: her kite was stopped. Shaken in code, as the placeholder is."
+      "description": "São Paulo's hacker in red glasses, stamping, a fist clenched and teeth gritted, her laptop clamped under her arm: her kite was stopped. One foot raised: in code it comes down and goes up again (`stand`)."
+    },
+    "cloudling.sp-hacker-woman.stand": {
+      "file": "cloudling-sp-hacker-woman-stand.webp",
+      "width": 35,
+      "height": 71,
+      "anchor": [0.503, 0.981],
+      "points": {
+        "hand": [0.9, 0.51]
+      },
+      "group": "Cloudlings: the cast",
+      "priority": 1,
+      "description": "São Paulo's hacker in red glasses with the foot she stamped down again: both feet on the ground, a fist clenched and teeth gritted, her laptop under her arm. How she is left once her kite has been stopped. Simon's sheet of 29 December 2026, its fourth pose."
     },
     "cloudling.akane-hooded.idle": {
       "file": "cloudling-akane-hooded.webp",
@@ -1791,6 +1839,18 @@
       "group": "Cloudlings: the cast",
       "priority": 1,
       "description": "Akane with her hood up, her kite stopped (shaken in code): the same picture as her idle one, the sheet's one hooded pose."
+    },
+    "cloudling.akane-hooded.stand": {
+      "file": "cloudling-akane-hooded.webp",
+      "width": 34,
+      "height": 74,
+      "anchor": [0.48, 0.99],
+      "points": {
+        "hand": [0.9, 0.25]
+      },
+      "group": "Cloudlings: the cast",
+      "priority": 1,
+      "description": "Akane with her hood up, her kite stopped a moment ago: the same picture as her idle one, the sheet's one hooded pose, so she shudders and never stamps."
     },
     "cloudling.akane-hooded.snicker": {
       "file": "cloudling-akane-hooded.webp",

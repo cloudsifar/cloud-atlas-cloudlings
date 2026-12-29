@@ -507,8 +507,27 @@ const GROWN = CLOUDLING_HEIGHT / PLACEHOLDER_HEIGHT
 
 /** How high a cheering Cloudling jumps, in pixels, and how fast (milliseconds a radian). */
 export const JUMP = { height: 9 * GROWN, pace: 110 }
-/** How far a stamping Cloudling shakes from side to side, and how fast. */
-export const SHAKE = { width: 2.5 * GROWN, pace: 35 }
+/** How far a stamping Cloudling shudders from side to side as its foot lands, and how fast. */
+export const SHAKE = { width: 1.5 * GROWN, pace: 20, fades: 160 }
+/**
+ * An attacker who has been stopped stamps a foot this many times, up then down (in
+ * milliseconds), and is left standing on both, still furious. Simon, 25 December 2026: "he
+ * needs to bring it down afterwards so he is standing on both feet. Remaining on one foot
+ * makes him look odd, like a statue". Shorter than what follows a stopped kite
+ * (`ENDING_DURATION`), so the last one always lands.
+ */
+export const STAMPING = { times: 3, up: 250, down: 190 }
+/** When the last stamp and its shudder are over: how a stopped attacker stands from then on. */
+export const STAMPED = STAMPING.times * (STAMPING.up + STAMPING.down)
+
+/** Which foot `since` milliseconds of stamping has reached, and the shudder as it lands. */
+export function stampAt(since: number): { foot: 'up' | 'down'; shake: number } {
+  if (since >= STAMPED) return { foot: 'down', shake: 0 }
+  const landed = (since % (STAMPING.up + STAMPING.down)) - STAMPING.up
+  if (landed < 0) return { foot: 'up', shake: 0 }
+  const left = Math.max(0, 1 - landed / SHAKE.fades)
+  return { foot: 'down', shake: Math.sin(landed / SHAKE.pace) * SHAKE.width * left }
+}
 
 /**
  * A Cloudling's shadow (Simon, 23 December 2026: "just an oblong underneath will do,
@@ -554,6 +573,7 @@ function drawShadow(
  * `costume` is the colour of the regional outfit; hostile Cloudlings always wear the black
  * hoodie, and so does a Cloudling with its hood down (`hood-down`), its face now showing.
  * Painted facing right; `mirrored`, it faces left, its string in the other hand (ADR 0065).
+ * `time` is the clock its pose moves by: for a stamp, how long it has been stamping.
  */
 export function drawCloudling(
   context: CanvasRenderingContext2D,
@@ -573,14 +593,16 @@ export function drawCloudling(
 ): { x: number; y: number } {
   // Final art first: the Cloudling's own picture for the mood, or its side's; the region's
   // costume over the shared friendly one; and the hand where the picture says it is. A
-  // picture painted in mid-air (`bounce`) jumps as the placeholder does, and a stamping
-  // one shakes as the placeholder does (ADR 0057).
+  // picture painted in mid-air (`bounce`) jumps as the placeholder does (ADR 0057). A
+  // stamping one has two: a foot in the air, and both on the ground (`stand`). The two are
+  // placed so that the foot he stands on stays where it is.
   const hostile = side === 'hostile'
   // The black hoodie: worn by hostile Cloudlings, hood up, and by one with its hood down.
   const hoodie = hostile || side === 'hood-down'
-  const art = cloudlingArtId(side, mood, look)
+  const stamping = mood === 'stamp' ? stampAt(time) : null
+  const art = cloudlingArtId(side, stamping?.foot === 'down' ? 'stand' : mood, look)
   const jump = mood === 'cheer' ? Math.abs(Math.sin(time / JUMP.pace)) * JUMP.height : 0
-  const shake = mood === 'stamp' ? Math.sin(time / SHAKE.pace) * SHAKE.width : 0
+  const shake = stamping?.shake ?? 0
   const placed = { x: x + shake, y: ART[art].bounce ? y - jump : y }
   // The shadow first, on the ground under the feet, whether the Cloudling is on the ground
   // or in the air. Its size is the Cloudling's standing height: its idle picture's, which
@@ -624,7 +646,7 @@ export function drawCloudling(
   context.lineWidth = 1.5
 
   // Legs and boots.
-  const stamp = mood === 'stamp' && Math.sin(time / 70) > 0 ? -4 : 0
+  const stamp = stamping?.foot === 'up' ? -4 : 0
   for (const side of [-1, 1]) {
     context.beginPath()
     context.moveTo(centreX + side * 4, feetY - 20)

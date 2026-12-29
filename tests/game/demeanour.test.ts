@@ -10,6 +10,7 @@ import { moodAfter, standingResults } from '../../src/game/aftermath'
 import { cloudlingArtId, faceArtId } from '../../src/game/art'
 import { cloudlingPosition } from '../../src/game/layout'
 import { SNAP_DURATION } from '../../src/game/render'
+import { loadSavedData, updateSettings } from '../../src/game/storage'
 import { createStore, type Store } from '../../src/game/store'
 import { LEVELS, populationAt, type Kite, type Level } from '../../src/levels'
 import { flyAndLand, openSky, picturesIn, withPictures } from './skyRecorder'
@@ -35,9 +36,11 @@ const peopleOf = (store: Store) => {
 }
 const outcomeOf = (store: Store, kite: Kite) =>
   store.getState().lastRun!.kiteRuns.find((each) => each.kite.id === kite.id)!.result.outcome
+/** How a mood is left once the flight is over: a stamped foot is down again (ADR 0062). */
+const leftAs = (mood: string) => (mood === 'stamp' ? 'stand' : mood)
 /** The pose each named Cloudling should be in once the last flight has landed. */
 const posesDue = (store: Store) =>
-  peopleOf(store).map((kite) => inPose(kite, moodAfter(kite.kind, outcomeOf(store, kite))))
+  peopleOf(store).map((kite) => inPose(kite, leftAs(moodAfter(kite.kind, outcomeOf(store, kite)))))
 
 describe('Level 10, as Simon played it', () => {
   it('changes no one until the kites fly, then shows each how its own flight went', () =>
@@ -181,6 +184,55 @@ describe('every level', () => {
       }))
 })
 
+// Simon, 25 December 2026: "Remaining on one foot makes him look odd, like a statue,
+// especially when the other cloudlings are jumping up and down in celebration."
+describe('an attacker who is stopped', () => {
+  /** The pictures each of Level 7's attackers is shown with, from the kites going up. */
+  function shownThrough(frames: Set<FrameRequestCallback>) {
+    const store = createStore({ ...wrongKite, initialScene: wrongKite.referenceSolution })
+    const sky = openSky(store, frames)
+    sky.draw(1000)
+    store.startRun()
+    sky.view.play()
+    const attackers = wrongKite.population.filter((kite) => kite.kind === 'hostile')
+    const shown = attackers.map(() => [] as string[])
+    const look = (time: number) => {
+      const drawn = poses(sky.draw(time))
+      // A quiet sky is drawn less often (framePacing.ts): nothing drawn, nothing changed.
+      if (drawn.length === 0) return
+      attackers.forEach((kite, index) => {
+        const pose = /\.(\w+) at/.exec(drawn[kite.groundPosition]!)![1]!
+        if (pose !== shown[index]!.at(-1)) shown[index]!.push(pose)
+      })
+    }
+    // Every 40 milliseconds for longer than the flight takes, whoever is stopped first.
+    for (let time = 1040; time < 60_000; time += 40) look(time)
+    store.finishRun()
+    for (const time of [60_100, 75_000, 90_000]) look(time)
+    return shown
+  }
+
+  it('stamps three times, puts his foot down, and keeps it down', () =>
+    withPictures((frames) => {
+      const stamps = ['stamp', 'stand', 'stamp', 'stand', 'stamp', 'stand']
+      for (const shown of shownThrough(frames)) expect(shown).toEqual(['idle', ...stamps])
+    }))
+
+  it('stands on both feet at once where motion is reduced', () =>
+    withPictures((frames) => {
+      const before = loadSavedData().settings.reducedMotion
+      updateSettings({ reducedMotion: true })
+      try {
+        for (const shown of shownThrough(frames)) {
+          expect(shown).not.toContain('stamp')
+          expect(shown.at(-1)).toBe('stand')
+        }
+      } finally {
+        updateSettings({ reducedMotion: before })
+      }
+    }))
+})
+
 describe('an attacker who got in', () => {
   /** Level 7's three attackers in, then the way they came closed. */
   function closedBehindThem(frames: Set<FrameRequestCallback>) {
@@ -211,10 +263,10 @@ describe('an attacker who got in', () => {
     withPictures((frames) => {
       const { store, sky } = closedBehindThem(frames)
       sky.draw(10_000)
-      const inHand = kites(openSky(createStore(wrongKite), frames).draw(10_400))
+      const inHand = kites(openSky(createStore(wrongKite), frames).draw(10_100))
       store.startRun()
       sky.view.play()
-      const snapping = sky.draw(10_400)
+      const snapping = sky.draw(10_100)
       for (const kite of attackers) expect(poses(snapping)[kite.groundPosition]).toContain('.stamp')
       const green = (all: string[]) => all.filter((each) => each.startsWith('kite.friendly'))
       expect(green(kites(snapping))).toEqual(green(inHand))
@@ -224,7 +276,7 @@ describe('an attacker who got in', () => {
       store.finishRun()
       const landed = poses(sky.draw(60_000))
       expect(landed).toEqual(posesDue(store))
-      expect(landed.filter((pose) => pose.includes('.stamp'))).toHaveLength(3)
+      expect(landed.filter((pose) => pose.includes('.stand'))).toHaveLength(3)
     }))
 
   it('is not sent home first when the next flight lets him in again', () =>

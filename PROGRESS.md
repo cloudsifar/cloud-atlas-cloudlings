@@ -500,6 +500,10 @@ Running log. Newest state first; updated at the end of every milestone.
     8 with a wrong setting; Levels 9, 11 and 12 flown with the finished sky. Still to see on Simon's
     screen: whether Level 10's lock-out can be worked out from the log alone, and whether the
     pale captions suit his Tokyo night painting.
+36. **The attackers' stamp** (ADR 0062's addendum, 29 December 2026). Every attacker in Level 7 was
+    followed frame by frame in tests, and photographed 20 times a second in headless Chromium.
+    Still to see on Simon's screen, at full speed: whether three stamps in 1.3 seconds is the right
+    pace.
 
 ## Known issues
 
@@ -602,22 +606,8 @@ see the menu with all 12 levels. Level 1 provides the proper guidance on the UI.
 introduction he described on 16 December, made shorter. To settle: whether it shows at every Start
 or only the first.
 
-**To do next session: a fourth pose for the attackers (Simon, 25 December 2026).** "The foot stamp
-is good, but he needs to bring it down afterwards so he is standing on both feet. Remaining on one
-foot makes him look odd, like a statue, especially when the other cloudlings are jumping up and down
-in celebration."
-
-- **Four of them stamp on one foot,** so four pictures: `cloudling-hooded-stand`,
-  `cloudling-sp-hacker-man-stand`, `cloudling-sp-hacker-woman-stand` and
-  `cloudling-hooded-tokyo-stand`. Akane, hooded, has one picture for every mood and never stamps.
-- **In code:** the foot goes up and comes down, a few times, and he ends on both feet, still
-  furious. With reduced motion he just stands.
-- **Prompt,** with the character's own sheet attached: "Using the attached character sheet, draw the
-  same character once, in one new pose: the moment after stamping a foot down in anger. Both feet
-  flat on the ground, a little apart, knees slightly bent, shoulders hunched, scowling. Arms, hands
-  and anything carried exactly as in the stamping figure on the sheet, and facing the same way as
-  that figure. Same face, clothes, proportions, ink outline, colours and size. Full figure,
-  transparent background, no shadow, no text, nothing else in the picture."
+**Done 29 December 2026: the attackers' fourth pose (ADR 0062's addendum).** Simon's four new sheets. A
+stopped attacker stamps three times and is left standing on both feet, still furious.
 
 **Done 28 December 2026: the first eleven recorded sounds (ADR 0069).** Chimes, bells, glass,
 clarinet and brass, played on CC0 recordings. Putting a cloud in and taking it out sound different,
@@ -2087,3 +2077,7 @@ Two places where the brief's wording was made more exact:
   too large a circle, and its two blue dots were traffic drawn after the flight's clock had
   stopped. Captions keep clear of one another, and are pale after dark. 1340 tests pass offline;
   Prettier, the type check and ESLint are clean on Simon's machine.
+- **Session 5, continued: the foot comes down (29 December 2026, ADR 0062's addendum).** Simon's fourth
+  pose for the hooded Cloudling, Tokyo's stranger and São Paulo's two hackers. They stamp three
+  times and are left standing on both feet. The stamping and standing pictures are matched at the foot
+  they stand on, so it doesn't slide. 1345 tests pass offline.

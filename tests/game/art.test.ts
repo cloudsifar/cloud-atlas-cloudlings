@@ -49,6 +49,8 @@ const MOODS = {
   // Level 12's anonymous Cloudling, Akane, with her hood down, booking like anyone.
   'hood-down': ['idle', 'cheer', 'droop'],
 }
+/** The pictures a side's moods are drawn with: a stamp has two, its foot up and down again. */
+const POSES = { ...MOODS, hostile: [...MOODS.hostile, 'stand'] }
 /**
  * The looks of the Cloudlings who fly kites, and so speak (ADR 0057, 0060), with the side
  * whose moods each shows: a kite's own look, and any it takes on later in its level, with
@@ -98,8 +100,8 @@ const built = new Set<string>([
   ...REGION_CODES.flatMap((region) =>
     (['front', 'night-front'] as const).map((part) => regionArtId(region, part) ?? ''),
   ),
-  ...Object.entries(MOODS).flatMap(([side, moods]) =>
-    moods.map((mood) => cloudlingArtId(side as keyof typeof MOODS, mood)),
+  ...Object.entries(POSES).flatMap(([side, poses]) =>
+    poses.map((pose) => cloudlingArtId(side as keyof typeof POSES, pose)),
   ),
   // Everyone's kite (kites.ts), as it flies and once it has been cut down.
   ...KITES.flatMap((kite) => (['flying', 'crumpled'] as const).map((s) => kiteArtId(kite, s))),
@@ -107,7 +109,7 @@ const built = new Set<string>([
   // their faces in their speech bubbles (ADR 0059): theirs, the hooded Cloudling's,
   // Thiago's.
   ...[...LOOKS].flatMap(([look, side]) =>
-    MOODS[side].map((mood) => cloudlingArtId(side, mood, look)),
+    POSES[side].map((pose) => cloudlingArtId(side, pose, look)),
   ),
   ...[...SPEAKERS].flatMap(([look, side]) =>
     MOODS[side].map((mood) => faceArtId(side, mood, look) ?? ''),

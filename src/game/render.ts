@@ -106,6 +106,7 @@ import {
   type KiteState,
   type Mood,
   JUMP,
+  STAMPED,
 } from './placeholderArt'
 import {
   alarmAt,
@@ -2501,12 +2502,19 @@ const HOP_EVERY = 2600
 /**
  * The clock a Cloudling's pose moves by (drawCloudling). Rained on, it jumps for joy;
  * afterwards, for as long as it stays happy, a hop now and then, each Cloudling in its own
- * time. One that has just been stopped shakes with it, then stands still.
+ * time. An attacker who has been stopped stamps by how long ago that was (`stoppedFor`),
+ * then stands still on both feet: at once, with reduced motion.
  */
-function poseTime(model: SkyViewModel, mood: Mood, seed: number, fresh: boolean): number {
+function poseTime(
+  model: SkyViewModel,
+  mood: Mood,
+  seed: number,
+  fresh: boolean,
+  stoppedFor = STAMPED,
+): number {
+  if (mood === 'stamp') return model.reducedMotion || !fresh ? STAMPED : stoppedFor
   if (model.reducedMotion) return 0
-  if (fresh || (mood !== 'cheer' && mood !== 'stamp')) return model.time
-  if (mood === 'stamp') return 0
+  if (fresh || mood !== 'cheer') return model.time
   const since = (model.time + seed * 0.618034 * HOP_EVERY) % HOP_EVERY
   return since < JUMP.pace * Math.PI ? since : 0
 }
@@ -2843,6 +2851,11 @@ function drawKiteAndCloudling(
     mood = moodAfter(kite.kind, script.kiteRun.result.outcome)
   else if (!script && result) mood = moodAfter(kite.kind, result.outcome)
   const fresh = snap !== undefined || rained > 0 || frame?.phase === 'ending'
+  const stoppedFor = snap
+    ? model.time - snap.startedAt
+    : script && frame
+      ? frame.endingProgress * script.endingLength
+      : undefined
 
   const feet = script?.cloudling ?? { x: 290 + kite.groundPosition * 112, y: SKY.groundY }
   const hand = drawCloudling(
@@ -2852,7 +2865,13 @@ function drawKiteAndCloudling(
     lookOf(kite, side),
     mood,
     costume,
-    poseTime(model, mood, kite.groundPosition, fresh && !(mood === 'cheer' && rained === 0)),
+    poseTime(
+      model,
+      mood,
+      kite.groundPosition,
+      fresh && !(mood === 'cheer' && rained === 0),
+      stoppedFor,
+    ),
     model.level.region,
     kite.look,
     cloudlingShadow(model),
