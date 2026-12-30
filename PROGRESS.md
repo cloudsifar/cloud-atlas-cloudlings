@@ -504,9 +504,8 @@ Running log. Newest state first; updated at the end of every milestone.
     the first three stamps and likes them. Still to see: whether the one after them, for as long as he
     stands there, is angry or merely restless.
 37. **The tour of the screen** (ADR 0072, 29 December 2026). Played in headless Chromium from the first
-    word to three stars, by mouse and by keyboard. Still to see on Simon's screen: whether eight stops
-    are too many before the player does anything, whether the dark is dark enough, and how a person
-    new to the game gets on with it, which is the test that matters.
+    word to three stars, by mouse and by keyboard, and by Simon on 30 December, who wants no changes.
+    Still to see: how a person new to the game gets on with it, which is the test that matters.
 
 ## Known issues
 
@@ -593,6 +592,27 @@ where its log says.
 a dark screen, him large in the middle going through each part of it, then above the player's first
 seven steps, then gone at the load balancer. Its steps aren't counted. "What is this?" cards are
 called Cloudspotter cards.
+
+**To do: Professor Oktas greets the player in each new Region (Simon, 30 December 2026).** After playing
+Level 1's tour: "The larger appearance of Oktas works very well. I think this can be expanded upon where
+he can pop up briefly at the beginning of other regions, addressing the player personally, saying things
+like, 'Now we are in Frankfurt in time for the book fair. In this region you will learn x,y,z. I'll be
+on standby to help' etc." Large and in the middle, as in Level 1, for a moment only: Levels 4, 7 and 10,
+the first in Frankfurt, São Paulo and Tokyo. What each Region teaches, from its levels:
+
+- Frankfurt: servers of the right size and a private way to S3; a fleet that grows with a crowd; staying
+  up when an Availability Zone goes down.
+- São Paulo: layers of defence at the edge; who can read data, and who holds its keys; getting in without
+  keys.
+- Tokyo: storage that servers share; work set off by events; an opening night for the whole world.
+
+His manner is the one in Level 1's tour, which Simon called "exactly right". For whoever builds it: the
+drawing is there (`src/ui/tour.ts`), but a level's `tour` also expects his stops in the high band and
+stops the steps being counted, so a greeting wants a field of its own. To settle: every time, or only
+the first; and whether "personally" means by a name the player gives.
+
+**To do: Cloudspotter cards to collect (Simon, 30 December 2026).** The whole note is in
+`docs/LEVEL_PLANS.md`, "The deck is a collection".
 
 **To do next session: one screen after Start (Simon, 25 December 2026).** "It will just be Oktas
 saying what the game is and the training for AWS Cloud Practitioner. The player clicks ok then they
@@ -2084,3 +2104,6 @@ Two places where the brief's wording was made more exact:
   The attackers' own lines no longer deny what they did, and Level 8's auditor was called in after it.
   Found on the way to Camila's thirteenth check: marks 7 and 13, 2 and 14, and 3 and 6 stood on one
   another. 1382 tests pass offline.
+- **Notes, 30 December 2026.** Simon played Level 1 with the tour: "exactly what I had in mind". Two
+  ideas recorded, nothing built: Professor Oktas greeting the player in each new Region, and
+  Cloudspotter cards to collect.

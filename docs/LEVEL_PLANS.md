@@ -678,7 +678,7 @@ requirements, 27 November 2026:
   all of `content/fact-cards.json`, including cards with no cloud of their own, such as
   CloudTrail.
 - **Open to shuffle through from the start.** The player doesn't have to play a level
-  to read a card.
+  to read a card. _Changed on 30 December 2026: see "The deck is a collection" below._
 - **The cards stay as they are.** The deck shows the same text the levels open. A card
   means most in the level where it comes up, while the player is looking at the thing
   it describes; the deck is for browsing and revision.
@@ -722,6 +722,41 @@ Cloudspotter's Guide_ is already the title of Gavin Pretor-Pinney's 2006 book).
   - longer: the VPC card (one Region across its zones; the default VPC in every Region),
     now offered in Level 1 and opened from its first step, and `concept-cidr` (the private
     ranges AWS recommends, and ranges that must not overlap with networks to be joined).
+
+**The deck is a collection.** Simon, 30 December 2026:
+
+> I want the cloudspotter cards to become collectible features. Some cloudspotter cards are only
+> accessible within the text of other cards, so players have to read thoroughly and go in search of
+> them. Collected cards could feature in the "deck" on the menu screen, so players could see what they
+> have. Cards they haven't collected yet would be greyed out. The card collection becomes another thing
+> to complete, in addition to the levels and their stars.
+
+A note, not built. How things stood that day:
+
+- There are 54 cards. None links to another, and a card's text can't hold a link yet (the narrator's
+  can: `[phrase](card:id)`).
+- Every card but `route-table`, `concept-listener` and `concept-cidr` is listed in some level's results,
+  where it can be read in full. Nine are found nowhere else, `concept-elasticity` and
+  `concept-public-subnet` among them.
+- Stars are kept in the browser's storage (`src/game/storage.ts`), and collected cards could be kept
+  beside them, for Reset progress to clear with them.
+
+To settle with Simon before building:
+
+1. **It replaces an earlier decision.** On 27 November the deck was to be open from the start, for
+   browsing and revision. Greyed-out cards can't be read, or not until they are found. One way to keep
+   both: a card needed for the exam's basics is never hidden, only the extra ones are.
+2. **What collects a card:** opening it, or reading to its end. And whether reading it in a level's
+   results counts, since nearly all of them are there.
+3. **What a greyed-out card shows:** its title, a hint of where to look ("Mentioned on a card in Level
+   4"), or nothing.
+4. **Which cards are hidden inside others.** Part 3's guide-only cards suit it: VPC peering, Transit
+   Gateway, Site-to-Site VPN and Direct Connect belong to no level, and could be found by reading the
+   VPC card and those it leads to. They are still to be written.
+5. **What completing it earns,** beside a level's stars.
+
+A test can check that every card can be reached, by following the links from the levels: a card nobody
+can find would make the collection impossible to finish.
 
 ## Open decisions
 
