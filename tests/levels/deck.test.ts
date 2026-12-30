@@ -114,13 +114,13 @@ describe('the hidden cards', () => {
     8: ['concept-shared-responsibility', 'guardduty'],
     9: ['concept-ephemeral-ports'],
     10: ['concept-mfa'],
-    11: [],
+    11: ['concept-loose-coupling'],
     12: ['concept-status-codes'],
   }
 
-  it('are sixteen of the seventy, with one at least in every level but the eleventh', () => {
-    expect(DECK).toHaveLength(70)
-    expect(hidden).toHaveLength(16)
+  it('are seventeen of the seventy-one, with one at least in every level', () => {
+    expect(DECK).toHaveLength(71)
+    expect(hidden).toHaveLength(17)
     for (const level of LEVELS)
       expect(
         hiddenIn(level.id).map((card) => card.id),
@@ -176,15 +176,19 @@ describe('the hidden cards', () => {
     )
     expect(entries.map(({ level, entry }) => `${level}:${entry.kiteId}`)).toEqual([
       '7:green-3',
+      '11:kaito',
       '12:red-script',
     ])
-    const [stateful, status] = entries.map(({ level, entry }) => {
+    const [stateful, coupling, status] = entries.map(({ level, entry }) => {
       const log = logOf(level, entry.kiteId)
       return log[stepOfLogCard(entry, log)]
     })
     // Camila's reply, at the last network ACL on its way out: the ephemeral ports' rule.
     expect(stateful).toMatchObject({ leg: 'response', check: 'nacl', result: 'pass' })
     expect(stateful?.explanation).toContain('Ephemeral 1024–65535 to anywhere')
+    // Kaito's upload, where the bucket takes it: his kite goes home, and the queue has the rest.
+    expect(coupling).toMatchObject({ leg: 'backend-request', check: 'iam', result: 'pass' })
+    expect(coupling?.explanation).toContain('animation-frames-bucket')
     expect(status).toMatchObject({ check: 'waf', result: 'fail' })
     expect(status?.explanation).toContain('403 Forbidden')
   })

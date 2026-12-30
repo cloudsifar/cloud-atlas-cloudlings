@@ -1881,6 +1881,9 @@ h2.retro-heading {
 .trace-step .log-card {
   margin: 4px 0 0;
 }
+.trace-step .log-card button {
+  text-align: left;
+}
 
 /* The same card, small: in the deck, and among a level's results. */
 .mini-card {

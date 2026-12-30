@@ -579,15 +579,27 @@ and the level has been played through in a browser. The stand-in alone has let a
 failure through before.
 
 **Done 30 December 2026: Cloudspotter cards to collect (ADR 0074).** Two-sided playing cards that turn
-over, a picture on every one, and a deck on the menu, closed from the start. Seventy cards, sixteen of
-them hidden: behind other cards, in logs, in third hints, in the results and in what Professor Oktas says
+over, a picture on every one, and a deck on the menu, closed from the start. Seventy-one cards, seventeen
+of them hidden: behind other cards, in logs, in third hints, in the results and in what Professor Oktas says
 to a player who keeps building. The results say how many a level still hides.
 
 **Done 30 December 2026: twenty card paintings by Simon,** in `public/cards/`, for the ten newest hidden cards
 and ten that had stand-ins.
 
-**To do: a reward for finding every card (Simon, 30 December 2026).** "Not sure what yet. Maybe a fun
-little animation involving Oktas or awarding something to the player." To settle with him first.
+**To do: the reward for finding every card (Simon, 30 December 2026).** Professor Oktas puts the set into his
+field guide, in an animated sequence, "an extra for the player". The outline and the two paintings it needs are
+in `docs/LEVEL_PLANS.md`, "The deck is a collection". Settle the outline with him first.
+
+**To do: one card painting,** `card-concept-loose-coupling£`, which has a stand-in. He has the prompt.
+
+**To settle before launch: saved progress (Simon asked, 30 December 2026).** Progress is in the browser's
+`localStorage`, not in cookies, and nothing is sent anywhere. So it belongs to one browser on one address:
+
+- Settle the address before giving it out. Progress made at one address isn't seen at another, `www.` or not.
+- Safari clears a site's storage after seven days of use without a visit to that site.
+- Suggested to him: a progress code to copy and paste into another browser, which needs no server. Accounts
+  only if players ask for them.
+- The privacy page should say what is stored and why: the ICO's guidance covers local storage as well as cookies.
 
 **Done 29 December 2026: what playing Levels 5 to 11 to the end turned up (ADR 0071).** Professor
 Oktas closes a level only after a flight that completed it. Level 10 has a new last lesson: the
@@ -2133,3 +2145,6 @@ Two places where the brief's wording was made more exact:
 - **Session 5, continued: Simon's card paintings (30 December 2026).** Twenty, each fitted to its card and
   nothing else done to it. Two cards gained a line about their picture: VPC peering, that nobody lays a
   cable, and Traffic Mirroring, what the tag and the red light stand for. 1396 tests pass offline.
+- **Session 5, continued: loose coupling (30 December 2026).** A seventy-first card, hidden in Kaito's log in
+  Level 11. "WORKLOAD LOCAL ROUTE" painted out of the route table card, and a line on the Site-to-Site VPN card
+  about its two tunnels. The reward and saved progress noted. 1396 tests pass offline.

@@ -76,7 +76,9 @@ Simon:
    you learned" in the results (`footnote`), and what Professor Oktas adds for a player who has all
    three stars and keeps building (`aside`).
 2. **Each card is where its question comes up,** and is linked in one place only. Every level hides one
-   at least but Level 11, so there is always something to stay for.
+   at least, so there is always something to stay for. (Level 11 had none until that evening, when Simon
+   asked for "Loose coupling" there. It is in Kaito's log, where the bucket takes his frame and his kite
+   turns for home without waiting for a thumbnail.)
 3. **Nothing hidden is needed to finish a level.** A link sits on words that would be there without it, or
    after the advice, never in place of it.
 4. **The results say how many cards the level still hides,** not where. The deck gives the clue.

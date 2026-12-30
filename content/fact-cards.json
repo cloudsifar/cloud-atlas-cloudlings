@@ -1202,7 +1202,7 @@
     "title": "AWS Site-to-Site VPN",
     "body": "An encrypted link between a network of your own, such as an office or a data centre, and your VPCs. It travels over the ordinary internet, so nobody has to lay a cable, but everything inside it is encrypted with IPsec. On the AWS side it ends at a virtual private gateway, which belongs to one VPC, or at a Transit Gateway, which can pass the traffic on to many.",
     "points": [
-      "Every connection has two tunnels. AWS sometimes takes one down for maintenance, so set up both.",
+      "Every connection has two tunnels, as in the picture, and a gate guards each one. AWS sometimes closes a tunnel for maintenance, and traffic can then use the other. That only works if you set up both.",
       "At your end is a customer gateway device: a router, or software that does the same job. AWS doesn't set it up for you.",
       "It is quick to arrange, because the internet is already there. The price of that is that its speed rises and falls with the internet's.",
       "Don't confuse it with AWS Client VPN, which connects one person's computer rather than a whole network.",
@@ -1518,6 +1518,33 @@
       {
         "title": "MFA for the root user",
         "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/enable-mfa-for-root.html"
+      }
+    ],
+    "atlasPage": "TODO(Simon)"
+  },
+  "concept-loose-coupling": {
+    "title": "Loose coupling",
+    "body": "Parts of a system joined so that one can fail, slow down or be replaced without stopping the rest. The trick is to put something between them that is happy to wait. In Level 11 that is a queue. The studio's app doesn't know whether the thumbnail function is awake, and doesn't need to.",
+    "points": [
+      "Kaito's kite shows it. It turns for home as soon as the bucket has his frame, and nobody makes him wait for the thumbnail.",
+      "Tight coupling is the opposite. One part calls the next and waits for its answer, so when the next is down, the first is stuck too, and so is whoever called the first.",
+      "It proved itself at two in the morning. The thumbnail function was broken for 15 minutes, and neither Kaito nor the frame log noticed. The frames waited in the queue until it was mended.",
+      "A queue evens out the work as well. A sudden rush only makes the queue longer, and the function works through it at its own pace.",
+      "The price is that nobody gets an answer at once. Where a person is standing there waiting, as at a checkout, some of the work still has to be done while they wait.",
+      "Queues aren't the only way. A topic doesn't care who is subscribed to it, and a load balancer lets servers come and go without the visitor noticing.",
+      "In an exam question, \"decouple\" usually points to Amazon SQS. If one message has to reach several parts, it is an SNS topic with a queue for each."
+    ],
+    "simplifications": [
+      "No star is given for loose coupling by name. Level 11 only asks that no frame is lost."
+    ],
+    "awsDocs": [
+      {
+        "title": "Implement loosely coupled dependencies",
+        "url": "https://docs.aws.amazon.com/wellarchitected/latest/framework/rel_prevent_interaction_failure_loosely_coupled_system.html"
+      },
+      {
+        "title": "Using Lambda with Amazon SQS",
+        "url": "https://docs.aws.amazon.com/lambda/latest/dg/with-sqs.html"
       }
     ],
     "atlasPage": "TODO(Simon)"

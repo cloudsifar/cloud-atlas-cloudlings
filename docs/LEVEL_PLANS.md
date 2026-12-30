@@ -741,14 +741,26 @@ Cloudspotter's Guide_ is already the title of Gavin Pretor-Pinney's 2006 book).
    Cloudling's log, Level 7". A hidden card's name isn't shown.
 4. **Six are hidden:** VPC peering, Transit Gateway, Site-to-Site VPN and Direct Connect, one behind
    another from the VPC card; "Stateful and stateless" and "HTTP status codes" in two logs.
-5. **What completing it earns:** a reward, still to be chosen. Simon, 30 December 2026: "There will be a
-   reward for getting all of the cards. Not sure what yet. Maybe a fun little animation involving Oktas
-   or awarding something to the player." Until then the deck says "Every card found".
+5. **What completing it earns:** Professor Oktas puts the set into his field guide. See below.
 
-**Seventy cards, sixteen of them hidden** (the ADR's addendum, the same day), in third hints, results,
-logs, other cards and what Professor Oktas says to a player who stays with all three stars. Level 11 alone
-hides none. "Loose coupling" would suit it, a queue between every two jobs being what the level is about,
-and would make 71: suggested to Simon, not agreed.
+**Seventy-one cards, seventeen of them hidden** (the ADR's addendum, the same day), in third hints, results,
+logs, other cards and what Professor Oktas says to a player who stays with all three stars. Every level hides
+one at least.
+
+**The reward: the finished field guide (a note, not built).** Suggested to Simon, who said on 30 December
+2026: "I like the idea of Oktas incorporating the set into his field guide. That sequence could be an extra
+for the player, with an animated sequence." An outline to settle with him:
+
+1. The last card is found and closed. The screen dims, as in the Level 1 tour, and Professor Oktas comes up on
+   his cloud, large, with the blue field guide under his arm.
+2. He opens it: the pages are blank. The cards lift off the pile and fly in, one after another, faster and
+   faster, each settling on a page.
+3. He shuts the book, looks at it for a moment, and hands it over.
+4. From then on the pile on the menu is the finished book, and opening it shows the deck. The sequence can be
+   watched again from there.
+
+It must be skippable, and with reduced motion the book simply arrives. Art it would need: the field guide open
+at blank pages, and Oktas holding the book out. The closed book is already painted.
 
 **Twenty of the cards have paintings of their own,** by Simon, the same day (`public/cards/README.md`).
 

@@ -968,6 +968,16 @@
     "gateway-endpoint",
     "concept-cognito-groups"
   ],
+  "logCards": [
+    {
+      "kiteId": "kaito",
+      "leg": "backend-request",
+      "check": "iam",
+      "result": "pass",
+      "factCardId": "concept-loose-coupling",
+      "text": "The kite turns for home here. So who makes the thumbnail?"
+    }
+  ],
   "referenceSolution": {
     "vpc": {
       "cidr": "10.0.0.0/16"
