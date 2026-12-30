@@ -909,7 +909,9 @@
     "points": [
       "Invoked directly by S3 or SNS, Lambda retries a failed event twice, then discards it unless a dead-letter queue or failure destination keeps it.",
       "Reading from an SQS queue, Lambda polls with the function's role, so the role needs permission to receive from the queue.",
-      "A function that saves into the bucket whose events trigger it triggers itself again: a recursive loop. Save results to a second bucket; Lambda detects such loops between functions, SQS, S3 and SNS and stops them."
+      "A function that saves into the bucket whose events trigger it triggers itself again: a recursive loop. Save results to a second bucket; Lambda detects such loops between functions, SQS, S3 and SNS and stops them.",
+      "An ordinary function can run for 15 minutes at most, so a longer job needs something else.",
+      "\"No server to manage\" doesn't mean there are no servers. What it changes, for you and for the bill, is called [serverless compute](card:concept-serverless)."
     ],
     "simplifications": [
       "Reserved concurrency is fixed by the level: how many frames the function can handle a minute.",
@@ -1545,6 +1547,33 @@
       {
         "title": "Using Lambda with Amazon SQS",
         "url": "https://docs.aws.amazon.com/lambda/latest/dg/with-sqs.html"
+      }
+    ],
+    "atlasPage": "TODO(Simon)"
+  },
+  "concept-serverless": {
+    "title": "Serverless compute",
+    "body": "There are servers, but none of them is yours. You hand over your code and say what should start it. AWS finds a machine to run it on, keeps that machine patched, and takes it away again when the work is done. The thumbnail function in Level 11 is serverless.",
+    "points": [
+      "What you stop doing: choosing a size of server, patching its operating system, and adding more servers when it gets busy.",
+      "What is still yours: the code, the data, and the role that says what the code may touch. The line between AWS's work and yours has moved, but it hasn't gone.",
+      "It scales up from nothing, and back down to nothing. With no frames to shrink, the thumbnail function costs nothing to run. An EC2 instance costs the same whether it is busy or idle.",
+      "It suits work that comes and goes. For something that is busy all day and all night, an instance on a Savings Plan can work out cheaper.",
+      "Lambda runs functions. AWS Fargate does the same job for containers: you supply the container, and there is no instance underneath for you to look after.",
+      "It isn't only compute. S3, SQS, SNS and DynamoDB show you no servers either, so everything that happens to a frame after Kaito uploads it happens without one of the studio's.",
+      "When an exam question asks for the least operational work, look for the serverless answer first."
+    ],
+    "simplifications": [
+      "The thumbnail function always starts at once here. A real one that hasn't run for a while takes a moment longer, which is called a cold start."
+    ],
+    "awsDocs": [
+      {
+        "title": "What is AWS Lambda?",
+        "url": "https://docs.aws.amazon.com/lambda/latest/dg/welcome.html"
+      },
+      {
+        "title": "Learn more about serverless architectures",
+        "url": "https://docs.aws.amazon.com/whitepapers/latest/serverless-architectures-lambda/aws-lambdathe-basics.html"
       }
     ],
     "atlasPage": "TODO(Simon)"

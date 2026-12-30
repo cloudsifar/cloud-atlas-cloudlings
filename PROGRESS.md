@@ -579,18 +579,23 @@ and the level has been played through in a browser. The stand-in alone has let a
 failure through before.
 
 **Done 30 December 2026: Cloudspotter cards to collect (ADR 0074).** Two-sided playing cards that turn
-over, a picture on every one, and a deck on the menu, closed from the start. Seventy-one cards, seventeen
+over, a picture on every one, and a deck on the menu, closed from the start. Seventy-two cards, eighteen
 of them hidden: behind other cards, in logs, in third hints, in the results and in what Professor Oktas says
 to a player who keeps building. The results say how many a level still hides.
 
 **Done 30 December 2026: twenty card paintings by Simon,** in `public/cards/`, for the ten newest hidden cards
 and ten that had stand-ins.
 
-**To do: the reward for finding every card (Simon, 30 December 2026).** Professor Oktas puts the set into his
-field guide, in an animated sequence, "an extra for the player". The outline and the two paintings it needs are
-in `docs/LEVEL_PLANS.md`, "The deck is a collection". Settle the outline with him first.
+**To do: the card book, and the reward for finding every card (Simon, 30 December 2026).** A field guide with nine
+slots to a page, eight pages for 72 cards, each slot filled as its card is found; and an animated sequence with
+Professor Oktas for the last one. Noted, not to be started yet: `docs/LEVEL_PLANS.md`, "The card book and the
+reward". The deck grows nine cards at a time.
 
-**To do: one card painting,** `card-concept-loose-coupling£`, which has a stand-in. He has the prompt.
+**To do: two card paintings,** `card-concept-loose-coupling£` and `card-concept-serverless£`, which have stand-ins.
+He has the prompts.
+
+**To check: a new name in the AWS docs (seen 30 December 2026).** They now say "Lambda Event Functions, formerly
+called Lambda functions". The game says "Lambda function" throughout. Look at the exam guide before changing any.
 
 **To settle before launch: saved progress (Simon asked, 30 December 2026).** Progress is in the browser's
 `localStorage`, not in cookies, and nothing is sent anywhere. So it belongs to one browser on one address:
@@ -2148,3 +2153,6 @@ Two places where the brief's wording was made more exact:
 - **Session 5, continued: loose coupling (30 December 2026).** A seventy-first card, hidden in Kaito's log in
   Level 11. "WORKLOAD LOCAL ROUTE" painted out of the route table card, and a line on the Site-to-Site VPN card
   about its two tunnels. The reward and saved progress noted. 1396 tests pass offline.
+- **Session 5, continued: seventy-two (30 December 2026).** "Serverless compute", hidden low on the Lambda card, so
+  that the cards fill eight pages of nine. The card book and the reward written up as notes. 1397 tests pass
+  offline.

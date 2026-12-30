@@ -21,4 +21,5 @@ subnets and security groups are drawn as the game draws them.
 **To replace one,** save a picture of that size over it, keeping the name. Leave the top left and bottom
 right corners quiet: the card's number is there.
 
-**Still a stand-in:** `concept-loose-coupling`. Simon has the prompt (30 December 2026).
+**Still stand-ins:** `concept-loose-coupling` and `concept-serverless`. Simon has the prompts (30 December
+2026).

@@ -100,6 +100,9 @@ Simon:
 | Ephemeral ports                 | third hint, Level 9, on the session         |
 | Multi-factor authentication     | Professor Oktas's aside, Level 10           |
 
+Level 11's second, "Serverless compute", is on the Lambda card. It was the seventy-second, and Simon's number:
+his card book will have nine slots to a page, so the deck grows nine cards at a time.
+
 Their pictures were stand-ins for a few hours, until Simon painted twenty cards of their own the same day:
 these ten, and ten that had been put together from other cards' paintings. Several say what the text says.
 In VPC peering the cable passes by both gates; in Traffic Mirroring the tagged kite flies on while its

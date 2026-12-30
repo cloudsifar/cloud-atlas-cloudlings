@@ -39,6 +39,12 @@ describe('the deck', () => {
     expect(DECK.map((card) => card.number)).toEqual(DECK.map((_, index) => index + 1))
   })
 
+  it('fills whole pages of nine', () => {
+    // Simon, 30 December 2026: "The cloud spotter book will have 9 empty slots on each page ...
+    // So 72 for now. If we add more it will increase in multiples of 9."
+    expect(DECK.length % 9).toBe(0)
+  })
+
   it('has every card within reach', () => {
     // From what the levels offer, their logs and the links on the clouds' own cards, then on
     // from card to card.
@@ -114,13 +120,13 @@ describe('the hidden cards', () => {
     8: ['concept-shared-responsibility', 'guardduty'],
     9: ['concept-ephemeral-ports'],
     10: ['concept-mfa'],
-    11: ['concept-loose-coupling'],
+    11: ['concept-loose-coupling', 'concept-serverless'],
     12: ['concept-status-codes'],
   }
 
-  it('are seventeen of the seventy-one, with one at least in every level', () => {
-    expect(DECK).toHaveLength(71)
-    expect(hidden).toHaveLength(17)
+  it('are eighteen of the seventy-two, with one at least in every level', () => {
+    expect(DECK).toHaveLength(72)
+    expect(hidden).toHaveLength(18)
     for (const level of LEVELS)
       expect(
         hiddenIn(level.id).map((card) => card.id),
@@ -155,6 +161,7 @@ describe('the hidden cards', () => {
     // And the two cards about records each lead to one about reading them.
     expect(cardsLinkedFrom(FACT_CARDS['vpc-flow-logs']!)).toEqual(['traffic-mirroring'])
     expect(cardsLinkedFrom(FACT_CARDS['cloudtrail']!)).toEqual(['guardduty'])
+    expect(cardsLinkedFrom(FACT_CARDS['lambda-function']!)).toEqual(['concept-serverless'])
   })
 
   it('are named low on the card that leads to them, below what shows before scrolling', () => {

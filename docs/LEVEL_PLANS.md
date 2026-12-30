@@ -743,24 +743,37 @@ Cloudspotter's Guide_ is already the title of Gavin Pretor-Pinney's 2006 book).
    another from the VPC card; "Stateful and stateless" and "HTTP status codes" in two logs.
 5. **What completing it earns:** Professor Oktas puts the set into his field guide. See below.
 
-**Seventy-one cards, seventeen of them hidden** (the ADR's addendum, the same day), in third hints, results,
+**Seventy-two cards, eighteen of them hidden** (the ADR's addendum, the same day), in third hints, results,
 logs, other cards and what Professor Oktas says to a player who stays with all three stars. Every level hides
 one at least.
 
-**The reward: the finished field guide (a note, not built).** Suggested to Simon, who said on 30 December
-2026: "I like the idea of Oktas incorporating the set into his field guide. That sequence could be an extra
-for the player, with an animated sequence." An outline to settle with him:
+**The card book and the reward (a note, not built).** Simon, 30 December 2026:
 
-1. The last card is found and closed. The screen dims, as in the Level 1 tour, and Professor Oktas comes up on
-   his cloud, large, with the blue field guide under his arm.
-2. He opens it: the pages are blank. The cards lift off the pile and fly in, one after another, faster and
-   faster, each settling on a page.
-3. He shuts the book, looks at it for a moment, and hands it over.
-4. From then on the pile on the menu is the finished book, and opening it shows the deck. The sequence can be
-   watched again from there.
+> I like the idea of Oktas incorporating the set into his field guide. That sequence could be an extra for the
+> player, with an animated sequence.
+>
+> Reward outline sounds good. Save it to notes for now. [...] The cloud spotter book will have 9 empty slots on
+> each page inside the cloudspotters guide. When a card is found it goes in the slot. Empty slots are faded grey
+> images, like you have already prototyped. So 72 for now. If we add more it will increase in multiples of 9.
 
-It must be skippable, and with reduced motion the book simply arrives. Art it would need: the field guide open
-at blank pages, and Oktas holding the book out. The closed book is already painted.
+- **The book:** nine slots to a page, so 72 cards fill eight pages. A found card sits in its slot in colour. An
+  empty slot is the card's picture, faded and grey, as the deck shows it now. A test holds the deck to a multiple
+  of nine.
+- **The pages:** 54 cards come from the levels and 18 are hidden, so the deck as it is ordered now makes six pages
+  and two. A run of nine to be added later would be a page of its own.
+- **The outline of the reward,** as he agreed it, adjusted for slots that fill as the player goes:
+  1. The last card is found and closed. The screen dims, as in the Level 1 tour, and Professor Oktas comes up on
+     his cloud, large, with the blue field guide.
+  2. He opens it at the last empty slot, and the card flies into it. The pages turn by themselves, back through
+     all eight, every one in colour.
+  3. He shuts the book, looks at it for a moment, and hands it over.
+  4. The finished book stays on the menu, and the sequence can be watched again from there.
+- It must be skippable, and with reduced motion the book simply arrives.
+- **Art it needs:** the field guide open at two blank pages, on which the game draws the slots, and Oktas holding
+  the book out. The closed book is already painted.
+- **To settle with him:** whether the book takes the place of the deck's screen from the first card (suggested), or
+  appears only at the end; and what it is called in the game. "The Cloudspotter's Guide" is the title of a book
+  published in 2006, so "Professor Oktas's field guide" is safer.
 
 **Twenty of the cards have paintings of their own,** by Simon, the same day (`public/cards/README.md`).
 
