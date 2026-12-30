@@ -98,7 +98,10 @@ Simon:
 | Ephemeral ports                 | third hint, Level 9, on the session         |
 | Multi-factor authentication     | Professor Oktas's aside, Level 10           |
 
-Their pictures are stand-ins, made from other paintings, until Simon's arrive.
+Their pictures were stand-ins for a few hours, until Simon painted twenty cards of their own the same day:
+these ten, and ten that had been put together from other cards' paintings. Several say what the text says.
+In VPC peering the cable passes by both gates; in Traffic Mirroring the tagged kite flies on while its
+reflection goes from mirror to mirror to another server.
 
 **Sources.** [AWS Shield](https://docs.aws.amazon.com/waf/latest/developerguide/ddos-overview.html).
 [GuardDuty](https://docs.aws.amazon.com/guardduty/latest/ug/what-is-guardduty.html).

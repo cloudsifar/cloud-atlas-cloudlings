@@ -750,9 +750,7 @@ logs, other cards and what Professor Oktas says to a player who stays with all t
 hides none. "Loose coupling" would suit it, a queue between every two jobs being what the level is about,
 and would make 71: suggested to Simon, not agreed.
 
-**Paintings to come.** Prompts for twenty cards were given in the chat on 30 December: the ten new ones,
-"Stateful and stateless", and nine whose pictures were made from other cards' paintings. Each is to be
-saved as `card-<id>£`. `public/cards/README.md` lists them.
+**Twenty of the cards have paintings of their own,** by Simon, the same day (`public/cards/README.md`).
 
 ## Open decisions
 

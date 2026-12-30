@@ -1158,6 +1158,7 @@
       "Security groups and network ACLs still have their say. A route takes a request to the door; it doesn't open it.",
       "Traffic between the two stays on AWS's own network. It never crosses the public internet.",
       "The connection is free, and so is data that stays in one Availability Zone. Data that crosses to another zone or Region is charged for.",
+      "Nobody lays a cable, whatever the picture says. You set peering up in the console, inside AWS's own network, and it uses neither VPC's Internet Gateway. The one with a real cable is Direct Connect.",
       "Peering joins two VPCs and goes no further. If A is peered with B, and B with C, then A still can't reach C: that takes a third connection. Ten VPCs that all need each other take 45. Well before that, most people put a [Transit Gateway](card:transit-gateway) in the middle."
     ],
     "simplifications": ["The game has one VPC, so there is nothing to peer it with."],
@@ -1410,6 +1411,7 @@
     "points": [
       "VPC Flow Logs say who talked to whom. Traffic Mirroring shows what they said, so it suits the search for an attack, or for a fault that no log explains.",
       "You choose three things: a source, which is a network interface; a filter, so that only the traffic you care about is copied; and a target, where the copies go.",
+      "It is all in the picture. The address on the kite's tag is the filter, the red light says the copying is switched on, and the server on the left is the target. The kite itself never leaves its course.",
       "What was encrypted stays encrypted in the copy.",
       "It is a specialist's tool. The copies usually go to a security team's own equipment, and somebody has to read what it finds."
     ],
