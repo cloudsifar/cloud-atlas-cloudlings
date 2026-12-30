@@ -1202,6 +1202,16 @@
     "auto-scaling-group",
     "rds-database"
   ],
+  "logCards": [
+    {
+      "kiteId": "red-script",
+      "leg": "request",
+      "check": "waf",
+      "result": "fail",
+      "factCardId": "concept-status-codes",
+      "text": "What does 403 mean?"
+    }
+  ],
   "referenceSolution": {
     "vpc": {
       "cidr": "10.0.0.0/16"

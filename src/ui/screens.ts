@@ -18,6 +18,7 @@ import {
   updateSettings,
 } from '../game'
 import { LEVELS, REGION_NAMES, type Level } from '../levels'
+import { mountDeck, renderPile } from './deck'
 import { button, h, wearRegion } from './dom'
 import { CLOUD_ATLAS_URL, GITHUB_URL } from './links'
 
@@ -218,7 +219,7 @@ export function mountMenu(root: HTMLElement, actions: MenuActions): void {
       ),
       h(
         'section',
-        null,
+        { class: 'menu-side' },
         h('h2', { textContent: 'Settings' }),
         checkbox('Reduced motion', prefersReducedMotion(), (checked) =>
           updateSettings({ reducedMotion: checked }),
@@ -283,6 +284,13 @@ export function mountMenu(root: HTMLElement, actions: MenuActions): void {
           textContent:
             'AWS services are deliberately simplified for Cloud Practitioner level. Each cloud\'s "What is this?" card lists what was left out. The art is final, but for a few lines the game draws itself; the sound is still a placeholder. Titles are set in Lambda by GGBotNet and Press Start 2P by CodeMan38, both under the SIL Open Font License.',
         }),
+        // Bottom right, beside Level 12 (Simon, 30 December 2026).
+        renderPile(() =>
+          mountDeck(root, () => {
+            mountMenu(root, actions)
+            root.querySelector<HTMLElement>('[data-focus-key="deck"]')?.focus()
+          }),
+        ),
       ),
     ),
   )

@@ -506,6 +506,11 @@ Running log. Newest state first; updated at the end of every milestone.
 37. **The tour of the screen** (ADR 0072, 29 December 2026). Played in headless Chromium from the first
     word to three stars, by mouse and by keyboard, and by Simon on 30 December, who wants no changes.
     Still to see: how a person new to the game gets on with it, which is the test that matters.
+38. **The cards and the deck** (ADR 0074, 30 December 2026). Checked in headless Chromium at 1280 by 720:
+    a new card, its turn, the trail from the VPC card to Direct Connect, both cards in the logs, the
+    results of Level 12, the deck empty and part full, reduced motion, and a card opened during the tour.
+    Not seen: another browser, a real scroll bar, a touch screen, or how the turn feels at full speed.
+    `npm run build` hasn't been run with `public/cards/` (4.4 MB, loaded a picture at a time).
 
 ## Known issues
 
@@ -572,6 +577,12 @@ folder holding `chai` and `@vitest/expect` (Vitest's own matchers; ADR 0002 adde
 and the level has been played through in a browser. The stand-in alone has let a
 failure through before.
 
+**Done 30 December 2026: Cloudspotter cards to collect (ADR 0074).** Two-sided playing cards that turn
+over, a picture from the original paintings on every one, and a deck on the menu, closed from the start.
+Six new cards are hidden: four behind the VPC card, one after another, and two in Cloudlings' logs. That
+makes 60. **Waiting for Simon:** yes, no or swap for ten more, listed in `docs/LEVEL_PLANS.md`, "The deck
+is a collection".
+
 **Done 29 December 2026: what playing Levels 5 to 11 to the end turned up (ADR 0071).** Professor
 Oktas closes a level only after a flight that completed it. Level 10 has a new last lesson: the
 load balancer needs its own way out to Cognito over HTTPS 443. Level 5's streaks and dots are gone,
@@ -610,9 +621,6 @@ His manner is the one in Level 1's tour, which Simon called "exactly right". For
 drawing is there (`src/ui/tour.ts`), but a level's `tour` also expects his stops in the high band and
 stops the steps being counted, so a greeting wants a field of its own. To settle: every time, or only
 the first; and whether "personally" means by a name the player gives.
-
-**To do: Cloudspotter cards to collect (Simon, 30 December 2026).** The whole note is in
-`docs/LEVEL_PLANS.md`, "The deck is a collection".
 
 **To do next session: one screen after Start (Simon, 25 December 2026).** "It will just be Oktas
 saying what the game is and the training for AWS Cloud Practitioner. The player clicks ok then they
@@ -2107,3 +2115,8 @@ Two places where the brief's wording was made more exact:
 - **Notes, 30 December 2026.** Simon played Level 1 with the tour: "exactly what I had in mind". Two
   ideas recorded, nothing built: Professor Oktas greeting the player in each new Region, and
   Cloudspotter cards to collect.
+- **Session 5, continued: cards to collect (30 December 2026, ADR 0074).** The fact cards became playing
+  cards with a picture side and a side of words, collected by opening them and kept in a deck on the menu.
+  Six new ones are hidden, in other cards' small print and in two logs. The test of the 20-pixel picture
+  beside a card's title went with that picture; the one in its place holds every card to a large one.
+  1392 tests pass offline.

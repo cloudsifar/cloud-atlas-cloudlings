@@ -641,6 +641,14 @@ export function validateLevel(value: unknown, knownFactCardIds: string[]): strin
     if (!knownFactCardIds.includes(id))
       errors.push(`factCards[${index}]: there is no fact card "${id}"`)
   })
+  level.logCards?.forEach((entry, index) => {
+    if (!knownFactCardIds.includes(entry.factCardId))
+      errors.push(`logCards[${index}].factCardId: there is no fact card "${entry.factCardId}"`)
+    if (!level.population.some((kite) => kite.id === entry.kiteId))
+      errors.push(`logCards[${index}].kiteId: there is no Cloudling "${entry.kiteId}"`)
+    if (typeof entry.text !== 'string' || entry.text.trim() === '')
+      errors.push(`logCards[${index}].text: expected the words of the link`)
+  })
   if (level.guidance === 'full' && level.narration.length === 0) {
     errors.push('narration: a fully guided level needs narrator steps')
   }

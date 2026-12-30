@@ -17,6 +17,7 @@ import type {
   SecurityGroup,
   ScenarioEvent,
   ServiceAction,
+  TraceStep,
 } from '../engine'
 
 /**
@@ -457,6 +458,21 @@ export type Tour = {
  */
 export type LevelEvent = ScenarioEvent
 
+/**
+ * A link to a fact card under one step of a Cloudling's log. Where the log has the check more
+ * than once (a reply meets a network ACL at each subnet), the link is under the last.
+ */
+export type LogCard = {
+  kiteId: string
+  leg: TraceStep['leg']
+  check: TraceStep['check']
+  /** Only where the check came out this way: a refusal, say. */
+  result?: TraceStep['result']
+  factCardId: string
+  /** The words of the link. */
+  text: string
+}
+
 export type Level = {
   id: number
   slug: string
@@ -598,6 +614,8 @@ export type Level = {
   hints: Hint[]
   /** Ids of fact cards (content/fact-cards.json) shown on the results card. */
   factCards: string[]
+  /** Fact cards hidden in the Cloudlings' logs, for a player who reads them (ADR 0074). */
+  logCards?: LogCard[]
   /** The intended finished scene. Hidden from players; used by tests and Demo Mode. */
   referenceSolution: Scene
 }

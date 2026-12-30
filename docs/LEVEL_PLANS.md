@@ -678,8 +678,9 @@ requirements, 27 November 2026:
   all of `content/fact-cards.json`, including cards with no cloud of their own, such as
   CloudTrail.
 - **Open to shuffle through from the start.** The player doesn't have to play a level
-  to read a card. _Changed on 30 December 2026: see "The deck is a collection" below._
-- **The cards stay as they are.** The deck shows the same text the levels open. A card
+  to read a card. _Changed on 30 December 2026: the deck starts closed ("The deck is a
+  collection", below)._
+- **The same cards everywhere.** The deck shows the same text the levels open. A card
   means most in the level where it comes up, while the player is looking at the thing
   it describes; the deck is for browsing and revision.
 - **Built from the content file.** The deck reads `content/fact-cards.json` directly, so
@@ -731,32 +732,31 @@ Cloudspotter's Guide_ is already the title of Gavin Pretor-Pinney's 2006 book).
 > have. Cards they haven't collected yet would be greyed out. The card collection becomes another thing
 > to complete, in addition to the levels and their stars.
 
-A note, not built. How things stood that day:
+**Built the same day (ADR 0074).** What was settled:
 
-- There are 54 cards. None links to another, and a card's text can't hold a link yet (the narrator's
-  can: `[phrase](card:id)`).
-- Every card but `route-table`, `concept-listener` and `concept-cidr` is listed in some level's results,
-  where it can be read in full. Eight are found nowhere else, `concept-elasticity` and
-  `concept-public-subnet` among them.
-- Stars are kept in the browser's storage (`src/game/storage.ts`), and collected cards could be kept
-  beside them, for Reset progress to clear with them.
+1. **Closed from the start.** Simon: "The purpose of the game is to educate, but I do want people to play
+   it and to have a reward for playing it."
+2. **Opening a card collects it,** in play, from a level's results or from another card.
+3. **A grey card says where to look:** its level, or, for a hidden one, "Named on another card" or "In a
+   Cloudling's log, Level 7". A hidden card's name isn't shown.
+4. **Six are hidden:** VPC peering, Transit Gateway, Site-to-Site VPN and Direct Connect, one behind
+   another from the VPC card; "Stateful and stateless" and "HTTP status codes" in two logs.
+5. **What completing it earns** is still open: the deck says "Every card found".
 
-To settle with Simon before building:
+**Ten more hidden cards, proposed to make 70.** Simon to say yes, no or swap; none is written:
 
-1. **It replaces an earlier decision.** On 27 November the deck was to be open from the start, for
-   browsing and revision. Greyed-out cards can't be read, or not until they are found. One way to keep
-   both: a card needed for the exam's basics is never hidden, only the extra ones are.
-2. **What collects a card:** opening it, or reading to its end. And whether reading it in a level's
-   results counts, since nearly all of them are there.
-3. **What a greyed-out card shows:** its title, a hint of where to look ("Mentioned on a card in Level
-   4"), or nothing.
-4. **Which cards are hidden inside others.** Part 3's guide-only cards suit it: VPC peering, Transit
-   Gateway, Site-to-Site VPN and Direct Connect belong to no level, and could be found by reading the
-   VPC card and those it leads to. They are still to be written.
-5. **What completing it earns,** beside a level's stars.
-
-A test can check that every card can be reached, by following the links from the levels: a card nobody
-can find would make the collection impossible to finish.
+| Card                            | Where it would hide                           |
+| ------------------------------- | --------------------------------------------- |
+| Ephemeral ports                 | on Stateful and stateless                     |
+| Traffic Mirroring               | on VPC Flow Logs                              |
+| The shared responsibility model | on Incident response                          |
+| Multi-factor authentication     | on Incident response                          |
+| Amazon GuardDuty                | on CloudTrail                                 |
+| AWS Shield                      | on AWS WAF                                    |
+| Least privilege                 | on Roles, not keys                            |
+| S3 storage classes              | on S3 bucket                                  |
+| Read replicas                   | on RDS database                               |
+| The six pillars of good design  | on Surviving the loss of an Availability Zone |
 
 ## Open decisions
 

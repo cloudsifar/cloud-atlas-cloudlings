@@ -18,12 +18,15 @@ export type SavedData = {
   bestStars: Record<string, number>
   /** Professor Oktas has shown this player round the screen, or been told to skip it (ADR 0072). */
   seenTour: boolean
+  /** The Cloudspotter cards the player has opened, in the order they were found (ADR 0074). */
+  cards: string[]
   settings: Settings
 }
 
 const DEFAULTS: SavedData = {
   bestStars: {},
   seenTour: false,
+  cards: [],
   settings: {
     reducedMotion: null,
     musicVolume: 0.3,
@@ -47,6 +50,7 @@ export function loadSavedData(): SavedData {
   cache = {
     bestStars: { ...stored.bestStars },
     seenTour: stored.seenTour === true,
+    cards: Array.isArray(stored.cards) ? [...stored.cards] : [],
     settings: { ...DEFAULTS.settings, ...stored.settings },
   }
   return cache
@@ -77,8 +81,16 @@ export function rememberTour(seen: boolean): void {
   if (loadSavedData().seenTour !== seen) save({ ...loadSavedData(), seenTour: seen })
 }
 
+/** Puts a card in the player's deck. True if it wasn't there already. */
+export function collectCard(id: string): boolean {
+  const data = loadSavedData()
+  if (data.cards.includes(id)) return false
+  save({ ...data, cards: [...data.cards, id] })
+  return true
+}
+
 export function resetProgress(): void {
-  save({ ...loadSavedData(), bestStars: {}, seenTour: false })
+  save({ ...loadSavedData(), bestStars: {}, seenTour: false, cards: [] })
 }
 
 /** The system's reduced-motion setting, looked up once: its `matches` follows changes. */

@@ -48,13 +48,13 @@ import {
   type PaletteEntry,
 } from '../levels'
 import { removalBlocker, renderConfigCard, type CardSubject } from './configCards'
+import { mountCardView } from './cardView'
 import { button, h, redraw, wearRegion } from './dom'
 import { mountTour, type Lit } from './tour'
 import {
   backInTray,
   DRIFT_BACK_TIP,
   EXPLANATIONS,
-  renderFactCard,
   renderNarrator,
   renderObjectives,
   renderPalette,
@@ -105,7 +105,6 @@ export function mountGameScreen(
   let selectedKiteId: string | null = null
   /** A kite from the crowd whose journey is open, chosen on the weather station. */
   let selectedCrowdKite: CrowdKiteChoice | null = null
-  let factCardId: string | null = null
   /**
    * The narrator step whose Professor Oktas bubble is open (ADR 0047). It closes when the
    * step changes, whichever way: done, read past, or gone back to.
@@ -165,7 +164,7 @@ export function mountGameScreen(
     advisorOpen = false
     selectedKiteId = null
     selectedCrowdKite = null
-    factCardId = null
+    cardView.close()
     professorOpenAt = null
     advice = null
     explanation = null
@@ -193,6 +192,11 @@ export function mountGameScreen(
   const narrator = h('section', { class: 'narrator', attrs: { 'aria-label': 'Narrator' } })
   const cardLayer = h('div', { class: 'card-layer' })
   root.replaceChildren(canvas, topBar, palette, sidePanel, narrator, cardLayer)
+  // Over everything, and out of the panels' redraws, so a card keeps its side and its place
+  // (ADR 0074). The results mark the cards still to be opened.
+  const cardView = mountCardView(root, () => {
+    if (resultsOpen) draw()
+  })
   const tourScreen = onTour(tour)
     ? mountTour(root, cardLayer, {
         onAnswer() {
@@ -379,9 +383,7 @@ export function mountGameScreen(
       openStationLog()
     },
     onSelectVpcCidr() {
-      factCardId = 'concept-cidr'
-      playSound('card-open')
-      draw()
+      cardView.open('concept-cidr')
     },
     onSelectNothing() {
       openCard = null
@@ -610,9 +612,7 @@ export function mountGameScreen(
           store.acknowledgeNarration()
         },
         (cardId) => {
-          factCardId = cardId
-          playSound('card-open')
-          draw()
+          cardView.open(cardId)
         },
         askable
           ? {
@@ -676,6 +676,7 @@ export function mountGameScreen(
           playSound('card-open')
           draw()
         },
+        level.logCards ? { entries: level.logCards, open: (id) => cardView.open(id) } : null,
       )
       cardAnchorX = 0 // the trace card always sits on the right, clear of the Cloudlings
     } else if (openCard && !flying) {
@@ -687,9 +688,7 @@ export function mountGameScreen(
           draw()
         },
         openFactCard: (id) => {
-          factCardId = id
-          playSound('card-open')
-          draw()
+          cardView.open(id)
         },
         remove: takeOut,
         pendingRemoval,
@@ -723,9 +722,7 @@ export function mountGameScreen(
           draw()
         },
         (id) => {
-          factCardId = id
-          playSound('card-open')
-          draw()
+          cardView.open(id)
         },
       )
       cardAnchorX = 1280 // from the side panel, on the right: it opens on the left
@@ -797,22 +794,19 @@ export function mountGameScreen(
           keepBuilding: closeResults,
           nextLevel: navigation.toNextLevel,
           toMenu: navigation.toMenu,
+          openCard: (id) => cardView.open(id),
         }),
       )
     }
-    if (factCardId)
-      floating.push(
-        renderFactCard(factCardId, () => {
-          factCardId = null
-          draw()
-        }),
-      )
     // The step points at the × itself (Level 1).
     if (highlights.includes('button:close'))
       for (const box of floating) box?.querySelector('button.close')?.classList.add('pointed-at')
+    const resultsPlace = cardLayer.querySelector('.results')?.scrollTop ?? 0
     const logBefore = cardLayer.querySelector('.trace-card')
     if (logBefore && logPlace) logPlace.top = logBefore.scrollTop
     redraw(cardLayer, ...floating)
+    const results = cardLayer.querySelector('.results')
+    if (results) results.scrollTop = resultsPlace
     // A log over the Cloudling it follows stops above its head; and the Cloudling's bubble
     // keeps clear of the log.
     const speaker = populationAt(level, state.narrationIndex).find(
@@ -917,7 +911,7 @@ export function mountGameScreen(
     if (event.key !== 'Escape' || !active) return
     // Professor Oktas has the floor: Skip is there for whoever doesn't want the tour.
     if (onTour(tour) && tourScreen?.blocking) return
-    if (factCardId) factCardId = null
+    if (cardView.openId) cardView.close()
     else if (resultsOpen) closeResults()
     else if (professorOpenAt || advice) {
       professorOpenAt = null

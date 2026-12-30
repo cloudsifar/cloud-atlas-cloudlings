@@ -1111,24 +1111,6 @@ label.field input[type='number'] {
   background: var(--fill);
   border-bottom: 1.5px solid var(--ink);
 }
-/* What kind of card it is, as Professor Oktas calls them, over its title. */
-.fact-card .fact-kind {
-  display: block;
-  font-family: var(--body-font);
-  font-size: 11px;
-  font-weight: 400;
-  line-height: 14px;
-}
-/* The picture of what the card is about, at the right of its nameplate, 20 pixels tall. */
-.fact-card > h3.with-picture {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-.fact-card .fact-picture {
-  margin-left: auto;
-  flex: none;
-}
 .fact-card.results > h3:first-child {
   margin-bottom: 0;
   padding-bottom: 2px;
@@ -1165,10 +1147,10 @@ label.field input[type='number'] {
   padding-left: 18px;
 }
 /* The official AWS docs for the card: each opens in a new tab. */
-.fact-card .aws-docs {
+.card-words .aws-docs {
   margin: 0 0 12px;
 }
-.fact-card .aws-docs li {
+.card-words .aws-docs li {
   margin-bottom: 3px;
 }
 .atlas-ref {
@@ -1708,6 +1690,380 @@ h2.retro-heading {
 .still .tour-light {
   animation: none;
   transition: none;
+}
+
+/* ---- Cloudspotter cards (ADR 0074) ---------------------------------------- */
+
+/* A card in the hand: a playing card's shape, five by seven, with its two sides. */
+.card-view {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 14px;
+  perspective: 1800px;
+  background:
+    radial-gradient(circle, var(--shade) 0 1.3px, transparent 1.7px) 0 0 / 6px 6px,
+    rgba(58, 53, 50, 0.55);
+}
+.card-faces {
+  position: relative;
+  width: 420px;
+  height: 588px;
+  transform-style: preserve-3d;
+  transition: transform 620ms cubic-bezier(0.35, 0.05, 0.25, 1);
+}
+.card-faces.turned {
+  transform: rotateY(180deg);
+}
+.still .card-faces {
+  transition: none;
+}
+.card-side {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  max-height: none;
+  margin: 0;
+  cursor: pointer;
+  backface-visibility: hidden;
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  border-radius: 20px;
+  box-shadow: 0 10px 26px rgba(30, 26, 24, 0.35);
+}
+.card-front {
+  display: flex;
+  flex-direction: column;
+  padding: 13px;
+  text-align: center;
+}
+.card-front:hover:not(:disabled) {
+  background: var(--paper);
+}
+.card-back {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  transform: rotateY(180deg);
+}
+/* Its nameplate, in the region's fill, which stays while the words scroll. */
+.card-back h3 {
+  flex: none;
+  margin: 0;
+  padding: 14px 24px 10px;
+  font-size: 23px;
+  background: var(--fill);
+  border-bottom: 1.5px solid var(--ink);
+}
+/* What kind of card it is, as Professor Oktas calls them, over its title. */
+.fact-kind {
+  display: block;
+  font-family: var(--body-font);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 15px;
+}
+.card-words {
+  flex: 1;
+  min-height: 0;
+  padding: 12px 22px 16px 24px;
+  overflow-y: auto;
+  font-size: 15px;
+  line-height: 1.45;
+  scrollbar-width: thin;
+}
+.card-words:focus-visible {
+  outline-offset: -4px;
+}
+.card-words p {
+  margin: 0 0 10px;
+}
+.card-words ul {
+  margin: 0 0 12px;
+  padding-left: 18px;
+}
+.card-words li {
+  margin-bottom: 7px;
+}
+.card-words h4 {
+  margin: 14px 0 6px;
+  font-size: 14px;
+}
+/* More below: the last lines fade. */
+.card-back::after {
+  content: '';
+  position: absolute;
+  inset: auto 14px 0 0;
+  height: 54px;
+  pointer-events: none;
+  background: linear-gradient(rgba(250, 248, 245, 0), var(--paper));
+  opacity: 0;
+  transition: opacity 160ms ease;
+}
+.card-back.more::after {
+  opacity: 1;
+}
+/* The picture's window: a sky deep enough for a white cloud to show on it. */
+.card-window {
+  position: relative;
+  display: block;
+  flex: none;
+  aspect-ratio: 720 / 860;
+  overflow: hidden;
+  background: linear-gradient(#6fa3d8, #a9cdeb 78%, #c9e0f0);
+  border: 1.5px solid var(--ink);
+  border-radius: 11px;
+}
+.card-window img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.card-number {
+  position: absolute;
+  min-width: 30px;
+  padding: 4px 6px 2px;
+  font-family: var(--title-font);
+  font-size: 19px;
+  line-height: 1;
+  text-align: center;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1.5px solid var(--ink);
+}
+.card-number.first {
+  top: -1.5px;
+  left: -1.5px;
+  border-radius: 10px 0 9px;
+}
+.card-number.last {
+  right: -1.5px;
+  bottom: -1.5px;
+  rotate: 180deg;
+  border-radius: 10px 0 9px;
+}
+.card-name {
+  flex: 1;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 7px;
+  font-family: var(--title-font);
+  font-size: 26px;
+  font-weight: normal;
+  line-height: 1.2;
+}
+.new-mark {
+  padding: 3px 12px;
+  font-family: var(--body-font);
+  font-size: 14px;
+  font-weight: 700;
+  color: #fff;
+  background: var(--good);
+  border: 1.5px solid var(--ink);
+  border-radius: 14px;
+}
+.card-controls {
+  display: flex;
+  gap: 10px;
+}
+.card-controls button {
+  background: var(--paper);
+}
+.card-controls button.primary {
+  background: var(--pop);
+}
+/* A link hidden in a Cloudling's log, under the step it is about. */
+.trace-step .log-card {
+  margin: 4px 0 0;
+}
+
+/* The same card, small: in the deck, and among a level's results. */
+.mini-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 116px;
+  height: 163px;
+  margin: 0;
+  padding: 4px;
+  text-align: center;
+  background: var(--paper);
+  border: 1.5px solid var(--ink);
+  border-radius: 9px;
+  box-shadow: 2px 3px 0 var(--shade);
+}
+.mini-card:hover:not(:disabled) {
+  background: var(--paper);
+  translate: 0 -3px;
+  box-shadow: 3px 7px 0 var(--shade);
+}
+.mini-card .card-window {
+  aspect-ratio: 72 / 80;
+  border-width: 1px;
+  border-radius: 5px;
+}
+.mini-card .card-number {
+  min-width: 17px;
+  padding: 3px 3px 1px;
+  font-size: 10px;
+  border-width: 1px;
+  border-radius: 5px 0 5px;
+}
+.mini-name {
+  flex: 1;
+  display: grid;
+  place-content: center;
+  overflow: hidden;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+.mini-name.long {
+  font-size: 9px;
+}
+.mini-card .new-mark {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  padding: 1px 7px;
+  font-size: 11px;
+}
+.mini-card.unfound,
+.mini-card.unfound:disabled {
+  opacity: 1;
+  color: var(--ink-soft);
+  background: var(--paper-shade);
+  border-color: var(--rule);
+  box-shadow: none;
+}
+.mini-card.unfound .card-window {
+  filter: grayscale(1) contrast(0.6) brightness(1.15);
+  opacity: 0.55;
+}
+.level-cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 18px;
+  margin: 10px 0 16px;
+}
+
+/* The deck on the menu: a pile at the bottom right, beside Level 12. */
+.menu-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.menu-side > * {
+  width: 100%;
+}
+.menu-side > button {
+  width: auto;
+}
+.deck-corner {
+  margin-top: auto;
+  padding-bottom: 8px;
+}
+.deck-pile {
+  position: relative;
+  display: block;
+  width: 190px;
+  height: 256px;
+  margin: 14px auto 8px;
+  padding: 0;
+  background: none;
+  border: none;
+  box-shadow: none;
+}
+.deck-pile:hover:not(:disabled) {
+  background: none;
+}
+.pile-card {
+  position: absolute;
+  left: 8px;
+  top: 6px;
+  width: 170px;
+  height: 238px;
+  background:
+    radial-gradient(circle, rgba(255, 255, 255, 0.34) 0 1.6px, transparent 2px) 0 0 / 9px 9px,
+    #4a7fb8;
+  border: 1.5px solid var(--ink);
+  border-radius: 13px;
+  outline: 6px solid var(--paper);
+  outline-offset: -8px;
+  box-shadow: 1px 2px 0 rgba(58, 53, 50, 0.28);
+  transition: transform 180ms ease;
+}
+.pile-card:nth-child(1) {
+  transform: translate(9px, 7px) rotate(4deg);
+}
+.pile-card:nth-child(2) {
+  transform: translate(3px, 3px) rotate(1deg);
+}
+.pile-card:nth-child(3) {
+  transform: rotate(-2deg);
+}
+.deck-pile:hover .pile-card:nth-child(1) {
+  transform: translate(20px, 7px) rotate(9deg);
+}
+.deck-pile:hover .pile-card:nth-child(3) {
+  transform: translate(-7px, 0) rotate(-6deg);
+}
+.pile-cloud {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.deck-count {
+  margin: 0;
+  font-weight: 700;
+  text-align: center;
+}
+.deck-corner .note {
+  margin: 4px 0 0;
+}
+
+/* The deck spread out. */
+.deck-head {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+.deck-head .title-logo {
+  margin: 0;
+}
+.deck-head button {
+  margin-left: auto;
+}
+.deck-spread h2 {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+.deck-spread h2 .deck-count {
+  font-family: var(--body-font);
+  font-size: 13px;
+}
+.deck-row {
+  display: grid;
+  grid-template-columns: repeat(9, 116px);
+  justify-content: space-between;
+  gap: 14px 0;
+  margin: 12px 0 18px;
+}
+.deck-place .where {
+  min-height: 28px;
+  margin: 5px 0 0;
+  font-size: 11px;
+  line-height: 14px;
+  text-align: center;
+  color: var(--ink-soft);
 }
 
 /* ---- between levels (ADR 0010) ------------------------------------------- */

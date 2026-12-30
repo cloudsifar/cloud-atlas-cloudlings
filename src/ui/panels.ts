@@ -28,7 +28,6 @@ import {
 import {
   ART,
   artPicture,
-  type ArtId,
   frameLabels,
   wellArchitectedShortfalls,
   bandOf,
@@ -46,6 +45,7 @@ import {
   minuteLabel,
   narrationTextFor,
   listOf,
+  loadSavedData,
   OUTCOME_LABELS,
   playedTicks,
   portOfJourney,
@@ -61,19 +61,20 @@ import {
   type PipelineLogEntry,
 } from '../game'
 import {
-  cloudAtlasPage,
   crowdInForce,
-  FACT_CARDS,
+  deckCard,
   inTray,
   landedLabel,
   REGION_NAMES,
-  textSegments,
+  stepOfLogCard,
   trayEntries,
   type KiteRun,
   type Level,
+  type LogCard,
   type PaletteEntry,
 } from '../levels'
 import explanations from '../../content/explanations.json'
+import { linkedText, miniCard } from './cardView'
 import { button, h } from './dom'
 
 /** Above the tidy-up notes, which cost no star (ADR 0041). */
@@ -1078,23 +1079,6 @@ export function renderAdvisorReport(
 // ---------------------------------------------------------------------------
 
 /**
- * Narration text, with any `[phrase](card:id)` links drawn as links that open the
- * fact card: the longer explanation, one click away (ADR 0011).
- */
-function narrationText(text: string, onOpenCard: (factCardId: string) => void): HTMLElement {
-  const paragraph = h('p', null)
-  for (const segment of textSegments(text)) {
-    const cardId = segment.factCardId
-    if (cardId === undefined) paragraph.append(segment.text)
-    else
-      paragraph.append(
-        button(segment.text, () => onOpenCard(cardId), `narration-card-${cardId}`, 'inline-link'),
-      )
-  }
-  return paragraph
-}
-
-/**
  * Professor Oktas beside the narrator's words. On a step that waits for the player to
  * change the sky he is a button: clicking him opens what he says about the step, and
  * clicking again closes it (ADR 0047). Elsewhere he is only his picture.
@@ -1192,7 +1176,7 @@ export function renderNarrator(
       'div',
       { class: 'narrator-text', attrs: { 'aria-live': 'polite' } },
       // The step's own words, or its "not yet" words after a flight that fell short.
-      narrationText(words, onOpenCard),
+      linkedText('p', words, onOpenCard),
       // At the end the stars stand by the button instead, and leave the room to his words.
       (last && results) || stepCount(level, narrationIndex) === null
         ? null
@@ -1266,6 +1250,8 @@ export function renderTraceInspector(
    * card's id, the field to focus (which scrolls it into view), and the heading to pulse.
    */
   openCard?: (resourceId: string, focusKey: string, pulseKey: string) => void,
+  /** The Cloudspotter cards hidden in this Cloudling's log, and what opens one (ADR 0074). */
+  hiddenCards: { entries: readonly LogCard[]; open(factCardId: string): void } | null = null,
 ): HTMLElement {
   const { kite, result } = kiteRun
   const steps = [...result.trace, ...(result.responseTrace ?? [])]
@@ -1308,6 +1294,20 @@ export function renderTraceInspector(
         // Where the refusing groups are kept: their names need not match the card (Simon,
         // Level 12: "bookings-app-sg" was on bookings-fleet's card). Not for a red kite.
         !passed && !blocked ? whereGroupsAreKept(step, scene, openCard) : null,
+        ...(hiddenCards?.entries ?? [])
+          .filter((entry) => entry.kiteId === kite.id && stepOfLogCard(entry, steps) === index)
+          .map((entry) =>
+            h(
+              'p',
+              { class: 'log-card' },
+              button(
+                entry.text,
+                () => hiddenCards?.open(entry.factCardId),
+                `log-card-${entry.factCardId}`,
+                'inline-link',
+              ),
+            ),
+          ),
       ),
     )
   })
@@ -1568,116 +1568,18 @@ function framesSection(frames: FrameRecord[], scene: Scene): HTMLElement {
 }
 
 // ---------------------------------------------------------------------------
-// Fact cards and results
+// Results
 // ---------------------------------------------------------------------------
-
-/** Cards about something with no cloud of its own, shown with the picture nearest it. */
-const FACT_CARD_ART: Partial<Record<string, ArtId>> = {
-  // The mist alone is a long thin strip at this size; its cabinet says "files".
-  'efs-file-system': 'construct.efs-cabinet',
-  'dead-letter-queue': 'cloud.nimbostratus.sqs-queue',
-  cloudwatch: 'station.body',
-}
-
-/**
- * The picture beside a fact card's title (Simon, 16 December 2026): the cloud the card is
- * about, or the one nearest it; none for an idea with no picture of its own (a VPC, a
- * subnet, a concept).
- */
-export function factCardArt(id: string): ArtId | null {
-  const named = FACT_CARD_ART[id]
-  if (named) return named
-  return id in GENUS_OF ? spriteIdOf(id as ResourceKind) : null
-}
-
-/**
- * A fact card's picture, 20 pixels tall (no wider than 90), drawn as the tray draws its
- * clouds: in the mid band's blue, with any emblem in its own colours. The weather station
- * keeps its own colours, as it does in the sky.
- */
-function factCardPicture(art: ArtId): HTMLCanvasElement {
-  const box = ART[art]
-  const height = Math.min(20, (90 * box.height) / box.width)
-  const width = (height * box.width) / box.height
-  const canvas = h('canvas', {
-    class: 'fact-picture',
-    width: Math.round(width * 2),
-    height: Math.round(height * 2),
-    attrs: { 'aria-hidden': 'true' },
-  })
-  canvas.style.width = `${width}px`
-  canvas.style.height = `${height}px`
-  const context = canvas.getContext('2d')
-  const tint = art.startsWith('station.') ? '#ffffff' : '#aecfeb'
-  if (context)
-    drawCloud(context, 'mist', 0, 0, canvas.width, canvas.height, {
-      tint: [tint],
-      sunlight: 0,
-      opacity: 1,
-      art,
-    })
-  return canvas
-}
-
-export function renderFactCard(id: string, onClose: () => void): HTMLElement | null {
-  const card = FACT_CARDS[id]
-  if (!card) return null
-  const atlasPage = cloudAtlasPage(card)
-  const art = factCardArt(id)
-  const picture = art && artPicture(art) ? factCardPicture(art) : null
-  return h(
-    'div',
-    { class: 'modal', attrs: { role: 'dialog', 'aria-label': card.title } },
-    h(
-      'div',
-      { class: 'fact-card' },
-      h(
-        'h3',
-        { class: picture ? 'with-picture' : '' },
-        h(
-          'span',
-          null,
-          // The name Professor Oktas gives them (ADR 0072).
-          h('span', { class: 'fact-kind', textContent: 'Cloudspotter card' }),
-          card.title,
-        ),
-        picture,
-      ),
-      h('p', { textContent: card.body }),
-      card.points && card.points.length > 0
-        ? h(
-            'ul',
-            { class: 'fact-points' },
-            ...card.points.map((text) => h('li', { textContent: text })),
-          )
-        : null,
-      card.simplifications.length > 0 ? h('h4', { textContent: 'Simplified in this game' }) : null,
-      card.simplifications.length > 0
-        ? h('ul', null, ...card.simplifications.map((text) => h('li', { textContent: text })))
-        : null,
-      h('h4', { textContent: 'In the AWS docs' }),
-      h(
-        'ul',
-        { class: 'aws-docs' },
-        ...card.awsDocs.map((page) =>
-          h(
-            'li',
-            null,
-            h('a', { href: page.url, textContent: page.title, target: '_blank', rel: 'noopener' }),
-          ),
-        ),
-      ),
-      atlasPage === undefined
-        ? null
-        : h('p', { class: 'atlas-ref', textContent: `Read more in Cloud Atlas, p. ${atlasPage}` }),
-      button('Close', onClose, 'fact-close', 'primary'),
-    ),
-  )
-}
 
 export function renderResults(
   state: GameState,
-  actions: { keepBuilding(): void; nextLevel: (() => void) | null; toMenu(): void },
+  actions: {
+    keepBuilding(): void
+    nextLevel: (() => void) | null
+    toMenu(): void
+    /** Opens one of the level's cards, which puts it in the player's deck (ADR 0074). */
+    openCard(id: string): void
+  },
 ): HTMLElement | null {
   // The last flight that completed the level, though the sky may have changed since.
   if (!state.completed) return null
@@ -1747,17 +1649,17 @@ export function renderResults(
         : []),
       h('h4', { class: 'learned', textContent: 'What you learned' }),
       h('p', { textContent: state.level.concept }),
-      ...state.level.factCards.map((id) => {
-        const card = FACT_CARDS[id]
-        return card
-          ? h(
-              'details',
-              null,
-              h('summary', { textContent: card.title }),
-              h('p', { textContent: card.body }),
-            )
-          : null
-      }),
+      h('h4', { textContent: 'Cards from this level' }),
+      h(
+        'div',
+        { class: 'level-cards' },
+        ...state.level.factCards.map((id) => {
+          const card = deckCard(id)
+          return card
+            ? miniCard(card, loadSavedData().cards.includes(id), actions.openCard, true)
+            : null
+        }),
+      ),
       h(
         'div',
         { class: 'button-row' },

@@ -79,7 +79,8 @@ In practice:
 | `objectives`                     | Goals, each a machine-checkable predicate with player-facing text                                                                                                                                                                                                                                                          |
 | `stars.wellArchitected`          | The third star: its text, the predicates that must all hold, and what Professor Oktas says of it: `hint`, where to look for it, and `earned`, what it means (see "Stars")                                                                                                                                                  |
 | `hints`                          | One entry per objective, three tiers each                                                                                                                                                                                                                                                                                  |
-| `factCards`                      | Ids from `content/fact-cards.json`, shown on the results card                                                                                                                                                                                                                                                              |
+| `factCards`                      | Ids from `content/fact-cards.json`, offered as small cards in the results                                                                                                                                                                                                                                                  |
+| `logCards`                       | Optional. Cards hidden in the Cloudlings' logs (ADR 0074): see "Hiding a card"                                                                                                                                                                                                                                             |
 | `referenceSolution`              | The intended finished scene. Never shown to players; the tests use it                                                                                                                                                                                                                                                      |
 
 Every level is self-contained: it starts from its own `initialScene` and never depends
@@ -804,7 +805,19 @@ is. Text inside a dropdown option cannot be bold and is left plain.
   - `awsDocs`, at least one link to the official AWS documentation (a test holds every
     link to `https://docs.aws.amazon.com/`);
   - its Cloud Atlas page, `TODO(Simon)` until he gives it. A TODO is never shown to a
-    player.
+    player;
+  - a picture, `public/cards/<id>.webp`, 720 by 860 (`public/cards/README.md`).
+
+**Hiding a card (ADR 0074).** A card no level offers is a hidden one. A test fails if a card
+can't be reached at all, and `tests/levels/deck.test.ts` lists the hidden ones. There are two
+places to hide one:
+
+- **On another card.** A card's `body`, `points` and `simplifications` may contain
+  `[phrase](card:fact-card-id)`, as narration may. Put it low down: at least 800 characters
+  must come before it, so it is out of sight until the player scrolls.
+- **In a Cloudling's log.** The level's `logCards`: `kiteId`, then `leg` and `check` (and
+  `result`, if only a refusal will do) to say which step, `factCardId`, and `text`, the words of
+  the link. Where the log has that check more than once, the link is under the last.
 
 ## Pictures
 

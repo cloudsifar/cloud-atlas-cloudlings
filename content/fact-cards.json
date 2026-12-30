@@ -2,6 +2,12 @@
   "vpc": {
     "title": "VPC",
     "body": "A Virtual Private Cloud is your own fenced-off part of the AWS network, in one Region: it spans all of that Region's Availability Zones, and each of its subnets sits in one of them. Nothing gets in or out unless a way is built. Its addresses come from the range you give it, such as 10.0.0.0/16. Every account starts with a default VPC in each Region, with a public subnet in every zone and an Internet Gateway already attached, so an instance can be launched and reached at once. You can also create VPCs of your own, with the subnets, gateways and routes you choose; the game's VPC is one of those.",
+    "points": [
+      "Its range can be as large as a /16, 65,536 addresses, or as small as a /28, 16 addresses. A range can't be resized once it is set, though another can be added beside it.",
+      "The VPC itself costs nothing. Some of what goes in it does, by the hour: NAT Gateways, interface endpoints and public IPv4 addresses.",
+      "An account can have five VPCs in each Region to begin with. AWS will raise that if you ask.",
+      "Two VPCs start out as strangers. Nothing in one can reach anything in the other by its private address, even when the same account owns both. The simplest way to introduce them is [VPC peering](card:vpc-peering)."
+    ],
     "simplifications": [
       "The game has one VPC with fixed subnets. Real VPCs can be laid out any way you like."
     ],
@@ -13,6 +19,10 @@
       {
         "title": "Default VPCs",
         "url": "https://docs.aws.amazon.com/vpc/latest/userguide/default-vpc.html"
+      },
+      {
+        "title": "Amazon VPC quotas",
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/amazon-vpc-limits.html"
       }
     ],
     "atlasPage": "TODO(Simon)"
@@ -1130,6 +1140,147 @@
       {
         "title": "Trusted Advisor check reference",
         "url": "https://docs.aws.amazon.com/awssupport/latest/user/trusted-advisor-check-reference.html"
+      }
+    ],
+    "atlasPage": "TODO(Simon)"
+  },
+  "vpc-peering": {
+    "title": "VPC peering",
+    "body": "A private road between two VPCs. Once it is open, an instance in one can reach an instance in the other by its private address, as if they shared a network. The two VPCs can belong to different accounts and sit in different Regions. One side asks and the other accepts. Then each adds a route to the other's range, and until both have done it nothing gets through.",
+    "points": [
+      "The two ranges must not overlap. Two VPCs that both use 10.0.0.0/16 can never be peered, which is a good reason to plan ranges before you build.",
+      "Security groups and network ACLs still have their say. A route takes a request to the door; it doesn't open it.",
+      "Traffic between the two stays on AWS's own network. It never crosses the public internet.",
+      "The connection is free, and so is data that stays in one Availability Zone. Data that crosses to another zone or Region is charged for.",
+      "Peering joins two VPCs and goes no further. If A is peered with B, and B with C, then A still can't reach C: that takes a third connection. Ten VPCs that all need each other take 45. Well before that, most people put a [Transit Gateway](card:transit-gateway) in the middle."
+    ],
+    "simplifications": ["The game has one VPC, so there is nothing to peer it with."],
+    "awsDocs": [
+      {
+        "title": "What is VPC peering?",
+        "url": "https://docs.aws.amazon.com/vpc/latest/peering/what-is-vpc-peering.html"
+      },
+      {
+        "title": "How VPC peering connections work",
+        "url": "https://docs.aws.amazon.com/vpc/latest/peering/vpc-peering-basics.html"
+      }
+    ],
+    "atlasPage": "TODO(Simon)"
+  },
+  "transit-gateway": {
+    "title": "AWS Transit Gateway",
+    "body": "A meeting point for networks. Each VPC is attached to it once, and so is each link to an office or a data centre, and the Transit Gateway passes traffic between them. With peering, a new VPC needs a connection to every other one. With a hub in the middle, it needs one connection.",
+    "points": [
+      "It has route tables of its own, which decide who may reach whom. Development and production can share a Transit Gateway and never meet.",
+      "There is no machine of yours in the middle to look after, or to fail. AWS runs it and keeps it available.",
+      "Each VPC still needs a route in its own route tables, sending the other networks' ranges to the Transit Gateway.",
+      "A Transit Gateway belongs to one Region. Two of them can be peered, to join networks in different Regions.",
+      "You pay by the hour for each attachment, and for each GB that passes through. For two or three VPCs, peering usually costs less.",
+      "It joins networks outside AWS as well as VPCs. The quickest way to bring in an office is a [Site-to-Site VPN](card:site-to-site-vpn)."
+    ],
+    "simplifications": ["The game has one VPC. With nothing to join, it needs no hub."],
+    "awsDocs": [
+      {
+        "title": "What is AWS Transit Gateway?",
+        "url": "https://docs.aws.amazon.com/vpc/latest/tgw/what-is-transit-gateway.html"
+      },
+      {
+        "title": "Connect your VPC to other VPCs and networks",
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/extend-tgw.html"
+      }
+    ],
+    "atlasPage": "TODO(Simon)"
+  },
+  "site-to-site-vpn": {
+    "title": "AWS Site-to-Site VPN",
+    "body": "An encrypted link between a network of your own, such as an office or a data centre, and your VPCs. It travels over the ordinary internet, so nobody has to lay a cable, but everything inside it is encrypted with IPsec. On the AWS side it ends at a virtual private gateway, which belongs to one VPC, or at a Transit Gateway, which can pass the traffic on to many.",
+    "points": [
+      "Every connection has two tunnels. AWS sometimes takes one down for maintenance, so set up both.",
+      "At your end is a customer gateway device: a router, or software that does the same job. AWS doesn't set it up for you.",
+      "It is quick to arrange, because the internet is already there. The price of that is that its speed rises and falls with the internet's.",
+      "Don't confuse it with AWS Client VPN, which connects one person's computer rather than a whole network.",
+      "When the internet isn't steady enough, or a company wants its traffic kept off it altogether, there is [AWS Direct Connect](card:direct-connect)."
+    ],
+    "simplifications": ["The game's VPC is joined to no office or data centre."],
+    "awsDocs": [
+      {
+        "title": "What is AWS Site-to-Site VPN?",
+        "url": "https://docs.aws.amazon.com/vpn/latest/s2svpn/VPC_VPN.html"
+      },
+      {
+        "title": "How AWS Site-to-Site VPN works",
+        "url": "https://docs.aws.amazon.com/vpn/latest/s2svpn/how_it_works.html"
+      }
+    ],
+    "atlasPage": "TODO(Simon)"
+  },
+  "direct-connect": {
+    "title": "AWS Direct Connect",
+    "body": "A line of your own into AWS. A fibre-optic cable joins your router to one of AWS's at a Direct Connect location, and from there your traffic reaches your VPCs without passing over the public internet. Its speed and delay stay steady, which matters to a company that moves terabytes a day.",
+    "points": [
+      "Somebody has to install it, so it can take weeks or longer to arrive. A VPN can do the job until then, and many companies keep one as a spare.",
+      "You pay for the port by the hour, and for the data that leaves AWS.",
+      "One cable is one thing to cut. For anything that matters, AWS advises connections at more than one location.",
+      "Private doesn't mean encrypted. Direct Connect doesn't encrypt traffic by default: where that matters, run a VPN over it, or use MACsec on a connection that supports it.",
+      "In an exam question, \"quick\" and \"encrypted over the internet\" point to a VPN. \"Consistent\", \"dedicated\" and \"not over the internet\" point to Direct Connect."
+    ],
+    "simplifications": ["The game's VPC is joined to no office or data centre."],
+    "awsDocs": [
+      {
+        "title": "What is Direct Connect?",
+        "url": "https://docs.aws.amazon.com/directconnect/latest/UserGuide/Welcome.html"
+      },
+      {
+        "title": "Encryption in AWS Direct Connect",
+        "url": "https://docs.aws.amazon.com/directconnect/latest/UserGuide/encryption-in-transit.html"
+      }
+    ],
+    "atlasPage": "TODO(Simon)"
+  },
+  "concept-stateful": {
+    "title": "Stateful and stateless",
+    "body": "Two ways for a firewall to treat a reply. A stateful one remembers the request it let through, so the reply is let through as well, without a rule. A stateless one remembers nothing. To it the reply is a stranger, and needs a rule of its own. Security groups are stateful. Network ACLs are stateless.",
+    "points": [
+      "Camila's log in Level 7 shows both. Her reply leaves the web server without a rule, because the security group remembers her request. Then every network ACL on the way out asks for one.",
+      "The usual mistake is a network ACL that lets requests in on HTTPS 443 and says nothing about replies. The request arrives, the server answers, and the answer is dropped at the subnet's edge. To the visitor, the site has simply gone quiet.",
+      "The rule that mends it allows ephemeral ports, 1024–65535, outbound. Those are the temporary ports on which visitors' computers wait for an answer.",
+      "It works the other way round too. When a server in the subnet speaks first, to fetch an update for instance, the reply comes in on an ephemeral port, and the network ACL needs an inbound rule for it."
+    ],
+    "simplifications": ["Replies are checked against one representative ephemeral port."],
+    "awsDocs": [
+      {
+        "title": "Security group connection tracking",
+        "url": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/security-group-connection-tracking.html"
+      },
+      {
+        "title": "Network ACLs",
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-network-acls.html"
+      }
+    ],
+    "atlasPage": "TODO(Simon)"
+  },
+  "concept-status-codes": {
+    "title": "HTTP status codes",
+    "body": "Every answer from a website begins with a three-digit number that says how it went. The first digit tells you where to look: 2 means it worked, 3 means look at another address, 4 means something is wrong with the request, and 5 means something is wrong at the other end.",
+    "points": [
+      "200 OK: here it is.",
+      "301 Moved Permanently: it has a new address. A load balancer can give this answer itself, to send visitors from HTTP to HTTPS.",
+      "403 Forbidden: understood, and refused. AWS WAF gives this answer when it blocks a request, so it is what the attackers in Level 12 are sent home with. S3 gives it to anyone its policies don't allow.",
+      "404 Not Found: there is nothing at that address.",
+      "502 Bad Gateway: the load balancer tried a target, and the answer was broken or cut short.",
+      "503 Service Unavailable: from a load balancer, usually that no targets are registered.",
+      "504 Gateway Timeout: the target took too long, or couldn't be reached at all. Look at the security groups and network ACLs between it and the load balancer.",
+      "No number at all is a clue as well. Security groups and network ACLs drop a request without a word, so the visitor waits, and then gives up."
+    ],
+    "simplifications": ["The game gives a number only where a log needs one."],
+    "awsDocs": [
+      {
+        "title": "Troubleshoot your Application Load Balancers",
+        "url": "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/load-balancer-troubleshooting.html"
+      },
+      {
+        "title": "Supported status codes for custom responses",
+        "url": "https://docs.aws.amazon.com/waf/latest/developerguide/customizing-the-response-status-codes.html"
       }
     ],
     "atlasPage": "TODO(Simon)"

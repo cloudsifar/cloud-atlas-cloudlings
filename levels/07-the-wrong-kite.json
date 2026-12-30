@@ -573,6 +573,15 @@
     "vpc-flow-logs",
     "security-group"
   ],
+  "logCards": [
+    {
+      "kiteId": "green-3",
+      "leg": "response",
+      "check": "nacl",
+      "factCardId": "concept-stateful",
+      "text": "Why does the reply need a rule here?"
+    }
+  ],
   "referenceSolution": {
     "vpc": {
       "cidr": "10.0.0.0/16"

@@ -20,6 +20,15 @@ export { goalParts, MAX_DONE_LENGTH, MAX_POINTER_LENGTH } from './professor'
 export { canTakeOut, inTray, trayEntries } from './tray'
 export { LEVELS, FACT_CARDS, cloudAtlasPage, parseLevel, type FactCard } from './loader'
 export {
+  cardsLinkedFrom,
+  DECK,
+  deckCard,
+  linkedCards,
+  LINKED_ON_SCREEN,
+  stepOfLogCard,
+  type DeckCard,
+} from './deck'
+export {
   letterSegments,
   plainText,
   textSegments,

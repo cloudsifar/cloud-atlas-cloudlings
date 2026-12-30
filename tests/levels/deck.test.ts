@@ -1,0 +1,169 @@
+// The Cloudspotter cards as a deck to collect (ADR 0074). Simon, 30 December 2026: "Some
+// cloudspotter cards are only accessible within the text of other cards, so players have to
+// read thoroughly and go in search of them", and "I would also hide a couple of cards inside an
+// individual cloudling's traffic history, especially in later levels".
+
+import { readFileSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+import { collectCard, loadSavedData, resetProgress } from '../../src/game/storage'
+import {
+  cardsLinkedFrom,
+  DECK,
+  FACT_CARDS,
+  LEVELS,
+  linkedCards,
+  LINKED_ON_SCREEN,
+  plainText,
+  runLevel,
+  stepOfLogCard,
+  validateLevel,
+} from '../../src/levels'
+
+const where = (id: string) => DECK.find((card) => card.id === id)?.where
+const hidden = DECK.filter((card) => card.hidden).map((card) => card.id)
+
+/** The finished level's log for one Cloudling, as the trace inspector lists it. */
+const logOf = (levelId: number, kiteId: string) => {
+  const level = LEVELS.find((each) => each.id === levelId)!
+  const { result } = runLevel(level, level.referenceSolution).kiteRuns.find(
+    (run) => run.kite.id === kiteId,
+  )!
+  return [...result.trace, ...(result.responseTrace ?? [])]
+}
+
+describe('the deck', () => {
+  it('holds every card once, numbered from 1', () => {
+    expect(DECK.map((card) => card.id).sort()).toEqual(Object.keys(FACT_CARDS).sort())
+    expect(DECK.map((card) => card.number)).toEqual(DECK.map((_, index) => index + 1))
+  })
+
+  it('has every card within reach', () => {
+    // From what the levels offer, their logs and the links on the clouds' own cards, then on
+    // from card to card.
+    const found = new Set<string>([
+      ...LEVELS.flatMap((level) => [
+        ...level.factCards,
+        ...level.narration.flatMap((step) => linkedCards(step.text)),
+        ...(level.logCards ?? []).map((entry) => entry.factCardId),
+        // "What is this?" on each cloud the level has, or has in its tray.
+        ...[...level.initialScene.resources, ...level.palette.map((entry) => entry.resource)]
+          .map((resource) => resource.kind)
+          .filter((kind) => kind in FACT_CARDS),
+      ]),
+      ...Object.keys(LINKED_ON_SCREEN),
+    ])
+    for (const id of found) for (const next of cardsLinkedFrom(FACT_CARDS[id]!)) found.add(next)
+    expect(Object.keys(FACT_CARDS).filter((id) => !found.has(id))).toEqual([])
+  })
+
+  it('links only to cards that exist, and never to the card itself', () => {
+    for (const [id, card] of Object.entries(FACT_CARDS))
+      for (const next of cardsLinkedFrom(card)) {
+        expect(FACT_CARDS[next], `${id} links to ${next}`).toBeDefined()
+        expect(next).not.toBe(id)
+      }
+  })
+
+  it('says where each of the rest is, the hidden ones less plainly', () => {
+    expect(where('load-balancer')).toBe('Level 1')
+    // Its card is a click away as soon as there is a subnet to click, though Level 2 teaches it.
+    expect(where('subnet')).toBe('Level 1')
+    expect(where('network-acl')).toMatch(/^Level \d+$/)
+    expect(where('transit-gateway')).toBe('Named on another card')
+    expect(where('concept-stateful')).toBe("In a Cloudling's log, Level 7")
+  })
+
+  it('keeps its word about the links on the clouds’ own cards', () => {
+    const source = readFileSync('src/ui/configCards.ts', 'utf8')
+    for (const id of Object.keys(LINKED_ON_SCREEN))
+      expect(source, id).toMatch(new RegExp(`openFactCard\\('${id}'\\)|^    '${id}',$`, 'm'))
+  })
+})
+
+describe('a player’s own cards', () => {
+  it('are kept in the order they were found, each once, until progress is reset', () => {
+    // No browser storage here, so this is what the game remembers for one visit.
+    expect(loadSavedData().cards).toEqual([])
+    expect(collectCard('vpc')).toBe(true)
+    expect(collectCard('direct-connect')).toBe(true)
+    expect(collectCard('vpc')).toBe(false)
+    expect(loadSavedData().cards).toEqual(['vpc', 'direct-connect'])
+    resetProgress()
+    expect(loadSavedData().cards).toEqual([])
+  })
+})
+
+describe('the hidden cards', () => {
+  it('are the four that join networks, and the two in the logs', () => {
+    expect(hidden).toEqual([
+      'vpc-peering',
+      'transit-gateway',
+      'site-to-site-vpn',
+      'direct-connect',
+      'concept-stateful',
+      'concept-status-codes',
+    ])
+  })
+
+  it('make a trail from the VPC card, one link at a time', () => {
+    expect(cardsLinkedFrom(FACT_CARDS['vpc']!)).toEqual(['vpc-peering'])
+    expect(cardsLinkedFrom(FACT_CARDS['vpc-peering']!)).toEqual(['transit-gateway'])
+    expect(cardsLinkedFrom(FACT_CARDS['transit-gateway']!)).toEqual(['site-to-site-vpn'])
+    expect(cardsLinkedFrom(FACT_CARDS['site-to-site-vpn']!)).toEqual(['direct-connect'])
+  })
+
+  it('are named low on the card that leads to them, below what shows before scrolling', () => {
+    for (const card of Object.values(FACT_CARDS)) {
+      const texts = [card.body, ...(card.points ?? []), ...card.simplifications]
+      texts.forEach((text, index) => {
+        if (!linkedCards(text).some((id) => hidden.includes(id))) return
+        // The text side shows 512 px of words. Measured in the browser: a link after 761
+        // characters is 485 px down, one after 813 is 529.
+        const before = texts.slice(0, index).map(plainText).join('').length
+        expect(before, `${card.title}: "${plainText(text)}"`).toBeGreaterThan(800)
+      })
+    }
+  })
+
+  it('are in the logs of the finished levels, at the step that raises the question', () => {
+    const entries = LEVELS.flatMap((level) =>
+      (level.logCards ?? []).map((entry) => ({ level: level.id, entry })),
+    )
+    expect(entries.map(({ level, entry }) => `${level}:${entry.kiteId}`)).toEqual([
+      '7:green-3',
+      '12:red-script',
+    ])
+    const [stateful, status] = entries.map(({ level, entry }) => {
+      const log = logOf(level, entry.kiteId)
+      return log[stepOfLogCard(entry, log)]
+    })
+    // Camila's reply, at the last network ACL on its way out: the ephemeral ports' rule.
+    expect(stateful).toMatchObject({ leg: 'response', check: 'nacl', result: 'pass' })
+    expect(stateful?.explanation).toContain('Ephemeral 1024–65535 to anywhere')
+    expect(status).toMatchObject({ check: 'waf', result: 'fail' })
+    expect(status?.explanation).toContain('403 Forbidden')
+  })
+
+  it('stay out of a log without that step', () => {
+    const level = LEVELS.find((each) => each.id === 12)!
+    const entry = level.logCards![0]!
+    expect(stepOfLogCard(entry, logOf(12, 'aoi'))).toBe(-1)
+    // Before the web ACL is there, the attacker's log says nothing of a 403.
+    const early = runLevel(level, level.initialScene).kiteRuns.find(
+      (run) => run.kite.id === entry.kiteId,
+    )
+    if (early) expect(stepOfLogCard(entry, early.result.trace)).toBe(-1)
+  })
+
+  it('must name a card, a Cloudling and the words of the link', () => {
+    const level = structuredClone(LEVELS.find((each) => each.id === 7)!)
+    level.logCards = [
+      { kiteId: 'nobody', leg: 'request', check: 'route', factCardId: 'no-such-card', text: ' ' },
+    ]
+    expect(validateLevel(level, Object.keys(FACT_CARDS))).toEqual([
+      'logCards[0].factCardId: there is no fact card "no-such-card"',
+      'logCards[0].kiteId: there is no Cloudling "nobody"',
+      'logCards[0].text: expected the words of the link',
+    ])
+  })
+})
