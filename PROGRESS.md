@@ -591,6 +591,17 @@ slots to a page, eight pages for 72 cards, each slot filled as its card is found
 Professor Oktas for the last one. Noted, not to be started yet: `docs/LEVEL_PLANS.md`, "The card book and the
 reward". The deck grows nine cards at a time.
 
+**To do: repaint some of the ordinary cards (Simon, 30 December 2026).** "Yes we will change some I think." Next to
+his 22 paintings, the pictures put together from game art look plain. Which ones is for him to choose, and he
+may have a scene in mind; prompts to be written then. Suggested to him, because their ideas are abstract:
+
+- `concept-security-group-chaining`, Chaining security groups
+- `concept-retries-and-queues`, Retries, and why a queue keeps what a retry loses
+- `concept-public-subnet`, What makes a subnet public?
+- `concept-spot`, Paying for EC2
+- `concept-moving-to-shared-storage`, Moving files to shared storage
+- `concept-status-codes`, HTTP status codes, the only hidden card without a painting of its own
+
 **To check: a new name in the AWS docs (seen 30 December 2026).** They now say "Lambda Event Functions, formerly
 called Lambda functions". The game says "Lambda function" throughout. Look at the exam guide before changing any.
 
