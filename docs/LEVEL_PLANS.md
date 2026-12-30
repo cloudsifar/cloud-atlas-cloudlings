@@ -736,7 +736,7 @@ A note, not built. How things stood that day:
 - There are 54 cards. None links to another, and a card's text can't hold a link yet (the narrator's
   can: `[phrase](card:id)`).
 - Every card but `route-table`, `concept-listener` and `concept-cidr` is listed in some level's results,
-  where it can be read in full. Nine are found nowhere else, `concept-elasticity` and
+  where it can be read in full. Eight are found nowhere else, `concept-elasticity` and
   `concept-public-subnet` among them.
 - Stars are kept in the browser's storage (`src/game/storage.ts`), and collected cards could be kept
   beside them, for Reset progress to clear with them.
