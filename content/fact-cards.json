@@ -1526,7 +1526,7 @@
   },
   "concept-loose-coupling": {
     "title": "Loose coupling",
-    "body": "Services that work side by side without depending on each other, so that one can fail and the rest carry on. Look at Larissa's afternoon. When the beach seller goes down, her drink still arrives and her foot massage doesn't stop. And another seller is already on his way, with the same tray.",
+    "body": "Services that work side by side without depending on each other, so that one can fail and the rest carry on. Look at Larissa's afternoon. When the beach seller goes down, her drink still arrives and her pedicure carries on. And another seller is already on his way, with the same tray.",
     "points": [
       "Kaito's kite shows it too. It turns for home as soon as the bucket has his frame, and nobody makes him wait for the thumbnail.",
       "Queues: put one between two services, and they needn't both be working at the same moment. In Level 11 the thumbnail function was broken for 15 minutes in the night. The frames waited their turn, and nobody else noticed.",
@@ -1555,7 +1555,7 @@
     "title": "Serverless compute",
     "body": "There are servers, but none of them is yours. You hand over your code and say what should start it. AWS finds a machine to run it on, keeps that machine patched, and takes it away again when the work is done. The thumbnail function in Level 11 is serverless.",
     "points": [
-      "What you stop doing: choosing a size of server, patching its operating system, and adding more servers when it gets busy.",
+      "What you stop doing: choosing a size of server, patching its operating system, and adding more servers when it gets busy. As in the picture, they are still down there under the cloud, but somebody else looks after them.",
       "What is still yours: the code, the data, and the role that says what the code may touch. The line between AWS's work and yours has moved, but it hasn't gone.",
       "It scales up from nothing, and back down to nothing. With no frames to shrink, the thumbnail function costs nothing to run. An EC2 instance costs the same whether it is busy or idle.",
       "It suits work that comes and goes. For something that is busy all day and all night, an instance on a Savings Plan can work out cheaper.",

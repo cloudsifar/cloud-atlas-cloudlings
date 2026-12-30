@@ -583,16 +583,13 @@ over, a picture on every one, and a deck on the menu, closed from the start. Sev
 of them hidden: behind other cards, in logs, in third hints, in the results and in what Professor Oktas says
 to a player who keeps building. The results say how many a level still hides.
 
-**Done 30 December 2026: twenty card paintings by Simon,** in `public/cards/`, for the ten newest hidden cards
-and ten that had stand-ins.
+**Done 30 December 2026: twenty-two card paintings by Simon,** in `public/cards/`: every hidden card but "HTTP
+status codes", and five others.
 
 **To do: the card book, and the reward for finding every card (Simon, 30 December 2026).** A field guide with nine
 slots to a page, eight pages for 72 cards, each slot filled as its card is found; and an animated sequence with
 Professor Oktas for the last one. Noted, not to be started yet: `docs/LEVEL_PLANS.md`, "The card book and the
 reward". The deck grows nine cards at a time.
-
-**To do: two card paintings,** `card-concept-loose-coupling£` and `card-concept-serverless£`, which have stand-ins.
-He has the prompts.
 
 **To check: a new name in the AWS docs (seen 30 December 2026).** They now say "Lambda Event Functions, formerly
 called Lambda functions". The game says "Lambda function" throughout. Look at the exam guide before changing any.
@@ -2156,3 +2153,5 @@ Two places where the brief's wording was made more exact:
 - **Session 5, continued: seventy-two (30 December 2026).** "Serverless compute", hidden low on the Lambda card, so
   that the cards fill eight pages of nine. The card book and the reward written up as notes. 1397 tests pass
   offline.
+- **Session 5, continued: the last two paintings (30 December 2026).** "Loose coupling", on the beach, and
+  "Serverless compute". No card has a stand-in now. 1397 tests pass offline.
