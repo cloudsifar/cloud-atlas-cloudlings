@@ -23,3 +23,6 @@ right corners quiet: the card's number is there.
 
 **Still stand-ins:** `concept-loose-coupling` and `concept-serverless`. Simon has the prompts (30 December
 2026).
+`concept-loose-coupling` is to be Larissa on the beach (Simon, that night): a waiter, a foot massage, and a beach
+seller who has fallen while a second one arrives. It will be the first card painting with no cloud in it, by
+choice. Its text already describes the scene.

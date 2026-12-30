@@ -1526,14 +1526,14 @@
   },
   "concept-loose-coupling": {
     "title": "Loose coupling",
-    "body": "Parts of a system joined so that one can fail, slow down or be replaced without stopping the rest. The trick is to put something between them that is happy to wait. In Level 11 that is a queue. The studio's app doesn't know whether the thumbnail function is awake, and doesn't need to.",
+    "body": "Services that work side by side without depending on each other, so that one can fail and the rest carry on. Look at Larissa's afternoon. When the beach seller goes down, her drink still arrives and her foot massage doesn't stop. And another seller is already on his way, with the same tray.",
     "points": [
-      "Kaito's kite shows it. It turns for home as soon as the bucket has his frame, and nobody makes him wait for the thumbnail.",
-      "Tight coupling is the opposite. One part calls the next and waits for its answer, so when the next is down, the first is stuck too, and so is whoever called the first.",
-      "It proved itself at two in the morning. The thumbnail function was broken for 15 minutes, and neither Kaito nor the frame log noticed. The frames waited in the queue until it was mended.",
-      "A queue evens out the work as well. A sudden rush only makes the queue longer, and the function works through it at its own pace.",
+      "Kaito's kite shows it too. It turns for home as soon as the bucket has his frame, and nobody makes him wait for the thumbnail.",
+      "Queues: put one between two services, and they needn't both be working at the same moment. In Level 11 the thumbnail function was broken for 15 minutes in the night. The frames waited their turn, and nobody else noticed.",
+      "Events: a service says what has happened, not what to do about it. The bucket announces a new frame, and the topic passes the news on. Another job can join in later, and the bucket never needs to know.",
+      "Scaling: when there are several of a thing, no single one matters. A load balancer stops sending visitors to a server that fails its health check, and an Auto Scaling group can put a new one in its place. That is the second seller.",
+      "Hidden dependencies: two services can look separate and still share a database, a password or an Availability Zone. When that goes, both go. If the waiter's drinks had been on the seller's tray, Larissa would have lost both at once.",
       "The price is that nobody gets an answer at once. Where a person is standing there waiting, as at a checkout, some of the work still has to be done while they wait.",
-      "Queues aren't the only way. A topic doesn't care who is subscribed to it, and a load balancer lets servers come and go without the visitor noticing.",
       "In an exam question, \"decouple\" usually points to Amazon SQS. If one message has to reach several parts, it is an SNS topic with a queue for each."
     ],
     "simplifications": [
