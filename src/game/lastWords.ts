@@ -69,6 +69,12 @@ const nameIn = (scene: Scene, id: string): string | undefined =>
   [...scene.securityGroups, ...scene.networkAcls, ...scene.resources].find((each) => each.id === id)
     ?.name
 
+/**
+ * Nothing is left to earn, so he has time for something else: the level's `aside`, if it has
+ * one, which may lead to a hidden card (ADR 0074).
+ */
+export const allYours = (level: Level): string => join(ALL_YOURS, level.aside ?? null)
+
 const join = (...parts: (string | null)[]): string => parts.filter(Boolean).join(' ')
 
 /** `greeting`, then the first of `rest` that his window has room for. */
@@ -136,7 +142,7 @@ export function lastWords(state: GameState, verdictIn: boolean): LastWords | nul
   if (keptBuildingAt === runCount) {
     const words = nextStarAfter(PERFECTIONIST)
     return words === null
-      ? { words: join(PERFECTIONIST, ALL_YOURS), pose: 'pleased' }
+      ? { words: join(PERFECTIONIST, allYours(level)), pose: 'pleased' }
       : { words, pose: 'pointing' }
   }
   if (!lastRun.stars.works) return { words: FELL_SHORT, pose: 'pointing' }
@@ -155,7 +161,7 @@ export function lastWords(state: GameState, verdictIn: boolean): LastWords | nul
   // stays up to be read.
   if (keptBuildingAt === null && sameAgain) return closing
   if (starCountOf(now) === 3) {
-    if (bestOf(before) === 3) return { words: join(STILL, ALL_YOURS), pose: 'pleased' }
+    if (bestOf(before) === 3) return { words: join(STILL, allYours(level)), pose: 'pleased' }
     // Which star came last? If the third was here already, it was the second.
     return { words: join(OUTSTANDING, firstThird ? earned : TIGHT_NOW), pose: 'pleased' }
   }

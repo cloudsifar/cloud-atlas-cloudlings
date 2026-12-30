@@ -463,7 +463,7 @@
         "text": "The database's security group lists who may connect. An address range belongs to one subnet, in one zone.",
         "highlight": "resource:db"
       },
-      "nearAnswer": "Switch on Multi-AZ on the database's card, and on rds-db-sg allow MySQL 3306 from ec2-app-sg instead of from 10.0.11.0/24."
+      "nearAnswer": "Switch on Multi-AZ on the database's card, and on rds-db-sg allow MySQL 3306 from ec2-app-sg instead of from 10.0.11.0/24. The standby only waits its turn: if reading ever slows the database down, that is work for [read replicas](card:read-replicas)."
     }
   ],
   "factCards": [

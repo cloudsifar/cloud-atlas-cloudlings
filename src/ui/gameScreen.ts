@@ -540,6 +540,7 @@ export function mountGameScreen(
         crowdMinute,
         openStationLog,
         openAdvisor,
+        (id) => cardView.open(id),
       ),
     )
   }

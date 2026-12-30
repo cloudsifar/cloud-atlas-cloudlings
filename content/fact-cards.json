@@ -138,6 +138,11 @@
   "vpc-flow-logs": {
     "title": "VPC Flow Logs",
     "body": "A flow log records the traffic going to and from the network interfaces in a VPC. Each record gives a flow's source and destination addresses and ports, its protocol, how many packets and bytes it carried, and whether it was accepted or rejected. You can create one for a whole VPC, a subnet or a single network interface, and send it to CloudWatch Logs, Amazon S3 or Amazon Data Firehose. It records who talked to whom, not what they said: no contents. Flows are gathered over up to 10 minutes (or 1, if you choose) and arrive minutes later, and some traffic is never logged, such as queries to the VPC's own DNS server.",
+    "points": [
+      "ACCEPT and REJECT are what the security groups and network ACLs decided between them. A request that says ACCEPT, with its reply marked REJECT, usually means a network ACL with no rule for the reply.",
+      "It takes nothing from the network. The records are collected to one side of the traffic, so they don't slow it down.",
+      "When you need to know what was said, and not only who said it, AWS can copy the traffic itself: that is [Traffic Mirroring](card:traffic-mirroring)."
+    ],
     "simplifications": [
       "The game keeps no flow logs. Clicking a Cloudling shows its kite's journey check by check, which is more than a flow log tells you: a record says ACCEPT or REJECT, never which rule decided."
     ],
@@ -517,7 +522,8 @@
       "For a record longer than 90 days, create a trail: it delivers the events to an S3 bucket.",
       "With SSE-S3, S3 manages the keys itself and never calls KMS, so CloudTrail has no record of key use. With SSE-KMS there is a record of every call, whether the key is an AWS managed key or your own.",
       "Each Session Manager session start is a StartSession call, recorded with the identity that started it. An SSH login with a shared key leaves no record in AWS at all.",
-      "CloudTrail and CloudWatch are different services: CloudTrail records who did what through the AWS API, and CloudWatch measures how things are running."
+      "CloudTrail and CloudWatch are different services: CloudTrail records who did what through the AWS API, and CloudWatch measures how things are running.",
+      "CloudTrail writes everything down and reads none of it. [Amazon GuardDuty](card:guardduty) does the reading, and speaks up when something looks wrong."
     ],
     "simplifications": [
       "CloudTrail is not drawn in the sky and its records are not shown: it is on in every account, so there is nothing to place.",
@@ -1281,6 +1287,235 @@
       {
         "title": "Supported status codes for custom responses",
         "url": "https://docs.aws.amazon.com/waf/latest/developerguide/customizing-the-response-status-codes.html"
+      }
+    ],
+    "atlasPage": "TODO(Simon)"
+  },
+  "concept-least-privilege": {
+    "title": "Least privilege",
+    "body": "Give each thing exactly the access its work needs, and no more. Then if a password leaks or a server is broken into, the damage stops at the edge of what it was allowed to do.",
+    "points": [
+      "It is the second star in every level. The game looks for anything that opens more than it must: a port nobody uses, a rule open to anywhere, a permission no kite needed.",
+      "It isn't only about people. A security group, a bucket policy and an IAM role are all places to be generous by mistake.",
+      "Start from nothing, and add. AWS refuses everything until something allows it, so a missing permission shows itself the first time it is needed. One too many never does.",
+      "Name things rather than ranges. \"From the load balancer's group\" is tighter than \"from 10.0.0.0/16\", and far tighter than \"from anywhere\".",
+      "Access creeps. People change jobs and their old permissions stay, so AWS advises going back over them regularly and taking away what isn't used."
+    ],
+    "simplifications": ["Before Level 10, the star judges a security group's inbound rules only."],
+    "awsDocs": [
+      {
+        "title": "Security best practices in IAM",
+        "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/best-practices.html"
+      }
+    ],
+    "atlasPage": "TODO(Simon)"
+  },
+  "s3-storage-classes": {
+    "title": "S3 storage classes",
+    "body": "The same bucket, at different prices. S3 charges less to keep a file if you agree to pay when you fetch it, or to wait for it. So the question to ask of any file is how often somebody will want it.",
+    "points": [
+      "S3 Standard: for files in daily use. The dearest to keep, with no fee for fetching one.",
+      "S3 Standard-IA, for infrequent access: cheaper to keep, with a fee each time a file is fetched. It suits files you plan to keep for at least 30 days.",
+      "S3 One Zone-IA: cheaper again, because the file is kept in one Availability Zone and not several. Only for what you could make again.",
+      "S3 Glacier: for archives. Instant Retrieval hands a file over at once. Flexible Retrieval takes minutes or hours. Deep Archive is the cheapest of all, and can take half a day or more.",
+      "S3 Intelligent-Tiering: for when you don't know. It watches, and moves a file nobody has opened for 30 days to a cheaper tier.",
+      "A lifecycle rule can do the moving for you: to Standard-IA after 30 days, say, then to Glacier, then deleted once nobody is obliged to keep it."
+    ],
+    "simplifications": ["Every file in the game is in S3 Standard."],
+    "awsDocs": [
+      {
+        "title": "Understanding and managing Amazon S3 storage classes",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/storage-class-intro.html"
+      },
+      {
+        "title": "S3 Glacier storage classes",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/glacier-storage-classes.html"
+      }
+    ],
+    "atlasPage": "TODO(Simon)"
+  },
+  "concept-six-pillars": {
+    "title": "The six pillars",
+    "body": "AWS's own checklist for judging a design, called the Well-Architected Framework. It has six parts, and a design can be strong in one and weak in another: the cheapest may not survive a storm, and the safest may cost too much to run. The third star of a level comes from one or two of them.",
+    "points": [
+      "Operational excellence: running things well, and getting better at it. Room left between a network ACL's rule numbers, ready for the next change.",
+      "Security: protecting data and systems. HTTPS on the listener, and a bucket closed to the public.",
+      "Reliability: doing the job even when something breaks. A target in each Availability Zone, and a database with a standby.",
+      "Performance efficiency: the right kind and size of resource for the work, as the demand changes.",
+      "Cost optimization: paying for what you need and nothing else. Two small servers for the book fair's uploads, where there had been two large ones.",
+      "Sustainability: doing the same work with less energy. The greenest server is the one you didn't need to run."
+    ],
+    "simplifications": [
+      "A star can't measure everything. Each level looks at one or two things a good design would have."
+    ],
+    "awsDocs": [
+      {
+        "title": "What is AWS Well-Architected Framework?",
+        "url": "https://docs.aws.amazon.com/wellarchitected/latest/userguide/waf.html"
+      },
+      {
+        "title": "Cloud workloads and the six pillars",
+        "url": "https://docs.aws.amazon.com/wellarchitected/latest/framework/workloads.html"
+      }
+    ],
+    "atlasPage": "TODO(Simon)"
+  },
+  "aws-shield": {
+    "title": "AWS Shield",
+    "body": "Protection against a crowd that is only pretending. In a distributed denial of service attack, or DDoS, thousands of hijacked machines send traffic at once, to use up everything you have and leave nothing for real visitors. AWS Shield recognises that kind of flood and turns it away.",
+    "points": [
+      "Shield Standard is on for every AWS customer, with nothing to set up and nothing extra to pay. It deals with the common attacks on the network itself.",
+      "Shield Advanced is a paid subscription, for businesses likely to be attacked. It watches more closely, and AWS's own response team can help while an attack is going on.",
+      "Why not let the Auto Scaling group grow to meet the crowd? It would, and you would be paying for servers to answer nobody.",
+      "AWS WAF and Shield share the work. Shield deals with floods of traffic. WAF reads the requests, and its rate-based rule stops any one address sending too many."
+    ],
+    "simplifications": [
+      "The flood in Level 7 comes from one address, so a rate-based rule is enough. A distributed attack comes from thousands."
+    ],
+    "awsDocs": [
+      {
+        "title": "How AWS Shield and Shield Advanced work",
+        "url": "https://docs.aws.amazon.com/waf/latest/developerguide/ddos-overview.html"
+      },
+      {
+        "title": "AWS WAF or AWS Shield?",
+        "url": "https://docs.aws.amazon.com/decision-guides/latest/waf-or-shield/waf-or-shield.html"
+      }
+    ],
+    "atlasPage": "TODO(Simon)"
+  },
+  "read-replicas": {
+    "title": "Read replicas",
+    "body": "Copies of a database that answer questions and take no orders. The application writes to the original, and RDS passes each change on to the copies. Reports, searches and busy pages read from those, so the original has room to work.",
+    "points": [
+      "They are not the same as Multi-AZ, and it's a favourite exam question. A Multi-AZ standby is there to survive a failure: it is kept exactly in step, and answers nobody until it takes over. A read replica is there for speed: it answers all day.",
+      "A replica runs a little behind, because a change reaches it just after it is made. A customer who has this moment paid should be shown the original.",
+      "A replica can be in another Region, nearer to the people who read from it.",
+      "It can be promoted, which makes it a database in its own right and a way back from a disaster. For one in another Region, somebody has to decide to do it."
+    ],
+    "simplifications": [
+      "The game's databases have no read replicas. RDS also offers a Multi-AZ cluster, whose two standbys can be read from."
+    ],
+    "awsDocs": [
+      {
+        "title": "Working with DB instance read replicas",
+        "url": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.html"
+      }
+    ],
+    "atlasPage": "TODO(Simon)"
+  },
+  "traffic-mirroring": {
+    "title": "Traffic Mirroring",
+    "body": "A copy of the traffic itself, and not only a note that it happened. Traffic Mirroring copies what passes through a server's network interface and sends the copy to another machine to be examined. The original carries on undisturbed.",
+    "points": [
+      "VPC Flow Logs say who talked to whom. Traffic Mirroring shows what they said, so it suits the search for an attack, or for a fault that no log explains.",
+      "You choose three things: a source, which is a network interface; a filter, so that only the traffic you care about is copied; and a target, where the copies go.",
+      "What was encrypted stays encrypted in the copy.",
+      "It is a specialist's tool. The copies usually go to a security team's own equipment, and somebody has to read what it finds."
+    ],
+    "simplifications": [
+      "Nothing is copied in the game. A Cloudling's log already shows every check its kite met."
+    ],
+    "awsDocs": [
+      {
+        "title": "What is Traffic Mirroring?",
+        "url": "https://docs.aws.amazon.com/vpc/latest/mirroring/what-is-traffic-mirroring.html"
+      },
+      {
+        "title": "Monitoring your VPC",
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/monitoring.html"
+      }
+    ],
+    "atlasPage": "TODO(Simon)"
+  },
+  "concept-shared-responsibility": {
+    "title": "The shared responsibility model",
+    "body": "Who looks after what. AWS is responsible for security of the cloud: the buildings, the hardware, the network between them, and the software its services run on. You are responsible for security in the cloud: your data, who may reach it, and how you set up what you use. Two small words, and the exam is fond of them.",
+    "points": [
+      "Level 8 was all on the customer's side of the line. AWS supplied Block Public Access, the key and the way to make an encrypted copy. Somebody at the shop still had to use them.",
+      "The line moves with the service. On an EC2 instance, the operating system is yours to keep up to date. On RDS, AWS does that. With S3 there is no server for you to look after at all.",
+      "Some things never move. Your data, and who is allowed to use it, are always yours. The buildings and the hardware are always AWS's.",
+      "AWS won't decide that a bucket should have been private. Trusted Advisor can only point out that it isn't."
+    ],
+    "simplifications": [
+      "The game's servers never need a security patch. On a real EC2 instance, that is your job."
+    ],
+    "awsDocs": [
+      {
+        "title": "Shared responsibility",
+        "url": "https://docs.aws.amazon.com/wellarchitected/latest/security-pillar/shared-responsibility.html"
+      },
+      {
+        "title": "Security in Amazon EC2",
+        "url": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-security.html"
+      }
+    ],
+    "atlasPage": "TODO(Simon)"
+  },
+  "guardduty": {
+    "title": "Amazon GuardDuty",
+    "body": "A watchdog for an AWS account. GuardDuty reads the account's CloudTrail management events, VPC flow logs and DNS logs, looks for signs of trouble, and reports what it finds. It checks them against lists of addresses known to be malicious, and uses machine learning to notice what is out of character.",
+    "points": [
+      "There is nothing to build. You switch it on in a Region and it reads those records directly, even if you have never set up a trail or a flow log.",
+      "It might notice a server talking to an address known for malware, somebody trying one password after another, or an account used from a place it has never been used before.",
+      "It barks and doesn't bite. A finding is a message, and somebody still has to act on it.",
+      "Don't mix it up with its neighbours. Amazon Inspector looks for weaknesses in your software before anybody uses them. AWS WAF stops bad requests at the door. GuardDuty tells you that something is happening now."
+    ],
+    "simplifications": [
+      "The game has no GuardDuty. Its attackers are easy to spot: they fly red kites."
+    ],
+    "awsDocs": [
+      {
+        "title": "What is Amazon GuardDuty?",
+        "url": "https://docs.aws.amazon.com/guardduty/latest/ug/what-is-guardduty.html"
+      },
+      {
+        "title": "Getting started with GuardDuty",
+        "url": "https://docs.aws.amazon.com/guardduty/latest/ug/guardduty_settingup.html"
+      }
+    ],
+    "atlasPage": "TODO(Simon)"
+  },
+  "concept-ephemeral-ports": {
+    "title": "Ephemeral ports",
+    "body": "A server listens on a port everybody knows, such as 443 for HTTPS. The visitor's computer needs a port as well, so that the answer can find its way back. It picks one from a high range, and gives it up when the conversation is over. Ephemeral means short-lived.",
+    "points": [
+      "The range depends on who is calling. Many Linux computers use 32768–61000 and Windows 49152–65535, while a load balancer or a NAT Gateway uses 1024–65535. A network ACL that has to answer anybody allows 1024–65535.",
+      "Security groups never ask about them. They remember the request, and let the reply through. A network ACL remembers nothing, so it needs a rule for these ports.",
+      "Which way round? Replies to visitors go out, so that rule is outbound. When a server speaks first, through a NAT Gateway for instance, the reply comes in, and that rule is inbound. In Level 9, edge-acl has both.",
+      "It looks like a wide opening. But a stranger only gets an answer where something is listening, and the security group still decides who may ask."
+    ],
+    "simplifications": ["Replies are checked against one representative ephemeral port."],
+    "awsDocs": [
+      {
+        "title": "Ephemeral ports",
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/nacl-ephemeral-ports.html"
+      },
+      {
+        "title": "Custom network ACLs for your VPC",
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/custom-network-acl.html"
+      }
+    ],
+    "atlasPage": "TODO(Simon)"
+  },
+  "concept-mfa": {
+    "title": "Multi-factor authentication",
+    "body": "Proof from more than one place. A password is something you know, and anybody who steals it knows it too. Multi-factor authentication, or MFA, asks for something else as well: something you have, such as a phone or a security key, or something you are, such as a fingerprint.",
+    "points": [
+      "The first account to protect is the root user, the one an AWS account is opened with. It can do anything, and AWS requires MFA for it. Protect it, put it away, and use something smaller for everyday work.",
+      "AWS accepts passkeys and security keys, and apps that show a new code every few seconds. It recommends the first two, because a false sign-in page can't trick them out of you.",
+      "An Amazon Cognito user pool can ask an app's own visitors for a second proof as well.",
+      "At the beach shop in Level 7, a stolen password was enough to open a customer's account. With a second proof to give, it wouldn't have been."
+    ],
+    "simplifications": ["Nobody in the game is asked for a second proof."],
+    "awsDocs": [
+      {
+        "title": "AWS Multi-factor authentication in IAM",
+        "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_credentials_mfa.html"
+      },
+      {
+        "title": "MFA for the root user",
+        "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/enable-mfa-for-root.html"
       }
     ],
     "atlasPage": "TODO(Simon)"

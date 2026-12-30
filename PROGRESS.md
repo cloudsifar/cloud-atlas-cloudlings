@@ -510,7 +510,8 @@ Running log. Newest state first; updated at the end of every milestone.
     a new card, its turn, the trail from the VPC card to Direct Connect, both cards in the logs, the
     results of Level 12, the deck empty and part full, reduced motion, and a card opened during the tour.
     Not seen: another browser, a real scroll bar, a touch screen, or how the turn feels at full speed.
-    `npm run build` hasn't been run with `public/cards/` (4.4 MB, loaded a picture at a time).
+    `npm run build` hasn't been run with `public/cards/` (5.1 MB, loaded a picture at a time). The later
+    ten were seen in Levels 2, 3 and 4, played to the end; those in Levels 5 to 10 only by the tests.
 
 ## Known issues
 
@@ -578,10 +579,15 @@ and the level has been played through in a browser. The stand-in alone has let a
 failure through before.
 
 **Done 30 December 2026: Cloudspotter cards to collect (ADR 0074).** Two-sided playing cards that turn
-over, a picture from the original paintings on every one, and a deck on the menu, closed from the start.
-Six new cards are hidden: four behind the VPC card, one after another, and two in Cloudlings' logs. That
-makes 60. **Waiting for Simon:** yes, no or swap for ten more, listed in `docs/LEVEL_PLANS.md`, "The deck
-is a collection".
+over, a picture on every one, and a deck on the menu, closed from the start. Seventy cards, sixteen of
+them hidden: behind other cards, in logs, in third hints, in the results and in what Professor Oktas says
+to a player who keeps building. The results say how many a level still hides.
+
+**To do: twenty card paintings (Simon, from 30 December 2026).** He has the prompts. Each comes to
+verify-logs as `card-<id>£` and replaces the stand-in in `public/cards/`; the list is in its README.
+
+**To do: a reward for finding every card (Simon, 30 December 2026).** "Not sure what yet. Maybe a fun
+little animation involving Oktas or awarding something to the player." To settle with him first.
 
 **Done 29 December 2026: what playing Levels 5 to 11 to the end turned up (ADR 0071).** Professor
 Oktas closes a level only after a flight that completed it. Level 10 has a new last lesson: the
@@ -2120,3 +2126,7 @@ Two places where the brief's wording was made more exact:
   Six new ones are hidden, in other cards' small print and in two logs. The test of the 20-pixel picture
   beside a card's title went with that picture; the one in its place holds every card to a large one.
   1392 tests pass offline.
+- **Session 5, continued: somewhere to look (30 December 2026, ADR 0074's addendum).** Ten more hidden
+  cards, in third hints, results and Professor Oktas's words after three stars, and a line in the results
+  saying how many a level still hides. Hints stay on offer once a level is done. Prompts for twenty card
+  paintings given. 1396 tests pass offline.

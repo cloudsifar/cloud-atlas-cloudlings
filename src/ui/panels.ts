@@ -63,6 +63,7 @@ import {
 import {
   crowdInForce,
   deckCard,
+  hiddenIn,
   inTray,
   landedLabel,
   REGION_NAMES,
@@ -271,6 +272,15 @@ export function renderPalette(
 // Objectives, stars and hints
 // ---------------------------------------------------------------------------
 
+/**
+ * Whether an objective offers its next hint. One that is met needs none, until the level has
+ * been completed: from then on every hint is there to be read, by a player who has stayed to
+ * look round, and the last may lead to a hidden card (ADR 0074).
+ */
+export function offersHint(tier: number, met: boolean, completed: boolean): boolean {
+  return tier < 3 && (!met || completed)
+}
+
 /** Which crowd kite's journey to open in the trace inspector: one from a given tick. */
 export type CrowdKiteChoice = { tick: number; fate: 'served' | 'timed-out' | 'stopped' }
 
@@ -290,6 +300,8 @@ export function renderObjectives(
   onOpenStationLog: () => void = () => {},
   /** Opens Trusted Advisor's report on the last flight (Level 4). */
   onOpenAdvisor: () => void = () => {},
+  /** Opens a card a hint links to (ADR 0074). */
+  onOpenCard: (factCardId: string) => void = () => {},
 ): HTMLElement[] {
   const { level, lastRun, lastRunIsCurrent } = state
   const judged = lastRun !== null && lastRunIsCurrent && state.phase !== 'flying'
@@ -313,12 +325,15 @@ export function renderObjectives(
     )
     if (hint) {
       const tiers = [hint.nudge, hint.pointer.text, hint.nearAnswer]
-      for (let shown = 0; shown < tier; shown++)
-        item.append(h('p', { class: 'hint', textContent: tiers[shown] ?? '' }))
+      for (let shown = 0; shown < tier; shown++) {
+        const words = linkedText('p', tiers[shown] ?? '', onOpenCard)
+        words.className = 'hint'
+        item.append(words)
+      }
       // While the objectives are still ticking, one not yet reached offers no hint: it may
       // be about to tick.
       const waitingToTick = judged && index >= ticked
-      if (tier < 3 && !met && !waitingToTick) {
+      if (!waitingToTick && offersHint(tier, met, state.completions.length > 0)) {
         item.append(
           button(
             tier === 0 ? 'Hint' : 'Another hint',
@@ -1571,6 +1586,25 @@ function framesSection(frames: FrameRecord[], scene: Scene): HTMLElement {
 // Results
 // ---------------------------------------------------------------------------
 
+/**
+ * What a level still hides, for a player deciding whether to keep building (Simon, 30 December
+ * 2026: "It gives extra purpose to 'keep building' if the player knows there are hidden cards
+ * to find"). It says how many, and never where: the deck gives the clue.
+ */
+function stillHidden(levelId: number): HTMLElement | null {
+  const hidden = hiddenIn(levelId)
+  if (hidden.length === 0) return null
+  const { cards } = loadSavedData()
+  const left = hidden.filter((card) => !cards.includes(card.id)).length
+  return h('p', {
+    class: `note still-hidden${left === 0 ? ' all-found' : ''}`,
+    textContent:
+      left === 0
+        ? `You have found ${hidden.length === 1 ? 'the card' : `all ${hidden.length} cards`} hidden in this level.`
+        : `${left === 1 ? '1 card is' : `${left} cards are`} still hidden in this level. Look closely, or keep building, to find ${left === 1 ? 'it' : 'them'}.`,
+  })
+}
+
 export function renderResults(
   state: GameState,
   actions: {
@@ -1649,6 +1683,7 @@ export function renderResults(
         : []),
       h('h4', { class: 'learned', textContent: 'What you learned' }),
       h('p', { textContent: state.level.concept }),
+      state.level.footnote ? linkedText('p', state.level.footnote, actions.openCard) : null,
       h('h4', { textContent: 'Cards from this level' }),
       h(
         'div',
@@ -1660,6 +1695,7 @@ export function renderResults(
             : null
         }),
       ),
+      stillHidden(state.level.id),
       h(
         'div',
         { class: 'button-row' },

@@ -3,21 +3,24 @@
 // read thoroughly and go in search of them."
 //
 // Where a card is found is worked out from the content itself, so the deck can't disagree
-// with the levels: a level offers it, or its words link to it, or a Cloudling's log does, or
-// only another card does. A card found in one of the last two ways alone is a hidden one.
+// with the levels. A level offers a card in its results, or links to it in its narration, or has
+// the thing itself in its sky. A card that none of them has is a hidden one: it is linked only
+// from a third hint, a results footnote, Professor Oktas's aside, a log or another card.
 
 import type { TraceStep } from '../engine'
 import { FACT_CARDS, LEVELS, type FactCard } from './loader'
 import { textSegments } from './markup'
-import type { LogCard } from './schema'
+import type { Level, LogCard } from './schema'
 
 export type DeckCard = {
   id: string
   /** Its place in the deck, from 1: the number in its corners. */
   number: number
   title: string
-  /** Found only through another card's text or in a Cloudling's log. */
+  /** Found only by reading closely: hints, results, logs, Professor Oktas or another card. */
   hidden: boolean
+  /** The level it belongs to. */
+  level: number
   /** Where to look for it, for a player who hasn't found it. */
   where: string
 }
@@ -71,21 +74,44 @@ export function stepOfLogCard(entry: LogCard, steps: readonly TraceStep[]): numb
     .lastIndexOf(true)
 }
 
-const placed = Object.entries(FACT_CARDS).map(([id, card]) => {
-  const level = firstLevelWith(id)
-  const logs = LEVELS.find((each) => each.logCards?.some((entry) => entry.factCardId === id))
-  return {
-    id,
-    title: card.title,
-    hidden: level === undefined,
-    where:
-      level !== undefined
-        ? `Level ${level}`
-        : logs
-          ? `In a Cloudling's log, Level ${logs.id}`
-          : 'Named on another card',
-  }
-})
+/** The hiding places a level has of its own, and how the deck speaks of each. */
+const HIDING_PLACES: { says: string; cardsIn(level: Level): string[] }[] = [
+  {
+    says: 'In a hint',
+    cardsIn: (level) => level.hints.flatMap((hint) => linkedCards(hint.nearAnswer)),
+  },
+  { says: 'In the results', cardsIn: (level) => linkedCards(level.footnote ?? '') },
+  { says: 'From Professor Oktas', cardsIn: (level) => linkedCards(level.aside ?? '') },
+  {
+    says: "In a Cloudling's log",
+    cardsIn: (level) => (level.logCards ?? []).map((entry) => entry.factCardId),
+  },
+]
+
+/** Where a card is, and the level it belongs to: for one named on another card, that card's. */
+function placeOf(
+  id: string,
+  seen: string[] = [],
+): { level: number; where: string; hidden: boolean } {
+  const offered = firstLevelWith(id)
+  if (offered !== undefined) return { level: offered, where: `Level ${offered}`, hidden: false }
+  for (const level of LEVELS)
+    for (const place of HIDING_PLACES)
+      if (place.cardsIn(level).includes(id))
+        return { level: level.id, where: `${place.says}, Level ${level.id}`, hidden: true }
+  const parent = Object.keys(FACT_CARDS).find(
+    (other) => !seen.includes(other) && cardsLinkedFrom(FACT_CARDS[other]!).includes(id),
+  )
+  // A card nothing leads to has no level: a test fails before a player could miss it.
+  const level = parent === undefined ? 0 : placeOf(parent, [...seen, id]).level
+  return { level, where: 'Named on another card', hidden: true }
+}
+
+const placed = Object.entries(FACT_CARDS).map(([id, card]) => ({
+  id,
+  title: card.title,
+  ...placeOf(id),
+}))
 
 /** Every card there is: those the levels offer first, then the hidden ones. */
 export const DECK: DeckCard[] = [
@@ -95,4 +121,9 @@ export const DECK: DeckCard[] = [
 
 export function deckCard(id: string): DeckCard | undefined {
   return DECK.find((card) => card.id === id)
+}
+
+/** The cards hidden in a level, those on its own cards included. */
+export function hiddenIn(levelId: number): DeckCard[] {
+  return DECK.filter((card) => card.hidden && card.level === levelId)
 }

@@ -497,6 +497,7 @@
       "nearAnswer": "Place the Auto Scaling group. On its card set the minimum to 2, the maximum to 16 and \"Keep average CPU near 50%\". On the load balancer's card, tick the web fleet; then remove both fixed EC2 instances. New instances take two minutes to start serving, so a target of 50% or lower leaves room for the next group while they launch."
     }
   ],
+  "aside": "Every visitor in that crowd was real. When somebody sends a false one to bring a site down, [AWS Shield](card:aws-shield) stands in its way.",
   "factCards": ["auto-scaling-group", "cloudwatch", "concept-elasticity"],
   "referenceSolution": {
     "vpc": {

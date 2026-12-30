@@ -1945,6 +1945,17 @@ h2.retro-heading {
   filter: grayscale(1) contrast(0.6) brightness(1.15);
   opacity: 0.55;
 }
+/* How many cards the level still hides, under those it offers. */
+.still-hidden {
+  margin: 0 0 16px;
+  padding: 6px 10px;
+  font-weight: 600;
+  background: var(--fill-soft);
+  border-left: 3px solid var(--point);
+}
+.still-hidden.all-found {
+  border-left-color: var(--good);
+}
 .level-cards {
   display: flex;
   flex-wrap: wrap;

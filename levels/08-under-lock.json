@@ -637,6 +637,7 @@
       "nearAnswer": "On the database's card, choose a key and press Replace with an encrypted copy."
     }
   ],
+  "footnote": "AWS supplied the switch, the key and the encrypted copy. Using them was up to the shop. That line has a name: the [shared responsibility model](card:concept-shared-responsibility).",
   "factCards": [
     "kms-key",
     "concept-encryption-at-rest",

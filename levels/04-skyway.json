@@ -559,6 +559,7 @@
       "nearAnswer": "Clear the report, read on, and fly the kites when the narrator says he's going for the bucket. There's nothing more to build: the bucket is locked."
     }
   ],
+  "footnote": "What it costs, and whether it survives: two of the [six pillars](card:concept-six-pillars) AWS judges a design by.",
   "factCards": [
     "region-and-zones",
     "cloudwatch",

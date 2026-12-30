@@ -23,6 +23,7 @@ export {
   cardsLinkedFrom,
   DECK,
   deckCard,
+  hiddenIn,
   linkedCards,
   LINKED_ON_SCREEN,
   stepOfLogCard,

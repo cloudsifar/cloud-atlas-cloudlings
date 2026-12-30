@@ -61,3 +61,52 @@ opening the cards in play.
 [Encryption in AWS Direct Connect](https://docs.aws.amazon.com/directconnect/latest/UserGuide/encryption-in-transit.html).
 [Security group connection tracking](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/security-group-connection-tracking.html).
 [Troubleshoot your Application Load Balancers](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/load-balancer-troubleshooting.html).
+
+## Addendum: ten more hidden cards, and more places to hide them (30 December 2026)
+
+Simon:
+
+> I'm tempted to add all 10. Need to think carefully about where to hide them. Maybe some could go in
+> level summaries while others could go in Oktas speeches. I would also hide a few inside the hints at
+> the end of a level. [...] Maybe hide a card inside the third hint. Even when the player solves the
+> level there are still things for them to look at and read. It gives extra purpose to the keep "keep
+> building" option if the player knows there are hidden cards to find.
+
+1. **Three new hiding places:** the third hint of an objective (`nearAnswer`), a line more under "What
+   you learned" in the results (`footnote`), and what Professor Oktas adds for a player who has all
+   three stars and keeps building (`aside`).
+2. **Each card is where its question comes up,** and is linked in one place only. Every level hides one
+   at least but Level 11, so there is always something to stay for.
+3. **Nothing hidden is needed to finish a level.** A link sits on words that would be there without it, or
+   after the advice, never in place of it.
+4. **The results say how many cards the level still hides,** not where. The deck gives the clue.
+5. **A hint stays on offer once the level is done.** A met objective used to lose its Hint button, which
+   would have shut the card away from the players who had solved it best.
+6. **Every one can be reached whatever way a player gets there.** The aside is said on keeping building
+   and on every flight after that, however the third star was won; the tests play every level both ways.
+
+| Card                            | Where                                       |
+| ------------------------------- | ------------------------------------------- |
+| Least privilege                 | third hint, Level 2, on the security groups |
+| S3 storage classes              | Professor Oktas's aside, Level 3            |
+| The six pillars                 | results, Level 4                            |
+| AWS Shield                      | Professor Oktas's aside, Level 5            |
+| Read replicas                   | third hint, Level 6, on the failover        |
+| Traffic Mirroring               | the VPC Flow Logs card (Level 7)            |
+| The shared responsibility model | results, Level 8                            |
+| Amazon GuardDuty                | the CloudTrail card (Level 8)               |
+| Ephemeral ports                 | third hint, Level 9, on the session         |
+| Multi-factor authentication     | Professor Oktas's aside, Level 10           |
+
+Their pictures are stand-ins, made from other paintings, until Simon's arrive.
+
+**Sources.** [AWS Shield](https://docs.aws.amazon.com/waf/latest/developerguide/ddos-overview.html).
+[GuardDuty](https://docs.aws.amazon.com/guardduty/latest/ug/what-is-guardduty.html).
+[S3 storage classes](https://docs.aws.amazon.com/AmazonS3/latest/userguide/storage-class-intro.html).
+[Read replicas](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.html).
+[Traffic Mirroring](https://docs.aws.amazon.com/vpc/latest/mirroring/what-is-traffic-mirroring.html).
+[MFA for the root user](https://docs.aws.amazon.com/IAM/latest/UserGuide/enable-mfa-for-root.html).
+[IAM best practices](https://docs.aws.amazon.com/IAM/latest/UserGuide/best-practices.html).
+[The six pillars](https://docs.aws.amazon.com/wellarchitected/latest/framework/workloads.html).
+[Ephemeral ports](https://docs.aws.amazon.com/vpc/latest/userguide/nacl-ephemeral-ports.html).
+[Shared responsibility](https://docs.aws.amazon.com/wellarchitected/latest/security-pillar/shared-responsibility.html).

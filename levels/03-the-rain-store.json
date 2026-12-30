@@ -465,6 +465,7 @@
       "nearAnswer": "Place the bucket and leave Block Public Access on, with no public statement in its policy."
     }
   ],
+  "aside": "Most of Kitepost's photos are looked at for a week, and then hardly ever. S3 has [cheaper places to keep them](card:s3-storage-classes).",
   "factCards": ["concept-roles-not-keys", "s3-bucket", "iam-role"],
   "referenceSolution": {
     "vpc": {

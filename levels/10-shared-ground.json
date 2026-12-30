@@ -622,6 +622,7 @@
       "nearAnswer": "Drag the studio-artists user pool from the tray into the top band of the sky. Then, on the load balancer's card, set Sign-in to studio-artists. The load balancer has to reach Cognito itself, so its security group, alb-sg, needs an outbound rule: HTTPS 443 to anywhere."
     }
   ],
+  "aside": "A sign-in is only as good as its password, and passwords get stolen. The studio could ask for [a second proof](card:concept-mfa) as well.",
   "factCards": [
     "ebs-volume",
     "efs-file-system",

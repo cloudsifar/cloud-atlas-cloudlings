@@ -44,7 +44,7 @@ export function renderPile(onOpen: () => void): HTMLElement {
     h('p', {
       class: 'note',
       textContent:
-        "Open a card anywhere in the game and it joins your deck. Some are hidden: in the small print of other cards, and in the Cloudlings' logs.",
+        'Open a card anywhere in the game and it joins your deck. Some are hidden: in hints, in logs, on other cards, or in something Professor Oktas says.',
     }),
   )
 }

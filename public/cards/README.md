@@ -12,6 +12,11 @@ security groups are drawn as the game draws them.
 **To replace one,** save a picture of that size over it, keeping the name. Leave the top left and bottom
 right corners quiet: the card's number is there.
 
-**Made from other cards' paintings, and the first to repaint:** `route-table` (Route 53's signpost),
-`transit-gateway`, `vpc-peering`, `site-to-site-vpn`, `direct-connect`, `concept-cost`,
-`concept-spot`, `interface-endpoint`, `cloudtrail` (the field guide), `dead-letter-queue`.
+**Paintings to come** (prompts given on 30 December 2026). Until then these are stand-ins made from other
+cards' paintings:
+
+- the ten hidden cards of that day: `concept-shared-responsibility`, `concept-mfa`,
+  `concept-least-privilege`, `concept-ephemeral-ports`, `traffic-mirroring`, `guardduty`, `aws-shield`,
+  `s3-storage-classes`, `read-replicas`, `concept-six-pillars`;
+- and `concept-stateful`, `direct-connect`, `site-to-site-vpn`, `transit-gateway`, `vpc-peering`,
+  `route-table`, `cloudtrail`, `interface-endpoint`, `concept-cost`, `dead-letter-queue`.

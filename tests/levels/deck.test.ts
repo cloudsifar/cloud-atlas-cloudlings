@@ -10,6 +10,7 @@ import {
   cardsLinkedFrom,
   DECK,
   FACT_CARDS,
+  hiddenIn,
   LEVELS,
   linkedCards,
   LINKED_ON_SCREEN,
@@ -18,6 +19,7 @@ import {
   stepOfLogCard,
   validateLevel,
 } from '../../src/levels'
+import { offersHint } from '../../src/ui/panels'
 
 const where = (id: string) => DECK.find((card) => card.id === id)?.where
 const hidden = DECK.filter((card) => card.hidden).map((card) => card.id)
@@ -45,6 +47,9 @@ describe('the deck', () => {
         ...level.factCards,
         ...level.narration.flatMap((step) => linkedCards(step.text)),
         ...(level.logCards ?? []).map((entry) => entry.factCardId),
+        ...level.hints.flatMap((hint) => linkedCards(hint.nearAnswer)),
+        ...linkedCards(level.footnote ?? ''),
+        ...linkedCards(level.aside ?? ''),
         // "What is this?" on each cloud the level has, or has in its tray.
         ...[...level.initialScene.resources, ...level.palette.map((entry) => entry.resource)]
           .map((resource) => resource.kind)
@@ -71,6 +76,9 @@ describe('the deck', () => {
     expect(where('network-acl')).toMatch(/^Level \d+$/)
     expect(where('transit-gateway')).toBe('Named on another card')
     expect(where('concept-stateful')).toBe("In a Cloudling's log, Level 7")
+    expect(where('concept-ephemeral-ports')).toBe('In a hint, Level 9')
+    expect(where('concept-six-pillars')).toBe('In the results, Level 4')
+    expect(where('aws-shield')).toBe('From Professor Oktas, Level 5')
   })
 
   it('keeps its word about the links on the clouds’ own cards', () => {
@@ -94,15 +102,49 @@ describe('a player’s own cards', () => {
 })
 
 describe('the hidden cards', () => {
-  it('are the four that join networks, and the two in the logs', () => {
-    expect(hidden).toEqual([
-      'vpc-peering',
-      'transit-gateway',
-      'site-to-site-vpn',
-      'direct-connect',
-      'concept-stateful',
-      'concept-status-codes',
-    ])
+  /** Simon, 30 December 2026: in "level summaries", "Oktas speeches" and "the third hint". */
+  const HIDDEN_BY_LEVEL: Record<number, string[]> = {
+    1: ['vpc-peering', 'transit-gateway', 'site-to-site-vpn', 'direct-connect'],
+    2: ['concept-least-privilege'],
+    3: ['s3-storage-classes'],
+    4: ['concept-six-pillars'],
+    5: ['aws-shield'],
+    6: ['read-replicas'],
+    7: ['concept-stateful', 'traffic-mirroring'],
+    8: ['concept-shared-responsibility', 'guardduty'],
+    9: ['concept-ephemeral-ports'],
+    10: ['concept-mfa'],
+    11: [],
+    12: ['concept-status-codes'],
+  }
+
+  it('are sixteen of the seventy, with one at least in every level but the eleventh', () => {
+    expect(DECK).toHaveLength(70)
+    expect(hidden).toHaveLength(16)
+    for (const level of LEVELS)
+      expect(
+        hiddenIn(level.id).map((card) => card.id),
+        `Level ${level.id}`,
+      ).toEqual(HIDDEN_BY_LEVEL[level.id])
+  })
+
+  it('are linked in one place each, so a card found is a place found', () => {
+    const links = [
+      ...LEVELS.flatMap((level) => [
+        ...(level.logCards ?? []).map((entry) => entry.factCardId),
+        ...level.hints.flatMap((hint) => linkedCards(hint.nearAnswer)),
+        ...linkedCards(level.footnote ?? ''),
+        ...linkedCards(level.aside ?? ''),
+      ]),
+      ...Object.values(FACT_CARDS).flatMap(cardsLinkedFrom),
+    ]
+    expect(links.filter((id) => hidden.includes(id)).sort()).toEqual([...hidden].sort())
+  })
+
+  it('are in a hint only at its last word, never in the two before it', () => {
+    for (const level of LEVELS)
+      for (const hint of level.hints)
+        expect(linkedCards(`${hint.nudge} ${hint.pointer.text}`), level.title).toEqual([])
   })
 
   it('make a trail from the VPC card, one link at a time', () => {
@@ -110,6 +152,9 @@ describe('the hidden cards', () => {
     expect(cardsLinkedFrom(FACT_CARDS['vpc-peering']!)).toEqual(['transit-gateway'])
     expect(cardsLinkedFrom(FACT_CARDS['transit-gateway']!)).toEqual(['site-to-site-vpn'])
     expect(cardsLinkedFrom(FACT_CARDS['site-to-site-vpn']!)).toEqual(['direct-connect'])
+    // And the two cards about records each lead to one about reading them.
+    expect(cardsLinkedFrom(FACT_CARDS['vpc-flow-logs']!)).toEqual(['traffic-mirroring'])
+    expect(cardsLinkedFrom(FACT_CARDS['cloudtrail']!)).toEqual(['guardduty'])
   })
 
   it('are named low on the card that leads to them, below what shows before scrolling', () => {
@@ -144,6 +189,14 @@ describe('the hidden cards', () => {
     expect(status?.explanation).toContain('403 Forbidden')
   })
 
+  it('can still be reached in a hint once the objective is met, when the level is done', () => {
+    // Before that, a met objective offers nothing more, as it always has.
+    expect(offersHint(0, true, false)).toBe(false)
+    expect(offersHint(1, false, false)).toBe(true)
+    for (const tier of [0, 1, 2]) expect(offersHint(tier, true, true)).toBe(true)
+    expect(offersHint(3, true, true)).toBe(false)
+  })
+
   it('stay out of a log without that step', () => {
     const level = LEVELS.find((each) => each.id === 12)!
     const entry = level.logCards![0]!
@@ -160,7 +213,11 @@ describe('the hidden cards', () => {
     level.logCards = [
       { kiteId: 'nobody', leg: 'request', check: 'route', factCardId: 'no-such-card', text: ' ' },
     ]
+    level.aside = 'See [this](card:no-aside).'
+    level.hints[0]!.nearAnswer = 'Try [that](card:no-hint).'
     expect(validateLevel(level, Object.keys(FACT_CARDS))).toEqual([
+      'aside: links to a fact card "no-aside" that does not exist',
+      'hints[0].nearAnswer: links to a fact card "no-hint" that does not exist',
       'logCards[0].factCardId: there is no fact card "no-such-card"',
       'logCards[0].kiteId: there is no Cloudling "nobody"',
       'logCards[0].text: expected the words of the link',

@@ -2591,7 +2591,7 @@
         "text": "A managed instance's role allows ssm:ManagedInstance. Its agent reaches Systems Manager on HTTPS 443, through a NAT Gateway and back through edge-acl.",
         "highlight": "resource:app-role"
       },
-      "nearAnswer": "Place Session Manager; allow ssm:ManagedInstance on Session Manager in app-role; add a NAT Gateway in Public subnet B with the private route 0.0.0.0/0 to it; on edge-acl allow HTTPS out to anywhere and ephemeral ports in from anywhere."
+      "nearAnswer": "Place Session Manager; allow ssm:ManagedInstance on Session Manager in app-role; add a NAT Gateway in Public subnet B with the private route 0.0.0.0/0 to it; on edge-acl allow HTTPS out to anywhere and [ephemeral ports](card:concept-ephemeral-ports) in from anywhere."
     },
     {
       "objectiveId": "no-ssh-in",

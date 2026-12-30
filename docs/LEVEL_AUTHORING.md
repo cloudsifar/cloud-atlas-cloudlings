@@ -81,6 +81,8 @@ In practice:
 | `hints`                          | One entry per objective, three tiers each                                                                                                                                                                                                                                                                                  |
 | `factCards`                      | Ids from `content/fact-cards.json`, offered as small cards in the results                                                                                                                                                                                                                                                  |
 | `logCards`                       | Optional. Cards hidden in the Cloudlings' logs (ADR 0074): see "Hiding a card"                                                                                                                                                                                                                                             |
+| `footnote`                       | Optional. A line under "What you learned" in the results: see "Hiding a card"                                                                                                                                                                                                                                              |
+| `aside`                          | Optional. What Professor Oktas adds once all three stars are won: see "Hiding a card"                                                                                                                                                                                                                                      |
 | `referenceSolution`              | The intended finished scene. Never shown to players; the tests use it                                                                                                                                                                                                                                                      |
 
 Every level is self-contained: it starts from its own `initialScene` and never depends
@@ -809,8 +811,8 @@ is. Text inside a dropdown option cannot be bold and is left plain.
   - a picture, `public/cards/<id>.webp`, 720 by 860 (`public/cards/README.md`).
 
 **Hiding a card (ADR 0074).** A card no level offers is a hidden one. A test fails if a card
-can't be reached at all, and `tests/levels/deck.test.ts` lists the hidden ones. There are two
-places to hide one:
+can't be reached at all, or is linked from two places, and `tests/levels/deck.test.ts` lists
+the hidden ones by level. Never hide advice the player needs. The places:
 
 - **On another card.** A card's `body`, `points` and `simplifications` may contain
   `[phrase](card:fact-card-id)`, as narration may. Put it low down: at least 800 characters
@@ -818,6 +820,11 @@ places to hide one:
 - **In a Cloudling's log.** The level's `logCards`: `kiteId`, then `leg` and `check` (and
   `result`, if only a refusal will do) to say which step, `factCardId`, and `text`, the words of
   the link. Where the log has that check more than once, the link is under the last.
+- **In a third hint.** A hint's `nearAnswer` may contain `[phrase](card:fact-card-id)`; the two
+  hints before it may not.
+- **In the results.** The level's `footnote`, a line under "What you learned".
+- **With Professor Oktas.** The level's `aside`, which he adds for a player who has all three
+  stars and keeps building. It must fit his window after his greeting: about 200 characters.
 
 ## Pictures
 

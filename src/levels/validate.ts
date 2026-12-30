@@ -641,6 +641,19 @@ export function validateLevel(value: unknown, knownFactCardIds: string[]): strin
     if (!knownFactCardIds.includes(id))
       errors.push(`factCards[${index}]: there is no fact card "${id}"`)
   })
+  // The links hidden where only a careful reader goes (ADR 0074).
+  const hiding: [string, string | undefined][] = [
+    ['footnote', level.footnote],
+    ['aside', level.aside],
+    ...level.hints.map((hint, index): [string, string] => [
+      `hints[${index}].nearAnswer`,
+      hint.nearAnswer,
+    ]),
+  ]
+  for (const [field, words] of hiding)
+    for (const segment of textSegments(words ?? ''))
+      if (segment.factCardId !== undefined && !knownFactCardIds.includes(segment.factCardId))
+        errors.push(`${field}: links to a fact card "${segment.factCardId}" that does not exist`)
   level.logCards?.forEach((entry, index) => {
     if (!knownFactCardIds.includes(entry.factCardId))
       errors.push(`logCards[${index}].factCardId: there is no fact card "${entry.factCardId}"`)

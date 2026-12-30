@@ -19,6 +19,7 @@ import { describe, expect, it } from 'vitest'
 import type { Resource, Scene } from '../../src/engine'
 import {
   ALL_YOURS,
+  allYours,
   atTheEnd,
   earnedMore,
   FELL_SHORT,
@@ -213,9 +214,11 @@ describe('Professor Oktas after the end of every level', () => {
 
         // And on from there: he is never without a word.
         store.keepBuilding()
-        expect(saysIn(store)!.words).toBe(`${PERFECTIONIST} ${ALL_YOURS}`)
+        // The level's aside with it, which may be all that leads to a hidden card (ADR 0074).
+        expect(saysIn(store)!.words).toBe(`${PERFECTIONIST} ${allYours(level)}`)
+        expect(plainText(saysIn(store)!.words).length).toBeLessThanOrEqual(WORDS_LIMIT)
         fly(store)
-        expect(saysIn(store)!.words).toBe(`${STILL} ${ALL_YOURS}`)
+        expect(saysIn(store)!.words).toBe(`${STILL} ${allYours(level)}`)
         expect(earnedMore(store.getState().completions)).toBe(false)
       })
 
@@ -300,7 +303,10 @@ describe('the first three levels, where the third star comes with the level', ()
       expect(saysIn(store)).toEqual({ words: level.narration.at(-1)!.text, pose: 'pleased' })
       expect(standing(store.getState())).toEqual({ stars: '★★★', note: OUTSTANDING })
       store.keepBuilding()
-      expect(saysIn(store)).toEqual({ words: `${PERFECTIONIST} ${ALL_YOURS}`, pose: 'pleased' })
+      expect(saysIn(store)).toEqual({
+        words: `${PERFECTIONIST} ${allYours(level)}`,
+        pose: 'pleased',
+      })
     }
   })
 
@@ -368,6 +374,15 @@ describe('the Cloudlings at the end of a level', () => {
   }
 })
 
+describe('what he adds once nothing is left to earn', () => {
+  it('is the level’s aside, whole, after telling the player that every star is theirs', () => {
+    const withAside = LEVELS.filter((level) => level.aside !== undefined)
+    expect(withAside.map((level) => level.id)).toEqual([3, 5, 10])
+    for (const level of LEVELS)
+      expect(allYours(level)).toBe(level.aside ? `${ALL_YOURS} ${level.aside}` : ALL_YOURS)
+  })
+})
+
 describe('when he speaks, and when the results can be opened', () => {
   it('keeps his closing words up until the results have been read, however often it is flown', () => {
     for (const level of LEVELS.slice(0, 4)) {
@@ -378,7 +393,7 @@ describe('when he speaks, and when the results can be opened', () => {
       expect(saysIn(store)).toEqual(closing)
       store.keepBuilding()
       fly(store)
-      expect(saysIn(store)!.words).toBe(`${STILL} ${ALL_YOURS}`)
+      expect(saysIn(store)!.words).toBe(`${STILL} ${allYours(level)}`)
     }
   })
 

@@ -398,7 +398,7 @@
         "text": "Open an EC2 instance and look at the source of its inbound rule.",
         "highlight": "resource:app-a"
       },
-      "nearAnswer": "In \"ec2-app-sg\", remove HTTP 80 from Anywhere and add HTTP 80 from security group \"alb-sg\"."
+      "nearAnswer": "In \"ec2-app-sg\", remove HTTP 80 from Anywhere and add HTTP 80 from security group \"alb-sg\". Each group then opens only what it needs, which is [least privilege](card:concept-least-privilege)."
     }
   ],
   "factCards": ["subnet", "concept-security-group-chaining", "ec2-instance", "security-group"],

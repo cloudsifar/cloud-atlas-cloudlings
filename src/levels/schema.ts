@@ -411,6 +411,7 @@ export type Hint = {
   objectiveId: string
   nudge: string
   pointer: { text: string; highlight?: string }
+  /** The last word on it. May link to a fact card, for whoever reads that far (ADR 0074). */
   nearAnswer: string
 }
 
@@ -614,6 +615,16 @@ export type Level = {
   hints: Hint[]
   /** Ids of fact cards (content/fact-cards.json) shown on the results card. */
   factCards: string[]
+  /**
+   * A line more under "What you learned" in the results, which may link to a fact card. The
+   * `concept` above it can't: the menu shows that too.
+   */
+  footnote?: string
+  /**
+   * What Professor Oktas adds for a player who has all three stars and keeps building
+   * (ADR 0074). May link to a fact card.
+   */
+  aside?: string
   /** Fact cards hidden in the Cloudlings' logs, for a player who reads them (ADR 0074). */
   logCards?: LogCard[]
   /** The intended finished scene. Hidden from players; used by tests and Demo Mode. */

@@ -741,22 +741,18 @@ Cloudspotter's Guide_ is already the title of Gavin Pretor-Pinney's 2006 book).
    Cloudling's log, Level 7". A hidden card's name isn't shown.
 4. **Six are hidden:** VPC peering, Transit Gateway, Site-to-Site VPN and Direct Connect, one behind
    another from the VPC card; "Stateful and stateless" and "HTTP status codes" in two logs.
-5. **What completing it earns** is still open: the deck says "Every card found".
+5. **What completing it earns:** a reward, still to be chosen. Simon, 30 December 2026: "There will be a
+   reward for getting all of the cards. Not sure what yet. Maybe a fun little animation involving Oktas
+   or awarding something to the player." Until then the deck says "Every card found".
 
-**Ten more hidden cards, proposed to make 70.** Simon to say yes, no or swap; none is written:
+**Seventy cards, sixteen of them hidden** (the ADR's addendum, the same day), in third hints, results,
+logs, other cards and what Professor Oktas says to a player who stays with all three stars. Level 11 alone
+hides none. "Loose coupling" would suit it, a queue between every two jobs being what the level is about,
+and would make 71: suggested to Simon, not agreed.
 
-| Card                            | Where it would hide                           |
-| ------------------------------- | --------------------------------------------- |
-| Ephemeral ports                 | on Stateful and stateless                     |
-| Traffic Mirroring               | on VPC Flow Logs                              |
-| The shared responsibility model | on Incident response                          |
-| Multi-factor authentication     | on Incident response                          |
-| Amazon GuardDuty                | on CloudTrail                                 |
-| AWS Shield                      | on AWS WAF                                    |
-| Least privilege                 | on Roles, not keys                            |
-| S3 storage classes              | on S3 bucket                                  |
-| Read replicas                   | on RDS database                               |
-| The six pillars of good design  | on Surviving the loss of an Availability Zone |
+**Paintings to come.** Prompts for twenty cards were given in the chat on 30 December: the ten new ones,
+"Stateful and stateless", and nine whose pictures were made from other cards' paintings. Each is to be
+saved as `card-<id>£`. `public/cards/README.md` lists them.
 
 ## Open decisions
 
