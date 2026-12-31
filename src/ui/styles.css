@@ -2329,20 +2329,14 @@ h2.retro-heading {
     transform: translate(110px, 330px) rotate(425deg);
   }
 }
-/* The plane, turned to face west. Its wheels are on the runway until they leave it. */
-.opening-plane {
-  position: absolute;
-  left: 160px;
-  top: 292px;
-  width: 640px;
-  height: 270px;
-  transform-origin: 60% 80%;
-}
+/* The jet, and its shadow. Its wheels are on the tarmac until they leave it. */
 .opening-plane > div {
   position: absolute;
-  inset: 0;
-  scale: -1 1;
-  background: center / contain no-repeat;
+  background: 0 0 / 100% 100% no-repeat;
+}
+.opening-plane .waiting,
+.opening-plane .boarded {
+  transform-origin: 56% 92%;
 }
 .opening-plane .boarded {
   opacity: 0;
@@ -2352,22 +2346,57 @@ h2.retro-heading {
 }
 .opening-plane.aboard .waiting {
   opacity: 0;
+  transition: opacity 260ms ease 60ms;
 }
-.opening-plane.taking-off {
-  animation: opening-take-off 3000ms cubic-bezier(0.45, 0, 0.8, 0.75) forwards;
+/* It taxies off, and takes off along the runway in the distance. */
+.opening-plane.taking-off .boarded,
+.opening-plane.taking-off .shadow {
+  animation: opening-taxi 2000ms cubic-bezier(0.5, 0, 0.85, 0.7) forwards;
+}
+@keyframes opening-taxi {
+  to {
+    transform: translate(-1330px, 0);
+  }
+}
+.opening-plane .far-off {
+  left: 0;
+  top: 361px;
+  width: 238px;
+  height: 86px;
+  transform: translate(1300px, 0);
+  transform-origin: 56% 92%;
+}
+.opening-plane.taking-off .far-off {
+  animation: opening-take-off 2300ms 1700ms forwards;
 }
 @keyframes opening-take-off {
   0% {
-    transform: none;
+    transform: translate(1300px, 0);
+    animation-timing-function: linear;
   }
-  45% {
-    transform: translate(-110px, 0);
+  36% {
+    transform: translate(760px, 0);
+    animation-timing-function: linear;
   }
-  62% {
-    transform: translate(-260px, -34px) rotate(8deg);
+  46% {
+    transform: translate(600px, -5px) rotate(8deg);
+    animation-timing-function: linear;
   }
   100% {
-    transform: translate(-960px, -440px) rotate(15deg);
+    transform: translate(-300px, -262px) rotate(15deg) scale(0.86);
+  }
+}
+/* A drizzle over it all, on top of the painted one. */
+.opening-rain {
+  position: absolute;
+  inset: 0;
+  background: 0 0 / 360px 360px;
+  opacity: 0.55;
+  animation: opening-rain 900ms linear infinite;
+}
+@keyframes opening-rain {
+  to {
+    background-position: -101px 360px;
   }
 }
 .opening-black {

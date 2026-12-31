@@ -395,19 +395,21 @@ No code changes. If a picture fails to load, its placeholder is drawn instead.
 | `ui.opening.city-sao-paulo` | 170 × 96 | 0, 0 | 1 |  | São Paulo on one of the professor's screens, cut from Simon's painting of it. | `opening-city-sao-paulo.webp` |
 | `ui.opening.city-tokyo` | 170 × 96 | 0, 0 | 1 |  | Tokyo by night on one of the professor's screens, cut from Simon's painting of it. | `opening-city-tokyo.webp` |
 | `ui.opening.weather` | 170 × 96 | 0, 0 | 1 |  | A cloud going by on his screens: the weather he is watching when the player comes in. Cut from the cover of Simon's field guide. | `opening-weather.webp` |
-| `ui.opening.airfield` | 1280 × 720 | 0, 0 | 1 |  | A small English airfield on a grey morning, the sky all cloud. Nobody there, and no plane. A stand-in, put together from his other art, until Simon's painting comes. | `opening-airfield.webp` |
-| `ui.opening.plane-waiting` | 640 × 270 | 0, 0 | 1 |  | The plane on the runway, the professor's seat empty. Nose to the right; turned round in the opening. A stand-in, put together from his other art, until Simon's painting comes. | `opening-plane-waiting.webp` |
-| `ui.opening.plane` | 640 × 270 | 0, 0 | 1 |  | The plane with the professor aboard: Simon's painting for the flights, large. The same box as plane-waiting. | `opening-plane.webp` |
-| `ui.opening.oktas-drizzle` | 250 × 330 | 0.5, 1 | 1 |  | Professor Oktas on his feet at the airfield, looking up at the drizzle, a palm held out. A stand-in, put together from his other art, until Simon's painting comes. | `opening-oktas-drizzle.webp` |
-| `ui.opening.oktas-explaining` | 250 × 330 | 0.5, 1 | 1 |  | Professor Oktas on his feet at the airfield, a finger raised, his bag at his feet. A stand-in, put together from his other art, until Simon's painting comes. | `opening-oktas-explaining.webp` |
-| `ui.opening.oktas-aboard` | 250 × 330 | 0.5, 1 | 1 |  | Professor Oktas on his feet at the airfield, showing us to the plane, on his right. A stand-in, put together from his other art, until Simon's painting comes. | `opening-oktas-aboard.webp` |
+| `ui.opening.airfield` | 1280 × 720 | 0, 0 | 1 |  | A private airfield in England under eight oktas of cloud, wet with drizzle, with nothing on it: the jet and the professor are laid over it. Simon's painting of 31 December 2026 (ADR 0077). | `opening-airfield.webp` |
+| `ui.opening.jet-open` | 1220 × 440 | 0, 0 | 1 |  | The jet on the tarmac, facing west, its door open and its steps down. Cut from the field. Simon's painting of 31 December 2026 (ADR 0077). | `opening-jet-open.webp` |
+| `ui.opening.jet-ground` | 1220 × 170 | 0, 0 | 1 |  | The jet's shadow, and what the wet tarmac shows of it, with soft edges. Simon's painting of 31 December 2026 (ADR 0077). | `opening-jet-ground.webp` |
+| `ui.opening.rain` | 360 × 360 | 0, 0 | 1 |  | A tile of drizzle, to fall over the airfield. Drawn by a script. | `opening-rain.webp` |
+| `ui.opening.jet` | 1220 × 440 | 0, 0 | 1 |  | The jet with its door shut and the professor at its first window: his own face, from the close-up at his desk. The same box as ui.opening.jet-open. Simon's painting of 31 December 2026 (ADR 0077). | `opening-jet.webp` |
+| `ui.opening.oktas-drizzle` | 220 × 420 | 0, 0 | 1 |  | Professor Oktas on the tarmac, a palm out to feel the drizzle, looking up at the sky. Simon's painting of 31 December 2026 (ADR 0077). | `opening-oktas-drizzle.webp` |
+| `ui.opening.oktas-explaining` | 220 × 420 | 0, 0 | 1 |  | Professor Oktas on the tarmac, explaining, pointing away to the west. Simon's painting of 31 December 2026 (ADR 0077). | `opening-oktas-explaining.webp` |
+| `ui.opening.oktas-aboard` | 180 × 250 | 0, 0 | 1 |  | Professor Oktas in the doorway of the jet, behind its handrails, asking us aboard: the same figure as oktas-explaining, small. Simon's painting of 31 December 2026 (ADR 0077). | `opening-oktas-aboard.webp` |
 
 ### Between Regions
 
 | Id | Size (px) | Anchor | Frames | Notes | Description | File |
 | --- | --- | --- | --- | --- | --- | --- |
 | `segue.world-map` | 1280 × 720 | 0, 0 | 1 |  | The map of the world the plane crosses between chapters (Levels 3 to 4, 6 to 7, 9 to 10), covering the stage. Simon's painting of 24 December 2026. The game pins the four Regions to its own coasts (PAINTED_PLACES in src/game/segue.ts), so a new map needs new pins; the placeholder it replaces is equirectangular. | `world-map.webp` |
-| `segue.plane` | 190 × 81 | 0.5, 0.5 | 1 |  | The plane, nose to the right, with a Cloudling engineer and the professor at its windows. It turns along the route and is mirrored when it flies west. A strip of frames may turn its propeller. | `plane.webp` |
+| `segue.plane` | 180 × 50 | 0.5, 0.5 | 1 |  | The private jet, nose to the right, with the professor at a window. It turns along the route and is mirrored when it flies west. Simon's painting of 31 December 2026, with the professor's own face put at the window (ADR 0077). | `plane.webp` |
 
 ## Priority 3: finishing touches
 

@@ -518,7 +518,7 @@ Running log. Newest state first; updated at the end of every milestone.
 40. **The welcomes** (ADR 0076, 31 December 2026). Every stop of all three seen in headless Chromium, with the
     mouse and with Enter, skipped, not shown twice, and after the flight from Level 3 to Level 4. Not seen: the
     ones after the flights from Levels 6 and 9, which go the same way.
-41. **The opening** (ADR 0077, 31 December 2026). Played in headless Chromium from Start to Level 1, with stand-ins.
+41. **The opening** (ADR 0077, 31 December 2026). Played in headless Chromium from Start to Level 1.
     In Simon's paintings of the office he turns in his chair without the room moving, and the close-up at his desk takes
     over from the wide shot without a jump. The clock's hands sit on its face. Not seen: another browser, or how long it takes to come up on a slow connection.
 
@@ -653,19 +653,12 @@ called Cloudspotter cards.
 band of a dark screen, before the first step of Levels 4, 7 and 10: the Region, what its three levels teach, what
 is new on the screen, more Cloudspotter cards, and what is going on. Once in each Region.
 
-**Built 31 December 2026, partly with stand-ins: the opening (ADR 0077).** Professor Oktas in his office, then at the
-airfield, then the flight to Level 1, at every Start. It takes the place of the one screen after Start that Simon
-wanted on 25 December. His office, the close-up at his desk, his open guide and the scene by the rack are in. He has the prompts for
-the rest, which work the same way: each set is one whole painting, and edits of it. As they come, in `verify-logs/`:
-
-| His file                    | What it is for                                                      |
-| --------------------------- | ------------------------------------------------------------------- |
-| `airfield-1£`, `-2£`, `-3£` | `opening-oktas-drizzle`, `-explaining`, `-aboard`, and the jet      |
-| `airfield-empty£`           | `opening-airfield.webp`: what is left when the jet has gone         |
-| `jet£`                      | `segue.plane` (190 × 81, nose to the right), and `ui.opening.plane` |
-
-A pose is what is different between two paintings of a set, cut out with soft edges, in its place's box
-(`POSE_BOXES`). A knotted cord on the coat stand in `office£` was painted out, and the moustache in `oktas-office-3£`.
+**Built 31 December 2026: the opening (ADR 0077).** Professor Oktas in his office, then at the airfield, then the
+flight to Level 1, at every Start. It takes the place of the one screen after Start that Simon wanted on 25 December.
+All of its art is Simon's. A pose is what is different between two paintings of a set, cut out with soft edges, in its
+place's box (`POSE_BOXES`). A knotted cord on the coat stand in `office£` was painted out, the moustache in
+`oktas-office-3£`, and the clock's hands in `oktas-rack-1£`. The start screen is the last picture in the older, rounder
+style.
 
 **To do: our levels against the exam guide (offered to Simon, 31 December 2026).** The CLF-C02 guide's four domains
 are cloud concepts, security, technology, and billing and support. The twelve levels haven't been compared with it
@@ -2207,3 +2200,6 @@ Two places where the brief's wording was made more exact:
 - **Session 5, continued: the new Professor Oktas in the levels (31 December 2026, ADR 0077).** Gemini kept giving back the
   old face, so he is cut from three of Simon's paintings of the opening, with an ink line round him again, and put in the
   cloud of the first pictures. Idle has his hands clasped, pointing is from the four screens, pleased is his welcome.
+- **Session 5, continued: the jet and the airfield (31 December 2026, ADR 0077).** Simon's five paintings, which finish the
+  opening. The professor asks us aboard from the doorway, the jet taxies off and takes off in the distance, and the same
+  jet makes the flights between Regions. A finger that the first cut of him in his cloud had lost is back.

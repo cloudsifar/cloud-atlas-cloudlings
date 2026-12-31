@@ -14,13 +14,14 @@ import {
   DESK_FRAME,
   DESK_SCREENS,
   FACING,
+  JET_BOX,
+  JET_GROUND,
   musings,
   ontoGlass,
   OPENING,
   OPENING_PLACES,
   OPENING_POSES,
   playSound,
-  POSE_BOXES,
   RACK_SCREENS,
   prefersReducedMotion,
   PROFESSOR_NAME,
@@ -29,6 +30,7 @@ import {
   type ArtId,
   type Camera,
   type OpeningShot,
+  type Rect,
 } from '../game'
 import { REGION_NAMES } from '../levels'
 import { h } from './dom'
@@ -50,8 +52,8 @@ const CITY_MS = 550
 /** One thing he thinks of, then the next, while he daydreams. */
 const MUSING_MS = 620
 /** Him boarding, and the plane running down the runway and away. */
-const BOARDING_MS = 500
-const TAKE_OFF_MS = 3000
+const BOARDING_MS = 1300
+const TAKE_OFF_MS = 4100
 /** The first words come once the room has been seen. */
 const FIRST_WORDS_MS = 1700
 /** The longest the dark waits for its first pictures, on a slow connection. */
@@ -105,11 +107,23 @@ export function mountOpening(root: HTMLElement, actions: OpeningActions): { dest
   const rackScreens = RACK_SCREENS.map((screen, index) => lit(screen, index * 2))
   // Their names would run out of the picture.
   for (const screen of rackScreens) screen.classList.add('unnamed')
+  const place = (node: HTMLElement, { x, y, width, height }: Rect) => {
+    Object.assign(node.style, {
+      left: `${x}px`,
+      top: `${y}px`,
+      width: `${width}px`,
+      height: `${height}px`,
+    })
+    return node
+  }
   const plane = h(
     'div',
     { class: 'opening-plane' },
-    pictured('ui.opening.plane-waiting', 'waiting'),
-    pictured('ui.opening.plane', 'boarded'),
+    place(pictured('ui.opening.jet-ground', 'shadow'), JET_GROUND),
+    place(pictured('ui.opening.jet-open', 'waiting'), JET_BOX),
+    place(pictured('ui.opening.jet', 'boarded'), JET_BOX),
+    // Taxied out, and on the runway beyond the grass.
+    pictured('ui.opening.jet', 'far-off'),
   )
   const hands = { hour: h('div', { class: 'hour' }), minute: h('div', { class: 'minute' }) }
   const clock = h('div', { class: 'opening-clock' }, hands.hour, hands.minute)
@@ -129,20 +143,14 @@ export function mountOpening(root: HTMLElement, actions: OpeningActions): { dest
   cameras.get('office')!.append(...screens)
   cameras.get('desk')!.append(...nearScreens)
   cameras.get('airfield')!.append(plane)
-  const poses = OPENING_POSES.map(({ id, shot }) => {
+  const poses = OPENING_POSES.map(({ id, shot, box }) => {
     const node = pictured(id, 'opening-pose')
-    const { x, y, width, height } = POSE_BOXES[shot]
-    Object.assign(node.style, {
-      left: `${x}px`,
-      top: `${y}px`,
-      width: `${width}px`,
-      height: `${height}px`,
-    })
-    // In front of him.
-    cameras.get('rack')!.append(book)
-    cameras.get(shot)!.append(node)
+    cameras.get(shot)!.append(place(node, box))
     return { id, shot, node }
   })
+  // In front of him.
+  cameras.get('rack')!.append(book)
+  cameras.get('airfield')!.append(pictured('ui.opening.rain', 'opening-rain'))
 
   // ---- his words, and the two ways on
   const words = h('p', { class: 'opening-words', attrs: { 'aria-live': 'polite' } })
@@ -318,7 +326,10 @@ export function mountOpening(root: HTMLElement, actions: OpeningActions): { dest
     sit('airfield', null)
     plane.classList.add('aboard')
     if (!still) playSound('flight')
-    later(BOARDING_MS, () => plane.classList.add('taking-off'))
+    later(BOARDING_MS, () => {
+      look('airfield', WIDE)
+      plane.classList.add('taking-off')
+    })
     later(BOARDING_MS + TAKE_OFF_MS, () => {
       over = true
       actions.onEnd()

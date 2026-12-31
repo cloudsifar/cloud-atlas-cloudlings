@@ -18,12 +18,12 @@ import {
   DESK_SCREENS,
   DESK_Y,
   FACING,
+  JET_BOX,
   musings,
   ontoGlass,
   OPENING,
   OPENING_PLACES,
   OPENING_POSES,
-  POSE_BOXES,
   RACK_SCREENS,
   TURNING,
   WIDE,
@@ -233,16 +233,14 @@ describe('the opening', () => {
       expect(existsSync(`public/art/${ART[id].file}`), id).toBe(true)
     }
     // Each picture of him is drawn in its place's box.
-    for (const { id, shot } of OPENING_POSES) {
-      const { width, height } = POSE_BOXES[shot]
+    for (const { id, box } of OPENING_POSES) {
+      const { width, height } = box
       expect([ART[id].width, ART[id].height], id).toEqual([width, height])
     }
-    // The two planes change places as he climbs in, so they are drawn in the same box.
-    const box = (id: 'ui.opening.plane' | 'ui.opening.plane-waiting') => [
-      ART[id].width,
-      ART[id].height,
-    ]
-    expect(box('ui.opening.plane')).toEqual(box('ui.opening.plane-waiting'))
+    // The door shuts and he is at the window: the two jets are drawn in the same box.
+    const box = (id: 'ui.opening.jet' | 'ui.opening.jet-open') => [ART[id].width, ART[id].height]
+    expect(box('ui.opening.jet')).toEqual(box('ui.opening.jet-open'))
+    expect(box('ui.opening.jet')).toEqual([JET_BOX.width, JET_BOX.height])
   })
 })
 

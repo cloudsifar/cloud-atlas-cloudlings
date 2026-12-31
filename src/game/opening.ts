@@ -63,8 +63,13 @@ export const POSE_BOXES: Record<Exclude<OpeningShot, 'guide'>, Rect> = {
   office: { x: 460, y: 220, width: 360, height: 420 },
   desk: { x: 270, y: 20, width: 730, height: 600 },
   rack: { x: 570, y: 180, width: 460, height: 540 },
-  airfield: { x: 868, y: 244, width: 250, height: 330 },
+  airfield: { x: 960, y: 300, width: 220, height: 420 },
 }
+/** In the doorway of the jet, at the top of its steps. */
+export const DOORWAY: Rect = { x: 290, y: 330, width: 180, height: 250 }
+/** The jet, its door open or shut, and its shadow on the wet tarmac. */
+export const JET_BOX: Rect = { x: 40, y: 160, width: 1220, height: 440 }
+export const JET_GROUND: Rect = { x: 40, y: 480, width: 1220, height: 170 }
 
 /** The far edge of his desk: his words never cover more of him than it does. */
 export const DESK_Y = { office: 446, desk: 508 }
@@ -85,6 +90,9 @@ export const DESK_FRAME: Camera = { x: 640, y: 379.6, zoom: 1600 / 720 }
 export const TURNING: ArtId = 'ui.opening.oktas-turning'
 /** Facing us, in the office: how he greets us, and what the camera first goes in on. */
 export const FACING: ArtId = 'ui.opening.oktas-welcome'
+
+/** Asking us aboard. */
+export const ABOARD: ArtId = 'ui.opening.oktas-aboard'
 
 /** The four corners of a screen's glass, clockwise from the top left. */
 export type Glass = readonly [Point, Point, Point, Point]
@@ -303,16 +311,21 @@ export const OPENING: readonly OpeningStop[] = [
   },
   {
     shot: 'airfield',
-    pose: 'ui.opening.oktas-aboard',
-    camera: WIDE,
+    // In the doorway, at the top of the steps. He takes his seat as the door shuts.
+    pose: ABOARD,
+    camera: { x: 455, y: 400, zoom: 1.95 },
     says: "So that's where your learning begins. In you get, and mind your head!",
   },
 ]
 
 /** Every picture of him to lay over a painting, and the place it belongs to. */
-export const OPENING_POSES: readonly { id: ArtId; shot: keyof typeof POSE_BOXES }[] = [
-  { id: TURNING, shot: 'office' },
-  ...OPENING.flatMap(({ pose, shot }) => (pose && shot !== 'guide' ? [{ id: pose, shot }] : [])),
+export const OPENING_POSES: readonly { id: ArtId; shot: keyof typeof POSE_BOXES; box: Rect }[] = [
+  { id: TURNING, shot: 'office', box: POSE_BOXES.office },
+  ...OPENING.flatMap(({ pose, shot }) =>
+    pose && shot !== 'guide'
+      ? [{ id: pose, shot, box: pose === ABOARD ? DOORWAY : POSE_BOXES[shot] }]
+      : [],
+  ),
 ]
 
 /**

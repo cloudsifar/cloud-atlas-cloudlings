@@ -3323,52 +3323,70 @@
       "anchor": [0, 0],
       "group": "The opening",
       "priority": 2,
-      "description": "A small English airfield on a grey morning, the sky all cloud. Nobody there, and no plane. A stand-in, put together from his other art, until Simon's painting comes."
+      "description": "A private airfield in England under eight oktas of cloud, wet with drizzle, with nothing on it: the jet and the professor are laid over it. Simon's painting of 31 December 2026 (ADR 0077)."
     },
-    "ui.opening.plane-waiting": {
-      "file": "opening-plane-waiting.webp",
-      "width": 640,
-      "height": 270,
+    "ui.opening.jet-open": {
+      "file": "opening-jet-open.webp",
+      "width": 1220,
+      "height": 440,
       "anchor": [0, 0],
       "group": "The opening",
       "priority": 2,
-      "description": "The plane on the runway, the professor's seat empty. Nose to the right; turned round in the opening. A stand-in, put together from his other art, until Simon's painting comes."
+      "description": "The jet on the tarmac, facing west, its door open and its steps down. Cut from the field. Simon's painting of 31 December 2026 (ADR 0077)."
     },
-    "ui.opening.plane": {
-      "file": "opening-plane.webp",
-      "width": 640,
-      "height": 270,
+    "ui.opening.jet-ground": {
+      "file": "opening-jet-ground.webp",
+      "width": 1220,
+      "height": 170,
       "anchor": [0, 0],
       "group": "The opening",
       "priority": 2,
-      "description": "The plane with the professor aboard: Simon's painting for the flights, large. The same box as plane-waiting."
+      "description": "The jet's shadow, and what the wet tarmac shows of it, with soft edges. Simon's painting of 31 December 2026 (ADR 0077)."
+    },
+    "ui.opening.rain": {
+      "file": "opening-rain.webp",
+      "width": 360,
+      "height": 360,
+      "anchor": [0, 0],
+      "group": "The opening",
+      "priority": 2,
+      "description": "A tile of drizzle, to fall over the airfield. Drawn by a script."
+    },
+    "ui.opening.jet": {
+      "file": "opening-jet.webp",
+      "width": 1220,
+      "height": 440,
+      "anchor": [0, 0],
+      "group": "The opening",
+      "priority": 2,
+      "description": "The jet with its door shut and the professor at its first window: his own face, from the close-up at his desk. The same box as ui.opening.jet-open. Simon's painting of 31 December 2026 (ADR 0077)."
     },
     "ui.opening.oktas-drizzle": {
       "file": "opening-oktas-drizzle.webp",
-      "width": 250,
-      "height": 330,
-      "anchor": [0.5, 1],
+      "width": 220,
+      "height": 420,
+      "anchor": [0, 0],
       "group": "The opening",
       "priority": 2,
-      "description": "Professor Oktas on his feet at the airfield, looking up at the drizzle, a palm held out. A stand-in, put together from his other art, until Simon's painting comes."
+      "description": "Professor Oktas on the tarmac, a palm out to feel the drizzle, looking up at the sky. Simon's painting of 31 December 2026 (ADR 0077)."
     },
     "ui.opening.oktas-explaining": {
       "file": "opening-oktas-explaining.webp",
-      "width": 250,
-      "height": 330,
-      "anchor": [0.5, 1],
+      "width": 220,
+      "height": 420,
+      "anchor": [0, 0],
       "group": "The opening",
       "priority": 2,
-      "description": "Professor Oktas on his feet at the airfield, a finger raised, his bag at his feet. A stand-in, put together from his other art, until Simon's painting comes."
+      "description": "Professor Oktas on the tarmac, explaining, pointing away to the west. Simon's painting of 31 December 2026 (ADR 0077)."
     },
     "ui.opening.oktas-aboard": {
       "file": "opening-oktas-aboard.webp",
-      "width": 250,
-      "height": 330,
-      "anchor": [0.5, 1],
+      "width": 180,
+      "height": 250,
+      "anchor": [0, 0],
       "group": "The opening",
       "priority": 2,
-      "description": "Professor Oktas on his feet at the airfield, showing us to the plane, on his right. A stand-in, put together from his other art, until Simon's painting comes."
+      "description": "Professor Oktas in the doorway of the jet, behind its handrails, asking us aboard: the same figure as oktas-explaining, small. Simon's painting of 31 December 2026 (ADR 0077)."
     },
     "segue.world-map": {
       "file": "world-map.webp",
@@ -3381,12 +3399,12 @@
     },
     "segue.plane": {
       "file": "plane.webp",
-      "width": 190,
-      "height": 81,
+      "width": 180,
+      "height": 50,
       "anchor": [0.5, 0.5],
       "group": "Between Regions",
       "priority": 2,
-      "description": "The plane, nose to the right, with a Cloudling engineer and the professor at its windows. It turns along the route and is mirrored when it flies west. A strip of frames may turn its propeller."
+      "description": "The private jet, nose to the right, with the professor at a window. It turns along the route and is mirrored when it flies west. Simon's painting of 31 December 2026, with the professor's own face put at the window (ADR 0077)."
     },
     "ui.link-preview": {
       "file": null,

@@ -77,6 +77,13 @@ And, having agreed five changes to it:
     it's more of a private jet than the current illustration." So he is painting
     a jet for the flights and the airfield. The professor in his cloud is cut from three paintings of the opening. A jet has no propeller to mind.
 
+14. **The jet is laid over an empty field** (31 December). Simon painted the airfield four times: twice with Professor
+    Oktas on the tarmac, once with the jet shut, and once with nothing there. So the jet, its shadow and the professor
+    are cut out and laid over the last. Gemini wouldn't put the right man at the window, so the face there is his own,
+    from the close-up at his desk. For "In you get, and mind your head!" he stands in the doorway, at the top of the
+    steps. Then the door shuts, the jet taxies off, and it takes off along the runway beyond the grass: it is too long
+    for its take-off to be seen close to.
+
 **What he says about AWS.** "Some services belong to the whole world, not to one Region, and many of them are run
 from there": the control planes of IAM, Route 53 and CloudFront are in us-east-1
 ([AWS](https://docs.aws.amazon.com/whitepapers/latest/aws-fault-isolation-boundaries/global-services.html)). It is
@@ -85,10 +92,8 @@ covered by cloud, so eight are an overcast sky, and his name.
 
 **Consequences.**
 
-- **The office, the close-up, the open guide and the rack are Simon's.** The scene at the airfield is a stand-in put
-  together from his other art, but for the plane with him aboard. The paintings to replace it, and what each is for,
-  are in PROGRESS.md. `CLOCK_FACE`, `CITY_SCREENS` and `RACK_SCREENS` in `src/game/opening.ts` are where the clock and
-  the screens are in his paintings.
+- **All of the paintings are Simon's.** `CLOCK_FACE`, `CITY_SCREENS`, `RACK_SCREENS`, `JET_BOX` and `DOORWAY` in
+  `src/game/opening.ts` are where things are in them.
 - With reduced motion each change is a cut, his list of services is there at once, and the plane is simply gone.
 - Phones still get the message about a larger screen, as before.
 - Tests: `tests/game/opening.test.ts`. Played in headless Chromium, by mouse and by keyboard, slowly and
