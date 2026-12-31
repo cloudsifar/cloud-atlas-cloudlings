@@ -1,12 +1,13 @@
 // Entry point: fits the 1280×720 stage to the window and moves between screens.
 
 import './ui/styles.css'
-import { loadArt, STAGE, unlockAudio } from './game'
+import { forgetTours, loadArt, STAGE, unlockAudio } from './game'
 import { LEVELS, type Level } from './levels'
 import { mountGameScreen, type GameScreen } from './ui/gameScreen'
 import { h, installPlaceLetters } from './ui/dom'
+import { mountOpening } from './ui/opening'
 import { mountMenu, mountStartScreen } from './ui/screens'
-import { playLevelChange } from './ui/transition'
+import { FLIGHT_FADE_MS, playLevelChange } from './ui/transition'
 
 const app = document.getElementById('app')
 if (!app) throw new Error('index.html is missing #app')
@@ -69,7 +70,7 @@ function resumeGame(): void {
   game.screen.setActive(true)
 }
 
-function showLevel(level: Level, guidedRun: boolean): void {
+function showLevel(level: Level, guidedRun: boolean, flownIn = false): void {
   useLayers()
   endGame()
   menuLayer.hidden = true
@@ -79,25 +80,35 @@ function showLevel(level: Level, guidedRun: boolean): void {
   const next = LEVELS.find((candidate) => candidate.id === level.id + 1)
   game = {
     level,
-    screen: mountGameScreen(gameLayer, level, {
-      toMenu: showMenu,
-      toNextLevel: next ? () => changeLevel(next, guidedRun, true, level) : null,
-    }),
+    screen: mountGameScreen(
+      gameLayer,
+      level,
+      {
+        toMenu: showMenu,
+        toNextLevel: next ? () => changeLevel(next, guidedRun, true, level) : null,
+      },
+      flownIn,
+    ),
   }
 }
 
 /**
  * Starts a level with its title card (ADR 0010). From "Next level" the old sky dissolves
  * into pixels first, and into a new Region the plane flies there (`from`, the level left);
- * from the menu the new level starts at the title.
+ * from the menu the new level starts at the title. From the opening it flies in from home.
  */
-function changeLevel(level: Level, guidedRun: boolean, dissolve: boolean, from?: Level): void {
+function changeLevel(
+  level: Level,
+  guidedRun: boolean,
+  dissolve: boolean,
+  from?: Level | 'home',
+): void {
   useLayers()
   void playLevelChange(
     stage,
     gameLayer,
     level,
-    () => showLevel(level, guidedRun),
+    () => showLevel(level, guidedRun, from === 'home'),
     dissolve,
     from,
   ).then((played) => {
@@ -106,9 +117,36 @@ function changeLevel(level: Level, guidedRun: boolean, dissolve: boolean, from?:
   })
 }
 
+/**
+ * Professor Oktas in his office, and off to the airfield (ADR 0077): every time the player
+ * presses Start. Watched to the end, it flies them to Level 1 and its tour; skipped, it leaves
+ * them at the menu.
+ */
+function showOpening(): void {
+  useLayers()
+  gameLayer.hidden = true
+  menuLayer.hidden = true
+  stage.className = 'stage on-opening'
+  const opening = mountOpening(stage, {
+    onSkip() {
+      opening.destroy()
+      showMenu()
+    },
+    onEnd() {
+      const first = LEVELS[0]
+      if (!first) return
+      // From the beginning means all of it: the tour, and his welcome to each Region after.
+      forgetTours()
+      changeLevel(first, true, false, 'home')
+      // Behind the map as it comes up.
+      window.setTimeout(() => opening.destroy(), FLIGHT_FADE_MS + 100)
+    },
+  })
+}
+
 function showStart(): void {
   stage.className = 'stage on-start'
-  mountStartScreen(stage, () => {
+  const enter = (open: () => void) => () => {
     // The player's first click: audio may begin from here on.
     unlockAudio()
     if (window.innerWidth < 768) {
@@ -126,8 +164,9 @@ function showStart(): void {
       )
       return
     }
-    showMenu()
-  })
+    open()
+  }
+  mountStartScreen(stage, { start: enter(showOpening), carryOn: enter(showMenu) })
 }
 
 showStart()

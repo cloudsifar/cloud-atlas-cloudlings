@@ -447,6 +447,11 @@ export type TourStop = { says: string; light: string[]; pose?: TourPose }
 export type Tour = {
   /** In the middle of the dark screen, one after another, as the level opens. */
   opening: TourStop[]
+  /**
+   * What he says first instead, to a player who has just flown in with him (ADR 0077): they
+   * have met.
+   */
+  arrival?: TourStop
   /** Then up in the high band, one for each of the narrator's steps, from the first. */
   steps: (TourStop & { step: string })[]
   /** His goodbye, at the step after those: then he dissolves, and the lights come up. */

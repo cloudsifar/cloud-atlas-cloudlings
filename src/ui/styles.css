@@ -1242,9 +1242,42 @@ h2.retro-heading {
 .start-overlay.with-key-art .start-button {
   position: absolute;
   left: 640px;
-  top: 652px;
+  top: 645px;
   transform: translateX(-50%);
   margin: 0;
+}
+/* Beside Start, for a player who has been here before: a word to click (ADR 0077). */
+.start-overlay .continue {
+  font-family: var(--retro-font);
+  font-size: 15px;
+  color: #fff;
+  text-decoration: none;
+  text-shadow:
+    0 0 3px #2b2430,
+    0 2px 0 #2b2430,
+    1px 1px 6px #2b2430;
+}
+.start-overlay .continue:hover,
+.start-overlay .continue:focus-visible {
+  outline: none;
+  text-decoration: underline;
+  text-underline-offset: 6px;
+}
+.start-overlay.with-key-art .continue {
+  position: absolute;
+  left: 742px;
+  top: 664px;
+}
+.independent {
+  position: absolute;
+  inset: auto 0 0;
+  margin: 0;
+  padding: 1px 12px;
+  text-align: center;
+  font-size: 11px;
+  line-height: 13px;
+  color: var(--ink);
+  background: rgba(255, 253, 246, 0.72);
 }
 .start-button {
   font-size: 30px !important;
@@ -2101,6 +2134,221 @@ h2.retro-heading {
   line-height: 14px;
   text-align: center;
   color: var(--ink-soft);
+}
+
+/* ---- the opening (ADR 0077) ------------------------------------------------ */
+
+/* Over the whole stage, under the map that ends it. Click anywhere to go on. */
+.opening {
+  position: absolute;
+  inset: 0;
+  z-index: 55;
+  overflow: hidden;
+  background: #0d0a12;
+  cursor: pointer;
+}
+.opening-shot {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 380ms ease;
+}
+.opening-shot.up {
+  opacity: 1;
+}
+/* A painting the size of the stage, moved and enlarged as the camera would see it. */
+.opening-camera {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1280px;
+  height: 720px;
+  transform-origin: 0 0;
+  transition: transform 1500ms cubic-bezier(0.45, 0, 0.2, 1);
+}
+.opening-camera > .painting {
+  position: absolute;
+  inset: 0;
+  background: center / cover no-repeat;
+}
+/* His screens: the weather, until he speaks of the cities. */
+.opening-screen {
+  position: absolute;
+  overflow: hidden;
+  background: linear-gradient(#7fb2dc, #cfe4f2);
+}
+.opening-screen .weather {
+  position: absolute;
+  inset: 14px 0 14px;
+  background: var(--art-ui-opening-weather, none) center / contain no-repeat;
+  animation: opening-weather 21s linear var(--since, 0s) infinite;
+}
+@keyframes opening-weather {
+  from {
+    translate: -110% 0;
+  }
+  to {
+    translate: 110% 0;
+  }
+}
+.opening-screen .city {
+  position: absolute;
+  inset: 0;
+  background: center / cover no-repeat;
+  opacity: 0;
+  transition: opacity 500ms ease;
+}
+.opening-screen p {
+  position: absolute;
+  inset: auto 0 0;
+  margin: 0;
+  padding: 2px 0;
+  text-align: center;
+  font-family: var(--caption-font);
+  font-size: 11px;
+  font-weight: 700;
+  color: #fff;
+  background: rgba(16, 14, 38, 0.62);
+  opacity: 0;
+  transition: opacity 500ms ease;
+}
+.opening-screen.lit .city,
+.opening-screen.lit p {
+  opacity: 1;
+}
+/* Him: every pose is there, and one of them is up. He settles into each as he takes it. */
+.opening-pose {
+  position: absolute;
+  background: center bottom / contain no-repeat;
+  opacity: 0;
+}
+.opening-pose.up {
+  opacity: 1;
+  animation: opening-settle 260ms ease-out;
+}
+.opening-pose.seated {
+  left: 420px;
+  top: 220px;
+  width: 440px;
+  height: 320px;
+}
+.opening-pose.standing {
+  left: 868px;
+  top: 244px;
+  width: 250px;
+  height: 330px;
+}
+@keyframes opening-settle {
+  from {
+    translate: 0 5px;
+  }
+}
+/* The plane, turned to face west. Its wheels are on the runway until they leave it. */
+.opening-plane {
+  position: absolute;
+  left: 160px;
+  top: 292px;
+  width: 640px;
+  height: 270px;
+  transform-origin: 60% 80%;
+}
+.opening-plane > div {
+  position: absolute;
+  inset: 0;
+  scale: -1 1;
+  background: center / contain no-repeat;
+}
+.opening-plane .boarded {
+  opacity: 0;
+}
+.opening-plane.aboard .boarded {
+  opacity: 1;
+}
+.opening-plane.aboard .waiting {
+  opacity: 0;
+}
+.opening-plane.taking-off {
+  animation: opening-take-off 3000ms cubic-bezier(0.45, 0, 0.8, 0.75) forwards;
+}
+@keyframes opening-take-off {
+  0% {
+    transform: none;
+  }
+  45% {
+    transform: translate(-110px, 0);
+  }
+  62% {
+    transform: translate(-260px, -34px) rotate(8deg);
+  }
+  100% {
+    transform: translate(-960px, -440px) rotate(15deg);
+  }
+}
+.opening-black {
+  position: absolute;
+  inset: 0;
+  background: #0d0a12;
+  transition: opacity 700ms ease;
+}
+.opening-black.gone {
+  opacity: 0;
+  pointer-events: none;
+}
+/* His words, underneath him. */
+.opening-panel {
+  position: absolute;
+  left: 140px;
+  bottom: 18px;
+  width: 1000px;
+  background: var(--paper);
+  border: 1.6px solid var(--ink);
+  border-radius: 18px;
+  box-shadow: 5px 5px 0 rgba(16, 14, 38, 0.35);
+  font-family: var(--caption-font);
+  transition: opacity 300ms ease;
+}
+.opening-panel.away {
+  opacity: 0;
+  visibility: hidden;
+}
+.opening-name {
+  margin: 0;
+  padding: 4px 18px;
+  font-size: 13px;
+  font-weight: 700;
+  background: var(--fill);
+  border-bottom: 1px solid var(--ink);
+  border-radius: 16.4px 16.4px 0 0;
+}
+.opening-says {
+  display: flex;
+  align-items: flex-end;
+  gap: 18px;
+  min-height: 62px;
+  padding: 10px 16px 13px 18px;
+}
+.opening-words {
+  flex: 1;
+  align-self: center;
+  margin: 0;
+  font-size: 19px;
+  line-height: 26px;
+}
+.opening-words.new {
+  animation: tour-arrive 320ms ease-out;
+}
+.opening-says button {
+  flex: none;
+}
+.opening-skip {
+  position: absolute;
+  right: 18px;
+  bottom: 18px;
+}
+.opening.still,
+.opening.still * {
+  animation: none !important;
+  transition: none !important;
 }
 
 /* ---- between levels (ADR 0010) ------------------------------------------- */

@@ -763,6 +763,8 @@ Level 1 only (ADR 0072). `tour` is what Professor Oktas says, large, over a dark
 
 - `opening`: his stops in the middle of the screen, one after another. The player can only answer
   him, or skip the tour.
+- `arrival`: optional. Said instead of the first of those to a player who has just flown in with him from the
+  opening, and has met him already (ADR 0077).
 - `steps`: one for each of the narrator's steps, from the first, missing none. He hovers in the high
   band and says how to do what the banner asks. `farewell` belongs to the step after the last of them.
 - `light`: what is lit. `tray`, `objectives`, `stars`, `buttons`, `banner`, `vpc`, `cloudlings`,

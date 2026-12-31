@@ -10,6 +10,7 @@ import {
   drawKite,
   drawString,
   forgetTours,
+  hasProgress,
   loadSavedData,
   playSound,
   prefersReducedMotion,
@@ -70,7 +71,15 @@ function drawPlaceholderKeyArt(canvas: HTMLCanvasElement, skyOnly: boolean): voi
   context.fillText('Placeholder key art', 24, STAGE.height - 22)
 }
 
-export function mountStartScreen(root: HTMLElement, onStart: () => void): void {
+/** What the start screen and About say of whose the game is. */
+const INDEPENDENT =
+  'An independent learning game, not affiliated with or endorsed by Amazon Web Services. AWS is a trademark of Amazon.com, Inc. or its affiliates.'
+
+export function mountStartScreen(
+  root: HTMLElement,
+  /** Start plays the opening, always; `carryOn` goes to the menu, for a player with progress. */
+  actions: { start(): void; carryOn(): void },
+): void {
   // The final key art (ui.start-key-art) is one picture with the title and the credit
   // painted in. Named in the manifest, it shows over a plain sky once it has loaded (a
   // CSS background from loadArt's --art-ui-start-key-art), the heading stays in the page
@@ -80,7 +89,11 @@ export function mountStartScreen(root: HTMLElement, onStart: () => void): void {
   const art = h('canvas', { class: 'key-art', attrs: { 'aria-hidden': 'true' } })
   drawPlaceholderKeyArt(art, keyArt)
   const picture = h('div', { class: 'key-art-picture', attrs: { 'aria-hidden': 'true' } })
-  const start = button('Start', onStart, 'start', 'primary start-button')
+  const start = button('Start', actions.start, 'start', 'primary start-button')
+  // A word to click and not a second button (Simon, 31 December 2026).
+  const carryOn = hasProgress()
+    ? button('continue...', actions.carryOn, 'continue', 'link continue')
+    : null
   root.replaceChildren(
     art,
     picture,
@@ -89,9 +102,11 @@ export function mountStartScreen(root: HTMLElement, onStart: () => void): void {
       { class: keyArt ? 'start-overlay with-key-art' : 'start-overlay' },
       h('h1', { class: 'title-logo', textContent: 'Cloudlings' }),
       start,
+      carryOn,
     ),
+    h('p', { class: 'independent', textContent: INDEPENDENT }),
   )
-  start.focus()
+  ;(carryOn ?? start).focus()
 }
 
 export type MenuActions = {
@@ -255,6 +270,7 @@ export function mountMenu(root: HTMLElement, actions: MenuActions): void {
           textContent:
             'Chimes, bells, glass, woodwind and brass are played on recordings by Versilian Studios: VCSL and VSCO 2 Community Edition, both CC0.',
         }),
+        h('p', { textContent: INDEPENDENT }),
         h(
           'p',
           null,

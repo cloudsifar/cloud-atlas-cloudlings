@@ -12,8 +12,10 @@ import {
   FLIGHT_MS,
   FLIGHT_STILL_MS,
   flightBetween,
+  nameOf,
   playSound,
   prefersReducedMotion,
+  type Departure,
 } from '../game'
 import { REGION_NAMES, type Level } from '../levels'
 import { h, wearRegion } from './dom'
@@ -126,14 +128,14 @@ const wait = (ms: number): Promise<void> => new Promise((resolve) => window.setT
 let busy = false
 
 /** How long the map takes to fade out into the new level's title. */
-const FLIGHT_FADE_MS = 500
+export const FLIGHT_FADE_MS = 500
 
 /**
  * The flight from one Region to the next (src/game/segue.ts), over everything on the
  * stage. It resolves when the plane has landed, or at once when the player clicks or
  * presses a key. With reduced motion it's a still title card for a moment.
  */
-function playFlight(stage: HTMLElement, from: Level, to: Level): Promise<HTMLElement> {
+function playFlight(stage: HTMLElement, from: Departure, to: Level): Promise<HTMLElement> {
   const canvas = h('canvas', { attrs: { width: '1280', height: '720', 'aria-hidden': 'true' } })
   const skip = h('p', { class: 'flight-skip', textContent: 'Click or press a key to skip' })
   const overlay = h(
@@ -143,7 +145,7 @@ function playFlight(stage: HTMLElement, from: Level, to: Level): Promise<HTMLEle
       attrs: {
         role: 'status',
         'aria-live': 'polite',
-        'aria-label': `Flying from ${REGION_NAMES[from.region]} to ${REGION_NAMES[to.region]}`,
+        'aria-label': `Flying from ${nameOf(from)} to ${REGION_NAMES[to.region]}`,
       },
     },
     canvas,
@@ -153,7 +155,7 @@ function playFlight(stage: HTMLElement, from: Level, to: Level): Promise<HTMLEle
   const context = canvas.getContext('2d')
   const still = prefersReducedMotion()
   const draw = (time: number): void => {
-    if (context) drawFlight(context, { from: from.region, to: to.region, time })
+    if (context) drawFlight(context, { from, to: to.region, time })
   }
   return new Promise((resolve) => {
     let done = false
@@ -190,7 +192,8 @@ function playFlight(stage: HTMLElement, from: Level, to: Level): Promise<HTMLEle
  * Plays the move into `level`. `swap` mounts the new level; it runs at the peak of the
  * transition, out of sight. `dissolve` is true when leaving a level with "Next level",
  * and `from` is the level being left: when it's in another Region, the plane flies there
- * first (Levels 3 to 4, 6 to 7, 9 to 10). Resolves to whether it played: not if another
+ * first (Levels 3 to 4, 6 to 7, 9 to 10). From `'home'` it always does: the opening's flight
+ * (ADR 0077). Resolves to whether it played: not if another
  * move is still under way.
  */
 export async function playLevelChange(
@@ -199,7 +202,7 @@ export async function playLevelChange(
   level: Level,
   swap: () => void,
   dissolve: boolean,
-  from?: Level,
+  from?: Level | 'home',
 ): Promise<boolean> {
   if (busy) return false
   busy = true
@@ -223,8 +226,9 @@ export async function playLevelChange(
       await animate(DISSOLVE_MS, (t) => setDissolve(target, easeIn(t)))
     }
     if (!still) setDissolve(target, 1)
+    const flies = from === 'home' || (dissolve && flightBetween(from, level))
     const flight =
-      dissolve && from && flightBetween(from, level) ? await playFlight(stage, from, level) : null
+      from && flies ? await playFlight(stage, from === 'home' ? from : from.region, level) : null
     swap()
     intro.classList.add('visible')
     if (flight) {

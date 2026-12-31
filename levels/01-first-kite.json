@@ -225,6 +225,10 @@
         "light": ["banner"]
       }
     ],
+    "arrival": {
+      "says": "Here we are, in N. Virginia, and it's good to be back on my cloud! This is an AWS Region, a part of the world where AWS keeps its data centres. We'll put an app on the internet from here. First, let me show you round the screen.",
+      "light": []
+    },
     "steps": [
       {
         "step": "welcome",

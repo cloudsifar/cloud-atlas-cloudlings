@@ -52,6 +52,6 @@
 - His three poses were cut again from Simon's sheets, large (`ui.guide.*`, 97 kB together).
 - The narrator goes back past window steps when something is taken away, as it does past building
   steps (ADR 0032): take the gateway out, and Level 1 asks for it again.
-- Not done: his single screen after Start, which comes next.
+- Not done: his single screen after Start, which comes next. (Done, as a scene: ADR 0077.)
 - Tests: `tests/game/tour.test.ts`. How it looks was checked in headless Chromium, from the first word
   to three stars, with the mouse and with the keyboard, and with reduced motion.

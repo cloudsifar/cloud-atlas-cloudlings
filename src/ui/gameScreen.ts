@@ -93,6 +93,8 @@ export function mountGameScreen(
   root: HTMLElement,
   level: Level,
   navigation: GameNavigation,
+  /** The player has just flown here with Professor Oktas (ADR 0077). */
+  flownIn = false,
 ): GameScreen {
   const store = createStore(level)
   // The level's region dresses its interface: tabs, card headers, buttons, shadows (ADR 0038).
@@ -154,7 +156,7 @@ export function mountGameScreen(
    * Where Professor Oktas has got to with his tour of the screen (Level 1, ADR 0072), or with
    * his welcome to a new Region (ADR 0076).
    */
-  let tour = tourFor(level, loadSavedData())
+  let tour = tourFor(level, loadSavedData(), flownIn)
   let active = true
   let previousPhase: GameState['phase'] = 'editing'
   /** Which go at the level the screen is showing (GameState.attempt). */

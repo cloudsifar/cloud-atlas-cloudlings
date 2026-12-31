@@ -12,9 +12,9 @@ import type { SavedData } from './storage'
 /** Where the tour has got to. */
 export type TourPlace =
   /** The level is still coming into view: he hasn't appeared yet. */
-  | { at: 'waiting' }
+  | { at: 'waiting'; flownIn: boolean }
   /** Going through his opening or his greeting, at this stop; the player can do nothing else. */
-  | { at: 'opening'; stop: number }
+  | { at: 'opening'; stop: number; flownIn: boolean }
   /** In the high band, beside the narrator's steps, which the player follows in the dark. */
   | { at: 'beside' }
   /** Over, skipped, or never due. */
@@ -32,22 +32,31 @@ export type TourView = {
   answer: string | null
 }
 
-/** Everything he says before the player can do anything: his tour's opening, or his greeting. */
-function openingOf(level: Level): TourStop[] {
-  return level.tour?.opening ?? level.greeting ?? []
+/**
+ * Everything he says before the player can do anything: his tour's opening, or his greeting. He
+ * doesn't introduce himself again to a player who has just flown in with him (ADR 0077).
+ */
+function openingOf(level: Level, flownIn: boolean): TourStop[] {
+  const { tour } = level
+  if (!tour) return level.greeting ?? []
+  return flownIn && tour.arrival ? [tour.arrival, ...tour.opening.slice(1)] : tour.opening
 }
 
 /** Where he starts: only in a level that has something for him to say, and only once. */
-export function tourFor(level: Level, saved: Pick<SavedData, 'seenTour' | 'greeted'>): TourPlace {
+export function tourFor(
+  level: Level,
+  saved: Pick<SavedData, 'seenTour' | 'greeted'>,
+  flownIn = false,
+): TourPlace {
   const due = level.tour
     ? !saved.seenTour
     : level.greeting !== undefined && !saved.greeted.includes(level.region)
-  return due ? { at: 'waiting' } : { at: 'over' }
+  return due ? { at: 'waiting', flownIn } : { at: 'over' }
 }
 
 /** The level has come into view. */
 export function tourOpens(place: TourPlace): TourPlace {
-  return place.at === 'waiting' ? { at: 'opening', stop: 0 } : place
+  return place.at === 'waiting' ? { at: 'opening', stop: 0, flownIn: place.flownIn } : place
 }
 
 /** The player has answered him: on to the next thing, and after his goodbye or greeting, over. */
@@ -55,7 +64,7 @@ export function tourAnswered(level: Level, place: TourPlace): TourPlace {
   if (place.at === 'beside') return { at: 'over' }
   if (place.at !== 'opening') return place
   const stop = place.stop + 1
-  if (stop < openingOf(level).length) return { at: 'opening', stop }
+  if (stop < openingOf(level, place.flownIn).length) return { ...place, stop }
   return level.tour ? { at: 'beside' } : { at: 'over' }
 }
 
@@ -69,7 +78,7 @@ export function tourAt(level: Level, place: TourPlace, narrationIndex: number): 
 export function tourView(level: Level, place: TourPlace, narrationIndex: number): TourView | null {
   const { tour } = level
   if (place.at === 'opening') {
-    const stops = openingOf(level)
+    const stops = openingOf(level, place.flownIn)
     const stop = stops[place.stop]
     if (!stop) return null
     const answer = place.stop === stops.length - 1 ? "Let's begin" : 'Next'

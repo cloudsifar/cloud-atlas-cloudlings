@@ -44,7 +44,7 @@ function answered(times: number): TourPlace {
 describe('the tour', () => {
   it('is Level 1’s, once: not for a player who has had it', () => {
     expect(LEVELS.filter((level) => level.tour).map((level) => level.id)).toEqual([1])
-    expect(tourFor(first, NEW)).toEqual({ at: 'waiting' })
+    expect(tourFor(first, NEW)).toEqual({ at: 'waiting', flownIn: false })
     expect(tourFor(first, SHOWN)).toEqual({ at: 'over' })
     expect(tourFor(LEVELS[1]!, NEW)).toEqual({ at: 'over' })
   })
@@ -74,6 +74,24 @@ describe('the tour', () => {
       'buttons',
       'banner',
     ])
+  })
+
+  it('doesn’t introduce him again to a player who has just flown in with him (ADR 0077)', () => {
+    let place = tourOpens(tourFor(first, NEW, true))
+    const shown = tour.opening.map(() => {
+      const view = tourView(first, place, 0)!
+      place = tourAnswered(first, place)
+      return view.stop
+    })
+    expect(shown).toEqual([tour.arrival, ...tour.opening.slice(1)])
+    expect(place).toEqual({ at: 'beside' })
+    expect(tour.opening[0]!.says).toContain("I'm Professor Oktas")
+    expect(tour.arrival!.says).not.toContain("I'm Professor Oktas")
+    // The same Region, and the same promise of what comes next.
+    for (const { says } of [tour.opening[0]!, tour.arrival!]) {
+      expect(says).toContain('N. Virginia')
+      expect(says).toMatch(/First, let me show you round the screen\.$/)
+    }
   })
 
   it('then keeps him above the player’s first steps, which move him on by themselves', () => {
@@ -116,7 +134,8 @@ describe('the tour', () => {
 
   it('fits his bubble: 230 characters in the middle, 150 in the high band', () => {
     // Measured in the browser: five lines of 15 pixels, and four of 13.
-    for (const { says } of tour.opening) expect(says.length, says).toBeLessThanOrEqual(230)
+    for (const { says } of [tour.arrival!, ...tour.opening])
+      expect(says.length, says).toBeLessThanOrEqual(230)
     for (const { says } of [...tour.steps, tour.farewell])
       expect(says.length, says).toBeLessThanOrEqual(150)
   })
@@ -155,7 +174,7 @@ describe('his welcome to a new Region', () => {
   it('goes through it in the high band, one answer at a time, and then he goes', () => {
     for (const level of greeted) {
       let place = tourFor(level, SHOWN)
-      expect(place).toEqual({ at: 'waiting' })
+      expect(place).toEqual({ at: 'waiting', flownIn: false })
       place = tourOpens(place)
       level.greeting!.forEach((stop, index) => {
         const last = index === level.greeting!.length - 1
@@ -178,9 +197,9 @@ describe('his welcome to a new Region', () => {
     rememberGreeting(frankfurt.region)
     expect(loadSavedData().greeted).toEqual([frankfurt.region])
     expect(tourFor(frankfurt, loadSavedData())).toEqual({ at: 'over' })
-    expect(tourFor(saoPaulo, loadSavedData())).toEqual({ at: 'waiting' })
+    expect(tourFor(saoPaulo, loadSavedData()).at).toBe('waiting')
     forgetTours()
-    expect(tourFor(frankfurt, loadSavedData())).toEqual({ at: 'waiting' })
+    expect(tourFor(frankfurt, loadSavedData()).at).toBe('waiting')
     rememberGreeting(frankfurt.region)
     resetProgress()
     expect(loadSavedData().greeted).toEqual([])

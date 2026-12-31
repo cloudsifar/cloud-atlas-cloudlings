@@ -518,6 +518,10 @@ Running log. Newest state first; updated at the end of every milestone.
 40. **The welcomes** (ADR 0076, 31 December 2026). Every stop of all three seen in headless Chromium, with the
     mouse and with Enter, skipped, not shown twice, and after the flight from Level 3 to Level 4. Not seen: the
     ones after the flights from Levels 6 and 9, which go the same way.
+41. **The opening** (ADR 0077, 31 December 2026). Played in headless Chromium from Start to Level 1, with stand-ins.
+    To see with Simon's paintings: that his chair doesn't jump from pose to pose, that the screens sit in their
+    frames, and that the office is sharp close up. Not seen: another browser, or how long it takes to come up on
+    a slow connection.
 
 ## Known issues
 
@@ -650,11 +654,26 @@ called Cloudspotter cards.
 band of a dark screen, before the first step of Levels 4, 7 and 10: the Region, what its three levels teach, what
 is new on the screen, more Cloudspotter cards, and what is going on. Once in each Region.
 
-**To do next session: one screen after Start (Simon, 25 December 2026).** "It will just be Oktas
-saying what the game is and the training for AWS Cloud Practitioner. The player clicks ok then they
-see the menu with all 12 levels. Level 1 provides the proper guidance on the UI." It is the
-introduction he described on 16 December, made shorter. To settle: whether it shows at every Start
-or only the first.
+**Built 31 December 2026, with stand-ins: the opening (ADR 0077).** Professor Oktas in his office, then at the
+airfield, then the flight to Level 1, at every Start. It takes the place of the one screen after Start that Simon
+wanted on 25 December. He is painting the pictures, and has the prompts. As each comes, in `verify-logs/`:
+
+| His file          | What it replaces                                                                            |
+| ----------------- | ------------------------------------------------------------------------------------------- |
+| `office£`         | `opening-office.webp`. Then set `CITY_SCREENS` and `DESK_Y` (`src/game/opening.ts`) from it |
+| `oktas-office-1£` | `opening-oktas-back`, `-turning` and `-welcome`, left to right                              |
+| `oktas-office-2£` | `opening-oktas-leaning`, `-point` and `-weighing`                                           |
+| `oktas-office-3£` | `opening-oktas-screens`, `-guide` and `-watch`                                              |
+| `guide-open£`     | `opening-guide-open.webp`                                                                   |
+| `airfield£`       | `opening-airfield.webp`                                                                     |
+| `plane-waiting£`  | `opening-plane-waiting.webp`, in the same box as `opening-plane.webp`                       |
+| `oktas-airfield£` | `opening-oktas-drizzle`, `-explaining` and `-aboard`                                        |
+
+All nine pictures of him in his chair share one box, his chair the same size in each, cut off at the desk's far edge.
+
+**To do: our levels against the exam guide (offered to Simon, 31 December 2026).** The CLF-C02 guide's four domains
+are cloud concepts, security, technology, and billing and support. The twelve levels haven't been compared with it
+line by line. Billing and support is likely to be the thinnest. For when he asks for it.
 
 **Done 29 December 2026: the attackers' fourth pose (ADR 0062's addendum).** Simon's four new sheets. A
 stopped attacker stamps three times and is left standing on both feet, still furious.
@@ -2174,3 +2193,7 @@ Two places where the brief's wording was made more exact:
 - **Session 5, continued: a welcome to each Region (31 December 2026, ADR 0076).** Professor Oktas opens Levels 4, 7
   and 10. Level 4's banner lost two steps to him and has ten. Simon's paintings for "Chaining security groups" and
   "Trusted Advisor" are in, with a line on each card about its picture. 1409 tests pass offline.
+- **Session 5, continued: the opening (31 December 2026, ADR 0077).** Twelve clicks with Professor Oktas, in his office
+  and at the airfield, and a flight from England into Level 1. "continue..." on the start screen for a player with
+  progress, and a line saying that the game is independent of AWS. The pictures are stand-ins until Simon's come.
+  1420 tests pass offline.

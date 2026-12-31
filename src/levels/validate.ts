@@ -1173,6 +1173,7 @@ function checkTour(level: Level, errors: string[]): void {
     return
   }
   const check = (stop: TourStop, where: string) => checkTourStop(level, stop, where, errors)
+  if (tour.arrival !== undefined) check(tour.arrival, 'tour.arrival')
   tour.opening.forEach((stop, index) => check(stop, `tour.opening[${index}]`))
   const stops = [...tour.steps, tour.farewell]
   stops.forEach((stop, index) => {

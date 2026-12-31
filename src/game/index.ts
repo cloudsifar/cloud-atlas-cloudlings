@@ -89,7 +89,10 @@ export {
   flightProgress,
   routeBetween,
   type FlightFrame,
+  nameOf,
+  type Departure,
 } from './segue'
+export * from './opening'
 export { levelDone } from './speech'
 export { earnedMore, lastWords, resultsToHand, standing as endingStanding } from './lastWords'
 export { soundOfCompletion } from './changeSounds'

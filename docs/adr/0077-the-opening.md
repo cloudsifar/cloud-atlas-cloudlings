@@ -1,0 +1,59 @@
+# 0077 — The opening: his office, the airfield, and the first flight
+
+**Context.** Start led straight to the menu. On 25 December 2026 Simon wanted one screen after it, with
+Professor Oktas saying what the game is. On 31 December that became a scene:
+
+> We fade in to Oktas in his office, a richly detailed rendering, a mixture of old fashioned wood
+> panelled Oxbridge Professor private tutor room, and a very modern and sophisticated setup with server
+> rack, home lab and multiscreens. […] we fade to black in the office and fade in to an airport runway
+> where Oktas is standing next to the plane. […] an animation taking the aircraft from the UK (where we
+> begin and meet Oktas) to Virginia. […] it plays every time the player presses start and can be skipped
+> by pressing a skip button in the bottom right of the screen. Skip just takes you to the main menu. If
+> you let the animation play out it will drop you in level 1 and replay the tutorial.
+
+And, having agreed five changes to it:
+
+> he should say "help to prepare you" and not "prepare you" Playing the game is not sufficient. […] the
+> beginning should be him sat in his swivel leather studded chair with his back to us, maybe looking at
+> screens so we only see his wild white hair over the top of the chair. Then he swivels and we see him at
+> his desk. […] The player clicks and he moves, with new text underneath him.
+
+**Decision.**
+
+1. **Twelve stops, a click each:** seven in his office, a close-up of his guide, one more in the office, and
+   three at the airfield. The camera, the turn of his chair, the cities on his screens and the take-off move by
+   themselves; his words wait for the player, who reads at their own pace. A click anywhere goes on, and so does
+   Enter.
+2. **It plays at every Start.** Skip, at the bottom right, and Escape go to the menu. Watched to the end, it flies
+   from England to N. Virginia on the map the other flights use, and into Level 1, whose tour plays again.
+   His welcomes to the other Regions are given again as well: it is the game from the beginning. Stars and cards
+   are kept.
+3. **"continue..."** beside Start, for a player with any progress, goes straight to the menu: a word to click and
+   not a button. It has the keyboard's focus, so Enter carries on.
+4. **He doesn't introduce himself twice.** A level's tour can have an `arrival`, said in place of its first stop to
+   a player who has just flown in.
+5. **The game says it is independent.** A line along the bottom of the start screen, and in About, says that it
+   isn't affiliated with or endorsed by AWS. So his speech needs no qualifications, but it promises only to "help
+   to prepare you".
+6. **Pictures and a stylesheet, no canvas.** Each place is one painting under a camera (`cameraView`), with
+   whatever moves laid over it: his poses, his four screens, the plane. They are `ui.opening.*` in the
+   manifest, and load with the rest of the interface.
+7. **His guide is open at blank pages.** The same painting is meant for the reward (`docs/LEVEL_PLANS.md`, "The
+   card book and the reward"), with its slots full: the story would end at the desk where it began.
+
+**What he says about AWS.** "Some services belong to the whole world, not to one Region, and many of them are run
+from there": the control planes of IAM, Route 53 and CloudFront are in us-east-1
+([AWS](https://docs.aws.amazon.com/whitepapers/latest/aws-fault-isolation-boundaries/global-services.html)). It is
+true of the ordinary AWS partition, and not of China's or the US government's. An okta is an eighth of the sky
+covered by cloud, so eight are an overcast sky, and his name.
+
+**Consequences.**
+
+- **The pictures are stand-ins** put together from Simon's other art, but for the cities, the weather and the
+  plane with him aboard. The paintings to replace them, and the prompts he has for them, are in PROGRESS.md.
+  `CITY_SCREENS` and `DESK_Y` in `src/game/opening.ts` are where the screens and the desk are in the office
+  painting, and must be set again for his.
+- With reduced motion each change is a cut, and the plane is simply gone.
+- Phones still get the message about a larger screen, as before.
+- Tests: `tests/game/opening.test.ts`. Played in headless Chromium, by mouse and by keyboard, slowly and
+  as fast as it goes, skipped both ways, and with reduced motion.

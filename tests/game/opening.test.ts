@@ -1,0 +1,141 @@
+// The opening (ADR 0077): Professor Oktas in his office and at the airfield, and the flight to
+// Level 1. Simon, 31 December 2026: "it plays every time the player presses start and can be
+// skipped by pressing a skip button in the bottom right of the screen". How it looks was checked in
+// the browser; what is said, shown and lit is checked here.
+
+import { existsSync, readFileSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+import { ART } from '../../src/game/art'
+import { STAGE } from '../../src/game/layout'
+import {
+  cameraView,
+  CITY_SCREENS,
+  DESK_Y,
+  OPENING,
+  OPENING_PLACES,
+  OPENING_POSES,
+  TURNING,
+  WIDE,
+} from '../../src/game/opening'
+import { HOME, nameOf, placeOf, pointOnRoute, routeBetween } from '../../src/game/segue'
+import { forgetTours, hasProgress, rememberTour, resetProgress } from '../../src/game/storage'
+import { LEVELS, REGION_NAMES } from '../../src/levels'
+
+const said = OPENING.map((stop) => stop.says).join(' ')
+
+describe('the opening', () => {
+  it('goes from his office to the airfield, once, by way of his guide', () => {
+    const places = OPENING.map((stop) => stop.shot)
+    expect(places.filter((place, index) => place !== places[index - 1])).toEqual([
+      'office',
+      'guide',
+      'office',
+      'airfield',
+    ])
+    expect(OPENING[0]!.pose).toBe('ui.opening.oktas-back')
+    expect(OPENING.find((stop) => stop.shot === 'guide')!.pose).toBeNull()
+  })
+
+  it('moves him with every click, and has him say something new', () => {
+    // "The player clicks and he moves, with new text underneath him."
+    OPENING.slice(1).forEach((stop, index) => expect(stop.pose).not.toBe(OPENING[index]!.pose))
+    expect(new Set(OPENING.map((stop) => stop.says)).size).toBe(OPENING.length)
+    const poses = OPENING.flatMap((stop) => (stop.pose ? [stop.pose] : []))
+    expect(new Set(poses).size).toBe(poses.length)
+    expect([...OPENING_POSES].sort()).toEqual([...poses, TURNING].sort())
+  })
+
+  it('offers to help the player prepare, and promises no more than that', () => {
+    // Simon: "I think he should say 'help to prepare you' and not 'prepare you'. Playing the
+    // game is not sufficient." And no formal enrolment.
+    expect(said).toContain('So you want to become a Cloud Practitioner, eh?')
+    expect(said).toContain('help to prepare you')
+    expect(said).not.toMatch(/enrol|certif|guarantee|pass the exam/i)
+    // What he thinks the game is good at teaching: "It works doesn't mean it's optimised".
+    expect(said).toMatch(/"It works" doesn't mean it's finished/)
+  })
+
+  it('names the four Regions in the order they are played, each on a screen of its own', () => {
+    const journey = [...new Set(LEVELS.map((level) => level.region))]
+    expect(CITY_SCREENS.map(({ region }) => region)).toEqual(journey)
+    const stop = OPENING.find((each) => each.cities)!
+    const named = journey.map((region) => stop.says.indexOf(REGION_NAMES[region]))
+    expect(Math.min(...named)).toBeGreaterThan(-1)
+    expect([...named].sort((a, b) => a - b)).toEqual(named)
+    for (const { screen } of CITY_SCREENS) {
+      expect(screen.x).toBeGreaterThanOrEqual(0)
+      expect(screen.x + screen.width).toBeLessThanOrEqual(STAGE.width)
+      expect(screen.y + screen.height).toBeLessThan(DESK_Y)
+      expect(screen.width / screen.height).toBeCloseTo(16 / 9, 1)
+      // The camera has all four in view when he shows them.
+      const { x, zoom } = cameraView(stop.camera)
+      expect(screen.x * zoom + x).toBeGreaterThan(0)
+      expect((screen.x + screen.width) * zoom + x).toBeLessThan(STAGE.width)
+    }
+  })
+
+  it('never shows the edge of a painting, and keeps the desk above his words', () => {
+    for (const { camera, shot } of [{ camera: WIDE, shot: 'office' }, ...OPENING]) {
+      const { x, y, zoom } = cameraView(camera)
+      expect(x).toBeLessThanOrEqual(0)
+      expect(y).toBeLessThanOrEqual(0)
+      expect(x + STAGE.width * zoom).toBeGreaterThanOrEqual(STAGE.width)
+      expect(y + STAGE.height * zoom).toBeGreaterThanOrEqual(STAGE.height)
+      // His words take the bottom 126 pixels at the most.
+      if (shot === 'office') expect(DESK_Y * zoom + y).toBeLessThan(STAGE.height - 126)
+    }
+  })
+
+  it('fits his words in their panel: two lines', () => {
+    // Measured in the browser: 178 letters take two lines of 19 pixels.
+    for (const { says } of OPENING) expect(says.length, says).toBeLessThanOrEqual(180)
+  })
+
+  it('has a picture for every place, pose and city', () => {
+    for (const id of [
+      ...Object.values(OPENING_PLACES),
+      ...OPENING_POSES,
+      ...CITY_SCREENS.map(({ art }) => art),
+    ]) {
+      expect(ART[id].file, id).not.toBeNull()
+      expect(existsSync(`public/art/${ART[id].file}`), id).toBe(true)
+    }
+    // The two planes change places as he climbs in, so they are drawn in the same box.
+    const box = (id: 'ui.opening.plane' | 'ui.opening.plane-waiting') => [
+      ART[id].width,
+      ART[id].height,
+    ]
+    expect(box('ui.opening.plane')).toEqual(box('ui.opening.plane-waiting'))
+  })
+})
+
+describe('the flight from home', () => {
+  it('leaves England and lands in N. Virginia, flying west', () => {
+    const route = routeBetween('home', 'us-east-1')
+    expect(pointOnRoute(route, 0)).toEqual(placeOf('home'))
+    expect(pointOnRoute(route, 1)).toEqual(placeOf('us-east-1'))
+    expect(route.end.x).toBeLessThan(route.start.x)
+    expect(nameOf('home')).toBe('England')
+    expect(nameOf('us-east-1')).toBe('N. Virginia')
+    // West of Frankfurt, a little to the north of it, on the painting as on the globe.
+    expect(HOME.painted.x).toBeLessThan(669)
+    expect(HOME.painted.y).toBeLessThan(237)
+  })
+})
+
+describe('the start screen', () => {
+  it('offers "continue..." only to a player who has been here before', () => {
+    resetProgress()
+    expect(hasProgress()).toBe(false)
+    rememberTour()
+    expect(hasProgress()).toBe(true)
+    forgetTours()
+    expect(hasProgress()).toBe(false)
+  })
+
+  it('says along the bottom that the game is independent of AWS, and so does About', () => {
+    const screens = readFileSync('src/ui/screens.ts', 'utf8')
+    expect(screens).toMatch(/not affiliated with or endorsed by Amazon Web Services/)
+    expect(screens.match(/textContent: INDEPENDENT/g)).toHaveLength(2)
+  })
+})

@@ -774,7 +774,8 @@ one at least.
   4. The finished book stays on the menu, and the sequence can be watched again from there.
 - It must be skippable, and with reduced motion the book simply arrives.
 - **Art it needs:** the field guide open at two blank pages, on which the game draws the slots, and Oktas holding
-  the book out. The closed book is already painted.
+  the book out. The closed book is already painted. The open one is being painted for the opening (ADR 0077), and
+  the reward could end at the same desk, with the pages full.
 - **To settle with him:** whether the book takes the place of the deck's screen from the first card (suggested), or
   appears only at the end; and what it is called in the game. "The Cloudspotter's Guide" is the title of a book
   published in 2006, so "Professor Oktas's field guide" is safer.

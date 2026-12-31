@@ -372,6 +372,33 @@ No code changes. If a picture fails to load, its placeholder is drawn instead.
 | `ui.guide.pointing` | 180 × 142 | 0.5, 1 | 1 |  | Professor Oktas on his tour, pointing up at the part of the screen he is talking about; turned round to point the other way. Simon's sheet of 24 December 2026, cut large. | `professor-guide-pointing.webp` |
 | `ui.guide.pleased` | 180 × 142 | 0.5, 1 | 1 |  | Professor Oktas on his tour, both thumbs up: something done well, and his goodbye. Simon's sheet of 24 December 2026, cut large. | `professor-guide-pleased.webp` |
 
+### The opening
+
+| Id | Size (px) | Anchor | Frames | Notes | Description | File |
+| --- | --- | --- | --- | --- | --- | --- |
+| `ui.opening.office` | 1280 × 720 | 0, 0 | 1 |  | Professor Oktas's office, with nobody in it: old oak and new servers, four screens switched off, his cloud tied to the coat stand (ADR 0077). A stand-in, put together from his other art, until Simon's painting comes. | `opening-office.webp` |
+| `ui.opening.oktas-back` | 440 × 320 | 0.5, 1 | 1 |  | Professor Oktas in his office, with his back to us, only his hair showing over his chair. In his chair, cut off level at the far edge of the desk. A stand-in, put together from his other art, until Simon's painting comes. | `opening-oktas-back.webp` |
+| `ui.opening.oktas-turning` | 440 × 320 | 0.5, 1 | 1 |  | Professor Oktas in his office, halfway round in his chair. In his chair, cut off level at the far edge of the desk. A stand-in, put together from his other art, until Simon's painting comes. | `opening-oktas-turning.webp` |
+| `ui.opening.oktas-welcome` | 440 × 320 | 0.5, 1 | 1 |  | Professor Oktas in his office, facing us, arms wide in welcome. In his chair, cut off level at the far edge of the desk. A stand-in, put together from his other art, until Simon's painting comes. | `opening-oktas-welcome.webp` |
+| `ui.opening.oktas-leaning` | 440 × 320 | 0.5, 1 | 1 |  | Professor Oktas in his office, leaning forward over his desk, fingers laced. In his chair, cut off level at the far edge of the desk. A stand-in, put together from his other art, until Simon's painting comes. | `opening-oktas-leaning.webp` |
+| `ui.opening.oktas-point` | 440 × 320 | 0.5, 1 | 1 |  | Professor Oktas in his office, a finger raised: an important point. In his chair, cut off level at the far edge of the desk. A stand-in, put together from his other art, until Simon's painting comes. | `opening-oktas-point.webp` |
+| `ui.opening.oktas-weighing` | 440 × 320 | 0.5, 1 | 1 |  | Professor Oktas in his office, weighing two things against each other in his hands. In his chair, cut off level at the far edge of the desk. A stand-in, put together from his other art, until Simon's painting comes. | `opening-oktas-weighing.webp` |
+| `ui.opening.oktas-screens` | 440 × 320 | 0.5, 1 | 1 |  | Professor Oktas in his office, an arm out to the screens behind him. In his chair, cut off level at the far edge of the desk. A stand-in, put together from his other art, until Simon's painting comes. | `opening-oktas-screens.webp` |
+| `ui.opening.oktas-guide` | 440 × 320 | 0.5, 1 | 1 |  | Professor Oktas in his office, hugging his field guide. In his chair, cut off level at the far edge of the desk. A stand-in, put together from his other art, until Simon's painting comes. | `opening-oktas-guide.webp` |
+| `ui.opening.oktas-watch` | 440 × 320 | 0.5, 1 | 1 |  | Professor Oktas in his office, shocked at the time on his watch. In his chair, cut off level at the far edge of the desk. A stand-in, put together from his other art, until Simon's painting comes. | `opening-oktas-watch.webp` |
+| `ui.opening.guide-open` | 1280 × 720 | 0, 0 | 1 |  | The Cloudspotter guide open on his desk at two blank pages, from straight above. For the reward as well, with its pages filled. A stand-in, put together from his other art, until Simon's painting comes. | `opening-guide-open.webp` |
+| `ui.opening.city-virginia` | 170 × 96 | 0, 0 | 1 |  | N. Virginia on one of the professor's screens, cut from Simon's painting of it. | `opening-city-virginia.webp` |
+| `ui.opening.city-frankfurt` | 170 × 96 | 0, 0 | 1 |  | Frankfurt on one of the professor's screens, cut from Simon's painting of it. | `opening-city-frankfurt.webp` |
+| `ui.opening.city-sao-paulo` | 170 × 96 | 0, 0 | 1 |  | São Paulo on one of the professor's screens, cut from Simon's painting of it. | `opening-city-sao-paulo.webp` |
+| `ui.opening.city-tokyo` | 170 × 96 | 0, 0 | 1 |  | Tokyo by night on one of the professor's screens, cut from Simon's painting of it. | `opening-city-tokyo.webp` |
+| `ui.opening.weather` | 170 × 96 | 0, 0 | 1 |  | A cloud going by on his screens: the weather he is watching when the player comes in. Cut from the cover of Simon's field guide. | `opening-weather.webp` |
+| `ui.opening.airfield` | 1280 × 720 | 0, 0 | 1 |  | A small English airfield on a grey morning, the sky all cloud. Nobody there, and no plane. A stand-in, put together from his other art, until Simon's painting comes. | `opening-airfield.webp` |
+| `ui.opening.plane-waiting` | 640 × 270 | 0, 0 | 1 |  | The plane on the runway, the professor's seat empty. Nose to the right; turned round in the opening. A stand-in, put together from his other art, until Simon's painting comes. | `opening-plane-waiting.webp` |
+| `ui.opening.plane` | 640 × 270 | 0, 0 | 1 |  | The plane with the professor aboard: Simon's painting for the flights, large. The same box as plane-waiting. | `opening-plane.webp` |
+| `ui.opening.oktas-drizzle` | 250 × 330 | 0.5, 1 | 1 |  | Professor Oktas on his feet at the airfield, looking up at the drizzle, a palm held out. A stand-in, put together from his other art, until Simon's painting comes. | `opening-oktas-drizzle.webp` |
+| `ui.opening.oktas-explaining` | 250 × 330 | 0.5, 1 | 1 |  | Professor Oktas on his feet at the airfield, a finger raised, his bag at his feet. A stand-in, put together from his other art, until Simon's painting comes. | `opening-oktas-explaining.webp` |
+| `ui.opening.oktas-aboard` | 250 × 330 | 0.5, 1 | 1 |  | Professor Oktas on his feet at the airfield, showing us to the plane, on his right. A stand-in, put together from his other art, until Simon's painting comes. | `opening-oktas-aboard.webp` |
+
 ### Between Regions
 
 | Id | Size (px) | Anchor | Frames | Notes | Description | File |

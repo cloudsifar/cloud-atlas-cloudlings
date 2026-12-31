@@ -106,6 +106,12 @@ export function collectCard(id: string): boolean {
   return true
 }
 
+/** Whether the player has been here before: the start screen offers to carry on (ADR 0077). */
+export function hasProgress(): boolean {
+  const { bestStars, seenTour, greeted, cards } = loadSavedData()
+  return seenTour || Object.keys(bestStars).length + greeted.length + cards.length > 0
+}
+
 export function resetProgress(): void {
   save({ ...loadSavedData(), bestStars: {}, seenTour: false, greeted: [], cards: [] })
 }

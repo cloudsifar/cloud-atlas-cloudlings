@@ -3145,6 +3145,204 @@
       "priority": 3,
       "description": "The start screen: one picture with the title and the credit painted in. The Start button sits in the middle, under the Cloudling's front shoe, covering its heel (its place follows the painting, in src/ui/styles.css). About 16:9, covering the 1280 × 720 stage; drawn at 2636 × 1472. Simon's watercolour version of the same picture (17 December 2026, ADR 0056), its figures where they were, so the Start button stays in place."
     },
+    "ui.opening.office": {
+      "file": "opening-office.webp",
+      "width": 1280,
+      "height": 720,
+      "anchor": [0, 0],
+      "group": "The opening",
+      "priority": 2,
+      "description": "Professor Oktas's office, with nobody in it: old oak and new servers, four screens switched off, his cloud tied to the coat stand (ADR 0077). A stand-in, put together from his other art, until Simon's painting comes."
+    },
+    "ui.opening.oktas-back": {
+      "file": "opening-oktas-back.webp",
+      "width": 440,
+      "height": 320,
+      "anchor": [0.5, 1],
+      "group": "The opening",
+      "priority": 2,
+      "description": "Professor Oktas in his office, with his back to us, only his hair showing over his chair. In his chair, cut off level at the far edge of the desk. A stand-in, put together from his other art, until Simon's painting comes."
+    },
+    "ui.opening.oktas-turning": {
+      "file": "opening-oktas-turning.webp",
+      "width": 440,
+      "height": 320,
+      "anchor": [0.5, 1],
+      "group": "The opening",
+      "priority": 2,
+      "description": "Professor Oktas in his office, halfway round in his chair. In his chair, cut off level at the far edge of the desk. A stand-in, put together from his other art, until Simon's painting comes."
+    },
+    "ui.opening.oktas-welcome": {
+      "file": "opening-oktas-welcome.webp",
+      "width": 440,
+      "height": 320,
+      "anchor": [0.5, 1],
+      "group": "The opening",
+      "priority": 2,
+      "description": "Professor Oktas in his office, facing us, arms wide in welcome. In his chair, cut off level at the far edge of the desk. A stand-in, put together from his other art, until Simon's painting comes."
+    },
+    "ui.opening.oktas-leaning": {
+      "file": "opening-oktas-leaning.webp",
+      "width": 440,
+      "height": 320,
+      "anchor": [0.5, 1],
+      "group": "The opening",
+      "priority": 2,
+      "description": "Professor Oktas in his office, leaning forward over his desk, fingers laced. In his chair, cut off level at the far edge of the desk. A stand-in, put together from his other art, until Simon's painting comes."
+    },
+    "ui.opening.oktas-point": {
+      "file": "opening-oktas-point.webp",
+      "width": 440,
+      "height": 320,
+      "anchor": [0.5, 1],
+      "group": "The opening",
+      "priority": 2,
+      "description": "Professor Oktas in his office, a finger raised: an important point. In his chair, cut off level at the far edge of the desk. A stand-in, put together from his other art, until Simon's painting comes."
+    },
+    "ui.opening.oktas-weighing": {
+      "file": "opening-oktas-weighing.webp",
+      "width": 440,
+      "height": 320,
+      "anchor": [0.5, 1],
+      "group": "The opening",
+      "priority": 2,
+      "description": "Professor Oktas in his office, weighing two things against each other in his hands. In his chair, cut off level at the far edge of the desk. A stand-in, put together from his other art, until Simon's painting comes."
+    },
+    "ui.opening.oktas-screens": {
+      "file": "opening-oktas-screens.webp",
+      "width": 440,
+      "height": 320,
+      "anchor": [0.5, 1],
+      "group": "The opening",
+      "priority": 2,
+      "description": "Professor Oktas in his office, an arm out to the screens behind him. In his chair, cut off level at the far edge of the desk. A stand-in, put together from his other art, until Simon's painting comes."
+    },
+    "ui.opening.oktas-guide": {
+      "file": "opening-oktas-guide.webp",
+      "width": 440,
+      "height": 320,
+      "anchor": [0.5, 1],
+      "group": "The opening",
+      "priority": 2,
+      "description": "Professor Oktas in his office, hugging his field guide. In his chair, cut off level at the far edge of the desk. A stand-in, put together from his other art, until Simon's painting comes."
+    },
+    "ui.opening.oktas-watch": {
+      "file": "opening-oktas-watch.webp",
+      "width": 440,
+      "height": 320,
+      "anchor": [0.5, 1],
+      "group": "The opening",
+      "priority": 2,
+      "description": "Professor Oktas in his office, shocked at the time on his watch. In his chair, cut off level at the far edge of the desk. A stand-in, put together from his other art, until Simon's painting comes."
+    },
+    "ui.opening.guide-open": {
+      "file": "opening-guide-open.webp",
+      "width": 1280,
+      "height": 720,
+      "anchor": [0, 0],
+      "group": "The opening",
+      "priority": 2,
+      "description": "The Cloudspotter guide open on his desk at two blank pages, from straight above. For the reward as well, with its pages filled. A stand-in, put together from his other art, until Simon's painting comes."
+    },
+    "ui.opening.city-virginia": {
+      "file": "opening-city-virginia.webp",
+      "width": 170,
+      "height": 96,
+      "anchor": [0, 0],
+      "group": "The opening",
+      "priority": 2,
+      "description": "N. Virginia on one of the professor's screens, cut from Simon's painting of it."
+    },
+    "ui.opening.city-frankfurt": {
+      "file": "opening-city-frankfurt.webp",
+      "width": 170,
+      "height": 96,
+      "anchor": [0, 0],
+      "group": "The opening",
+      "priority": 2,
+      "description": "Frankfurt on one of the professor's screens, cut from Simon's painting of it."
+    },
+    "ui.opening.city-sao-paulo": {
+      "file": "opening-city-sao-paulo.webp",
+      "width": 170,
+      "height": 96,
+      "anchor": [0, 0],
+      "group": "The opening",
+      "priority": 2,
+      "description": "São Paulo on one of the professor's screens, cut from Simon's painting of it."
+    },
+    "ui.opening.city-tokyo": {
+      "file": "opening-city-tokyo.webp",
+      "width": 170,
+      "height": 96,
+      "anchor": [0, 0],
+      "group": "The opening",
+      "priority": 2,
+      "description": "Tokyo by night on one of the professor's screens, cut from Simon's painting of it."
+    },
+    "ui.opening.weather": {
+      "file": "opening-weather.webp",
+      "width": 170,
+      "height": 96,
+      "anchor": [0, 0],
+      "group": "The opening",
+      "priority": 2,
+      "description": "A cloud going by on his screens: the weather he is watching when the player comes in. Cut from the cover of Simon's field guide."
+    },
+    "ui.opening.airfield": {
+      "file": "opening-airfield.webp",
+      "width": 1280,
+      "height": 720,
+      "anchor": [0, 0],
+      "group": "The opening",
+      "priority": 2,
+      "description": "A small English airfield on a grey morning, the sky all cloud. Nobody there, and no plane. A stand-in, put together from his other art, until Simon's painting comes."
+    },
+    "ui.opening.plane-waiting": {
+      "file": "opening-plane-waiting.webp",
+      "width": 640,
+      "height": 270,
+      "anchor": [0, 0],
+      "group": "The opening",
+      "priority": 2,
+      "description": "The plane on the runway, the professor's seat empty. Nose to the right; turned round in the opening. A stand-in, put together from his other art, until Simon's painting comes."
+    },
+    "ui.opening.plane": {
+      "file": "opening-plane.webp",
+      "width": 640,
+      "height": 270,
+      "anchor": [0, 0],
+      "group": "The opening",
+      "priority": 2,
+      "description": "The plane with the professor aboard: Simon's painting for the flights, large. The same box as plane-waiting."
+    },
+    "ui.opening.oktas-drizzle": {
+      "file": "opening-oktas-drizzle.webp",
+      "width": 250,
+      "height": 330,
+      "anchor": [0.5, 1],
+      "group": "The opening",
+      "priority": 2,
+      "description": "Professor Oktas on his feet at the airfield, looking up at the drizzle, a palm held out. A stand-in, put together from his other art, until Simon's painting comes."
+    },
+    "ui.opening.oktas-explaining": {
+      "file": "opening-oktas-explaining.webp",
+      "width": 250,
+      "height": 330,
+      "anchor": [0.5, 1],
+      "group": "The opening",
+      "priority": 2,
+      "description": "Professor Oktas on his feet at the airfield, a finger raised, his bag at his feet. A stand-in, put together from his other art, until Simon's painting comes."
+    },
+    "ui.opening.oktas-aboard": {
+      "file": "opening-oktas-aboard.webp",
+      "width": 250,
+      "height": 330,
+      "anchor": [0.5, 1],
+      "group": "The opening",
+      "priority": 2,
+      "description": "Professor Oktas on his feet at the airfield, showing us to the plane, on his right. A stand-in, put together from his other art, until Simon's painting comes."
+    },
     "segue.world-map": {
       "file": "world-map.webp",
       "width": 1280,
