@@ -275,7 +275,7 @@ export const OPENING: readonly OpeningStop[] = [
     shot: 'airfield',
     pose: 'ui.opening.oktas-aboard',
     camera: WIDE,
-    says: "So that's where your learning begins. In you get, and mind the propeller!",
+    says: "So that's where your learning begins. In you get, and mind your head!",
   },
 ]
 

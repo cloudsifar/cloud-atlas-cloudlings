@@ -659,12 +659,14 @@ airfield, then the flight to Level 1, at every Start. It takes the place of the 
 wanted on 25 December. His office, the close-up at his desk and his open guide are in. He has the prompts for
 the rest, which work the same way: each set is one whole painting, and edits of it. As they come, in `verify-logs/`:
 
-| His file                    | What it is for                                                                  |
-| --------------------------- | ------------------------------------------------------------------------------- |
-| `oktas-rack-1£`             | `opening-rack.webp`. Then set `CLOCK` from it: the game draws the clock's hands |
-| `oktas-rack-2£`, `-3£`      | `opening-oktas-dreaming`, `-alarmed`; `-musing` is then the painting itself     |
-| `airfield-1£`, `-2£`, `-3£` | `opening-oktas-drizzle`, `-explaining`, `-aboard`, and the plane                |
-| `airfield-empty£`           | `opening-airfield.webp`: what is left when the plane has gone                   |
+| His file                    | What it is for                                                                                      |
+| --------------------------- | --------------------------------------------------------------------------------------------------- |
+| `oktas-rack-1£`             | `opening-rack.webp`. Then set `CLOCK` from it: the game draws the clock's hands                     |
+| `oktas-rack-2£`, `-3£`      | `opening-oktas-dreaming`, `-alarmed`; `-musing` is then the painting itself                         |
+| `airfield-1£`, `-2£`, `-3£` | `opening-oktas-drizzle`, `-explaining`, `-aboard`, and the jet                                      |
+| `airfield-empty£`           | `opening-airfield.webp`: what is left when the jet has gone                                         |
+| `jet£`                      | `segue.plane` (190 × 81, nose to the right), and `ui.opening.plane`                                 |
+| `professor-cloud£`          | `ui.guide.*` and `ui.narrator.*`: idle, pointing and pleased, from left to right. ADR 0077, item 13 |
 
 A pose is what is different between two paintings of a set, cut out with soft edges, in its place's box
 (`POSE_BOXES`). A knotted cord on the coat stand in `office£` was painted out, and the moustache in `oktas-office-3£`.

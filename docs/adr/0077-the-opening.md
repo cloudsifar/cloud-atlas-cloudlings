@@ -70,6 +70,12 @@ And, having agreed five changes to it:
 12. **The screens are laid on the painted glass.** They are painted at an angle, so each picture is given the
     transform that takes its corners to the glass's (`ontoGlass`).
 
+13. **The more serious drawing is the game's from now on** (31 December, once the close-ups had come). Simon had
+    weighed a caricature of Professor Oktas in the levels against the more detailed man of the opening: "Yeah new Oktas
+    is better", and "tonally the more serious art works better, which is why I'm also going to redo the aircraft, so
+    it's more of a private jet than the current illustration." So he is painting the professor in his cloud again, and
+    a jet for the flights and the airfield. A jet has no propeller to mind.
+
 **What he says about AWS.** "Some services belong to the whole world, not to one Region, and many of them are run
 from there": the control planes of IAM, Route 53 and CloudFront are in us-east-1
 ([AWS](https://docs.aws.amazon.com/whitepapers/latest/aws-fault-isolation-boundaries/global-services.html)). It is
