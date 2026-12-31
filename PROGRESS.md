@@ -2203,3 +2203,5 @@ Two places where the brief's wording was made more exact:
 - **Session 5, continued: the jet and the airfield (31 December 2026, ADR 0077).** Simon's five paintings, which finish the
   opening. The professor asks us aboard from the doorway, the jet taxies off and takes off in the distance, and the same
   jet makes the flights between Regions. A finger that the first cut of him in his cloud had lost is back.
+- **Session 5, continued: hidden cards in the results (31 December 2026, ADR 0074).** "Cards from this level" gains each
+  hidden card as it is found. Simon had found four from the VPC card and seen none of them there. 1429 tests pass offline.

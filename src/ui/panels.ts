@@ -62,7 +62,7 @@ import {
 } from '../game'
 import {
   crowdInForce,
-  deckCard,
+  cardsFromLevel,
   hiddenIn,
   inTray,
   landedLabel,
@@ -1618,6 +1618,7 @@ export function renderResults(
   // The last flight that completed the level, though the sky may have changed since.
   if (!state.completed) return null
   const { run, scene } = state.completed
+  const found = loadSavedData().cards
   const star = (earned: boolean, label: string) =>
     h(
       'li',
@@ -1688,12 +1689,9 @@ export function renderResults(
       h(
         'div',
         { class: 'level-cards' },
-        ...state.level.factCards.map((id) => {
-          const card = deckCard(id)
-          return card
-            ? miniCard(card, loadSavedData().cards.includes(id), actions.openCard, true)
-            : null
-        }),
+        ...cardsFromLevel(state.level, found).map((card) =>
+          miniCard(card, found.includes(card.id), actions.openCard, true),
+        ),
       ),
       stillHidden(state.level.id),
       h(

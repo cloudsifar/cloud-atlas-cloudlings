@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { collectCard, loadSavedData, resetProgress } from '../../src/game/storage'
 import {
+  cardsFromLevel,
   cardsLinkedFrom,
   DECK,
   FACT_CARDS,
@@ -233,5 +234,46 @@ describe('the hidden cards', () => {
       'logCards[0].kiteId: there is no Cloudling "nobody"',
       'logCards[0].text: expected the words of the link',
     ])
+  })
+})
+
+describe("a level's results", () => {
+  const level = LEVELS.find((each) => each.id === 1)!
+  const shown = (found: string[]) => cardsFromLevel(level, found).map((card) => card.id)
+
+  it('show the cards it hands out, found or not', () => {
+    expect(shown([])).toEqual(level.factCards)
+    expect(shown([...level.factCards].reverse())).toEqual(level.factCards)
+  })
+
+  it('add each hidden card of the level as it is found, in that order', () => {
+    // Simon, 31 December 2026: "I actually found 4 hidden cards by tapping through all the linked
+    // cards under the VPC card, but it didn't add the graphic icons for the card."
+    const trail = ['vpc-peering', 'transit-gateway', 'site-to-site-vpn', 'direct-connect']
+    expect(
+      hiddenIn(1)
+        .map((card) => card.id)
+        .sort(),
+    ).toEqual([...trail].sort())
+    trail.forEach((_, count) =>
+      expect(shown(['vpc', ...trail.slice(0, count + 1)])).toEqual([
+        ...level.factCards,
+        ...trail.slice(0, count + 1),
+      ]),
+    )
+    // One hidden in another level isn't this one's to show.
+    const elsewhere = hiddenIn(2)[0]!.id
+    expect(shown([elsewhere])).toEqual(level.factCards)
+  })
+
+  it('can come to show every card that belongs to any level, once each', () => {
+    for (const each of LEVELS) {
+      const all = cardsFromLevel(
+        each,
+        DECK.map((card) => card.id),
+      ).map((card) => card.id)
+      expect(new Set(all).size, `Level ${each.id}`).toBe(all.length)
+      expect(all).toHaveLength(each.factCards.length + hiddenIn(each.id).length)
+    }
   })
 })

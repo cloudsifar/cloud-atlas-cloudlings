@@ -127,3 +127,19 @@ export function deckCard(id: string): DeckCard | undefined {
 export function hiddenIn(levelId: number): DeckCard[] {
   return DECK.filter((card) => card.hidden && card.level === levelId)
 }
+
+/**
+ * The cards a level's results show: those it hands to whoever finishes it, then the ones hidden in it
+ * that the player has found, in the order they were found. Simon, 31 December 2026: "Each time a card
+ * is found it should update the display of 'Cards from this level'".
+ */
+export function cardsFromLevel(
+  level: Pick<Level, 'id' | 'factCards'>,
+  found: readonly string[],
+): DeckCard[] {
+  const hidden = hiddenIn(level.id)
+  return [
+    ...level.factCards.flatMap((id) => deckCard(id) ?? []),
+    ...found.flatMap((id) => hidden.find((card) => card.id === id) ?? []),
+  ]
+}

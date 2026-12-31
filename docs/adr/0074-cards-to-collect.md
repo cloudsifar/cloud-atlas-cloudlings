@@ -81,7 +81,8 @@ Simon:
    turns for home without waiting for a thumbnail.)
 3. **Nothing hidden is needed to finish a level.** A link sits on words that would be there without it, or
    after the advice, never in place of it.
-4. **The results say how many cards the level still hides,** not where. The deck gives the clue.
+4. **The results say how many cards the level still hides,** not where. The deck gives the clue. One that is found
+   joins the cards the level offers, in the order they are found (`cardsFromLevel`, 31 December).
 5. **A hint stays on offer once the level is done.** A met objective used to lose its Hint button, which
    would have shut the card away from the players who had solved it best.
 6. **Every one can be reached whatever way a player gets there.** The aside is said on keeping building

@@ -22,6 +22,7 @@ export { LEVELS, FACT_CARDS, cloudAtlasPage, parseLevel, type FactCard } from '.
 export {
   cardsLinkedFrom,
   DECK,
+  cardsFromLevel,
   deckCard,
   hiddenIn,
   linkedCards,
