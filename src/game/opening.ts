@@ -27,7 +27,7 @@ export type OpeningStop = {
   turns?: true
   /** He lets his thoughts wander: his words come a few at a time, and the clock runs on. */
   daydream?: true
-  /** The clock strikes. */
+  /** The clock strikes, and his guide flies out of his hands. */
   strikes?: true
   /** His four screens light up, city by city. */
   cities?: true
@@ -62,7 +62,7 @@ export function clockHands({ hours, minutes }: { hours: number; minutes: number 
 export const POSE_BOXES: Record<Exclude<OpeningShot, 'guide'>, Rect> = {
   office: { x: 460, y: 220, width: 360, height: 420 },
   desk: { x: 270, y: 20, width: 730, height: 600 },
-  rack: { x: 600, y: 60, width: 480, height: 660 },
+  rack: { x: 570, y: 180, width: 460, height: 540 },
   airfield: { x: 868, y: 244, width: 250, height: 330 },
 }
 
@@ -283,7 +283,7 @@ export const OPENING: readonly OpeningStop[] = [
     // "He interrupts himself while listing services as he has just noticed the time."
     shot: 'rack',
     pose: 'ui.opening.oktas-alarmed',
-    camera: { x: 650, y: 288, zoom: 1.25 },
+    camera: { x: 660, y: 300, zoom: 1.2 },
     says: 'Goodness, is that the time? Our plane is waiting!',
     strikes: true,
   },

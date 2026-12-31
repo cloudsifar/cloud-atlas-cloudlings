@@ -51,7 +51,8 @@ And, having agreed five changes to it:
 
    So there is a third place, `rack`, between the guide and the airfield. The services come a few words at a time
    (`musings`) while the hands of the clock on the rack run from ten to nine round to ten, and the clock strikes
-   as he throws his hands up. A click while he is still listing interrupts him there. The game draws the hands, so
+   as he throws his hands up. His guide flies up out of his hands and falls
+   out of sight: in the painting it would have been behind his words. A click while he is still listing interrupts him there. The game draws the hands, so
    the painted clock has none. Every service he lists has a card and is in a level.
 
 9. **He says "North Virginia".** Simon: "In speech it's more natural." It is so in everything Oktas says. Labels, the

@@ -124,6 +124,8 @@ export function mountOpening(root: HTMLElement, actions: OpeningActions): { dest
     hands.minute.style.rotate = `${minute}deg`
   }
   cameras.get('rack')!.append(...rackScreens, clock)
+  /** His guide, as it flies out of his hands. */
+  const book = pictured('ui.opening.book', 'opening-book')
   cameras.get('office')!.append(...screens)
   cameras.get('desk')!.append(...nearScreens)
   cameras.get('airfield')!.append(plane)
@@ -136,6 +138,8 @@ export function mountOpening(root: HTMLElement, actions: OpeningActions): { dest
       width: `${width}px`,
       height: `${height}px`,
     })
+    // In front of him.
+    cameras.get('rack')!.append(book)
     cameras.get(shot)!.append(node)
     return { id, shot, node }
   })
@@ -255,6 +259,7 @@ export function mountOpening(root: HTMLElement, actions: OpeningActions): { dest
       // The clock runs on while he daydreams, and strikes as he looks round.
       clock.classList.toggle('running', stop.daydream === true)
       if (stop.shot === 'rack') tell(stop.daydream || stop.strikes ? CLOCK_AFTER : CLOCK_BEFORE)
+      book.classList.toggle('tossed', stop.strikes === true)
       if (stop.strikes) playSound('connected')
       // City by city as he names them, and there from then on.
       if (stop.cities)

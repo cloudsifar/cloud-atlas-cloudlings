@@ -2297,6 +2297,38 @@ h2.retro-heading {
 .opening-clock.running > div {
   transition: rotate 6s cubic-bezier(0.5, 0, 0.6, 1);
 }
+/* His guide, thrown up beside him as he sees the time, and falling out of sight. */
+.opening-book {
+  position: absolute;
+  left: 790px;
+  top: 430px;
+  width: 130px;
+  height: 172px;
+  background-size: 100% 100%;
+  visibility: hidden;
+}
+.opening-book.tossed {
+  animation: opening-toss 1.5s both;
+}
+@keyframes opening-toss {
+  0% {
+    visibility: visible;
+    transform: translate(0, 0) rotate(6deg);
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.45, 1);
+  }
+  48% {
+    transform: translate(48px, -372px) rotate(200deg);
+    animation-timing-function: cubic-bezier(0.55, 0, 0.8, 0.4);
+  }
+  99% {
+    visibility: visible;
+    transform: translate(110px, 330px) rotate(425deg);
+  }
+  100% {
+    visibility: hidden;
+    transform: translate(110px, 330px) rotate(425deg);
+  }
+}
 /* The plane, turned to face west. Its wheels are on the runway until they leave it. */
 .opening-plane {
   position: absolute;

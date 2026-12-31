@@ -660,7 +660,6 @@ the rest, which work the same way: each set is one whole painting, and edits of 
 
 | His file                    | What it is for                                                                                      |
 | --------------------------- | --------------------------------------------------------------------------------------------------- |
-| `oktas-rack-2£`, `-3£`      | `opening-oktas-dreaming`, `-alarmed`. Edits of `rack-frame£`. Empty until then                      |
 | `airfield-1£`, `-2£`, `-3£` | `opening-oktas-drizzle`, `-explaining`, `-aboard`, and the jet                                      |
 | `airfield-empty£`           | `opening-airfield.webp`: what is left when the jet has gone                                         |
 | `jet£`                      | `segue.plane` (190 × 81, nose to the right), and `ui.opening.plane`                                 |
@@ -2204,4 +2203,5 @@ Two places where the brief's wording was made more exact:
 - **Session 5, continued: the close-ups and the open guide (31 December 2026, ADR 0077).** Simon's six paintings. The camera
   goes in from the wide shot to the close-up without a jump. In the wide shot he now has the close-up's face.
 - **Session 5, continued: the server rack (31 December 2026, ADR 0077).** Simon's painting, cut to 16:9, with the game's own
-  hands on the clock on top of it, at the painted angle. The two screens in sight still show their cities.
+  hands on the clock on top of it, at the painted angle. The two screens in sight still show their cities. Dreamy and alarmed came the same
+  evening. His guide, which falls behind his words in the painting, is thrown in the air by the game instead.

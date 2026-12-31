@@ -226,6 +226,7 @@ describe('the opening', () => {
     for (const id of [
       ...Object.values(OPENING_PLACES),
       ...OPENING_POSES.map(({ id }) => id),
+      'ui.opening.book' as const,
       ...CITY_SCREENS.map(({ art }) => art),
     ]) {
       expect(ART[id].file, id).not.toBeNull()

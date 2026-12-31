@@ -3237,21 +3237,30 @@
     },
     "ui.opening.oktas-dreaming": {
       "file": "opening-oktas-dreaming.webp",
-      "width": 480,
-      "height": 660,
+      "width": 460,
+      "height": 540,
       "anchor": [0, 0],
       "group": "The opening",
       "priority": 2,
-      "description": "Professor Oktas leaning on his server rack, dreamy eyed, hugging his guide. To be laid over the painting of the rack. An empty picture until Simon's painting comes: he stays as he is in the painting of the rack."
+      "description": "Professor Oktas leaning on his server rack, dreamy eyed, hugging his guide. What is different in Simon's second painting of the rack, laid over the first, with soft edges."
     },
     "ui.opening.oktas-alarmed": {
       "file": "opening-oktas-alarmed.webp",
-      "width": 480,
-      "height": 660,
+      "width": 460,
+      "height": 540,
       "anchor": [0, 0],
       "group": "The opening",
       "priority": 2,
-      "description": "Professor Oktas by his server rack, his hands thrown in the air: he has seen the time. To be laid over the painting of the rack. An empty picture until Simon's painting comes: he stays as he is in the painting of the rack."
+      "description": "Professor Oktas by his server rack, his hands thrown in the air: he has seen the time. His guide, falling in the painting, is left out: the game throws it (ui.opening.book). What is different in Simon's third painting of the rack, laid over the first, with soft edges."
+    },
+    "ui.opening.book": {
+      "file": "opening-book.webp",
+      "width": 130,
+      "height": 172,
+      "anchor": [0, 0],
+      "group": "The opening",
+      "priority": 2,
+      "description": "Professor Oktas's guide, thrown in the air as he sees the time (ADR 0077). The same picture as ui.field-guide-book, larger."
     },
     "ui.opening.guide-open": {
       "file": "opening-guide-open.webp",
