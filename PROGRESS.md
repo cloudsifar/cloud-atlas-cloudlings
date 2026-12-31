@@ -662,7 +662,6 @@ the rest, which work the same way: each set is one whole painting, and edits of 
 
 | His file                              | What it is for                                                                         |
 | ------------------------------------- | -------------------------------------------------------------------------------------- |
-| `oktas-office-1£`, `-2£`, again       | Without the moustache that Gemini gave him: `opening-oktas-turning`, `-welcome`        |
 | `oktas-close-1£`                      | `opening-desk.webp`, the close-up. Then set its two screens' glass (`DESK_SCREENS`)    |
 | `oktas-close-2£`, `-3£`, `-4£`, `-5£` | `opening-oktas-leaning`, `-point`, `-weighing` and `-guide`. Empty pictures until then |
 | `guide-open£`                         | `opening-guide-open.webp`                                                              |
