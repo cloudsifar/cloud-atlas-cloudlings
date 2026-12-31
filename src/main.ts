@@ -101,7 +101,7 @@ function changeLevel(level: Level, guidedRun: boolean, dissolve: boolean, from?:
     dissolve,
     from,
   ).then((played) => {
-    // The level is in full view: Level 1's tour can begin (ADR 0072).
+    // The level is in full view: Professor Oktas can begin (ADRs 0072 and 0076).
     if (played) game?.screen.inView()
   })
 }

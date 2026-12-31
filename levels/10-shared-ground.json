@@ -53,6 +53,39 @@
     }
   ],
   "removableIds": [],
+  "greeting": [
+    {
+      "says": "Yōkoso! Welcome to Tokyo, ap-northeast-1. It's one of AWS's main hubs in Asia, and it opened in 2011. It has four Availability Zones, and Japan has a second Region, in Osaka.",
+      "light": [],
+      "pose": "pleased"
+    },
+    {
+      "says": "I'll be honest with you: this is the hardest Region of the four. From here on I'll tell you what has to work, and leave you to find out how. You're ready for it, or I wouldn't have brought you.",
+      "light": []
+    },
+    {
+      "says": "I haven't gone anywhere, though. There's a hint under every objective, every kite's log says where it stopped, and you can tap me in the banner whenever you're stuck.",
+      "light": ["objectives", "banner"],
+      "pose": "pointing"
+    },
+    {
+      "says": "Three levels to go. First, storage that servers can share. Next, work that starts by itself when a file arrives, with no servers to look after. Last, an opening night, with the whole world watching.",
+      "light": []
+    },
+    {
+      "says": "The small cloud beside each server is an EBS volume, a hard disk of its own. In your tray are two more new things, a shared file system and a user pool. You'll find out what they're for.",
+      "light": ["cloud:disk-a", "cloud:disk-b", "tray"],
+      "pose": "pointing-left"
+    },
+    {
+      "says": "The last of my Cloudspotter cards are in these three levels. If my guide still has gaps after that, go back and look again. Every level stays open.",
+      "light": []
+    },
+    {
+      "says": "It's a winter morning at Hatsuyuki Studio, where a short film is being made in secret. The artists need each other's drawings, and some of them aren't getting them. Let's find out why.",
+      "light": ["cloudlings", "banner"]
+    }
+  ],
   "narration": [
     {
       "id": "brief",

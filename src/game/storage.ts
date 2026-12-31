@@ -2,6 +2,8 @@
 // Every read and write is wrapped: if storage is unavailable (private mode,
 // blocked cookies, quota) the game works normally and simply forgets on reload.
 
+import type { RegionCode } from '../levels'
+
 const STORAGE_KEY = 'cloud-atlas-cloudlings/v1'
 
 export type Settings = {
@@ -18,6 +20,8 @@ export type SavedData = {
   bestStars: Record<string, number>
   /** Professor Oktas has shown this player round the screen, or been told to skip it (ADR 0072). */
   seenTour: boolean
+  /** The Regions he has welcomed this player to since (ADR 0076). */
+  greeted: RegionCode[]
   /** The Cloudspotter cards the player has opened, in the order they were found (ADR 0074). */
   cards: string[]
   settings: Settings
@@ -26,6 +30,7 @@ export type SavedData = {
 const DEFAULTS: SavedData = {
   bestStars: {},
   seenTour: false,
+  greeted: [],
   cards: [],
   settings: {
     reducedMotion: null,
@@ -50,6 +55,7 @@ export function loadSavedData(): SavedData {
   cache = {
     bestStars: { ...stored.bestStars },
     seenTour: stored.seenTour === true,
+    greeted: Array.isArray(stored.greeted) ? [...stored.greeted] : [],
     cards: Array.isArray(stored.cards) ? [...stored.cards] : [],
     settings: { ...DEFAULTS.settings, ...stored.settings },
   }
@@ -76,9 +82,20 @@ export function updateSettings(change: Partial<Settings>): void {
   save({ ...data, settings: { ...data.settings, ...change } })
 }
 
-/** Whether Professor Oktas has shown the player round: false again to have him do it once more. */
-export function rememberTour(seen: boolean): void {
-  if (loadSavedData().seenTour !== seen) save({ ...loadSavedData(), seenTour: seen })
+/** Professor Oktas has shown the player round, or been told to skip it. */
+export function rememberTour(): void {
+  if (!loadSavedData().seenTour) save({ ...loadSavedData(), seenTour: true })
+}
+
+/** He has welcomed the player to a Region, or been told to skip it. */
+export function rememberGreeting(region: RegionCode): void {
+  const data = loadSavedData()
+  if (!data.greeted.includes(region)) save({ ...data, greeted: [...data.greeted, region] })
+}
+
+/** Has him do it all once more: the tour, and his welcome to each Region. */
+export function forgetTours(): void {
+  save({ ...loadSavedData(), seenTour: false, greeted: [] })
 }
 
 /** Puts a card in the player's deck. True if it wasn't there already. */
@@ -90,7 +107,7 @@ export function collectCard(id: string): boolean {
 }
 
 export function resetProgress(): void {
-  save({ ...loadSavedData(), bestStars: {}, seenTour: false, cards: [] })
+  save({ ...loadSavedData(), bestStars: {}, seenTour: false, greeted: [], cards: [] })
 }
 
 /** The system's reduced-motion setting, looked up once: its `matches` follows changes. */

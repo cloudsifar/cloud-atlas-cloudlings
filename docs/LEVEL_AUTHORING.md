@@ -774,6 +774,17 @@ Level 1 only (ADR 0072). `tour` is what Professor Oktas says, large, over a dark
 
 A level with a tour doesn't count its steps.
 
+### A welcome to a new Region
+
+`greeting` (ADR 0076) is a list of stops like the tour's `opening`: `says`, `light` and, if he isn't only
+explaining, `pose`. He says them from the high band before the narrator's first step, once in each Region. The
+first level of a Region has one, and a level has a tour or a greeting, not both.
+
+- Say what the Region is, what its levels teach, what is new on the screen (lit), and what is going on.
+- Three lines fit: 222 characters at most, and a test checks.
+- `light` takes everything the tour's does, and `station` (the weather station) and `cloud:<id>`.
+- End on the Cloudlings and the banner, so that the narrator's first step can be close to the first flight.
+
 ## Hints
 
 One entry per objective: a `nudge`, a `pointer` (text plus an optional `highlight`),

@@ -426,7 +426,8 @@
       "In Level 2 the web servers take HTTP from alb-sg and from nobody else. A stranger who guesses a server's private address gets nowhere, because the stranger isn't wearing the group.",
       "It keeps itself up to date. When an Auto Scaling group adds a server, the server puts on its security group, and every rule that names the group already covers it.",
       "Naming a group in a rule doesn't borrow that group's own rules. It only means \"whoever is wearing this\".",
-      "Say the chain aloud and you have the design. The internet reaches the load balancer, the load balancer reaches the web servers, and the web servers reach the database. Nothing skips a link."
+      "Say the chain aloud and you have the design. The internet reaches the load balancer, the load balancer reaches the web servers, and the web servers reach the database. Nothing skips a link.",
+      "In the picture, a coat is a security group, and each door's light is its rule. The yellow door opens to a yellow coat and the blue door to a blue one, whoever is wearing it. Nobody asks for an address."
     ],
     "simplifications": [],
     "awsDocs": [
@@ -1276,7 +1277,8 @@
     "points": [
       "Every account gets all the service limits checks, and some security and fault tolerance checks: Amazon S3 Bucket Permissions is one. The full set comes with a Business Support+, Enterprise Support or Unified Operations plan.",
       "Its checks judge days or weeks of data: Low utilization Amazon EC2 instances reads the last 14 days, Inactive NAT Gateways the last 30.",
-      "Its cost checks point to savings; acting on them is yours. A yellow check may be fine as it is, if you know why."
+      "Its cost checks point to savings; acting on them is yours. A yellow check may be fine as it is, if you know why.",
+      "It is part of AWS, which is why the people in the picture work inside the cloud. There is nothing to install and no server to run. It tells you what it found, and leaves the changes to you."
     ],
     "simplifications": [
       "The game runs four of its checks, after every flight, and reads each minute of the flight as a day.",

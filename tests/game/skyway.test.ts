@@ -76,7 +76,7 @@ describe('Level 4 played through', () => {
   it('measures, builds the skyway, clears the report, and earns three stars', () => {
     const store = createStore(level)
     const edit = (change: (scene: Scene) => Scene) => store.applyEdit(change)
-    read(store, 'arrival', 'why-here', 'the-week')
+    read(store, 'the-week')
 
     // The first flight: CloudWatch reads 10%; the uploads pay the NAT Gateway; the red
     // Cloudling is refused at its door.

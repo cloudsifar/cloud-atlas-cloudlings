@@ -419,7 +419,7 @@ export type Hint = {
  * What can be lit through the dark while Professor Oktas shows the player round (ADR 0072): the
  * tray, the objectives, the stars, the buttons along the top, the banner below, the VPC, the
  * Cloudlings on the grass, or those and the room above them for what they say (`speech`); or
- * one subnet, `subnet:<id>`.
+ * one subnet, `subnet:<id>`, or one cloud and its name, `cloud:<id>`.
  */
 export const TOUR_LIGHTS = [
   'tray',
@@ -430,6 +430,7 @@ export const TOUR_LIGHTS = [
   'vpc',
   'cloudlings',
   'speech',
+  'station',
 ] as const
 
 /** How he sits in his cloud: a finger raised, pointing up and away to a side, or thumbs up. */
@@ -499,6 +500,11 @@ export type Level = {
   narration: NarrationStep[]
   /** Professor Oktas's tour of the screen, in the level a player starts with (ADR 0072). */
   tour?: Tour
+  /**
+   * What Professor Oktas says to a player who has just come to a new Region, from the high band
+   * of a dark screen, before the narrator's first step (Levels 4, 7 and 10; ADR 0076).
+   */
+  greeting?: TourStop[]
   /**
    * The scene a player has at a "run-finished" step whose flight shows something the
    * finished level no longer has: Level 9 builds a bastion host, then takes it away.

@@ -4,12 +4,12 @@ One for every card in `content/fact-cards.json`, named by the card's id: `<id>.w
 transparent ground (the world map fills its own). The game draws the sky behind it, the frame and the
 numbers in its corners (ADR 0074). A test fails if a card has no picture, or a picture no card.
 
-**Twenty-two are Simon's own card paintings** (30 December 2026), 1790 by 2240 with a transparent ground, kept as
+**Twenty-four are Simon's own card paintings** (30 and 31 December 2026), 1790 by 2240 with a transparent ground, kept as
 `card-<id>£.png`: `aws-shield`, `cloudtrail`, `concept-cost`, `concept-ephemeral-ports`,
-`concept-least-privilege`, `concept-loose-coupling`, `concept-mfa`, `concept-serverless`, `concept-shared-responsibility`, `concept-six-pillars`,
+`concept-least-privilege`, `concept-loose-coupling`, `concept-mfa`, `concept-security-group-chaining`, `concept-serverless`, `concept-shared-responsibility`, `concept-six-pillars`,
 `concept-stateful`, `dead-letter-queue`, `direct-connect`, `guardduty`, `interface-endpoint`,
 `read-replicas`, `route-table`, `s3-storage-classes`, `site-to-site-vpn`, `traffic-mirroring`,
-`transit-gateway` and `vpc-peering`. Each is only scaled and placed, except that `route-table` has had a stray line,
+`transit-gateway`, `trusted-advisor` and `vpc-peering`. Each is only scaled and placed, except that `route-table` has had a stray line,
 "WORKLOAD LOCAL ROUTE", painted out at his request (`card-route-table-2£.png`; his own is kept). One that floats free is centred, as
 large as it fits; one that runs off an edge of the painting runs off the same edge of the card.
 

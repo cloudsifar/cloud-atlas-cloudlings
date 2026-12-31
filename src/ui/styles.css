@@ -1609,7 +1609,7 @@ h2.retro-heading {
   pointer-events: auto;
   background: var(--paper);
   border: 1.6px solid var(--ink);
-  border-radius: 12px;
+  border-radius: 18px;
   box-shadow: 5px 5px 0 var(--shade);
   font-family: var(--caption-font);
 }
@@ -1624,7 +1624,7 @@ h2.retro-heading {
   padding: 5px 13px;
   background: var(--fill);
   border-bottom: 1px solid var(--ink);
-  border-radius: 10.4px 10.4px 0 0;
+  border-radius: 16.4px 16.4px 0 0;
   font-size: 13px;
   font-weight: 700;
 }
@@ -1654,6 +1654,29 @@ h2.retro-heading {
 .tour-guide.high .tour-bubble button.primary {
   margin: 0 11px 9px auto;
   padding: 3px 12px;
+}
+/* Greeting the player in a new Region (ADR 0076): wide and shallow, his button beside his words,
+   so that the sky under him can be seen. */
+.tour-guide.greeting {
+  left: 208px;
+  top: 47px;
+}
+.tour-guide.greeting .tour-bubble {
+  width: 690px;
+}
+.tour-guide.greeting .tour-says {
+  display: flex;
+  align-items: flex-end;
+}
+.tour-guide.greeting .tour-words {
+  flex: 1;
+  padding: 7px 14px 10px;
+  font-size: 15px;
+  line-height: 20px;
+}
+.tour-guide.greeting .tour-bubble button.primary {
+  flex: none;
+  margin: 0 12px 11px 0;
 }
 .tour-bubble button[hidden] {
   display: none;

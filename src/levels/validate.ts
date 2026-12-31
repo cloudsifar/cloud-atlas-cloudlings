@@ -602,6 +602,7 @@ export function validateLevel(value: unknown, knownFactCardIds: string[]): strin
 
   checkProfessor(level, errors)
   checkTour(level, errors)
+  checkGreeting(level, errors)
   level.narration.forEach((step, index) => {
     const { advanceWhen } = step
     if (
@@ -1121,8 +1122,42 @@ function safeContains(range: string, ip: string): boolean {
 }
 
 /**
- * Professor Oktas's tour (ADR 0072): something said at every stop, only things the screen has
- * lit, one stop for each of the narrator's first steps in order, and his goodbye at the next.
+ * What Professor Oktas says large (ADR 0072): something at every stop, only things the screen
+ * has lit, and in a pose he has.
+ */
+function checkTourStop(level: Level, stop: TourStop, where: string, errors: string[]): void {
+  const lights = new Set<string>([
+    ...TOUR_LIGHTS,
+    ...level.initialScene.subnets.map((subnet) => `subnet:${subnet.id}`),
+    ...level.initialScene.resources.map((resource) => `cloud:${resource.id}`),
+  ])
+  if (level.crowd === undefined && level.pipeline === undefined) lights.delete('station')
+  if (typeof stop.says !== 'string' || stop.says.trim() === '')
+    errors.push(`${where}.says: expected Professor Oktas's words`)
+  if (!Array.isArray(stop.light)) errors.push(`${where}.light: expected a list`)
+  else
+    for (const light of stop.light)
+      if (!lights.has(light)) errors.push(`${where}.light: there is no "${light}" to light`)
+  if (stop.pose !== undefined && !(TOUR_POSES as readonly string[]).includes(stop.pose))
+    errors.push(`${where}.pose: expected one of ${TOUR_POSES.join(', ')}`)
+}
+
+/** What he says to a player new to the level's Region (ADR 0076). */
+function checkGreeting(level: Level, errors: string[]): void {
+  const { greeting } = level
+  if (greeting === undefined) return
+  if (!Array.isArray(greeting) || greeting.length === 0) {
+    errors.push('greeting: expected a list of what Professor Oktas says, one thing at least')
+    return
+  }
+  if (level.tour !== undefined)
+    errors.push('greeting: a level with a tour has no greeting too: he welcomes the player in it')
+  greeting.forEach((stop, index) => checkTourStop(level, stop, `greeting[${index}]`, errors))
+}
+
+/**
+ * Professor Oktas's tour (ADR 0072): his opening, one stop for each of the narrator's first
+ * steps in order, and his goodbye at the next.
  */
 function checkTour(level: Level, errors: string[]): void {
   const { tour } = level
@@ -1137,18 +1172,7 @@ function checkTour(level: Level, errors: string[]): void {
     errors.push('tour: expected { opening (at least one stop), steps, farewell }')
     return
   }
-  const subnets = new Set(level.initialScene.subnets.map((subnet) => `subnet:${subnet.id}`))
-  const check = (stop: TourStop, where: string) => {
-    if (typeof stop.says !== 'string' || stop.says.trim() === '')
-      errors.push(`${where}.says: expected Professor Oktas's words`)
-    if (!Array.isArray(stop.light)) errors.push(`${where}.light: expected a list`)
-    else
-      for (const light of stop.light)
-        if (!(TOUR_LIGHTS as readonly string[]).includes(light) && !subnets.has(light))
-          errors.push(`${where}.light: there is no "${light}" to light`)
-    if (stop.pose !== undefined && !(TOUR_POSES as readonly string[]).includes(stop.pose))
-      errors.push(`${where}.pose: expected one of ${TOUR_POSES.join(', ')}`)
-  }
+  const check = (stop: TourStop, where: string) => checkTourStop(level, stop, where, errors)
   tour.opening.forEach((stop, index) => check(stop, `tour.opening[${index}]`))
   const stops = [...tour.steps, tour.farewell]
   stops.forEach((stop, index) => {

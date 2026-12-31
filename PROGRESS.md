@@ -515,6 +515,9 @@ Running log. Newest state first; updated at the end of every milestone.
 39. **The new pace** (ADR 0075, 31 December 2026). Level 4 was played in headless Chromium from step 1 to its
     fanfare, and timed. In the other levels the two-second verdict is checked by the tests only, and how it
     feels is for Simon to say. Not heard: whether a tick every half second runs into the next.
+40. **The welcomes** (ADR 0076, 31 December 2026). Every stop of all three seen in headless Chromium, with the
+    mouse and with Enter, skipped, not shown twice, and after the flight from Level 3 to Level 4. Not seen: the
+    ones after the flights from Levels 6 and 9, which go the same way.
 
 ## Known issues
 
@@ -586,7 +589,7 @@ over, a picture on every one, and a deck on the menu, closed from the start. Sev
 of them hidden: behind other cards, in logs, in third hints, in the results and in what Professor Oktas says
 to a player who keeps building. The results say how many a level still hides.
 
-**Done 30 December 2026: twenty-two card paintings by Simon,** in `public/cards/`: every hidden card but "HTTP
+**Done 30 and 31 December 2026: twenty-four card paintings by Simon,** in `public/cards/`: every hidden card but "HTTP
 status codes", and five others.
 
 **To do: the card book, and the reward for finding every card (Simon, 30 December 2026).** A field guide with nine
@@ -604,11 +607,6 @@ seconds later in every level, Visitor A and Visitor B are there from the start, 
 his 22 paintings, the pictures put together from game art look plain. Which ones is for him to choose, and he
 may have a scene in mind; prompts to be written then. Suggested to him, because their ideas are abstract:
 
-- `concept-security-group-chaining`, Chaining security groups: **needs new art** (Simon, the same night). He has
-  the prompt
-- `trusted-advisor`, Trusted Advisor: **needs new art** (Simon, 31 December). The engineer from "Serverless
-  compute" and somebody in a suit, with whiteboards and screens, in a data centre inside a cloud: "trusted
-  advisor is a service inside AWS". He has the prompt
 - `concept-retries-and-queues`, Retries, and why a queue keeps what a retry loses
 - `concept-public-subnet`, What makes a subnet public?
 - `concept-spot`, Paying for EC2
@@ -648,23 +646,9 @@ a dark screen, him large in the middle going through each part of it, then above
 seven steps, then gone at the load balancer. Its steps aren't counted. "What is this?" cards are
 called Cloudspotter cards.
 
-**To do: Professor Oktas greets the player in each new Region (Simon, 30 December 2026).** After playing
-Level 1's tour: "The larger appearance of Oktas works very well. I think this can be expanded upon where
-he can pop up briefly at the beginning of other regions, addressing the player personally, saying things
-like, 'Now we are in Frankfurt in time for the book fair. In this region you will learn x,y,z. I'll be
-on standby to help' etc." Large and in the middle, as in Level 1, for a moment only: Levels 4, 7 and 10,
-the first in Frankfurt, São Paulo and Tokyo. What each Region teaches, from its levels:
-
-- Frankfurt: servers of the right size and a private way to S3; a fleet that grows with a crowd; staying
-  up when an Availability Zone goes down.
-- São Paulo: layers of defence at the edge; who can read data, and who holds its keys; getting in without
-  keys.
-- Tokyo: storage that servers share; work set off by events; an opening night for the whole world.
-
-His manner is the one in Level 1's tour, which Simon called "exactly right". For whoever builds it: the
-drawing is there (`src/ui/tour.ts`), but a level's `tour` also expects his stops in the high band and
-stops the steps being counted, so a greeting wants a field of its own. To settle: every time, or only
-the first; and whether "personally" means by a name the player gives.
+**Done 31 December 2026: Professor Oktas welcomes the player to each new Region (ADR 0076).** Large, in the high
+band of a dark screen, before the first step of Levels 4, 7 and 10: the Region, what its three levels teach, what
+is new on the screen, more Cloudspotter cards, and what is going on. Once in each Region.
 
 **To do next session: one screen after Start (Simon, 25 December 2026).** "It will just be Oktas
 saying what the game is and the training for AWS Cloud Practitioner. The player clicks ok then they
@@ -2187,3 +2171,6 @@ Two places where the brief's wording was made more exact:
   Its flights take 4.2 s instead of 11.5 s, with one shower. The verdict comes two seconds after the landing in
   every level. Visitor A and Visitor B stand there from the start with a question each, and three new portraits
   were cut for Visitor A. 1402 tests pass offline.
+- **Session 5, continued: a welcome to each Region (31 December 2026, ADR 0076).** Professor Oktas opens Levels 4, 7
+  and 10. Level 4's banner lost two steps to him and has ten. Simon's paintings for "Chaining security groups" and
+  "Trusted Advisor" are in, with a line on each card about its picture. 1409 tests pass offline.

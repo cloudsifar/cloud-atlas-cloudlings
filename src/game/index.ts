@@ -17,6 +17,7 @@ export {
 } from './trayDrag'
 export {
   layoutScene,
+  readoutOnBoard,
   skyExtrasOf,
   centreOf,
   cloudlingPosition,
@@ -54,6 +55,7 @@ export {
   playedTicks,
   settledFrom,
   TICK_DURATION,
+  STATION_BOARD,
   WEATHER_STATION_AREA,
   type LogEntry,
   type LogStretch,

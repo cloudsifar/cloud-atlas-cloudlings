@@ -7,24 +7,42 @@
   "professor": "points",
   "region": "eu-central-1",
   "azs": 2,
+  "greeting": [
+    {
+      "says": "Willkommen in Frankfurt! This Region is eu-central-1, one of AWS's main hubs in Europe. It opened in 2014. Companies in Germany and the countries around it build here, to be close to the people they serve.",
+      "light": [],
+      "pose": "pleased"
+    },
+    {
+      "says": "People choose a Region for four reasons. The law, because some data has to stay in the EU. Distance, because nearby pages arrive sooner. The services it offers. And the price, which isn't the same everywhere.",
+      "light": []
+    },
+    {
+      "says": "Every Region has Availability Zones: separate sites, each with its own power and networking. Frankfurt has three. Your sky shows two, AZ a on the left and AZ b on the right.",
+      "light": ["vpc"]
+    },
+    {
+      "says": "You have three levels here. In this one, you'll stop a sky wasting money. Next, your servers will multiply when a crowd turns up, and go home when it does. Last, a storm takes out a whole zone, and your app has to stay up.",
+      "light": []
+    },
+    {
+      "says": "That's new, over on the right: a weather station. It's Amazon CloudWatch, and it measures how your sky is doing. The dial shows how hard your servers are working, so you can look before you change anything.",
+      "light": ["station"],
+      "pose": "pointing"
+    },
+    {
+      "says": "My Cloudspotter guide still has plenty of empty pages, and there are more cards to find in all three levels. Some are easy to spot. Others I've hidden rather well, so look in the odd corners.",
+      "light": []
+    },
+    {
+      "says": "Now, to work. The Mainufer Book Fair opens in a week, and its publishers are sending in their autumn catalogues. Nothing may leak before the doors open, and money is tight. I'll be down in the banner if you need me.",
+      "light": ["cloudlings", "banner"]
+    }
+  ],
   "narration": [
     {
-      "id": "arrival",
-      "text": "Willkommen in Frankfurt am Main: eu-central-1, a [Region](card:region-and-zones). AWS runs several Availability Zones here, separate sites with their own power and networking. Frankfurt has three; the sky shows two, AZ a on the left and AZ b on the right. What you build in a Region stays there unless you copy or move it.",
-      "advanceWhen": {
-        "kind": "acknowledged"
-      }
-    },
-    {
-      "id": "why-here",
-      "text": "The Mainufer Book Fair builds here for three reasons. It keeps exhibitors' and visitors' details in the EU, and a Region in Frankfurt keeps them there. Most of its visitors live nearby, so its pages reach them quickly. And prices differ between Regions, so where you build is a cost choice too.",
-      "advanceWhen": {
-        "kind": "acknowledged"
-      }
-    },
-    {
       "id": "the-week",
-      "text": "The fair opens in a week. Publishers are uploading their autumn catalogues and covers: Lena makes children's books in Leipzig, and Felix is a poet with a small press in Hamburg. Two visitors have a question about the fair. Two servers store every upload in catalogue-bucket. Nothing may leak, and the budget is tight.",
+      "text": "The Mainufer Book Fair runs on eu-central-1, the AWS [Region](card:region-and-zones) in Frankfurt. This week its publishers are uploading: Lena makes children's books in Leipzig, and Felix is a poet with a small press in Hamburg. Two servers store every upload in catalogue-bucket. Click the Cloudlings and hear what they want.",
       "highlight": "resource:photos",
       "advanceWhen": {
         "kind": "acknowledged"

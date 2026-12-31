@@ -33,6 +33,34 @@
     }
   ],
   "removableIds": [],
+  "greeting": [
+    {
+      "says": "Boas-vindas a São Paulo! This Region is sa-east-1. It was AWS's first in South America, back in 2011, and it's a main hub for Brazil and the countries around it.",
+      "light": [],
+      "pose": "pleased"
+    },
+    {
+      "says": "Distance matters here. N. Virginia is more than 7,000 kilometres away, and every request that goes there has to come back again. A shop with customers in Brazil answers them much sooner from São Paulo.",
+      "light": []
+    },
+    {
+      "says": "These three levels are about security. First, you'll guard the way in, layer by layer. Next, you'll decide who can read your data, and who holds its keys. Last, you'll get into a server yourself, with no door left open.",
+      "light": []
+    },
+    {
+      "says": "There's something new in your tray: a web ACL, from AWS WAF. A security group looks at where a request comes from, and which door it wants. This one reads what the request says.",
+      "light": ["tray"],
+      "pose": "pointing-left"
+    },
+    {
+      "says": "My Cloudspotter guide has gaps, and all three levels have more cards to fill them. One of them has a guard dog on it. Read the small print, open everything that opens, and you'll meet him.",
+      "light": []
+    },
+    {
+      "says": "It's the height of summer, and Pé na Areia sells beachwear online. Beatriz, Larissa and Camila are here to shop. The three with the red kites are not. I'll be down in the banner. Keep an eye on the grass.",
+      "light": ["cloudlings", "banner"]
+    }
+  ],
   "narration": [
     {
       "id": "brief",

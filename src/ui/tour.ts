@@ -1,6 +1,7 @@
 // Professor Oktas's tour of the screen, drawn (ADR 0072): the whole screen in the dark but for
 // what he is talking about, and himself, large, on his cloud, at full brightness with his
-// speech bubble beside him. What he says, and when, is src/game/tour.ts's.
+// speech bubble beside him. In a new Region he greets the player the same way (ADR 0076). What he
+// says, and when, is src/game/tour.ts's.
 
 import { prefersReducedMotion, PROFESSOR_NAME, STAGE, type Rect, type TourView } from '../game'
 import { h } from './dom'
@@ -37,7 +38,13 @@ export type TourActions = { onAnswer(): void; onSkip(): void }
  * Puts the tour's layers into `root`: the dark over everything on the screen, then him, under
  * `cards`, so a card the player opens is lit and in front.
  */
-export function mountTour(root: HTMLElement, cards: HTMLElement, actions: TourActions): TourScreen {
+export function mountTour(
+  root: HTMLElement,
+  cards: HTMLElement,
+  /** He is only welcoming the player to a Region, up in the high band from the start. */
+  greeting: boolean,
+  actions: TourActions,
+): TourScreen {
   const make = (name: string, attributes: Record<string, string>) => {
     const node = document.createElementNS(SVG_NS, name)
     for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, value)
@@ -57,7 +64,7 @@ export function mountTour(root: HTMLElement, cards: HTMLElement, actions: TourAc
   const skip = h('button', {
     type: 'button',
     class: 'link tour-skip',
-    textContent: 'Skip the tour',
+    textContent: greeting ? 'Skip' : 'Skip the tour',
     onclick: actions.onSkip,
     attrs: { 'data-focus-key': 'tour-skip' },
   })
@@ -71,10 +78,14 @@ export function mountTour(root: HTMLElement, cards: HTMLElement, actions: TourAc
     'div',
     { class: 'tour-bubble', attrs: { role: 'dialog', 'aria-label': PROFESSOR_NAME } },
     h('p', { class: 'tour-name' }, h('span', { textContent: PROFESSOR_NAME }), skip),
-    words,
-    answer,
+    h('div', { class: 'tour-says' }, words, answer),
   )
-  const guide = h('div', { class: 'tour-guide waiting' }, picture, bubble)
+  const guide = h(
+    'div',
+    { class: `tour-guide waiting${greeting ? ' high greeting' : ''}` },
+    picture,
+    bubble,
+  )
   // The game's own setting, which the stylesheet can't read, as well as the system's.
   if (prefersReducedMotion()) for (const layer of [dark, guide]) layer.classList.add('still')
   root.insertBefore(dark, cards)
@@ -130,13 +141,14 @@ export function mountTour(root: HTMLElement, cards: HTMLElement, actions: TourAc
     },
     show(view, lit, lifted) {
       if (ended) return
-      const middle = view.place === 'middle'
-      blocking = middle
+      // He has the floor, but for when he is only beside the narrator's steps.
+      blocking = view.place !== 'high'
       dark.classList.remove('waiting')
-      dark.classList.toggle('blocking', middle)
+      dark.classList.toggle('blocking', blocking)
       dark.classList.toggle('lifted', lifted)
       guide.classList.remove('waiting')
-      guide.classList.toggle('high', !middle)
+      guide.classList.toggle('high', view.place !== 'middle')
+      guide.classList.toggle('greeting', view.place === 'greeting')
       guide.classList.toggle('lifted', lifted)
       picture.className = `tour-oktas ${view.stop.pose ?? 'idle'}`
       light(lit)
@@ -145,9 +157,9 @@ export function mountTour(root: HTMLElement, cards: HTMLElement, actions: TourAc
       if (said === view.stop.says) return
       said = view.stop.says
       words.textContent = said
-      // In the middle he has the floor: Enter moves him on. Up in the high band the player is
-      // busy with something else, and keeps their place.
-      if (middle) answer.focus()
+      // While he has the floor, Enter moves him on. Beside the steps the player is busy with
+      // something else, and keeps their place.
+      if (blocking) answer.focus()
     },
     end(narrator) {
       if (ended) return

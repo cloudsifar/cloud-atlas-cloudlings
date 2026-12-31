@@ -152,7 +152,9 @@ only, so no invented publisher can be mistaken for a real one.
 - the red Cloudling.
 
 **The steps.** These are intents; the words come with the build. Narration teaches;
-the tasks are goals, and the hints carry the answer (Simon, 6 December).
+the tasks are goals, and the hints carry the answer (Simon, 6 December). Since 31 December
+steps 1 and 2 are in Professor Oktas's welcome to Frankfurt (ADR 0076), and the banner
+starts with the people.
 
 1. **Arrival** (read). The Region: what a Region is, its zones (Frankfurt has three; the
    sky shows two), and why the fair builds here: it keeps exhibitors' and visitors'

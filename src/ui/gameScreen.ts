@@ -14,6 +14,8 @@ import {
   layoutScene,
   loadSavedData,
   onTour,
+  readoutOnBoard,
+  rememberGreeting,
   rememberTour,
   SKY,
   STAGE,
@@ -24,6 +26,8 @@ import {
   tourFor,
   tourOpens,
   tourView,
+  STATION_BOARD,
+  WEATHER_STATION_AREA,
   placeFromPalette,
   objectiveTickTimes,
   VERDICT_MS,
@@ -79,7 +83,7 @@ export type GameScreen = {
   setActive(active: boolean): void
   /** Redraws the panels: a picture has arrived (ADR 0016). The sky redraws every frame anyway. */
   refresh(): void
-  /** The level has come into full view (ADR 0010): Level 1's tour begins (ADR 0072). */
+  /** The level has come into full view (ADR 0010): Professor Oktas's tour or greeting begins. */
   inView(): void
   destroy(): void
 }
@@ -146,8 +150,11 @@ export function mountGameScreen(
    * the reader's place, and a newly opened log starts at what stopped the kite (ADR 0071).
    */
   let logPlace: { of: string; top: number } | null = null
-  /** Where Professor Oktas's tour of the screen has got to: Level 1 alone has one (ADR 0072). */
-  let tour = tourFor(level, loadSavedData().seenTour)
+  /**
+   * Where Professor Oktas has got to with his tour of the screen (Level 1, ADR 0072), or with
+   * his welcome to a new Region (ADR 0076).
+   */
+  let tour = tourFor(level, loadSavedData())
   let active = true
   let previousPhase: GameState['phase'] = 'editing'
   /** Which go at the level the screen is showing (GameState.attempt). */
@@ -198,7 +205,7 @@ export function mountGameScreen(
     if (resultsOpen) draw()
   })
   const tourScreen = onTour(tour)
-    ? mountTour(root, cardLayer, {
+    ? mountTour(root, cardLayer, !level.tour, {
         onAnswer() {
           playSound('click')
           tour = tourAnswered(level, tour)
@@ -237,6 +244,13 @@ export function mountGameScreen(
     }
     const [kind, id] = light.split(':')
     if (kind === 'subnet') return layout.subnets[id ?? ''] ?? null
+    if (kind === 'cloud') {
+      const cloud = layout.clouds[id ?? '']
+      // With its name, under it.
+      return cloud
+        ? { x: cloud.x - 14, y: cloud.y - 4, width: cloud.width + 28, height: cloud.height + 22 }
+        : null
+    }
     switch (light) {
       case 'tray':
         return round(palette.children)
@@ -258,6 +272,14 @@ export function mountGameScreen(
           width: SKY.right - SKY.left - 8,
           height: 106,
         }
+      case 'station': {
+        // Where its readout is on a board beside the post, a bucket stands over them (Level 4).
+        const { x, y, width, height } = WEATHER_STATION_AREA
+        const top = readoutOnBoard(store.getState().scene, skyExtrasOf(level))
+          ? STATION_BOARD.y - 4
+          : y
+        return { x, y: top, width: width - 4, height: y + height - top }
+      }
       case 'speech':
         return { x: SKY.left + 4, y: 330, width: SKY.right - SKY.left - 8, height: 302 }
       default:
@@ -270,7 +292,8 @@ export function mountGameScreen(
     if (!tourScreen) return
     tour = tourAt(level, tour, state.narrationIndex)
     if (tour.at === 'over') {
-      rememberTour(true)
+      if (level.tour) rememberTour()
+      else rememberGreeting(level.region)
       tourScreen.end(narrator)
     }
     const view = tourView(level, tour, state.narrationIndex)

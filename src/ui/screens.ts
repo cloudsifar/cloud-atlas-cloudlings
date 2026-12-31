@@ -9,10 +9,10 @@ import {
   drawCloudling,
   drawKite,
   drawString,
+  forgetTours,
   loadSavedData,
   playSound,
   prefersReducedMotion,
-  rememberTour,
   resetProgress,
   STAGE,
   updateSettings,
@@ -200,7 +200,7 @@ export function mountMenu(root: HTMLElement, actions: MenuActions): void {
             ? button(
                 'Take the tour of the screen again',
                 () => {
-                  rememberTour(false)
+                  forgetTours()
                   const first = LEVELS[0]
                   if (first) actions.play(first, false)
                 },
