@@ -18,11 +18,12 @@
 import { describe, expect, it } from 'vitest'
 import { costOfScene, failingStep, type Scene } from '../../src/engine'
 import { moveToSubnet, removeResource, setInstanceSize, setRoute } from '../../src/game/edits'
-import { STATION_BOARD } from '../../src/game/crowdPlayback'
+import { fateOf, STATION_BOARD } from '../../src/game/crowdPlayback'
 import { layoutScene, readoutOnBoard, skyExtrasOf } from '../../src/game/layout'
 import { wellArchitectedShortfalls } from '../../src/game/starShortfalls'
 import { createStore, narrationTextFor, type Store } from '../../src/game/store'
-import { LEVELS, runLevel } from '../../src/levels'
+import { inCrowd, LEVELS, runLevel } from '../../src/levels'
+import { openSky, withPictures } from './skyRecorder'
 
 const level = LEVELS.find((candidate) => candidate.slug === 'skyway')
 if (!level) throw new Error('Level 4 is missing')
@@ -82,7 +83,8 @@ describe('Level 4 played through', () => {
     expect(stepId(store)).toBe('first-flight')
     let run = fly(store)
     expect(run.crowd?.ticks.every((tick) => tick.cpuPercent === 10)).toBe(true)
-    expect(run.usage.natCarried).toEqual({ nat: 32 })
+    // Lena's upload and Felix's, each of eight minutes: the visitors' questions need no road.
+    expect(run.usage.natCarried).toEqual({ nat: 16 })
     expect(redStop(run)).toMatchObject({
       check: 'route',
       at: { kind: 'resource', id: 'nat' },
@@ -131,8 +133,64 @@ describe('Level 4 played through', () => {
     // Removing the NAT Gateway first leaves the private subnets no road to S3 at all.
     const run = runLevel(level, noNat(level.initialScene))
     expect(run.objectives.find((objective) => objective.id === 'uploads-land')?.met).toBe(false)
-    expect(run.crowd?.ticks.every((tick) => tick.delivered === 0)).toBe(true)
+    for (const tick of run.crowd!.ticks) {
+      const asking = tick.asking!
+      expect(tick.delivered - asking.delivered).toBe(0)
+      // The server answers the two visitors itself, with no road to S3 at all.
+      expect(asking).toEqual({ demand: 2, delivered: 2, blocked: 0 })
+    }
   })
+
+  it('flies each named Cloudling’s kite in the crowd as its own journey goes', () => {
+    const skies: Record<string, Scene> = {
+      'as it starts': level.initialScene,
+      'the skyway': skyway(level.initialScene),
+      'no road at all': noNat(level.initialScene),
+      'all built': level.referenceSolution,
+    }
+    for (const [name, scene] of Object.entries(skies)) {
+      const run = runLevel(level, scene)
+      const members = run.kiteRuns.filter((each) => inCrowd(each.kite, level.crowd!))
+      expect(members.length).toBe(level.crowd!.kitesPerTick)
+      for (const tick of run.crowd!.ticks)
+        members.forEach(({ kite, result }, member) =>
+          expect(fateOf(member, tick) === 'delivered', `${name}: ${kite.name}`).toBe(
+            result.outcome === 'delivered',
+          ),
+        )
+    }
+  })
+
+  it('lands as its rain ends, the red Cloudling’s own journey keeping real time', () =>
+    withPictures((frames) => {
+      const lands = (scene: Scene, toStep: string) => {
+        const store = createStore(level)
+        store.applyEdit(() => structuredClone(scene))
+        for (let turn = 0; turn < 30 && stepId(store) !== toStep; turn++) {
+          const { narrationIndex } = store.getState()
+          store.acknowledgeNarration()
+          if (store.getState().narrationIndex === narrationIndex) fly(store)
+        }
+        expect(stepId(store)).toBe(toStep)
+        const sky = openSky(store, frames)
+        sky.draw(1000)
+        store.startRun()
+        sky.view.play()
+        let time = 1000
+        while (store.getState().phase === 'flying' && time < 30000) sky.draw((time += 25))
+        return time - 1000
+      }
+      // It took eleven and a half seconds, with a second downpour (Simon, 31 December 2026).
+      for (const [scene, toStep] of [
+        [level.initialScene, 'first-flight'],
+        [level.referenceSolution, 'skyway'],
+        [level.referenceSolution, 'second-try'],
+      ] as const) {
+        const took = lands(scene, toStep)
+        expect(took, toStep).toBeGreaterThan(4000)
+        expect(took, toStep).toBeLessThan(5500)
+      }
+    }))
 
   it('turns the zone check red if a server is removed instead of resized', () => {
     // One server alone would be cheap, but leaves a single zone: cost can't be bought

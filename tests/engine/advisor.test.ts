@@ -69,6 +69,11 @@ const withEndpoint = (scene: Scene) => {
   })
 }
 
+/** The private subnets have no way out at all. */
+const withoutRoad = (scene: Scene) => {
+  byId(scene.routeTables, 'rt-private').routes = []
+}
+
 /** Uploads to the bucket, steady, for this many minutes. */
 const UPLOADS = { loadBalancerId: 'alb', ip: GREEN_IP, backendCall: uploadRequest().backendCall }
 const steady = (ticks: number, kites: number): CrowdMoment[] =>
@@ -168,6 +173,33 @@ describe('what a NAT Gateway carries', () => {
     ])
     const endpoint = simulateCrowd(sceneWith(withEndpoint), UPLOADS, steady(3, 4))
     expect(endpoint.ticks.every((tick) => tick.natCarried.length === 0)).toBe(true)
+  })
+
+  it('answers those only asking from the server itself, so their kites need no road (Level 4)', () => {
+    const mixed = { ...UPLOADS, onlyAsking: 2 }
+    const record = simulateCrowd(workingScene(), mixed, steady(3, 4))
+    for (const tick of record.ticks) {
+      expect(tick).toMatchObject({ demand: 4, delivered: 4, cpuPercent: 40 })
+      expect(tick.asking).toEqual({ demand: 2, delivered: 2, blocked: 0 })
+      expect(tick.natCarried).toEqual([{ natGatewayId: 'nat', kites: 2 }])
+    }
+    // No route out of the private subnets: the uploads stop, the questions are answered.
+    const roadless = simulateCrowd(sceneWith(withoutRoad), mixed, steady(3, 4))
+    for (const tick of roadless.ticks) {
+      expect(tick).toMatchObject({ delivered: 2, blocked: 2, dropped: 0 })
+      expect(tick.asking).toEqual({ demand: 2, delivered: 2, blocked: 0 })
+      expect(tick.natCarried).toEqual([])
+    }
+    // With room for ten of 25, each side gets its share of the room.
+    const busy = simulateCrowd(workingScene(), { ...UPLOADS, onlyAsking: 5 }, steady(1, 25))
+    expect(busy.ticks[0]).toMatchObject({
+      delivered: 10,
+      dropped: 15,
+      asking: { demand: 5, delivered: 2, blocked: 0 },
+    })
+    expect(busy.ticks[0]?.natCarried).toEqual([{ natGatewayId: 'nat', kites: 8 }])
+    // A crowd with nobody only asking says nothing of them.
+    expect(simulateCrowd(workingScene(), UPLOADS, steady(1, 4)).ticks[0]!.asking).toBeUndefined()
   })
 
   it('charges a coin of data processing for every four connections', () => {

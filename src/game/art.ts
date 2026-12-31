@@ -54,6 +54,11 @@ export type ArtEntry = {
   colours?: string[]
   /** In one of those colours: the picture it was dyed from, drawn until its own arrives. */
   plain?: string | null
+  /**
+   * Holds its string in the hand that hangs at its side, so the string goes up behind it and
+   * not across its face: the man visitor, whose other hand is showing his thumb (ADR 0075).
+   */
+  stringBehind?: boolean
   /** Between two points: stretched (default) or tiled along the way. */
   repeat?: 'stretch' | 'tile'
   states?: string

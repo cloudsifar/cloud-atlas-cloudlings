@@ -512,6 +512,9 @@ Running log. Newest state first; updated at the end of every milestone.
     Not seen: another browser, a real scroll bar, a touch screen, or how the turn feels at full speed.
     `npm run build` hasn't been run with `public/cards/` (6 MB, loaded a picture at a time). The later
     ten were seen in Levels 2, 3 and 4, played to the end; those in Levels 5 to 10 only by the tests.
+39. **The new pace** (ADR 0075, 31 December 2026). Level 4 was played in headless Chromium from step 1 to its
+    fanfare, and timed. In the other levels the two-second verdict is checked by the tests only, and how it
+    feels is for Simon to say. Not heard: whether a tick every half second runs into the next.
 
 ## Known issues
 
@@ -594,12 +597,18 @@ reward". The deck grows nine cards at a time.
 **Playtest, Levels 1 to 3 (Simon, 30 December 2026).** "Scrolling, card behaviour all superb." "I'm very happy with
 region 1." He finished Level 3 and still had to hunt for its hidden card, "which is perfect level design".
 
+**Done 31 December 2026: Level 4's playtest (ADR 0075).** Flights land as the rain ends, the verdict comes two
+seconds later in every level, Visitor A and Visitor B are there from the start, and Visitor B's thumb shows.
+
 **To do: repaint some of the ordinary cards (Simon, 30 December 2026).** "Yes we will change some I think." Next to
 his 22 paintings, the pictures put together from game art look plain. Which ones is for him to choose, and he
 may have a scene in mind; prompts to be written then. Suggested to him, because their ideas are abstract:
 
 - `concept-security-group-chaining`, Chaining security groups: **needs new art** (Simon, the same night). He has
   the prompt
+- `trusted-advisor`, Trusted Advisor: **needs new art** (Simon, 31 December). The engineer from "Serverless
+  compute" and somebody in a suit, with whiteboards and screens, in a data centre inside a cloud: "trusted
+  advisor is a service inside AWS". He has the prompt
 - `concept-retries-and-queues`, Retries, and why a queue keeps what a retry loses
 - `concept-public-subnet`, What makes a subnet public?
 - `concept-spot`, Paying for EC2
@@ -2174,3 +2183,7 @@ Two places where the brief's wording was made more exact:
   for every card to fill its back. 23 of the 72 fell short, the shortest at a third of the space. All were filled
   out, with their heights measured in the browser before and after (553 px at least, in a window of 512), and a test
   holds new cards to it. 1398 tests pass offline.
+- **Session 5, continued: the rain ends the flight (31 December 2026, ADR 0075).** From Simon's playtest of Level 4.
+  Its flights take 4.2 s instead of 11.5 s, with one shower. The verdict comes two seconds after the landing in
+  every level. Visitor A and Visitor B stand there from the start with a question each, and three new portraits
+  were cut for Visitor A. 1402 tests pass offline.

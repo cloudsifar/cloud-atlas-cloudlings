@@ -70,3 +70,6 @@ every shipped level (none has more than three objectives). Simon's recording rep
 the placeholder by dropping a file in `public/sounds/` and setting `file`; nothing else
 changes. Narration links are the first rich text in level files; anything else in a
 step is still plain text.
+
+**Superseded in part by ADR 0075 (31 December 2026).** The objectives still tick one at a time and in order,
+but evenly, within the two seconds between the landing and the verdict.

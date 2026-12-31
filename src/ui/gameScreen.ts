@@ -26,13 +26,13 @@ import {
   tourView,
   placeFromPalette,
   objectiveTickTimes,
+  VERDICT_MS,
   playSound,
   professorAdvises,
   professorSays,
   readyToFly,
   recordLevelResult,
   removeResource,
-  resultsDelay,
   standsUnderLog,
   type GameState,
   type TrayDrag,
@@ -853,7 +853,7 @@ export function mountGameScreen(
       attempt = state.attempt
       startAgain()
     }
-    // The moment the kites land: tick the objectives one at a time, a second apart and in
+    // The moment the kites land: tick the objectives one at a time, evenly and in
     // the level's order, then celebrate if the level is complete (ADR 0011).
     if (previousPhase === 'flying' && state.phase === 'landed' && state.lastRun) {
       const run = state.lastRun
@@ -896,7 +896,7 @@ export function mountGameScreen(
         if (run.stars.works && earnedMore(state.completions) && active)
           playSound(soundOfCompletion(run.starCount))
         draw()
-      }, resultsDelay(level.objectives.length))
+      }, VERDICT_MS)
     }
     if (state.phase !== 'landed') {
       window.clearTimeout(verdictTimer)

@@ -141,6 +141,11 @@ export type TickRecord = {
   dropped: number
   /** Stopped by a control or a missing route: capacity was never the problem. */
   blocked: number
+  /**
+   * Of all these, the kites of those who are only asking (`Crowd.onlyAsking`, Level 4): the
+   * server answers them itself, so they can get through while the uploads fail.
+   */
+  asking?: { demand: number; delivered: number; blocked: number }
   /** Availability Zones that are down this tick. */
   failedZones: AvailabilityZone[]
   /** Each database's state this tick: answering, failing over, or down. */
@@ -356,7 +361,10 @@ const emptyZones = (): Record<AvailabilityZone, ZoneCount> => ({
  */
 export function simulateCrowd(
   scene: Scene,
-  crowd: Pick<Crowd, 'loadBalancerId' | 'ip' | 'backendCall' | 'address' | 'startsAt'>,
+  crowd: Pick<
+    Crowd,
+    'loadBalancerId' | 'ip' | 'backendCall' | 'onlyAsking' | 'address' | 'startsAt'
+  >,
   timeline: CrowdMoment[],
   /** Named kites that fly at a minute of the run, through the sky as it stands then. */
   flights: readonly CrowdFlight[] = [],
@@ -485,7 +493,7 @@ export function simulateCrowd(
       1,
       (loadBalancer?.subnetIds ?? []).filter((id) => !down.includes(zoneOf(scene, id))).length,
     )
-    const journey = (sequence: number) =>
+    const journey = (sequence: number, onlyAsking = false) =>
       evaluateFlow(live, {
         id: 'crowd',
         source: { kind: 'internet', ip: crowd.ip },
@@ -500,7 +508,7 @@ export function simulateCrowd(
         payload: 'clean',
         intent: 'legitimate',
         sequence,
-        ...(crowd.backendCall ? { backendCall: crowd.backendCall } : {}),
+        ...(crowd.backendCall && !onlyAsking ? { backendCall: crowd.backendCall } : {}),
       })
     // Turn n of the round robin, through the first node, picks the nth healthy target.
     const journeys =
@@ -520,6 +528,10 @@ export function simulateCrowd(
     let dropped = 0
     let blocked = 0
     let backSoon = 0
+    // Those only asking (Level 4) fly the same way, but their server needs nothing more.
+    const askers = Math.min(demand, crowd.onlyAsking ?? 0)
+    const asking = { demand: askers, delivered: 0, blocked: 0 }
+    let askersServed = 0
     if (elsewhere) {
       // Route 53 sent the crowd to the failover distribution (or answered nothing): the
       // edge has room for everyone, so its one journey decides for all of them.
@@ -528,16 +540,36 @@ export function simulateCrowd(
     } else if (capacity === 0) {
       // No healthy target: the one journey says whether the kites were stopped on the
       // way in, or reached a load balancer with nothing healthy behind it.
-      if (journeys[0]?.result.outcome === 'blocked') blocked = demand
-      else dropped = demand
+      if (journeys[0]?.result.outcome === 'blocked') {
+        blocked = demand
+        asking.blocked = askers
+      } else dropped = demand
     } else {
       const room = Math.min(demand, capacity)
-      const share = (outcome: FlowOutcome) =>
-        journeys
-          .filter((entry) => entry.result.outcome === outcome)
-          .reduce((sum, entry) => sum + roomOf(entry.target), 0)
-      delivered = Math.round((room * share('delivered')) / capacity)
-      blocked = Math.round((room * share('blocked')) / capacity)
+      const share = (
+        kites: number,
+        flown: { target: Ec2Instance | null; result: FlowResult }[],
+      ) => {
+        const having = (outcome: FlowOutcome) =>
+          flown
+            .filter((entry) => entry.result.outcome === outcome)
+            .reduce((sum, entry) => sum + roomOf(entry.target), 0)
+        return {
+          delivered: Math.round((kites * having('delivered')) / capacity),
+          blocked: Math.round((kites * having('blocked')) / capacity),
+        }
+      }
+      if (askers > 0) {
+        askersServed = Math.round((room * askers) / demand)
+        const pages = targets.map((target, turn) => ({
+          target,
+          result: journey(turn * nodeCount, true),
+        }))
+        Object.assign(asking, share(askersServed, pages))
+      }
+      const others = share(room - askersServed, journeys)
+      delivered = others.delivered + asking.delivered
+      blocked = others.blocked + asking.blocked
       dropped = demand - delivered - blocked
     }
     const cpuPercent = capacity === 0 ? 0 : Math.min(100, Math.round((demand / capacity) * 100))
@@ -546,7 +578,7 @@ export function simulateCrowd(
     // so it makes no call.
     const natCarried: TickRecord['natCarried'] = []
     if (!elsewhere && capacity > 0) {
-      const served = Math.min(demand, capacity)
+      const served = Math.min(demand, capacity) - askersServed
       for (const { target, result } of journeys) {
         if (!target) continue
         for (const natGatewayId of natGatewaysCrossed(live, result)) {
@@ -697,6 +729,7 @@ export function simulateCrowd(
       delivered,
       dropped,
       blocked,
+      ...(askers > 0 ? { asking } : {}),
       failedZones: down,
       databases: databases.map((state) => ({
         databaseId: state.database.id,

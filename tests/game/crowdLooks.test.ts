@@ -163,9 +163,24 @@ describe('the colours of a crowd’s clothes', () => {
 })
 
 describe('who stands in a crowd', () => {
-  it('is four people, forty, eight or thirty-six at the most', () => {
+  it('is only named Cloudlings at the Skyway, on the grass from the start', () => {
+    // Simon, 31 December 2026: "appear out of nowhere at step 4 when you fly kites. It might
+    // be better if they were there from the start, as visitor A and visitor B."
+    const level = LEVELS.find((each) => each.slug === 'skyway')!
+    const { peak } = play(level)
+    const crowd = level.population.filter((kite) => inCrowd(kite, level.crowd!))
+    expect(crowd.map((kite) => kite.look)).toEqual([
+      'lena',
+      'felix',
+      'visitor-flat-cap',
+      'visitor-man',
+    ])
+    expect(peak).toBe(crowd.length)
+    expect(level.crowdLooks).toBeUndefined()
+  })
+
+  it('is forty people, eight or thirty-six at the most, elsewhere', () => {
     expect(CROWDED.map((level) => [level.id, PEAK.get(level)])).toEqual([
-      [4, 4],
       [5, 40],
       [6, 8],
       [12, 36],

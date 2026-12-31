@@ -165,7 +165,10 @@ describe('the man with Frankfurt Today', () => {
   it('always stands on the left and is never turned round, all through a crowd’s day', () =>
     withPictures((frames) => {
       const seen: Record<string, number> = {}
-      for (const level of LEVELS.filter((each) => each.crowdLooks?.includes(NEWSPAPER_MAN)))
+      const there = (level: Level) =>
+        level.crowdLooks?.includes(NEWSPAPER_MAN) ||
+        level.population.some((kite) => kite.look === NEWSPAPER_MAN)
+      for (const level of LEVELS.filter(there))
         for (const [store, sky] of versionsOf(level, frames)) {
           sky.draw(1000)
           store.startRun()
@@ -187,11 +190,16 @@ describe('the man with Frankfurt Today', () => {
       expect(seen[5]).toBeGreaterThan(0)
     }))
 
-  it('would stand on the left if a level ever named him', () => {
+  it('stands on the left where a level names him', () => {
+    let named = 0
     for (const level of LEVELS)
       for (const kite of level.narration.flatMap((_, step) => populationAt(level, step)))
-        if (kite.look && isOneWay(kite.look))
+        if (kite.look && isOneWay(kite.look)) {
+          named += 1
           expect(facesLeft(cloudlingPosition(kite.groundPosition).x)).toBe(false)
+        }
+    // Visitor A, at the Skyway (Level 4).
+    expect(named).toBeGreaterThan(0)
   })
 })
 

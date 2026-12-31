@@ -347,6 +347,9 @@ only the S3 access decision applies.
   fleet instance there down, the database failing over or answering from AZ b), where a
   kite with no minute meets the sky as built.
 
+- **Those only asking.** `onlyAsking` of the crowd make no `backendCall` (Level 4): the server
+  answers them itself. Each tick counts them in `asking`, they share the servers' room like
+  everyone else, and nothing of theirs goes through a NAT Gateway (ADR 0075).
 - **Not modelled yet.** Instance failure outside an AZ failure; the cost of
   instance-hours over the run; the load balancer's own capacity.
 

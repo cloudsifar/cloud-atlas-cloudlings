@@ -19,8 +19,10 @@ import {
   crowdShower,
   crowdSpots,
   dialCpuAt,
+  fateOf,
   fleetSizes,
   fleetViewAt,
+  isSteady,
   memberViewAt,
   memberVisits,
   membersTimedOut,
@@ -158,6 +160,7 @@ describe('the rain on a crowd', () => {
 
   it('falls a second after an answer, for as long as a shower lasts, then now and then', () => {
     let showers = 0
+    let again = 0
     for (const { record } of runs)
       for (const member of membersOf(record))
         for (const { from, to } of answeredSpells(record, member)) {
@@ -171,9 +174,39 @@ describe('the rain on a crowd', () => {
           const dry = SHOWER_DELAY + SHOWER_LENGTH + 1
           if (lasts(dry)) expect(raining(dry)).toBe(false)
           const next = SHOWER_DELAY + SHOWER_CYCLE + SHOWER_LENGTH / 2
-          if (lasts(next + SHOWER_LENGTH)) expect(raining(next)).toBe(true)
+          // Another only when there is time for all of it before the run lands (ADR 0075).
+          const inTime = from + SHOWER_DELAY + SHOWER_CYCLE + SHOWER_LENGTH
+          if (lasts(next + SHOWER_LENGTH) && from + next < crowdRealDuration(record)) {
+            expect(raining(next)).toBe(inTime <= crowdRealDuration(record))
+            if (inTime <= crowdRealDuration(record)) again++
+          }
         }
     expect(showers).toBeGreaterThan(50)
+    expect(again).toBeGreaterThan(20)
+  })
+
+  it('falls once on a week that never changes, and the run lands as it ends (Level 4)', () => {
+    // Simon, 31 December 2026: "Rain from internet gateway, then deluge, celebration, done."
+    const steady = runs.filter(({ record }) => isSteady(record))
+    expect([...new Set(steady.map(({ name }) => name))]).toEqual(['Level 4'])
+    for (const { record } of steady) {
+      const lands = crowdRealDuration(record)
+      expect(lands).toBeLessThan(4500)
+      for (const member of membersOf(record)) {
+        if (fateOf(member, record.ticks[0]!) !== 'delivered') continue
+        let started = 0
+        let raining = false
+        let last = 0
+        for (let time = 0; time < lands; time += 20) {
+          const falls = crowdShower(record, member, time).strength > 0
+          if (falls && !raining) started++
+          if (falls) last = time
+          raining = falls
+        }
+        expect(started).toBe(1)
+        expect(lands - last).toBeLessThan(100)
+      }
+    }
   })
 
   it('never falls on a Cloudling whose kite has no answer', () => {

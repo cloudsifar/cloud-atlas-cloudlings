@@ -1,20 +1,21 @@
-// When the kites land, the objectives tick one at a time, a second apart, in the level's
-// order; the results card waits for the endings and for every tick (ADRs 0009 and 0011).
+// When the kites land, the objectives tick one at a time, in the level's order, and the
+// verdict follows within two seconds, however many there are (ADRs 0011 and 0075).
 
 import { describe, expect, it } from 'vitest'
 import {
   OBJECTIVE_TICK_MS,
-  RESULTS_DELAY_MS,
   objectiveTickTimes,
   objectivesTickedBy,
-  resultsDelay,
+  VERDICT_MS,
 } from '../../src/game/reveal'
 import { LEVELS } from '../../src/levels'
 
 describe('objectiveTickTimes', () => {
-  it('ticks the first objective on landing and each later one a second after the last', () => {
-    expect(OBJECTIVE_TICK_MS).toBe(1000)
-    expect(objectiveTickTimes(3)).toEqual([0, 1000, 2000])
+  it('ticks the first objective on landing and the others evenly, before the verdict', () => {
+    expect(objectiveTickTimes(1)).toEqual([0])
+    expect(objectiveTickTimes(2)).toEqual([0, 1000])
+    expect(objectiveTickTimes(4)).toEqual([0, 500, 1000, 1500])
+    expect(objectiveTickTimes(5)).toEqual([0, 400, 800, 1200, 1600])
   })
 
   it('has nothing to tick for a level with no objectives', () => {
@@ -24,28 +25,29 @@ describe('objectiveTickTimes', () => {
 
 describe('objectivesTickedBy', () => {
   it('counts the objectives that have ticked so far', () => {
-    expect(objectivesTickedBy(0, 3)).toBe(1)
-    expect(objectivesTickedBy(999, 3)).toBe(1)
-    expect(objectivesTickedBy(1000, 3)).toBe(2)
-    expect(objectivesTickedBy(5000, 3)).toBe(3)
+    expect(objectivesTickedBy(0, 4)).toBe(1)
+    expect(objectivesTickedBy(499, 4)).toBe(1)
+    expect(objectivesTickedBy(500, 4)).toBe(2)
+    expect(objectivesTickedBy(5000, 4)).toBe(4)
   })
 })
 
-describe('resultsDelay', () => {
-  it('waits three seconds when the objectives have all ticked by then', () => {
-    expect(RESULTS_DELAY_MS).toBe(3000)
-    expect(resultsDelay(1)).toBe(3000)
-    expect(resultsDelay(3)).toBe(3000)
+describe('the verdict', () => {
+  it('comes two seconds after the landing at the most', () => {
+    // Simon, 31 December 2026: "2 seconds of celebration max before either a fanfare or
+    // another block of text from Oktas".
+    expect(VERDICT_MS).toBeLessThanOrEqual(2000)
   })
 
-  it('waits one tick past the last objective when there are more of them', () => {
-    expect(resultsDelay(5)).toBe(5000)
-  })
-
-  it('never opens the results before the last objective of any shipped level has ticked', () => {
+  it('never comes before the last objective of any shipped level has ticked', () => {
     for (const level of LEVELS) {
       const ticks = objectiveTickTimes(level.objectives.length)
-      expect(resultsDelay(level.objectives.length)).toBeGreaterThan(Math.max(...ticks))
+      expect(ticks.length).toBe(level.objectives.length)
+      expect(VERDICT_MS).toBeGreaterThan(Math.max(...ticks))
+      ticks.slice(1).forEach((at, index) => {
+        expect(at - ticks[index]!).toBeGreaterThan(0)
+        expect(at - ticks[index]!).toBeLessThanOrEqual(OBJECTIVE_TICK_MS)
+      })
     }
   })
 })

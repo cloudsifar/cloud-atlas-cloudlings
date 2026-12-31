@@ -42,6 +42,8 @@ import type { SoundId } from './sound'
 export const TICK_DURATION = 1250
 /** A pause after the last minute, so the final state can be seen before the run ends. */
 const SETTLE_DURATION = 1500
+/** The same after a day that never changed: its first minute showed it all (`isSteady`). */
+const STEADY_SETTLE = 300
 /** Minutes a newcomer spends walking on and sending its kite up before it counts. */
 export const WALK_TICKS = 2
 /** Minutes a kite takes to float from its Cloudling's hand up to the load balancer, or to be reeled in. */
@@ -59,8 +61,11 @@ export const ALARM_AT = 0.55
 export type CrowdFate = 'delivered' | 'timed-out' | 'blocked'
 
 export function crowdRunDuration(record: CrowdRecord): number {
-  return playedTicks(record) * TICK_DURATION + SETTLE_DURATION
+  return playedTicks(record) * TICK_DURATION + settleOf(record)
 }
+
+const settleOf = (record: CrowdRecord): number =>
+  isSteady(record) ? STEADY_SETTLE : SETTLE_DURATION
 
 /**
  * Once the day has settled, the minutes still shown: the one it settled in, when the
@@ -116,6 +121,30 @@ export function playedTicks(record: CrowdRecord): number {
 const playedCache = new WeakMap<CrowdRecord, number>()
 
 /**
+ * Whether a day is the same from its first minute to its last, its kites answered (Level
+ * 4's week of uploads). One shower tells its whole story, so its other minutes hurry by, and
+ * the run lands as that shower ends (ADR 0075). Simon, 31 December 2026: "Rain from internet
+ * gateway, then deluge, celebration, done."
+ */
+export function isSteady(record: CrowdRecord): boolean {
+  const known = steadyCache.get(record)
+  if (known !== undefined) return known
+  const [first, ...rest] = record.ticks
+  const steady =
+    first !== undefined &&
+    rest.length > 0 &&
+    first.delivered > 0 &&
+    !isLongNight(record) &&
+    rest.every((tick) => stateOf(tick) === stateOf(first))
+  steadyCache.set(record, steady)
+  return steady
+}
+const steadyCache = new WeakMap<CrowdRecord, boolean>()
+
+/** When the first shower of a crowd's run ends, its kites having gone up with the first minute. */
+const FIRST_SHOWER_ENDS = RISE_TICKS * TICK_DURATION + SHOWER_DELAY + SHOWER_LENGTH
+
+/**
  * How long an eventful minute lasts on screen. A storm's story (the zone fails, the
  * database fails over, the group replaces what it lost) happens in a few minutes, and
  * at one minute every 1.25 s it would be over before it could be read. So those
@@ -169,7 +198,8 @@ const QUIET_NIGHT = 12000
 const KEY_LEAD_OUT = 1
 
 /**
- * How long each played minute lasts on screen, and when each starts. A short day plays
+ * How long each played minute lasts on screen, and when each starts. A day that never
+ * changes hurries through all but its first (`isSteady`). A short day plays
  * every minute at TICK_DURATION, its held minutes at HELD_MINUTE_DURATION. A long night
  * plays its key moments at full pace (Spot reclaimed, a zone failing, the app failing,
  * Route 53 failing over, a database changing state), its busy minutes faster, and its
@@ -180,7 +210,12 @@ function minuteLengths(record: CrowdRecord): { each: number[]; starts: number[] 
   if (known) return known
   const played = record.ticks.slice(0, playedTicks(record))
   let each: number[]
-  if (!isLongNight(record)) {
+  if (isSteady(record)) {
+    const hurried = (FIRST_SHOWER_ENDS - STEADY_SETTLE - TICK_DURATION) / (played.length - 1)
+    each = played.map((_, index) =>
+      index === 0 ? TICK_DURATION : Math.min(TICK_DURATION, hurried),
+    )
+  } else if (!isLongNight(record)) {
     const held = new Set(heldMinutes(record))
     each = played.map((tick) => (held.has(tick.tick) ? HELD_MINUTE_DURATION : TICK_DURATION))
   } else {
@@ -303,14 +338,26 @@ const ease = (amount: number): number => {
  */
 export function fateOf(member: number, tick: TickRecord): CrowdFate | null {
   if (member >= tick.demand) return null
-  const failures = tick.dropped + tick.blocked
+  const failed = tick.dropped + tick.blocked
+  // Those only asking are the crowd's last members (Level 4's two visitors), and their kites
+  // can get through while the others' uploads fail: each side's failures stay on its side.
+  const asking = tick.asking ?? { demand: 0, delivered: 0, blocked: 0 }
+  const askingFailed = asking.demand - asking.delivered
+  const others = tick.demand - asking.demand
+  return member < others
+    ? spreadFate(member, others, failed - askingFailed, tick.blocked - asking.blocked)
+    : spreadFate(member - others, asking.demand, askingFailed, asking.blocked)
+}
+
+/** One of `count` kites, `failures` of which fail, spread evenly; `blocked` of those by a control. */
+function spreadFate(member: number, count: number, failures: number, blocked: number): CrowdFate {
   // The same even spreading a line-drawing routine uses: member m fails when the
   // running share of failures steps up between m and m + 1.
-  const before = Math.floor((member * failures) / tick.demand)
-  const after = Math.floor(((member + 1) * failures) / tick.demand)
+  const before = Math.floor((member * failures) / count)
+  const after = Math.floor(((member + 1) * failures) / count)
   if (after === before) return 'delivered'
   // Among the failures, the first share were stopped by a control, the rest got no answer.
-  return before < tick.blocked ? 'blocked' : 'timed-out'
+  return before < blocked ? 'blocked' : 'timed-out'
 }
 
 /**
@@ -490,8 +537,9 @@ export const SHOWER_CYCLE = 3 * SHOWER_LENGTH
  * The rain on a crowd member `elapsed` real milliseconds into the run, 0 to 1, and whether
  * it has had its answer (Simon, 23 December 2026: "give 4 5 6 and 12 the new showers"). As
  * for everyone else (ADR 0054), a shower falls a second after its answer; then, for as long
- * as its kite stays up and answered, another now and then, as more data comes. Real time,
- * not the crowd's: a quiet minute at the festival goes by in a tenth of a second.
+ * as its kite stays up and answered, another now and then, as more data comes, if there is
+ * time for all of it before the run lands. Real time, not the crowd's: a quiet minute at the
+ * festival goes by in a tenth of a second.
  */
 export function crowdShower(
   record: CrowdRecord,
@@ -504,6 +552,9 @@ export function crowdShower(
   const since = spell ? elapsed - spell.from - SHOWER_DELAY : -1
   if (!spell || since < 0) return { strength: 0, answered: false }
   const phase = since % SHOWER_CYCLE
+  const another = since >= SHOWER_CYCLE
+  if (another && elapsed - phase + SHOWER_LENGTH > crowdRealDuration(record))
+    return { strength: 0, answered: true }
   const left = Math.min(SHOWER_LENGTH - phase, spell.to - elapsed)
   const strength = Math.max(0, Math.min(1, phase / SHOWER_FADE, left / SHOWER_FADE))
   return { strength, answered: true }

@@ -24,7 +24,7 @@
     },
     {
       "id": "the-week",
-      "text": "The fair opens in a week. Publishers are uploading their autumn catalogues and cover images: Lena, who makes children's books in Leipzig, and Felix, a poet with a small press in Hamburg, among them. Two upload servers store each one in catalogue-bucket. Nothing may leak before the fair, and the budget is tight.",
+      "text": "The fair opens in a week. Publishers are uploading their autumn catalogues and covers: Lena makes children's books in Leipzig, and Felix is a poet with a small press in Hamburg. Two visitors have a question about the fair. Two servers store every upload in catalogue-bucket. Nothing may leak, and the budget is tight.",
       "highlight": "resource:photos",
       "advanceWhen": {
         "kind": "acknowledged"
@@ -408,6 +408,42 @@
       }
     },
     {
+      "id": "green-3",
+      "kind": "friendly",
+      "name": "Visitor A",
+      "look": "visitor-flat-cap",
+      "groundPosition": 2,
+      "ip": "203.0.113.37",
+      "destinationId": "alb",
+      "port": 443,
+      "payload": "clean",
+      "label": "asks what time the fair opens",
+      "says": "What time do the doors open on the first day?",
+      "saysAtEnd": "Nine o'clock, doors open. I'll be first in the queue!",
+      "saysAfter": {
+        "delivered": "Nine o'clock! I'll be first in the queue.",
+        "failed": "No answer. I'll have to look in the paper."
+      }
+    },
+    {
+      "id": "green-4",
+      "kind": "friendly",
+      "name": "Visitor B",
+      "look": "visitor-man",
+      "groundPosition": 3,
+      "ip": "203.0.113.13",
+      "destinationId": "alb",
+      "port": 443,
+      "payload": "clean",
+      "label": "asks which hall the children's books are in",
+      "says": "Which hall has the children's books? It's for the grandchildren.",
+      "saysAtEnd": "Children's books, Hall 3. The grandchildren can't wait!",
+      "saysAfter": {
+        "delivered": "Hall 3, by the main door. Thank you!",
+        "failed": "Nothing came back. Which hall do I go to?"
+      }
+    },
+    {
       "id": "red-1",
       "kind": "hostile",
       "groundPosition": 5,
@@ -433,16 +469,6 @@
       ]
     }
   ],
-  "crowdLooks": [
-    "visitor-man",
-    "visitor-flat-cap",
-    "visitor-woman",
-    "visitor-tall-man",
-    "visitor-girl",
-    "visitor-boy",
-    "visitor-teen",
-    "visitor-grandmother"
-  ],
   "crowd": {
     "loadBalancerId": "alb",
     "ip": "203.0.113.60",
@@ -451,7 +477,8 @@
     "backendCall": {
       "destinationId": "photos",
       "action": "s3:Write"
-    }
+    },
+    "onlyAsking": 2
   },
   "flyOutsideCrowd": true,
   "trustedAdvisor": true,

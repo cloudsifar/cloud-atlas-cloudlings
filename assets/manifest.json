@@ -734,12 +734,13 @@
       "height": 72,
       "anchor": [0.47, 0.98],
       "points": {
-        "hand": [0.8, 0.28]
+        "hand": [0.12, 0.6]
       },
+      "stringBehind": true,
       "colours": ["green", "blue", "burgundy", "mustard"],
       "group": "Cloudlings: the cast",
       "priority": 1,
-      "description": "A visitor to the book fair, not named (Level 5; and anyone in the crowds of Levels 4–6), a thumbs up, feet on the ground: his kite was answered. Not bounced: Simon, \"neither does the male anonymous visitor\"."
+      "description": "A visitor to the book fair, not named (Level 5; and anyone in the crowds of Levels 4–6), a thumbs up, feet on the ground, his string in the hand at his side so the thumb can be seen: his kite was answered. Not bounced: Simon, \"neither does the male anonymous visitor\"."
     },
     "cloudling.visitor-man.droop": {
       "file": "cloudling-visitor-man-droop.webp",
@@ -2133,6 +2134,33 @@
       "group": "Faces",
       "priority": 2,
       "description": "The book fair's man visitor's face, disappointed: his kite stopped or timed out."
+    },
+    "face.visitor-flat-cap.idle": {
+      "file": "face-visitor-flat-cap-idle.webp",
+      "width": 90,
+      "height": 100,
+      "anchor": [0, 0],
+      "group": "Faces",
+      "priority": 2,
+      "description": "The man in the flat cap's face for his speech bubble, happy: shown by default (Visitor A at the Skyway, Level 4). Head and shoulders, cut from Simon's sheet of 22 December 2026, its newspaper relettered (ADRs 0060 and 0075)."
+    },
+    "face.visitor-flat-cap.cheer": {
+      "file": "face-visitor-flat-cap-cheer.webp",
+      "width": 90,
+      "height": 100,
+      "anchor": [0, 0],
+      "group": "Faces",
+      "priority": 2,
+      "description": "The man in the flat cap's face, celebrating: the level done, the player still building."
+    },
+    "face.visitor-flat-cap.droop": {
+      "file": "face-visitor-flat-cap-droop.webp",
+      "width": 90,
+      "height": 100,
+      "anchor": [0, 0],
+      "group": "Faces",
+      "priority": 2,
+      "description": "The man in the flat cap's face, scowling over Frankfurt Today: his kite stopped or timed out."
     },
     "face.beatriz.idle": {
       "file": "face-beatriz-idle.webp",

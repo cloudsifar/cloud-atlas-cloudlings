@@ -254,6 +254,25 @@ describe('validateLevel', () => {
       expect(errors[0]).toMatch('crowd.loadBalancerId')
     })
 
+    it('rejects people only asking in a crowd that comes and goes, or more than there are', () => {
+      const asking = (many: number, events: unknown) =>
+        brokenCrowd((level) => {
+          level.events = events
+          Object.assign(level.crowd as object, {
+            onlyAsking: many,
+            backendCall: { destinationId: 'photos', action: 's3:Write' },
+          })
+        }).filter((error) => error.startsWith('crowd.onlyAsking'))
+      expect(asking(2, [])).toEqual([])
+      expect(asking(2, crowdLevel!.events)).toEqual([
+        'crowd.onlyAsking: only for a crowd that never changes, with no events',
+      ])
+      for (const many of [0, 1.5, crowdLevel!.crowd!.kitesPerTick + 1])
+        expect(asking(many, [])).toEqual([
+          'crowd.onlyAsking: expected a whole number of the crowd, from 1',
+        ])
+    })
+
     it('rejects a crowd address outside the documentation ranges', () => {
       const errors = brokenCrowd((level) => ((level.crowd as { ip: string }).ip = '8.8.8.8'))
       expect(errors[0]).toMatch('crowd.ip')

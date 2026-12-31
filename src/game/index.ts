@@ -32,13 +32,7 @@ export {
   type Point,
 } from './layout'
 export { playSound, unlockAudio, applyVolumeSettings, type SoundId } from './sound'
-export {
-  OBJECTIVE_TICK_MS,
-  RESULTS_DELAY_MS,
-  objectiveTickTimes,
-  objectivesTickedBy,
-  resultsDelay,
-} from './reveal'
+export { OBJECTIVE_TICK_MS, VERDICT_MS, objectiveTickTimes, objectivesTickedBy } from './reveal'
 export * from './storage'
 export {
   onTour,

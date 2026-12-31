@@ -45,3 +45,6 @@ italic on Windows.
 
 **Consequences.** New levels must give every red kite a public target and say what stops
 it in `docs/THREATS.md`.
+
+**Superseded in part by ADR 0075 (31 December 2026).** The rain now falls before the landing, and the
+verdict follows two seconds after it.

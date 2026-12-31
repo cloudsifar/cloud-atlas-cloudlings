@@ -295,8 +295,12 @@ export type SkyViewModel = {
   time: number
   lockedIds: string[]
   editable: boolean
-  /** The kites' timetable, and how far into it we are. Empty when there is no run to show. */
+  /** The kites' timetable, read by `elapsed`. Empty when there is no run to show. */
   scripts: KiteScript[]
+  /**
+   * How far into the run we are: `elapsed`, or in a crowd level the crowd's own clock, whose
+   * minutes don't all last as long as each other (crowdPlayback.ts). Infinity once landed.
+   */
   runTime: number
   /** Real milliseconds since the kites went up; Infinity once they have landed. */
   elapsed: number
@@ -971,7 +975,7 @@ function jarGlow(model: SkyViewModel, bucketId: string): number {
   for (const script of model.scripts) {
     if (script.stoppedBy !== 'block-public-access') continue
     if (script.kiteRun.kite.destinationId !== bucketId) continue
-    const since = model.runTime - script.startAt - script.endingAt + JAR_GLOW_LEAD
+    const since = model.elapsed - script.startAt - script.endingAt + JAR_GLOW_LEAD
     if (since >= 0 && since < JAR_GLOW) glow = Math.max(glow, 1 - since / JAR_GLOW)
   }
   return glow
@@ -982,7 +986,7 @@ const JAR_GLOW = 900
 
 /** Ripples where this kite's traffic has just gone through a jar's glass, not by the pipe. */
 function drawRipples(context: CanvasRenderingContext2D, model: SkyViewModel, script: KiteScript) {
-  if (model.reducedMotion || !Number.isFinite(model.runTime)) return
+  if (model.reducedMotion || !Number.isFinite(model.elapsed)) return
   const { scene, layout } = model.flown
   const jars = resourcesOfKind(scene, 's3-bucket').flatMap((bucket) => {
     const jar = jarOver(scene, layout, bucket.id)
@@ -990,10 +994,10 @@ function drawRipples(context: CanvasRenderingContext2D, model: SkyViewModel, scr
   })
   if (jars.length === 0) return
   const tube = tubeOf(scene, layout)
-  let after = frameAt(script, model.runTime)
+  let after = frameAt(script, model.elapsed)
   if (after.phase === 'done' && after.endingProgress >= 1) return
   for (let ago = RIPPLE_STEP; ago <= RIPPLE_MS; ago += RIPPLE_STEP) {
-    const before = frameAt(script, model.runTime - ago)
+    const before = frameAt(script, model.elapsed - ago)
     if (before.phase === 'waiting') return
     for (const jar of jars) {
       if (contains(jar, before.position) === contains(jar, after.position)) continue
@@ -2271,12 +2275,12 @@ function drawTeardrop(
 function drawDrops(
   context: CanvasRenderingContext2D,
   script: KiteScript,
-  runTime: number,
+  elapsed: number,
   hostile: boolean,
 ): void {
   const colour = hostile ? DROP_GREY : DROP_BLUE
   for (let behind = 2; behind >= 0; behind--) {
-    const time = runTime - behind * 55
+    const time = elapsed - behind * 55
     const frame = frameAt(script, time)
     if (frame.phase !== 'flying' || frame.carrier !== 'drops') continue
     const earlier = frameAt(script, time - 30).position
@@ -2445,7 +2449,7 @@ function drawShowers(
   const showers = [
     ...model.scripts.map((script) => ({
       feet: script.cloudling,
-      strength: showerStrength(script, model.runTime, runEnd),
+      strength: showerStrength(script, model.elapsed, runEnd),
       streaks: SHOWER_STREAKS,
     })),
     ...crowdShowers,
@@ -2842,7 +2846,7 @@ function drawKiteAndCloudling(
         turned,
       )
   }
-  const frame: KiteFrame | undefined = script ? frameAt(script, model.runTime) : undefined
+  const frame: KiteFrame | undefined = script ? frameAt(script, model.elapsed) : undefined
   const finished = frame?.phase === 'ending' || frame?.phase === 'done'
   const ending = finished ? script?.ending : undefined
 
@@ -2850,10 +2854,10 @@ function drawKiteAndCloudling(
   // (src/game/aftermath.ts). An answered Cloudling's face lights up with its shower.
   const snap = model.snapping.find((each) => each.kiteId === kite.id)
   const result = model.results[kite.id]
-  const rained = script ? showerStrength(script, model.runTime, runDuration(model.scripts)) : 0
+  const rained = script ? showerStrength(script, model.elapsed, runDuration(model.scripts)) : 0
   const answerDue =
     script?.ending === 'delivered' &&
-    model.runTime < script.startAt + (script.showerStart ?? 0) &&
+    model.elapsed < script.startAt + (script.showerStart ?? 0) &&
     rained === 0
   let mood: Mood = 'idle'
   if (snap) mood = 'stamp'
@@ -2956,7 +2960,7 @@ function drawKiteAndCloudling(
   const { session } = script
   if (
     session &&
-    model.runTime - script.startAt >= session.openAt &&
+    model.elapsed - script.startAt >= session.openAt &&
     (frame.phase === 'flying' || ending === 'delivered')
   )
     drawSessionThread(context, session.from, session.to)
@@ -2967,7 +2971,7 @@ function drawKiteAndCloudling(
     drawString(context, hand, frame.kitePosition, 0, model.time)
     kites(frame.kitePosition.x, frame.kitePosition.y, 'flying', model.time)
     drawRipples(context, model, script)
-    if (frame.carrier === 'drops') drawDrops(context, script, model.runTime, hostile)
+    if (frame.carrier === 'drops') drawDrops(context, script, model.elapsed, hostile)
     else if (frame.carrier === 'fall')
       drawFall(context, script.fallFrom, frame.position, model.time, 1, hostile)
     return mood
@@ -2980,7 +2984,7 @@ function drawKiteAndCloudling(
       const held = script.hold ?? frame.kitePosition
       drawString(context, hand, held, 0, model.time)
       kites(held.x, held.y, 'flying', model.reducedMotion ? 0 : model.time)
-      const since = model.runTime - script.startAt - script.endingAt
+      const since = model.elapsed - script.startAt - script.endingAt
       if (!model.reducedMotion && since < FALL_FADE)
         drawFall(context, script.fallFrom, frame.position, model.time, 1 - since / FALL_FADE)
       break
@@ -3189,6 +3193,12 @@ function drawCrowd(
   for (const { member, view, at, sag, mood, rained } of placed) {
     context.save()
     context.globalAlpha = view.opacity
+    // A long string, taut while the kite is attached, slack once it has fallen.
+    let strung = false
+    const string = (from: Point) => {
+      drawString(context, from, at, sag * 0.6, model.reducedMotion ? 0 : model.time)
+      strung = true
+    }
     const hand = drawCloudling(
       context,
       view.feet.x,
@@ -3202,6 +3212,7 @@ function drawCrowd(
       cast[member],
       cloudlingShadow(model),
       facesLeft(spots[member]!.x),
+      string,
     )
     // ...and its name on the grass, as outside the crowd: Aoi, and Akane once a booking
     // has given her one (Level 12).
@@ -3216,8 +3227,7 @@ function drawCrowd(
         'center',
         '#2f3b2b',
       )
-    // A long string, taut while the kite is attached, slack once it has fallen.
-    drawString(context, hand, at, sag * 0.6, model.reducedMotion ? 0 : model.time)
+    if (!strung) string(hand)
     context.restore()
   }
   // The named Cloudlings outside the crowd: at their places, kites in hand. In Level 4
@@ -4650,7 +4660,7 @@ export function drawSky(context: CanvasRenderingContext2D, model: SkyViewModel):
 
   // Lightning belongs to failure: a brief flash when a breach happens.
   for (const script of model.scripts) {
-    const since = model.runTime - script.startAt - script.endingAt
+    const since = model.elapsed - script.startAt - script.endingAt
     if (script.ending === 'breach' && since >= 0 && since < BREACH_FLASH && !model.reducedMotion) {
       context.fillStyle = `rgba(255, 255, 255, ${0.7 - (0.63 * since) / BREACH_FLASH})`
       context.fillRect(0, 0, STAGE.width, STAGE.height)

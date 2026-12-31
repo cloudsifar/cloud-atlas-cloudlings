@@ -208,6 +208,7 @@ export function createSkyView(
   let snapping: Snap[] = []
   let runStartedAt = 0
   let previousRunTime = 0
+  let previousElapsed = 0
   // Where the last frame drew each kite, for clicks on the kite itself.
   let lastHits: SkyHits = { kites: {} }
 
@@ -277,6 +278,7 @@ export function createSkyView(
     inside = []
     snapping = []
     previousRunTime = 0
+    previousElapsed = 0
     speech = null
     sunlightStartedAt = {}
     jarsMoved = {}
@@ -351,23 +353,21 @@ export function createSkyView(
         : crowd
           ? crowdClock(crowd, Math.max(0, elapsed)) // eventful minutes play slower
           : elapsed
-      if (runTime === Infinity) elapsed = Infinity
+      if (reducedMotion) elapsed = runTime
       if (!reducedMotion) {
-        if (crowd) {
+        if (crowd)
           for (const cue of crowdCuesBetween(crowd, previousRunTime, runTime))
             playSound(cue.sound, cue.volume)
-          for (const sound of soundsBetween(scripts, previousRunTime, runTime)) playSound(sound)
-        } else {
-          for (const sound of soundsBetween(scripts, previousRunTime, runTime)) playSound(sound)
-        }
+        // The named kites' own journeys keep real time, whatever pace the crowd's day goes at.
+        for (const sound of soundsBetween(scripts, previousElapsed, elapsed)) playSound(sound)
       }
       previousRunTime = runTime
+      previousElapsed = elapsed
       // A night's pipeline (Level 11) plays after the kites have landed.
-      const total = crowd
-        ? Math.max(crowdRunDuration(crowd), runDuration(scripts))
-        : runDuration(scripts) +
-          nightDuration(showRun ? (state.lastRun?.pipeline ?? null) : null, state.scene)
-      if (runTime >= total) store.finishRun()
+      const total =
+        runDuration(scripts) +
+        (crowd ? 0 : nightDuration(showRun ? (state.lastRun?.pipeline ?? null) : null, state.scene))
+      if (elapsed >= total && (!crowd || runTime >= crowdRunDuration(crowd))) store.finishRun()
     }
     const pipeline = showRun ? (state.lastRun?.pipeline ?? null) : null
     const nightTime =
@@ -768,6 +768,7 @@ export function createSkyView(
       if (snapping.length > 0) playSound('string-snap')
       runStartedAt = now + (snapping.length > 0 ? SNAP_DURATION : 0)
       previousRunTime = 0
+      previousElapsed = 0
       inside = []
     },
     destroy() {

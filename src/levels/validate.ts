@@ -826,6 +826,14 @@ function checkCrowdAndEvents(level: Level, errors: string[]): void {
       errors.push(
         `crowd.ticks: expected a whole number from 1 to ${longest}${crowd.startsAt === undefined ? ' (480 for a crowd with a clock, startsAt)' : ''}`,
       )
+    if (crowd.onlyAsking !== undefined) {
+      if (!wholeNumber(crowd.onlyAsking, 1) || crowd.onlyAsking > crowd.kitesPerTick)
+        errors.push('crowd.onlyAsking: expected a whole number of the crowd, from 1')
+      if (crowd.backendCall === undefined)
+        errors.push('crowd.onlyAsking: the rest of the crowd has no backendCall to differ by')
+      if (level.events.length > 0)
+        errors.push('crowd.onlyAsking: only for a crowd that never changes, with no events')
+    }
     if (crowd.startsAt !== undefined && !isClockTime(crowd.startsAt))
       errors.push('crowd.startsAt: expected a time of day like "18:00"')
     if (crowd.address !== undefined) {

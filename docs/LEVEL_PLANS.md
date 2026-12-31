@@ -147,6 +147,8 @@ only, so no invented publisher can be mistaken for a real one.
 - a steady trickle of exhibitors uploading, a crowd with an `s3:Write` back-end call: about
   four kites a minute, so two large servers (room for 40) sit at 10% CPU;
 - Lena and Felix, named, among them;
+- Visitor A and Visitor B, there from the start, who only want to know something about the
+  fair: the server answers them with no call to S3 (ADR 0075);
 - the red Cloudling.
 
 **The steps.** These are intents; the words come with the build. Narration teaches;

@@ -95,8 +95,9 @@ describe('each chapter’s cast', () => {
   }
 
   it('brings Frankfurt’s cast back through its chapter (ADR 0040)', () => {
-    expect(firstNames('skyway')).toEqual(['Lena', 'Felix'])
-    // The other two in the queue are known by what they are (Simon, 29 December 2026).
+    // The other two in the queue are known by what they are (Simon, 29 December 2026), and so
+    // are the two at the Skyway, there from the start (31 December).
+    expect(firstNames('skyway')).toEqual(['Lena', 'Felix', 'Visitor A', 'Visitor B'])
     expect(firstNames('crowd-day')).toEqual(['Hannah', 'Jonas', 'Visitor A', 'Visitor B'])
     expect(firstNames('storm-front')).toEqual(['Lena', 'Hannah', 'Jonas', 'Felix'])
   })

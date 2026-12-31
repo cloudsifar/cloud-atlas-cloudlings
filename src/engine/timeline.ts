@@ -41,6 +41,12 @@ export type Crowd = {
    * from its database (ADR 0014). The same call a kite's `backendCall` makes.
    */
   backendCall?: BackendCall
+  /**
+   * How many of the usual crowd only want an answer the application has already (Level 4's
+   * two visitors, among the publishers uploading): their kites make no `backendCall`. They
+   * are the crowd's last members. Not for a crowd that comes and goes.
+   */
+  onlyAsking?: number
 }
 
 /** For a while, many more Cloudlings than usual turn up, then drift away again. */

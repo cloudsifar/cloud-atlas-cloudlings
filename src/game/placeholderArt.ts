@@ -574,6 +574,7 @@ function drawShadow(
  * hoodie, and so does a Cloudling with its hood down (`hood-down`), its face now showing.
  * Painted facing right; `mirrored`, it faces left, its string in the other hand (ADR 0065).
  * `time` is the clock its pose moves by: for a stamp, how long it has been stamping.
+ * `behind` draws its string, for a picture whose string goes up behind it (`stringBehind`).
  */
 export function drawCloudling(
   context: CanvasRenderingContext2D,
@@ -590,6 +591,7 @@ export function drawCloudling(
   /** How dark its shadow is at its middle (`shadowStrength`); none at 0. */
   shadow = 0,
   mirrored = false,
+  behind?: (hand: { x: number; y: number }) => void,
 ): { x: number; y: number } {
   // Final art first: the Cloudling's own picture for the mood, or its side's; the region's
   // costume over the shared friendly one; and the hand where the picture says it is. A
@@ -619,6 +621,10 @@ export function drawCloudling(
       air: (pictured ? entry.bounce : mood === 'cheer') ? jump / JUMP.height : 0,
     }),
   )
+  if (pictured && entry.stringBehind && behind) {
+    const hand = artPoint(art, 'hand', placed, 1, mirrored)
+    if (hand) behind(hand)
+  }
   if (drawArtAt(context, art, placed, { time, mirrored })) {
     // Only the shared friendly body wears the region's costume; a picture of someone
     // in particular (Lena, Thiago, the hooded Cloudling) is painted in their own clothes.
