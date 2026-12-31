@@ -3181,6 +3181,15 @@
       "priority": 2,
       "description": "Professor Oktas in his office, facing us, arms wide in welcome. What is different in Simon's third painting of the room, laid over the first, with soft edges."
     },
+    "ui.opening.oktas-showing": {
+      "file": "opening-oktas-showing.webp",
+      "width": 360,
+      "height": 420,
+      "anchor": [0, 0],
+      "group": "The opening",
+      "priority": 2,
+      "description": "Professor Oktas in his office, looking round at his screens, an arm out to them. What is different in Simon's fourth painting of the room, laid over the first, with soft edges, and cut close round his hand where it crosses a screen."
+    },
     "ui.opening.oktas-leaning": {
       "file": "opening-oktas-leaning.webp",
       "width": 960,

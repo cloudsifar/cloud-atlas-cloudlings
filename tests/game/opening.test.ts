@@ -53,15 +53,14 @@ describe('the opening', () => {
     // "The player clicks and he moves, with new text underneath him."
     // With no picture laid over it, he is as he is in the painting of the place.
     const seen = OPENING.map(({ pose, shot }) => pose ?? OPENING_PLACES[shot])
-    seen.slice(1).forEach((picture, index) => expect(picture).not.toBe(seen[index]))
-    // He is facing us, arms wide, twice: as he greets us, and with his screens lit.
-    expect(new Set(seen).size).toBe(OPENING.length - 1)
+    expect(new Set(seen).size).toBe(OPENING.length)
     expect(new Set(OPENING.map((stop) => stop.says)).size).toBe(OPENING.length)
-    const poses = new Set(OPENING.flatMap((stop) => (stop.pose ? [stop.pose] : [])))
+    const poses = OPENING.flatMap((stop) => (stop.pose ? [stop.pose] : []))
     expect(OPENING_POSES.map(({ id }) => id).sort()).toEqual([...poses, TURNING].sort())
     expect(OPENING_POSES.filter(({ shot }) => shot === 'office').map(({ id }) => id)).toEqual([
       TURNING,
       FACING,
+      'ui.opening.oktas-showing',
     ])
   })
 

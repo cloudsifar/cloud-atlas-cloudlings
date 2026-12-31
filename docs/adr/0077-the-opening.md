@@ -58,8 +58,8 @@ And, having agreed five changes to it:
    map and the cards keep "N. Virginia", as AWS writes it in the console.
 
 10. **Whole paintings, and only what moves is laid over them** (31 December, once Simon's office had come). He
-    painted the room once, with Professor Oktas's back to us, and then twice more with only the professor changed.
-    The room is in the same place in all three, to the pixel. So the first is the scene, and the others are cut
+    painted the room once, with Professor Oktas's back to us, and then three times more with only the professor
+    changed. The room is in the same place in all four, to the pixel. So the first is the scene, and the others are cut
     down to what is different in them, with soft edges (`POSE_BOXES`). His other scenes are to be painted so too.
 11. **A close-up at his desk.** Simon: "we essentially see him at his desk and a couple of screens (the top row should
     be out of sight during the close up". The close-up is a painting of just what the camera sees when it has gone in

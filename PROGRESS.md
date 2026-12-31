@@ -657,7 +657,7 @@ is new on the screen, more Cloudspotter cards, and what is going on. Once in eac
 
 **Built 31 December 2026, partly with stand-ins: the opening (ADR 0077).** Professor Oktas in his office, then at the
 airfield, then the flight to Level 1, at every Start. It takes the place of the one screen after Start that Simon
-wanted on 25 December. His office is in, painted three times with only the professor changed. He has the prompts for
+wanted on 25 December. His office is in, painted four times with only the professor changed. He has the prompts for
 the rest, which work the same way: each set is one whole painting, and edits of it. As they come, in `verify-logs/`:
 
 | His file                              | What it is for                                                                         |
@@ -671,7 +671,7 @@ the rest, which work the same way: each set is one whole painting, and edits of 
 | `airfield-empty£`                     | `opening-airfield.webp`: what is left when the plane has gone                          |
 
 A pose is what is different between two paintings of a set, cut out with soft edges, in its place's box
-(`POSE_BOXES`). A knotted cord on the coat stand in `office£` was painted out.
+(`POSE_BOXES`). A knotted cord on the coat stand in `office£` was painted out, and the moustache in `oktas-office-3£`.
 
 **To do: our levels against the exam guide (offered to Simon, 31 December 2026).** The CLF-C02 guide's four domains
 are cloud concepts, security, technology, and billing and support. The twelve levels haven't been compared with it

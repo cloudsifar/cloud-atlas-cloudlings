@@ -88,7 +88,7 @@ export const DESK_FRAME: Camera = { x: 640, y: 379.6, zoom: 1600 / 720 }
 
 /** Halfway round in his chair, for a moment, between his back and his face. */
 export const TURNING: ArtId = 'ui.opening.oktas-turning'
-/** Facing us, in the office: what the camera goes in on, and comes out from. */
+/** Facing us, in the office: how he greets us, and what the camera first goes in on. */
 export const FACING: ArtId = 'ui.opening.oktas-welcome'
 
 /** The four corners of a screen's glass, clockwise from the top left. */
@@ -213,7 +213,7 @@ export const OPENING: readonly OpeningStop[] = [
     shot: 'office',
     // "then zoom out a little [for] the talk about taking us round the world, so we can see the
     // monitors."
-    pose: FACING,
+    pose: 'ui.opening.oktas-showing',
     camera: SCREENS,
     says: "It will take us round the world: North Virginia, Frankfurt, São Paulo and Tokyo. I'm coming too, so help is never far away.",
     cities: true,
@@ -280,10 +280,7 @@ export const OPENING: readonly OpeningStop[] = [
 /** Every picture of him to lay over a painting, and the place it belongs to. */
 export const OPENING_POSES: readonly { id: ArtId; shot: keyof typeof POSE_BOXES }[] = [
   { id: TURNING, shot: 'office' },
-  { id: FACING, shot: 'office' },
-  ...OPENING.flatMap(({ pose, shot }) =>
-    pose && pose !== FACING && shot !== 'guide' ? [{ id: pose, shot }] : [],
-  ),
+  ...OPENING.flatMap(({ pose, shot }) => (pose && shot !== 'guide' ? [{ id: pose, shot }] : [])),
 ]
 
 /**
