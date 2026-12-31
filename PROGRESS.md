@@ -519,10 +519,9 @@ Running log. Newest state first; updated at the end of every milestone.
     mouse and with Enter, skipped, not shown twice, and after the flight from Level 3 to Level 4. Not seen: the
     ones after the flights from Levels 6 and 9, which go the same way.
 41. **The opening** (ADR 0077, 31 December 2026). Played in headless Chromium from Start to Level 1, with stand-ins.
-    His office is Simon's painting, and he turns in his chair without the room moving. To see with the rest of his
-    paintings: that the close-up at his desk takes over from the wide shot without a jump, and that the clock's hands
-    sit on its face. Not seen: another browser, or how long it takes to come up on
-    a slow connection.
+    In Simon's paintings of the office he turns in his chair without the room moving, and the close-up at his desk takes
+    over from the wide shot without a jump. To see with the rest of his paintings: that the clock's hands sit on its
+    face. Not seen: another browser, or how long it takes to come up on a slow connection.
 
 ## Known issues
 
@@ -657,18 +656,15 @@ is new on the screen, more Cloudspotter cards, and what is going on. Once in eac
 
 **Built 31 December 2026, partly with stand-ins: the opening (ADR 0077).** Professor Oktas in his office, then at the
 airfield, then the flight to Level 1, at every Start. It takes the place of the one screen after Start that Simon
-wanted on 25 December. His office is in, painted four times with only the professor changed. He has the prompts for
+wanted on 25 December. His office, the close-up at his desk and his open guide are in. He has the prompts for
 the rest, which work the same way: each set is one whole painting, and edits of it. As they come, in `verify-logs/`:
 
-| His file                              | What it is for                                                                         |
-| ------------------------------------- | -------------------------------------------------------------------------------------- |
-| `oktas-close-1£`                      | `opening-desk.webp`, the close-up. Then set its two screens' glass (`DESK_SCREENS`)    |
-| `oktas-close-2£`, `-3£`, `-4£`, `-5£` | `opening-oktas-leaning`, `-point`, `-weighing` and `-guide`. Empty pictures until then |
-| `guide-open£`                         | `opening-guide-open.webp`                                                              |
-| `oktas-rack-1£`                       | `opening-rack.webp`. Then set `CLOCK` from it: the game draws the clock's hands        |
-| `oktas-rack-2£`, `-3£`                | `opening-oktas-dreaming`, `-alarmed`; `-musing` is then the painting itself            |
-| `airfield-1£`, `-2£`, `-3£`           | `opening-oktas-drizzle`, `-explaining`, `-aboard`, and the plane                       |
-| `airfield-empty£`                     | `opening-airfield.webp`: what is left when the plane has gone                          |
+| His file                    | What it is for                                                                  |
+| --------------------------- | ------------------------------------------------------------------------------- |
+| `oktas-rack-1£`             | `opening-rack.webp`. Then set `CLOCK` from it: the game draws the clock's hands |
+| `oktas-rack-2£`, `-3£`      | `opening-oktas-dreaming`, `-alarmed`; `-musing` is then the painting itself     |
+| `airfield-1£`, `-2£`, `-3£` | `opening-oktas-drizzle`, `-explaining`, `-aboard`, and the plane                |
+| `airfield-empty£`           | `opening-airfield.webp`: what is left when the plane has gone                   |
 
 A pose is what is different between two paintings of a set, cut out with soft edges, in its place's box
 (`POSE_BOXES`). A knotted cord on the coat stand in `office£` was painted out, and the moustache in `oktas-office-3£`.
@@ -2205,3 +2201,5 @@ Two places where the brief's wording was made more exact:
 - **Session 5, continued: Simon's office (31 December 2026, ADR 0077).** His three paintings of the room are in. The
   professor turns in his chair, the camera goes in to a close-up at his desk, and comes out again for the four cities on
   his four screens. He greets the player only once he has turned round. 1426 tests pass offline.
+- **Session 5, continued: the close-ups and the open guide (31 December 2026, ADR 0077).** Simon's six paintings. The camera
+  goes in from the wide shot to the close-up without a jump. In the wide shot he now has the close-up's face.

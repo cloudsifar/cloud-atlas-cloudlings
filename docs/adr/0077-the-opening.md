@@ -78,8 +78,8 @@ covered by cloud, so eight are an overcast sky, and his name.
 
 **Consequences.**
 
-- **The office is Simon's**, but for its close-up. The other pictures are stand-ins put together from his other
-  art, but for the cities, the weather and the plane with him aboard. The paintings to replace them, and what each
+- **The office, the close-up and the open guide are Simon's.** The scenes by the rack and at the airfield are
+  stand-ins put together from his other art, but for the plane with him aboard. The paintings to replace them, and what each
   is for, are in PROGRESS.md. `CLOCK` in `src/game/opening.ts` is where the clock's face is in the scene with the
   rack, and must be set again for his.
 - With reduced motion each change is a cut, his list of services is there at once, and the plane is simply gone.

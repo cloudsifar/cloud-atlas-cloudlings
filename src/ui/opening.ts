@@ -40,8 +40,8 @@ const TURNING_MS = 320
 const FACING_MS = 380
 /** The camera going in to his desk, before the close-up takes over. As in the stylesheet. */
 const GOING_IN_MS = 1500
-/** What is on a screen is drawn this size, in a stage's pixels, and then laid on its glass. */
-const PICTURE = { width: 160, height: 100 }
+/** What is on a screen is drawn this size, large enough to be sharp close up, and laid on its glass. */
+const PICTURE = { width: 480, height: 300 }
 /** One city, then the next. */
 const CITY_MS = 550
 /** One thing he thinks of, then the next, while he daydreams. */

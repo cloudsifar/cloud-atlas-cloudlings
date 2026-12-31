@@ -66,7 +66,7 @@ export function clockHands({ hours, minutes }: { hours: number; minutes: number 
  */
 export const POSE_BOXES: Record<Exclude<OpeningShot, 'guide'>, Rect> = {
   office: { x: 460, y: 220, width: 360, height: 420 },
-  desk: { x: 160, y: 0, width: 960, height: 720 },
+  desk: { x: 270, y: 20, width: 730, height: 600 },
   rack: { x: 390, y: 146, width: 460, height: 500 },
   airfield: { x: 868, y: 244, width: 250, height: 330 },
 }
@@ -227,7 +227,9 @@ export const OPENING: readonly OpeningStop[] = [
   {
     shot: 'guide',
     pose: null,
-    camera: { x: 640, y: 372, zoom: 1.08 },
+    // All of both pages, but for what his words cover.
+    from: { x: 640, y: 330, zoom: 1.14 },
+    camera: WIDE,
     says: 'My Cloudspotter guide. Every page is waiting for its cards. They turn up when people look things up, so collect what you find along the way.',
   },
   {
