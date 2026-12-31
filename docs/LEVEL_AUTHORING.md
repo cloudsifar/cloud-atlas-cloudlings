@@ -810,6 +810,10 @@ is. Text inside a dropdown option cannot be bold and is left plain.
     player;
   - a picture, `public/cards/<id>.webp`, 720 by 860 (`public/cards/README.md`).
 
+A card has to fill its back, 512 px of text: about 1,000 characters in its `body`, `points` and
+`simplifications` together. A test works it out and fails if a card is too short (Simon, 30 December
+2026: "Otherwise it feels underwritten").
+
 **Hiding a card (ADR 0074).** A card no level offers is a hidden one. A test fails if a card
 can't be reached at all, or is linked from two places, and `tests/levels/deck.test.ts` lists
 the hidden ones by level. Never hide advice the player needs. The places:

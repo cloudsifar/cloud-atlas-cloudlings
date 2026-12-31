@@ -108,6 +108,9 @@ these ten, and ten that had been put together from other cards' paintings. Sever
 In VPC peering the cable passes by both gates; in Traffic Mirroring the tagged kite flies on while its
 reflection goes from mirror to mirror to another server.
 
+The same night Simon set a least length: "Every card should at minimum have enough text to fill the back of the
+card." A test holds every card to it.
+
 **Sources.** [AWS Shield](https://docs.aws.amazon.com/waf/latest/developerguide/ddos-overview.html).
 [GuardDuty](https://docs.aws.amazon.com/guardduty/latest/ug/what-is-guardduty.html).
 [S3 storage classes](https://docs.aws.amazon.com/AmazonS3/latest/userguide/storage-class-intro.html).

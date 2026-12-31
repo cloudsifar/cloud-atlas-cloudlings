@@ -30,6 +30,10 @@
   "subnet": {
     "title": "Subnet",
     "body": "A range of addresses inside a VPC, and the place where things live: every EC2 instance, load balancer node and database sits in a subnet. A subnet sits in exactly one Availability Zone, so spreading a workload across zones means a subnet in each. Each subnet uses one route table and one network ACL, and its route table decides what kind it is: public if it sends 0.0.0.0/0 to an Internet Gateway, private if not. Something in a private subnet can still reach out to the internet, through a NAT Gateway, but nothing on the internet can reach it directly.",
+    "points": [
+      "AWS keeps five addresses in every subnet for itself: the first four and the last. A /24 has 256 addresses, and you can use 251 of them.",
+      "Its range is cut from the VPC's range, and no two subnets may overlap. Leave gaps when you plan them, because a subnet's size can't be changed later."
+    ],
     "simplifications": [
       "The subnets come ready-made, with their ranges set: you choose what goes in them, and what their route tables and network ACLs say."
     ],
@@ -37,6 +41,10 @@
       {
         "title": "Subnets for your VPC",
         "url": "https://docs.aws.amazon.com/vpc/latest/userguide/configure-subnets.html"
+      },
+      {
+        "title": "Subnet CIDR blocks",
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/subnet-sizing.html"
       }
     ],
     "atlasPage": "TODO(Simon)"
@@ -44,6 +52,14 @@
   "internet-gateway": {
     "title": "Internet Gateway",
     "body": "The gate between your VPC and the internet. Attaching one is not enough on its own: a subnet only becomes public when its route table sends internet traffic (0.0.0.0/0) to the gateway.",
+    "points": [
+      "It does two jobs. It is the target that internet traffic is routed to, and it swaps an instance's private address for its public one on the way out, and back again on the way in. That is why an instance needs a public address as well as the route.",
+      "There is no size to choose and nothing to look after. AWS runs it across the whole VPC, so it doesn't slow down in a rush or stop working when one Availability Zone does.",
+      "A VPC has one Internet Gateway at most, and a gateway belongs to one VPC at a time.",
+      "The gateway itself is free. Public IPv4 addresses are charged for, and so is data sent out to the internet.",
+      "It is a gate and not a guard. It never asks who is coming in. That is for the network ACL at the subnet's edge, and the security group on each resource.",
+      "Servers that only need to reach out don't use it directly. They go through a NAT Gateway, which sends their requests on to the Internet Gateway and lets nobody start a conversation the other way."
+    ],
     "simplifications": [],
     "awsDocs": [
       {
@@ -56,6 +72,13 @@
   "route-table": {
     "title": "Route table",
     "body": "A list of signposts for traffic leaving a subnet. Every route table has a local route for the VPC that cannot be removed. When several routes match, the most specific one wins.",
+    "points": [
+      "Each line has a destination and a target: where the traffic is going, and which way to send it. On the board in the picture, 10.0.0.0/16 stays local, and 0.0.0.0/0, which means everywhere else, goes to the Internet Gateway.",
+      "Most specific means the smallest range that fits. A request for 10.0.1.20 fits both of those lines. The first is the closer fit, so the request stays inside the VPC.",
+      "A subnet uses one route table at a time, but one table can serve many subnets. A subnet you haven't given one to uses the VPC's main route table.",
+      "A route shows the way and nothing more. It can take a request all the way to a server whose security group then turns it down.",
+      "When no line fits, the traffic goes nowhere, and nobody is told. If something can't reach the internet, S3 or another network, the route table is the first place to look."
+    ],
     "simplifications": [
       "Destinations are named choices (Internet, S3, DynamoDB) rather than address ranges you type."
     ],
@@ -74,6 +97,12 @@
   "load-balancer": {
     "title": "Application Load Balancer",
     "body": "The front door. It receives web requests and shares them between healthy targets, across Availability Zones. An internet-facing load balancer lives in public subnets in at least two zones.",
+    "points": [
+      "It keeps checking on its targets, by asking each one for a page. One that stops answering gets no more visitors until it recovers.",
+      "It reads each request, so it can send /photos to one set of servers and /accounts to another.",
+      "It has relatives. A Network Load Balancer works at a lower level, for huge amounts of traffic with very little delay. A Gateway Load Balancer passes traffic through security equipment.",
+      "Visitors use its name and never its addresses, because the addresses behind the name can change."
+    ],
     "simplifications": [
       "Targets always receive traffic on HTTP 80; the load balancer handles HTTPS (certificates are assumed).",
       "One listener and one set of targets. Real load balancers can have several, with rules.",
@@ -95,6 +124,10 @@
   "security-group": {
     "title": "Security group",
     "body": "A firewall worn by a resource: the pencilled outline around a cloud. It holds allow rules only; anything not allowed is refused. It is stateful: the reply to an allowed request is always let through. A rule's source can be another security group, meaning \"anything wearing that group\". An outbound rule to an AWS service can name the service's prefix list, the address ranges AWS publishes and keeps up to date, such as Amazon S3's.",
+    "points": [
+      "A new security group lets nothing in and everything out. You open what is needed, and it is good practice to narrow the way out as well.",
+      "It guards one resource, where a network ACL guards a whole subnet. A resource can wear several groups, and then their rules add up."
+    ],
     "simplifications": [
       "Ports are picked from a short list of named choices.",
       "Before Level 10, the least-privilege star judges inbound rules only. From Level 10 it judges outbound rules too: a load balancer should send only to its targets' group, and a group whose resource only answers needs no outbound rule."
@@ -165,6 +198,10 @@
   "ec2-instance": {
     "title": "EC2 instance",
     "body": "A virtual server. It lives in exactly one subnet, wears security groups, and can be given an IAM role so the software on it can call other AWS services without any stored keys. Its size (its instance type) decides how much it can do at once, and what it costs an hour, busy or idle.",
+    "points": [
+      "It suits work that wants a whole computer of its own, kept running, with an operating system you choose. That also makes the operating system yours to keep up to date.",
+      "You can pay as you go, pay less by committing to a year or three, or pay least for spare capacity that AWS may want back."
+    ],
     "simplifications": [
       "Most instances in the game have only private addresses, so nothing on the ground can reach them directly. A bastion host (Level 9) is the exception.",
       "Machine images and instance families are left out, and sizes are three: small, medium and large.",
@@ -270,6 +307,11 @@
   "nat-gateway": {
     "title": "NAT Gateway",
     "body": "A one-way door. It sits in a public subnet, with a public address of its own, and lets resources in private subnets start connections out to the internet. It never lets the internet start a connection in, and it has no security group to open. In its default, zonal mode it lives in one Availability Zone; since November 2025 AWS also offers a regional mode that spans the zones. It is charged for every hour it exists, and for every gigabyte it processes: Trusted Advisor's Inactive NAT Gateways check flags one that carries nothing.",
+    "points": [
+      "NAT stands for network address translation. On the way out, it swaps each server's private address for its own public one. It remembers who asked, so the answer goes back to the right server.",
+      "It is for servers that have to fetch something, such as an update, and that nobody outside should be able to call.",
+      "The classic mistake is to put it in the private subnet with the servers. It belongs in a public one, and the private subnet's route table points to it."
+    ],
     "simplifications": [
       "The data charge is counted in uploads, not gigabytes: a coin for every four (Level 4)."
     ],
@@ -329,6 +371,12 @@
   "iam-role": {
     "title": "IAM role",
     "body": "A set of permissions that a resource can wear. IAM denies everything by default; a statement must explicitly allow an action, and an explicit deny beats any allow. Grant only what is used: that is least privilege.",
+    "points": [
+      "It is a hat, not a person. Nobody has a password for a role. Something puts it on, does its work, and the credentials run out by themselves.",
+      "An instance wears one role at a time, but any number of instances can wear the same one. When an Auto Scaling group adds a server, the new server has the role from the start.",
+      "What it allows is written in policies, and you can attach several to one role. Take a policy off, and everything wearing the role loses that permission.",
+      "A role can also be lent to another AWS account. That is how a company lets a partner in, without making up a user name and password for them."
+    ],
     "simplifications": [
       "Permissions are grouped into families such as s3:Read, s3:Write and kms:Use, on one resource or on everything (*).",
       "There are no users or access keys in the game: only roles."
@@ -348,11 +396,23 @@
   "concept-public-subnet": {
     "title": "What makes a subnet public?",
     "body": "One thing only: its route table sends 0.0.0.0/0 to an Internet Gateway attached to the VPC. Not its name, not its position. And even then, a security group must allow each connection in.",
+    "points": [
+      "There is no switch marked \"public\". People give subnets names like public-a to help each other, and AWS never reads them. It looks at the route table.",
+      "For a stranger to reach a server, everything has to line up: a gateway on the VPC, a route to it, a public IP address on the server, and rules that let the request in. Take one away and nothing arrives.",
+      "A subnet without that route is private. Its servers can still fetch things from the internet by way of a NAT Gateway, but nobody out there can call them.",
+      "Keep the public part small. Load balancers and NAT Gateways belong there. Servers and databases go behind them, in private subnets, where a mistake in one rule matters much less.",
+      "It isn't fixed for good. Give a subnet a different route table and it goes from public to private at once, without moving anything in it.",
+      "When an exam question says that an instance can't be reached from the internet, check the list above in order. One of them is usually missing."
+    ],
     "simplifications": [],
     "awsDocs": [
       {
         "title": "Subnets for your VPC",
         "url": "https://docs.aws.amazon.com/vpc/latest/userguide/configure-subnets.html"
+      },
+      {
+        "title": "Enable internet access with an internet gateway",
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/VPC_Internet_Gateway.html"
       }
     ],
     "atlasPage": "TODO(Simon)"
@@ -360,6 +420,14 @@
   "concept-security-group-chaining": {
     "title": "Chaining security groups",
     "body": "Instead of allowing an address range, a rule can name another security group. \"Allow HTTP from the load balancer's group\" stays correct however many load balancer nodes there are and whatever their addresses. Each tier trusts only the tier in front of it.",
+    "points": [
+      "It works outbound too: a load balancer's group can send only to its targets' group, and a server's group only to the group of the file system or database it uses.",
+      "Each end of a connection has its own group, and both must agree: out through the sender's, in through the receiver's. The replies need no rules, because security groups are stateful.",
+      "In Level 2 the web servers take HTTP from alb-sg and from nobody else. A stranger who guesses a server's private address gets nowhere, because the stranger isn't wearing the group.",
+      "It keeps itself up to date. When an Auto Scaling group adds a server, the server puts on its security group, and every rule that names the group already covers it.",
+      "Naming a group in a rule doesn't borrow that group's own rules. It only means \"whoever is wearing this\".",
+      "Say the chain aloud and you have the design. The internet reaches the load balancer, the load balancer reaches the web servers, and the web servers reach the database. Nothing skips a link."
+    ],
     "simplifications": [],
     "awsDocs": [
       {
@@ -367,11 +435,7 @@
         "url": "https://docs.aws.amazon.com/vpc/latest/userguide/security-group-rules.html"
       }
     ],
-    "atlasPage": "TODO(Simon)",
-    "points": [
-      "It works outbound too: a load balancer's group can send only to its targets' group, and a server's group only to the group of the file system or database it uses.",
-      "Each end of a connection has its own group, and both must agree: out through the sender's, in through the receiver's. The replies need no rules, because security groups are stateful."
-    ]
+    "atlasPage": "TODO(Simon)"
   },
   "concept-moving-to-shared-storage": {
     "title": "Moving files to shared storage",
@@ -399,7 +463,18 @@
   "concept-roles-not-keys": {
     "title": "Roles, not keys",
     "body": "Software on an instance gets its permissions from the instance's IAM role: short-lived credentials that AWS hands out and rotates. Nothing secret is stored on the server. Without a role, the instance cannot sign a request at all.",
-    "simplifications": [],
+    "points": [
+      "The keys in the title are access keys: a long-lived password for software. People paste them into code, the code gets shared, and whoever finds the key can use it until somebody notices. A role's credentials last for hours, and AWS replaces them before they run out.",
+      "Four words cover most of IAM. A user is a person or a program with a sign-in of its own. A group is a set of users who share permissions. A role is worn for a while by whoever is trusted to wear it. A policy is the written list of what is allowed.",
+      "A role carries two kinds of policy. Its trust policy says who may wear it: here, EC2 on behalf of an instance. Its permissions policies say what the wearer may do, and several can be attached to one role.",
+      "Policies are written in JSON, as statements. Each has an Effect, which is Allow or Deny; an Action, such as s3:PutObject; and a Resource, the thing it applies to. Read aloud, one says: allow, saving files, in this bucket.",
+      "AWS has written many policies ready to attach, called managed policies. They are a quick start, and often broader than you need. One you write yourself can name a single bucket.",
+      "When policies disagree, the strict one wins. Anything not allowed is refused, and one Deny beats any number of Allows.",
+      "People should have short-lived credentials too. AWS advises signing them in through IAM Identity Center, and putting the account's root user away for the few jobs that need it."
+    ],
+    "simplifications": [
+      "You tick a role's permissions on its card here. In AWS they are written as a policy, though the console will help you write it."
+    ],
     "awsDocs": [
       {
         "title": "Security best practices in IAM",
@@ -408,6 +483,10 @@
       {
         "title": "IAM roles for Amazon EC2",
         "url": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/iam-roles-for-amazon-ec2.html"
+      },
+      {
+        "title": "Policies and permissions in IAM",
+        "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies.html"
       }
     ],
     "atlasPage": "TODO(Simon)"
@@ -453,6 +532,11 @@
   "concept-cost": {
     "title": "Paying for what you leave running",
     "body": "Some resources cost money for every hour they exist, whether or not anything uses them. A NAT Gateway is one: it is charged by the hour and by the gigabyte. A gateway endpoint to S3 costs nothing. An instance costs the same whether its CPU is busy or idle, so choose the size the load needs, not the biggest: AWS calls it right sizing. Choosing the cheaper path that still does the job is part of building well.",
+    "points": [
+      "The surprises on a bill are usually things left behind: a NAT Gateway nobody uses, a public IPv4 address, a disk whose server was deleted, a pile of old snapshots.",
+      "Three tools to know. AWS Pricing Calculator gives an estimate before you build. AWS Budgets warns you when spending passes a limit. Cost Explorer shows where the money went.",
+      "Data coming in from the internet is free. Data going out to it is charged for by the gigabyte."
+    ],
     "simplifications": [
       "Coins are illustrative units for comparing choices. They are not real AWS prices."
     ],
@@ -498,6 +582,10 @@
   "cloudwatch": {
     "title": "CloudWatch",
     "body": "The weather station. CloudWatch is AWS's monitoring service: it collects metrics, such as how busy a server's or a fleet's CPU is or how many requests reach a load balancer, and alarms watch a metric against a threshold. An alarm is either OK or in ALARM, and can trigger an action such as scaling a group. With a target tracking policy, EC2 Auto Scaling creates and manages the alarms for you.",
+    "points": [
+      "It keeps logs as well: what your software writes about its own work, gathered in one place where you can search it. A Lambda function's messages go there.",
+      "Don't confuse it with CloudTrail. CloudWatch tells you how things are running. CloudTrail tells you who did what."
+    ],
     "simplifications": [
       "Metrics are measured once a minute, and an alarm acts on a single reading: above the target at once, below it after 2 minutes. Real alarms wait for several readings, and the scale-in alarm waits much longer.",
       "CPU is modelled as the share of the targets' room in use: kites ÷ room."
@@ -540,6 +628,13 @@
   "concept-elasticity": {
     "title": "Elasticity",
     "body": "Matching capacity to demand as demand changes: more when it is busy, less when it is quiet, without anyone doing it by hand. It is one of the main reasons to build in the cloud. The alternative is to buy for the busiest day and pay for that capacity on every other day.",
+    "points": [
+      "There are two ways to grow. Scaling out adds more servers of the same size. Scaling up swaps a server for a bigger one, which means stopping it first. Scaling out is the kind that can happen without anybody noticing.",
+      "Elastic and scalable aren't quite the same, and the exam can ask. Scalable means it can grow. Elastic means it grows and shrinks by itself, in step with the demand.",
+      "The saving is in the shrinking. Anybody can add servers for a busy day. The money comes back when they are gone again by night.",
+      "It works best when any server will do. If one of them keeps something that only it has, such as an uploaded file, it can't be taken away. So the files go into shared storage, and the servers become interchangeable.",
+      "An Auto Scaling group does this for EC2. Lambda goes further: it adds a copy of the function for each piece of work, and goes all the way down to none."
+    ],
     "simplifications": [],
     "awsDocs": [
       {
@@ -706,6 +801,13 @@
   "concept-defence-in-depth": {
     "title": "Security at every layer",
     "body": "One of the Well-Architected security principles: apply security at all layers, because no single control sees everything. A network ACL turns addresses away at a subnet's edge, a security group decides which ports a cloud accepts and from whom, and AWS WAF reads the requests themselves. Each stops what the others cannot: here, the block-listed range at the edge, and the hidden script and the flood in WAF.",
+    "points": [
+      "Each layer asks a question of its own. The network ACL asks where a request comes from. The security group asks which door it wants. WAF asks what it says. IAM asks who is sending it, and whether they may.",
+      "Layers make up for mistakes. Somebody will open the wrong port one day. With another control behind it that is a nuisance, and not a break-in.",
+      "Encryption is there for when the others have failed. Somebody who carries off the disks still can't read them without the key.",
+      "It only works if the layers don't all fail together. One password that opens everything undoes every layer at once.",
+      "The usual name for this is defence in depth. An exam question may use either."
+    ],
     "simplifications": [],
     "awsDocs": [
       {
@@ -824,6 +926,11 @@
   "concept-encryption-at-rest": {
     "title": "Encryption at rest",
     "body": "Stored data is kept encrypted, so whoever got hold of the disks or the backups would find only scrambled bytes. It does not decide who may read the data: whoever the bucket or the database lets in gets it decrypted, which is why closing the bucket mattered first. Access control and encryption are different defences. S3 encrypts every new object by default, DynamoDB always encrypts, and an RDS database is encrypted if it was created that way. A customer managed key adds a second permission, checked separately: using the key.",
+    "points": [
+      "At rest means stored: on a disk, in a bucket, in a backup. Data on the move is protected separately, by HTTPS. Most systems need both.",
+      "The keys are kept in AWS KMS. A service can use a key that AWS manages for you, with no monthly fee. A customer managed key costs a little each month, and you decide who may use it.",
+      "Losing the key means losing the data. So KMS won't delete one at once: it waits at least seven days, in case somebody still needs it."
+    ],
     "simplifications": [],
     "awsDocs": [
       {
@@ -840,6 +947,11 @@
   "sns-topic": {
     "title": "Amazon SNS topic",
     "body": "A topic is a channel you publish messages to. Every subscriber gets its own copy: SQS queues, Lambda functions, email addresses, phones, web endpoints. Publishing once to many places like this is called fan-out. SNS doesn't keep a message: it delivers it and moves on, so give each job its own SQS queue under the topic to keep its copy.",
+    "points": [
+      "SNS pushes, and SQS waits to be asked. A topic sends each message out the moment it arrives. A queue keeps it until something collects it.",
+      "The sender never knows who is listening. A new job can subscribe tomorrow, and nothing that is there today has to change.",
+      "In an exam question, \"notify\", \"send an email\" and \"many subscribers\" point to SNS."
+    ],
     "simplifications": [
       "The game's subscribers are queues and functions, plus people shown by name on a topic's card.",
       "The access policy a topic needs before S3 may publish to it is written for you when you connect them, as the AWS console does."
@@ -932,6 +1044,13 @@
   "dynamodb-table": {
     "title": "Amazon DynamoDB table",
     "body": "A fully managed key-value and document database. It is Regional, outside your VPC, and reached with IAM permissions rather than network rules. It is always encrypted at rest. From a private subnet, an instance reaches it through a NAT gateway or a gateway endpoint; a Lambda function outside the VPC reaches it directly.",
+    "points": [
+      "Key-value means you look things up by name. Ask for frame 312 and you get everything stored under it, in a few thousandths of a second, however big the table has grown.",
+      "There is no server to choose and none to patch. You pay for each read and write as it comes, or set aside an amount in advance if you know what you will need.",
+      "DynamoDB or RDS? RDS suits data with many connections, and questions you haven't thought of yet. DynamoDB suits a few questions, known in advance, asked very often.",
+      "Every table is kept in three Availability Zones without your asking. A global table goes further, and keeps a copy in each Region you choose.",
+      "In an exam question, \"NoSQL\", \"serverless database\" and \"single-digit milliseconds\" all point here."
+    ],
     "simplifications": [
       "The game's table holds one record per frame; keys, capacity modes and indexes are left out."
     ],
@@ -946,6 +1065,11 @@
   "cloudwatch-alarm": {
     "title": "Amazon CloudWatch alarm",
     "body": "An alarm watches one metric, such as the number of messages waiting in a queue. When the metric crosses its threshold for long enough, the alarm goes from OK into ALARM and runs its actions: publish to an SNS topic, scale an Auto Scaling group. An alarm with no action changes colour and tells nobody.",
+    "points": [
+      "Choose carefully what it watches. A server's CPU says that it is busy. The number of messages waiting says that work isn't getting done, which is what the night shift needs to know.",
+      "Set the threshold where somebody ought to get up. An alarm that goes off every night is soon ignored.",
+      "A good first alarm for any new account is one on the bill, which tells you when the month's charges pass a figure you chose. AWS Budgets can do that as well, and can warn you before you get there."
+    ],
     "simplifications": [
       "The game's alarm compares one minute's value with its threshold; real alarms can need several periods in a row, and also have an INSUFFICIENT_DATA state."
     ],
@@ -964,6 +1088,11 @@
   "concept-retries-and-queues": {
     "title": "Retries, and why a queue keeps what a retry loses",
     "body": "When S3 or SNS invokes a function directly, Lambda tries a failed event three times in all, about a minute apart and then two minutes, and then discards it. That covers a blip, not an hour's outage. Put an SQS queue between them and nothing is discarded: the messages wait, the backlog shows on the queue's depth, and the function works through it when it is back.",
+    "points": [
+      "The difference is who remembers. A retry is somebody trying again from memory, and giving up. A queue is a list on the wall, and it is still there in the morning.",
+      "Trying again has a catch: the same message can be handled twice. Making the same thumbnail twice does no harm. Charging a customer twice does, so work that might be repeated has to be safe to repeat.",
+      "Some messages will never succeed, however long they wait. After a few tries they belong in a dead-letter queue, where a person can look at them."
+    ],
     "simplifications": [
       "A function invoked directly can also keep the events it discards, with its own dead-letter queue or an on-failure destination; the game leaves both out and models the queue's dead-letter queue instead."
     ],
@@ -982,6 +1111,12 @@
   "concept-cognito-groups": {
     "title": "Cognito groups: who may do what",
     "body": "A Cognito user pool can sort its users into groups, such as animators, colour and supervisors. Each signed-in user's token lists their groups, so the app can decide what each may do: Kaito, in the supervisors group, may approve frames, and an artist's approval is refused. A group can also carry an IAM role, which an identity pool hands to its members.",
+    "points": [
+      "Two questions are easily mixed up. Authentication asks who you are, and the user pool answers it. Authorization asks what you may do, and the groups help the app to answer that.",
+      "The token is signed. Nobody can add themselves to a group by editing it, because the app checks the signature before it believes a word.",
+      "Permissions go on the group, not on the person. When somebody joins the studio or changes job, you move one name and leave everything else alone.",
+      "They aren't IAM groups. An IAM group holds people who work on the AWS account. A Cognito group holds people who use the app."
+    ],
     "simplifications": [
       "In the game, approvals are part of the story: deciding who may approve happens in the studio's own code, not in a cloud setting."
     ],
@@ -1077,6 +1212,12 @@
   "concept-s3-websites": {
     "title": "Why not an S3 website?",
     "body": "S3 can host a static website from a bucket, at a website endpoint. But a website endpoint serves HTTP only, not HTTPS, and needs the bucket to be readable by everyone: Block Public Access off and a public bucket policy. For files that should only go out over HTTPS, from a bucket that stays private, put CloudFront in front of a regular bucket and use origin access control.",
+    "points": [
+      "What goes wrong with HTTP: anybody on the same wi-fi can read the page as it goes past, or change it. Browsers warn visitors that the site isn't secure.",
+      "What CloudFront adds: HTTPS, your own domain name, and copies kept close to the viewers.",
+      "Origin access control is a guest list with one name on it. The bucket's policy lets in that one distribution, and Block Public Access can stay on.",
+      "A static website is one whose files are sent just as they are. If each visitor needs a page of their own, something has to make it, such as a server or a Lambda function."
+    ],
     "simplifications": [
       "The game never offers S3 website hosting: a public bucket holding unreleased work would be a breach."
     ],
@@ -1093,7 +1234,8 @@
     "body": "The preview is four MP4 files: the extended trailer and the opening scene, each in 1080p and in 4K (2160p). Inside each, the picture is H.265 video (also called HEVC), which needs about half the data of the older H.264 for the same picture, and the sound is AAC audio. A 4K file is about four times the pixels of 1080p, so it is several times larger: viewers on slow connections choose 1080p.",
     "points": [
       "Smaller files mean less for the edge to send, and less to pay for: CloudFront charges for what it serves.",
-      "A video service would usually cut the film into short segments at several qualities (adaptive streaming), so the player can switch as the connection changes."
+      "A video service would usually cut the film into short segments at several qualities (adaptive streaming), so the player can switch as the connection changes.",
+      "Nobody will ask you about video formats in the exam. What it does ask is where large files that many people want should come from: an edge location near each viewer, and not one bucket on the far side of the world."
     ],
     "simplifications": ["The game counts whole files. File sizes are illustrative."],
     "awsDocs": [
