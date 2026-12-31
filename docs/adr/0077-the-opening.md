@@ -64,6 +64,9 @@ And, having agreed five changes to it:
 11. **A close-up at his desk.** Simon: "we essentially see him at his desk and a couple of screens (the top row should
     be out of sight during the close up". The close-up is a painting of just what the camera sees when it has gone in
     (`DESK_FRAME`), so it takes over without a jump. He names the cities in the wide shot, with all four screens.
+    The camera goes in with "Splendid", stays for three stops, and comes out for the cities. Before that he
+    turns round, and greets us only once he is facing us: "The text saying 'there you are' shouldn't appear until he
+    has completed the rotation."
 12. **The screens are laid on the painted glass.** They are painted at an angle, so each picture is given the
     transform that takes its corners to the glass's (`ontoGlass`).
 

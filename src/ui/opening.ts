@@ -35,7 +35,9 @@ import { h } from './dom'
 /** How long the screen takes to go black, or to come up again. */
 const FADE_MS = 700
 /** How long he is halfway round in his chair. */
-const TURNING_MS = 260
+const TURNING_MS = 320
+/** Facing us, before he says so. */
+const FACING_MS = 380
 /** The camera going in to his desk, before the close-up takes over. As in the stylesheet. */
 const GOING_IN_MS = 1500
 /** What is on a screen is drawn this size, in a stage's pixels, and then laid on its glass. */
@@ -272,14 +274,22 @@ export function mountOpening(root: HTMLElement, actions: OpeningActions): { dest
       })
       return
     }
+    if (stop.turns) {
+      busy = true
+      panel.classList.add('away')
+      sit(stop.shot, TURNING)
+      later(TURNING_MS, () => {
+        arrive()
+        later(FACING_MS, () => {
+          busy = false
+          say()
+        })
+      })
+      return
+    }
     if (before === 'office' && stop.shot === 'desk') {
-      // In to his desk, until the close-up is what the camera sees. He turns to us as it starts,
-      // if he had his back to us.
+      // In to his desk, until the close-up is what the camera sees.
       look('office', DESK_FRAME)
-      if (index === 1) {
-        sit('office', TURNING)
-        later(TURNING_MS, () => sit('office', FACING))
-      }
       later(GOING_IN_MS, arrive)
     } else {
       // And out again from where it went in to.

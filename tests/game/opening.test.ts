@@ -46,7 +46,6 @@ describe('the opening', () => {
       'rack',
       'airfield',
     ])
-    expect(OPENING[2]!.shot).toBe('desk')
     expect(OPENING.find((stop) => stop.shot === 'guide')!.pose).toBeNull()
   })
 
@@ -54,14 +53,33 @@ describe('the opening', () => {
     // "The player clicks and he moves, with new text underneath him."
     // With no picture laid over it, he is as he is in the painting of the place.
     const seen = OPENING.map(({ pose, shot }) => pose ?? OPENING_PLACES[shot])
-    expect(new Set(seen).size).toBe(OPENING.length)
+    seen.slice(1).forEach((picture, index) => expect(picture).not.toBe(seen[index]))
+    // He is facing us, arms wide, twice: as he greets us, and with his screens lit.
+    expect(new Set(seen).size).toBe(OPENING.length - 1)
     expect(new Set(OPENING.map((stop) => stop.says)).size).toBe(OPENING.length)
-    const poses = OPENING.flatMap((stop) => (stop.pose ? [stop.pose] : []))
+    const poses = new Set(OPENING.flatMap((stop) => (stop.pose ? [stop.pose] : [])))
     expect(OPENING_POSES.map(({ id }) => id).sort()).toEqual([...poses, TURNING].sort())
     expect(OPENING_POSES.filter(({ shot }) => shot === 'office').map(({ id }) => id)).toEqual([
       TURNING,
       FACING,
     ])
+  })
+
+  it('has him turn to us before he greets us, and only then goes in to his desk', () => {
+    // "we click next, he rotates 180 degrees, then welcomes us with 'there you are!' We come in
+    // closer with 'splendid...' and stay there until the hands weighing bit, then zoom out a little"
+    expect(OPENING.map((stop) => stop.turns ?? false).indexOf(true)).toBe(1)
+    expect(OPENING.filter((stop) => stop.turns)).toHaveLength(1)
+    expect(OPENING.slice(0, 7).map(({ shot, says }) => [shot, says.split(/[ ,.]/)[0]])).toEqual([
+      ['office', 'Come'],
+      ['office', 'There'],
+      ['desk', 'Splendid'],
+      ['desk', 'But'],
+      ['desk', 'So'],
+      ['office', 'It'],
+      ['desk', 'Now'],
+    ])
+    expect(OPENING[1]!.camera).toEqual(OPENING[0]!.camera)
   })
 
   it('offers to help the player prepare, and promises no more than that', () => {

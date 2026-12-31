@@ -2204,4 +2204,4 @@ Two places where the brief's wording was made more exact:
   screen's line about AWS is white text on the painting. Professor Oktas says "North Virginia". 1423 tests pass offline.
 - **Session 5, continued: Simon's office (31 December 2026, ADR 0077).** His three paintings of the room are in. The
   professor turns in his chair, the camera goes in to a close-up at his desk, and comes out again for the four cities on
-  his four screens. 1425 tests pass offline.
+  his four screens. He greets the player only once he has turned round. 1426 tests pass offline.

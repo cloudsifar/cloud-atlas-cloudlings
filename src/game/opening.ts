@@ -23,6 +23,8 @@ export type OpeningStop = {
   /** Where it was looking as this place came into view, if it moves from there. */
   from?: Camera
   says: string
+  /** He turns round in his chair first, and speaks once he is facing us. */
+  turns?: true
   /** He lets his thoughts wander: his words come a few at a time, and the clock runs on. */
   daydream?: true
   /** The clock strikes. */
@@ -180,13 +182,16 @@ export const OPENING: readonly OpeningStop[] = [
     says: "Come in, come in! One moment. I'm just watching some weather.",
   },
   {
-    // He turns round, and the camera goes in to him.
-    shot: 'desk',
-    pose: null,
-    camera: WIDE,
+    // Simon, 31 December 2026: "The text saying 'there you are' shouldn't appear until he has
+    // completed the rotation."
+    shot: 'office',
+    pose: FACING,
+    camera: NEARER,
+    turns: true,
     says: "There you are! I'm Professor Oktas. So you want to become a Cloud Practitioner, eh?",
   },
   {
+    // "We come in closer with 'splendid...' and stay there until the hands weighing bit".
     shot: 'desk',
     pose: 'ui.opening.oktas-leaning',
     camera: WIDE,
@@ -206,7 +211,8 @@ export const OPENING: readonly OpeningStop[] = [
   },
   {
     shot: 'office',
-    // Out again, to have all four in view.
+    // "then zoom out a little [for] the talk about taking us round the world, so we can see the
+    // monitors."
     pose: FACING,
     camera: SCREENS,
     says: "It will take us round the world: North Virginia, Frankfurt, São Paulo and Tokyo. I'm coming too, so help is never far away.",
@@ -274,7 +280,10 @@ export const OPENING: readonly OpeningStop[] = [
 /** Every picture of him to lay over a painting, and the place it belongs to. */
 export const OPENING_POSES: readonly { id: ArtId; shot: keyof typeof POSE_BOXES }[] = [
   { id: TURNING, shot: 'office' },
-  ...OPENING.flatMap(({ pose, shot }) => (pose && shot !== 'guide' ? [{ id: pose, shot }] : [])),
+  { id: FACING, shot: 'office' },
+  ...OPENING.flatMap(({ pose, shot }) =>
+    pose && pose !== FACING && shot !== 'guide' ? [{ id: pose, shot }] : [],
+  ),
 ]
 
 /**
