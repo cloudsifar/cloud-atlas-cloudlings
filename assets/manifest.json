@@ -3226,14 +3226,41 @@
       "priority": 2,
       "description": "Professor Oktas in his office, hugging his field guide. In his chair, cut off level at the far edge of the desk. A stand-in, put together from his other art, until Simon's painting comes."
     },
-    "ui.opening.oktas-watch": {
-      "file": "opening-oktas-watch.webp",
-      "width": 440,
-      "height": 320,
+    "ui.opening.rack": {
+      "file": "opening-rack.webp",
+      "width": 1280,
+      "height": 720,
+      "anchor": [0, 0],
+      "group": "The opening",
+      "priority": 2,
+      "description": "Another corner of Professor Oktas's office: a giant server rack, and an old clock on the mantelpiece, painted without hands (ADR 0077). A stand-in, put together from his other art, until Simon's painting comes."
+    },
+    "ui.opening.oktas-musing": {
+      "file": "opening-oktas-musing.webp",
+      "width": 460,
+      "height": 500,
       "anchor": [0.5, 1],
       "group": "The opening",
       "priority": 2,
-      "description": "Professor Oktas in his office, shocked at the time on his watch. In his chair, cut off level at the far edge of the desk. A stand-in, put together from his other art, until Simon's painting comes."
+      "description": "Professor Oktas standing in his office, leaning an elbow on the server rack, his guide against his chest, smiling at us. From the knees up. A stand-in, put together from his other art, until Simon's painting comes."
+    },
+    "ui.opening.oktas-dreaming": {
+      "file": "opening-oktas-dreaming.webp",
+      "width": 460,
+      "height": 500,
+      "anchor": [0.5, 1],
+      "group": "The opening",
+      "priority": 2,
+      "description": "Professor Oktas standing in his office, the same, dreamy eyed. From the knees up. A stand-in, put together from his other art, until Simon's painting comes."
+    },
+    "ui.opening.oktas-alarmed": {
+      "file": "opening-oktas-alarmed.webp",
+      "width": 460,
+      "height": 500,
+      "anchor": [0.5, 1],
+      "group": "The opening",
+      "priority": 2,
+      "description": "Professor Oktas standing in his office, his hands thrown in the air: he has seen the time. From the knees up. A stand-in, put together from his other art, until Simon's painting comes."
     },
     "ui.opening.guide-open": {
       "file": "opening-guide-open.webp",

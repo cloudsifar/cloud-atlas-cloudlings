@@ -7,6 +7,11 @@ import {
   artPicture,
   cameraView,
   CITY_SCREENS,
+  CLOCK,
+  CLOCK_AFTER,
+  CLOCK_BEFORE,
+  clockHands,
+  musings,
   OPENING,
   OPENING_PLACES,
   OPENING_POSES,
@@ -28,6 +33,8 @@ const FADE_MS = 700
 const TURNING_MS = 260
 /** One city, then the next. */
 const CITY_MS = 550
+/** One thing he thinks of, then the next, while he daydreams. */
+const MUSING_MS = 620
 /** Him boarding, and the plane running down the runway and away. */
 const BOARDING_MS = 500
 const TAKE_OFF_MS = 3000
@@ -54,7 +61,7 @@ export function mountOpening(root: HTMLElement, actions: OpeningActions): { dest
   // ---- the three places, each a painting the size of the stage under a camera
   const cameras = new Map<OpeningShot, HTMLElement>()
   const shots = new Map<OpeningShot, HTMLElement>()
-  for (const shot of ['office', 'guide', 'airfield'] as const) {
+  for (const shot of ['office', 'guide', 'rack', 'airfield'] as const) {
     const camera = h('div', { class: 'opening-camera' }, pictured(OPENING_PLACES[shot], 'painting'))
     cameras.set(shot, camera)
     shots.set(shot, h('div', { class: `opening-shot ${shot}` }, camera))
@@ -84,14 +91,29 @@ export function mountOpening(root: HTMLElement, actions: OpeningActions): { dest
     pictured('ui.opening.plane-waiting', 'waiting'),
     pictured('ui.opening.plane', 'boarded'),
   )
+  const hands = { hour: h('div', { class: 'hour' }), minute: h('div', { class: 'minute' }) }
+  const clock = h('div', { class: 'opening-clock' }, hands.hour, hands.minute)
+  Object.assign(clock.style, {
+    left: `${CLOCK.x - CLOCK.radius}px`,
+    top: `${CLOCK.y - CLOCK.radius}px`,
+    width: `${CLOCK.radius * 2}px`,
+    height: `${CLOCK.radius * 2}px`,
+  })
+  function tell(time: typeof CLOCK_BEFORE): void {
+    const { hour, minute } = clockHands(time)
+    hands.hour.style.rotate = `${hour}deg`
+    hands.minute.style.rotate = `${minute}deg`
+  }
+  cameras.get('rack')!.append(clock)
   cameras.get('office')!.append(...screens)
   cameras.get('airfield')!.append(plane)
   const poses = new Map<ArtId, HTMLElement>()
   for (const id of OPENING_POSES) {
-    const outdoors = OPENING.some((stop) => stop.pose === id && stop.shot === 'airfield')
-    const pose = pictured(id, `opening-pose ${outdoors ? 'standing' : 'seated'}`)
+    // The one halfway round in his chair is in the office with the others.
+    const place = OPENING.find((stop) => stop.pose === id)?.shot ?? 'office'
+    const pose = pictured(id, `opening-pose in-${place}`)
     poses.set(id, pose)
-    cameras.get(outdoors ? 'airfield' : 'office')!.append(pose)
+    cameras.get(place)!.append(pose)
   }
 
   // ---- his words, and the two ways on
@@ -159,6 +181,14 @@ export function mountOpening(root: HTMLElement, actions: OpeningActions): { dest
     const { x, y, zoom } = cameraView(camera)
     cameras.get(shot)!.style.transform = `translate(${x}px, ${y}px) scale(${zoom})`
   }
+  /** Puts the camera somewhere at once, for the next move to start from. */
+  function jump(shot: OpeningShot, camera: Camera): void {
+    const node = cameras.get(shot)!
+    node.classList.add('cut')
+    look(shot, camera)
+    void node.offsetWidth
+    node.classList.remove('cut')
+  }
   function sit(id: ArtId | null): void {
     for (const [each, pose] of poses) pose.classList.toggle('up', each === id)
   }
@@ -166,7 +196,16 @@ export function mountOpening(root: HTMLElement, actions: OpeningActions): { dest
     for (const [shot, node] of shots) node.classList.toggle('up', shot === to)
   }
   function say(): void {
-    words.textContent = OPENING[at]!.says
+    const { says, daydream } = OPENING[at]!
+    if (daydream)
+      words.replaceChildren(
+        ...musings(says).map((piece, index) => {
+          const node = h('span', { class: 'musing', textContent: `${piece} ` })
+          node.style.animationDelay = `${index * MUSING_MS}ms`
+          return node
+        }),
+      )
+    else words.textContent = says
     next.textContent = at === OPENING.length - 1 ? "Let's fly" : 'Next'
     panel.classList.remove('away')
     // Its fade starts again with each new thing he says.
@@ -183,8 +222,13 @@ export function mountOpening(root: HTMLElement, actions: OpeningActions): { dest
     hurry()
     at = index
     const arrive = () => {
+      if (stop.from) jump(stop.shot, stop.from)
       cut(stop.shot)
       look(stop.shot, stop.camera)
+      // The clock runs on while he daydreams, and strikes as he looks round.
+      clock.classList.toggle('running', stop.daydream === true)
+      if (stop.shot === 'rack') tell(stop.daydream || stop.strikes ? CLOCK_AFTER : CLOCK_BEFORE)
+      if (stop.strikes) playSound('connected')
       screens.forEach((screen, city) => {
         if (!stop.cities) screen.classList.remove('lit')
         else later(CITY_MS * (city + 1), () => screen.classList.add('lit'))

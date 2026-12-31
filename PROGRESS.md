@@ -520,7 +520,7 @@ Running log. Newest state first; updated at the end of every milestone.
     ones after the flights from Levels 6 and 9, which go the same way.
 41. **The opening** (ADR 0077, 31 December 2026). Played in headless Chromium from Start to Level 1, with stand-ins.
     To see with Simon's paintings: that his chair doesn't jump from pose to pose, that the screens sit in their
-    frames, and that the office is sharp close up. Not seen: another browser, or how long it takes to come up on
+    frames, that the clock's hands sit on its face, and that the office is sharp close up. Not seen: another browser, or how long it takes to come up on
     a slow connection.
 
 ## Known issues
@@ -663,11 +663,13 @@ wanted on 25 December. He is painting the pictures, and has the prompts. As each
 | `office£`         | `opening-office.webp`. Then set `CITY_SCREENS` and `DESK_Y` (`src/game/opening.ts`) from it |
 | `oktas-office-1£` | `opening-oktas-back`, `-turning` and `-welcome`, left to right                              |
 | `oktas-office-2£` | `opening-oktas-leaning`, `-point` and `-weighing`                                           |
-| `oktas-office-3£` | `opening-oktas-screens`, `-guide` and `-watch`                                              |
+| `oktas-office-3£` | `opening-oktas-screens` and `-guide`. A third picture, of his watch, is no longer needed    |
 | `guide-open£`     | `opening-guide-open.webp`                                                                   |
 | `airfield£`       | `opening-airfield.webp`                                                                     |
 | `plane-waiting£`  | `opening-plane-waiting.webp`, in the same box as `opening-plane.webp`                       |
 | `oktas-airfield£` | `opening-oktas-drizzle`, `-explaining` and `-aboard`                                        |
+| `office-rack£`    | `opening-rack.webp`. Then set `CLOCK` from it: the game draws the clock's hands             |
+| `oktas-rack£`     | `opening-oktas-musing`, `-dreaming` and `-alarmed`                                          |
 
 All nine pictures of him in his chair share one box, his chair the same size in each, cut off at the desk's far edge.
 
@@ -2197,3 +2199,6 @@ Two places where the brief's wording was made more exact:
   and at the airfield, and a flight from England into Level 1. "continue..." on the start screen for a player with
   progress, and a line saying that the game is independent of AWS. The pictures are stand-ins until Simon's come.
   1420 tests pass offline.
+- **Session 5, continued: he daydreams by his server rack (31 December 2026, ADR 0077).** Simon's notes on the opening.
+  Three more clicks between the guide and the airfield, with a mantelpiece clock that runs on and strikes. The start
+  screen's line about AWS is white text on the painting. Professor Oktas says "North Virginia". 1423 tests pass offline.

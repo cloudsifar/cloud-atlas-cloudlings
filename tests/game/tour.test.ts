@@ -89,7 +89,7 @@ describe('the tour', () => {
     expect(tour.arrival!.says).not.toContain("I'm Professor Oktas")
     // The same Region, and the same promise of what comes next.
     for (const { says } of [tour.opening[0]!, tour.arrival!]) {
-      expect(says).toContain('N. Virginia')
+      expect(says).toContain('North Virginia')
       expect(says).toMatch(/First, let me show you round the screen\.$/)
     }
   })

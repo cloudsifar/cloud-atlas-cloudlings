@@ -20,19 +20,20 @@ And, having agreed five changes to it:
 
 **Decision.**
 
-1. **Twelve stops, a click each:** seven in his office, a close-up of his guide, one more in the office, and
-   three at the airfield. The camera, the turn of his chair, the cities on his screens and the take-off move by
+1. **Fourteen stops, a click each:** seven in his office, a close-up of his guide, three beside his server rack,
+   and three at the airfield. The camera, the turn of his chair, the cities on his screens and the take-off move by
    themselves; his words wait for the player, who reads at their own pace. A click anywhere goes on, and so does
    Enter.
 2. **It plays at every Start.** Skip, at the bottom right, and Escape go to the menu. Watched to the end, it flies
-   from England to N. Virginia on the map the other flights use, and into Level 1, whose tour plays again.
+   from England to North Virginia on the map the other flights use, and into Level 1, whose tour plays again.
    His welcomes to the other Regions are given again as well: it is the game from the beginning. Stars and cards
    are kept.
 3. **"continue..."** beside Start, for a player with any progress, goes straight to the menu: a word to click and
    not a button. It has the keyboard's focus, so Enter carries on.
 4. **He doesn't introduce himself twice.** A level's tour can have an `arrival`, said in place of its first stop to
    a player who has just flown in.
-5. **The game says it is independent.** A line along the bottom of the start screen, and in About, says that it
+5. **The game says it is independent.** A line along the bottom of the start screen, in white straight on the
+   painting, and in About, says that it
    isn't affiliated with or endorsed by AWS. So his speech needs no qualifications, but it promises only to "help
    to prepare you".
 6. **Pictures and a stylesheet, no canvas.** Each place is one painting under a camera (`cameraView`), with
@@ -40,6 +41,21 @@ And, having agreed five changes to it:
    manifest, and load with the rest of the interface.
 7. **His guide is open at blank pages.** The same painting is meant for the reward (`docs/LEVEL_PLANS.md`, "The
    card book and the reward"), with its slots full: the story would end at the desk where it began.
+
+8. **He daydreams until the clock strikes** (added the same evening). Simon had played it, and found the step from
+   the guide to the airfield abrupt:
+
+   > He finished his speech about the cloudspotter guide, then wanders to another part of the room holding the
+   > guide against his chest, maybe standing next to a giant server rack, leaning his elbow against it. […] He
+   > interrupts himself while listing services as he has just noticed the time.
+
+   So there is a third place, `rack`, between the guide and the airfield. The services come a few words at a time
+   (`musings`) while the hands of the mantelpiece clock run from ten to nine round to ten, and the clock strikes
+   as he throws his hands up. A click while he is still listing interrupts him there. The game draws the hands, so
+   the painted clock has none. Every service he lists has a card and is in a level.
+
+9. **He says "North Virginia".** Simon: "In speech it's more natural." It is so in everything Oktas says. Labels, the
+   map and the cards keep "N. Virginia", as AWS writes it in the console.
 
 **What he says about AWS.** "Some services belong to the whole world, not to one Region, and many of them are run
 from there": the control planes of IAM, Route 53 and CloudFront are in us-east-1
@@ -52,8 +68,9 @@ covered by cloud, so eight are an overcast sky, and his name.
 - **The pictures are stand-ins** put together from Simon's other art, but for the cities, the weather and the
   plane with him aboard. The paintings to replace them, and the prompts he has for them, are in PROGRESS.md.
   `CITY_SCREENS` and `DESK_Y` in `src/game/opening.ts` are where the screens and the desk are in the office
-  painting, and must be set again for his.
-- With reduced motion each change is a cut, and the plane is simply gone.
+  painting, and `CLOCK` is where the clock's face is in the one with the rack. All three must be set again for
+  his.
+- With reduced motion each change is a cut, his list of services is there at once, and the plane is simply gone.
 - Phones still get the message about a larger screen, as before.
 - Tests: `tests/game/opening.test.ts`. Played in headless Chromium, by mouse and by keyboard, slowly and
   as fast as it goes, skipped both ways, and with reduced motion.

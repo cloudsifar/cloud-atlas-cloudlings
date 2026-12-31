@@ -174,7 +174,10 @@
         "predicate": {
           "kind": "all-of",
           "predicates": [
-            { "kind": "resource-exists", "resourceId": "yukidako-preview-distribution" },
+            {
+              "kind": "resource-exists",
+              "resourceId": "yukidako-preview-distribution"
+            },
             {
               "kind": "distribution-serves",
               "distributionId": "yukidako-preview-distribution",
@@ -609,7 +612,7 @@
     },
     {
       "id": "finale",
-      "text": "That's the festival, and the last level of the atlas. You began with one load balancer over N. Virginia, and you have just opened a whole festival to the world. Well done.",
+      "text": "That's the festival, and the last level of the atlas. You began with one load balancer over North Virginia, and you have just opened a whole festival to the world. Well done.",
       "advanceWhen": {
         "kind": "acknowledged"
       }

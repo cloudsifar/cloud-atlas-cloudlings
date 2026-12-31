@@ -1272,12 +1272,14 @@ h2.retro-heading {
   position: absolute;
   inset: auto 0 0;
   margin: 0;
-  padding: 1px 12px;
+  padding: 0 12px 4px;
   text-align: center;
   font-size: 11px;
   line-height: 13px;
-  color: var(--ink);
-  background: rgba(255, 253, 246, 0.72);
+  color: #fff;
+  text-shadow:
+    0 0 3px rgba(20, 30, 18, 0.9),
+    0 1px 2px rgba(20, 30, 18, 0.9);
 }
 .start-button {
   font-size: 30px !important;
@@ -2156,6 +2158,9 @@ h2.retro-heading {
 .opening-shot.up {
   opacity: 1;
 }
+.opening-camera.cut {
+  transition: none;
+}
 /* A painting the size of the stage, moved and enlarged as the camera would see it. */
 .opening-camera {
   position: absolute;
@@ -2226,13 +2231,19 @@ h2.retro-heading {
   opacity: 1;
   animation: opening-settle 260ms ease-out;
 }
-.opening-pose.seated {
+.opening-pose.in-office {
   left: 420px;
   top: 220px;
   width: 440px;
   height: 320px;
 }
-.opening-pose.standing {
+.opening-pose.in-rack {
+  left: 390px;
+  top: 146px;
+  width: 460px;
+  height: 500px;
+}
+.opening-pose.in-airfield {
   left: 868px;
   top: 244px;
   width: 250px;
@@ -2242,6 +2253,38 @@ h2.retro-heading {
   from {
     translate: 0 5px;
   }
+}
+/* The hands of the clock on his mantelpiece, painted without any. */
+.opening-clock {
+  position: absolute;
+}
+.opening-clock > div {
+  position: absolute;
+  left: 50%;
+  bottom: 50%;
+  background: #2b2430;
+  border-radius: 3px;
+  transform-origin: 50% 100%;
+}
+.opening-clock .hour {
+  width: 6px;
+  height: 25px;
+  margin-left: -3px;
+}
+.opening-clock .minute {
+  width: 4px;
+  height: 36px;
+  margin-left: -2px;
+}
+.opening-clock::after {
+  content: '';
+  position: absolute;
+  inset: calc(50% - 4px);
+  background: #2b2430;
+  border-radius: 50%;
+}
+.opening-clock.running > div {
+  transition: rotate 6s cubic-bezier(0.5, 0, 0.6, 1);
 }
 /* The plane, turned to face west. Its wheels are on the runway until they leave it. */
 .opening-plane {
@@ -2336,6 +2379,10 @@ h2.retro-heading {
 }
 .opening-words.new {
   animation: tour-arrive 320ms ease-out;
+}
+/* His thoughts wandering, one thing after another. */
+.opening-words .musing {
+  animation: tour-arrive 500ms ease-out backwards;
 }
 .opening-says button {
   flex: none;

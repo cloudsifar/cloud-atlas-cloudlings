@@ -10,7 +10,7 @@
   "narration": [
     {
       "id": "welcome",
-      "text": "Welcome to the sky above N. Virginia, where Kitepost, a new photo-sharing app, is about to go live. The dashed border is [your VPC](card:vpc): your own part of the AWS network. The Cloudlings on the ground are the internet, and their kites are requests. Click any Cloudling to hear what it wants, then press Next.",
+      "text": "Welcome to the sky above North Virginia, where Kitepost, a new photo-sharing app, is about to go live. The dashed border is [your VPC](card:vpc): your own part of the AWS network. The Cloudlings on the ground are the internet, and their kites are requests. Click any Cloudling to hear what it wants, then press Next.",
       "advanceWhen": {
         "kind": "acknowledged"
       }
@@ -189,7 +189,7 @@
   "tour": {
     "opening": [
       {
-        "says": "Welcome to N. Virginia! I'm Professor Oktas. This is one of the AWS Regions: a part of the world where AWS keeps its data centres. We're going to put an app on the internet from here. First, let me show you round the screen.",
+        "says": "Welcome to North Virginia! I'm Professor Oktas. This is one of the AWS Regions: a part of the world where AWS keeps its data centres. We're going to put an app on the internet from here. First, let me show you round the screen.",
         "light": []
       },
       {
@@ -226,7 +226,7 @@
       }
     ],
     "arrival": {
-      "says": "Here we are, in N. Virginia, and it's good to be back on my cloud! This is an AWS Region, a part of the world where AWS keeps its data centres. We'll put an app on the internet from here. First, let me show you round the screen.",
+      "says": "Here we are in North Virginia, and it's good to be back on my cloud! This is an AWS Region, a part of the world where AWS keeps its data centres. We'll put an app on the internet from here. First, let me show you round the screen.",
       "light": []
     },
     "steps": [

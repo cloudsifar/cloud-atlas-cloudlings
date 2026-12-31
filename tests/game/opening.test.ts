@@ -10,7 +10,12 @@ import { STAGE } from '../../src/game/layout'
 import {
   cameraView,
   CITY_SCREENS,
+  CLOCK,
+  CLOCK_AFTER,
+  CLOCK_BEFORE,
+  clockHands,
   DESK_Y,
+  musings,
   OPENING,
   OPENING_PLACES,
   OPENING_POSES,
@@ -19,17 +24,17 @@ import {
 } from '../../src/game/opening'
 import { HOME, nameOf, placeOf, pointOnRoute, routeBetween } from '../../src/game/segue'
 import { forgetTours, hasProgress, rememberTour, resetProgress } from '../../src/game/storage'
-import { LEVELS, REGION_NAMES } from '../../src/levels'
+import { FACT_CARDS, LEVELS, REGION_NAMES } from '../../src/levels'
 
 const said = OPENING.map((stop) => stop.says).join(' ')
 
 describe('the opening', () => {
-  it('goes from his office to the airfield, once, by way of his guide', () => {
+  it('goes from his desk to the airfield, by way of his guide and his server rack', () => {
     const places = OPENING.map((stop) => stop.shot)
     expect(places.filter((place, index) => place !== places[index - 1])).toEqual([
       'office',
       'guide',
-      'office',
+      'rack',
       'airfield',
     ])
     expect(OPENING[0]!.pose).toBe('ui.opening.oktas-back')
@@ -59,7 +64,11 @@ describe('the opening', () => {
     const journey = [...new Set(LEVELS.map((level) => level.region))]
     expect(CITY_SCREENS.map(({ region }) => region)).toEqual(journey)
     const stop = OPENING.find((each) => each.cities)!
-    const named = journey.map((region) => stop.says.indexOf(REGION_NAMES[region]))
+    // 'He should talk about "North Virginia" instead of "N. Virginia". In speech it's more natural.'
+    expect(said).not.toContain('N. Virginia')
+    const spoken = (region: (typeof journey)[number]) =>
+      REGION_NAMES[region].replace('N. ', 'North ')
+    const named = journey.map((region) => stop.says.indexOf(spoken(region)))
     expect(Math.min(...named)).toBeGreaterThan(-1)
     expect([...named].sort((a, b) => a - b)).toEqual(named)
     for (const { screen } of CITY_SCREENS) {
@@ -74,8 +83,63 @@ describe('the opening', () => {
     }
   })
 
+  it('has him daydream about services the levels teach, until the clock strikes', () => {
+    const dream = OPENING.findIndex((stop) => stop.daydream)
+    const { says } = OPENING[dream]!
+    for (const [service, card] of [
+      ['S3', 's3-bucket'],
+      ['Lambda', 'lambda-function'],
+      ['CloudFront', 'cloudfront-distribution'],
+      ['DynamoDB', 'dynamodb-table'],
+      ['Route 53', 'route53-zone'],
+      ['EFS', 'efs-file-system'],
+    ] as const) {
+      expect(says).toContain(service)
+      expect(FACT_CARDS[card], card).toBeDefined()
+      expect(
+        LEVELS.some((level) => level.factCards.includes(card)),
+        card,
+      ).toBe(true)
+    }
+    // His words come a few at a time, and lose nothing on the way.
+    expect(musings(says)).toHaveLength(7)
+    expect(musings(says).join(' ')).toBe(says)
+    expect(says).toMatch(/and then there's\.\.\.$/)
+    // He interrupts himself.
+    expect(OPENING[dream + 1]).toMatchObject({ shot: 'rack', strikes: true })
+    expect(OPENING[dream + 1]!.says).toMatch(/^Goodness, is that the time\?/)
+  })
+
+  it('has him say "North Virginia" in the levels too', () => {
+    const spoken = JSON.stringify(
+      LEVELS.map(({ narration, tour, greeting }) => [narration, tour, greeting]),
+    )
+    expect(spoken).toContain('North Virginia')
+    expect(spoken).not.toContain('N. Virginia')
+  })
+
+  it('has a clock whose hands run on to ten while he daydreams', () => {
+    expect(clockHands({ hours: 3, minutes: 0 })).toEqual({ hour: 90, minute: 3 * 360 })
+    expect(clockHands({ hours: 9, minutes: 30 }).hour).toBe(285)
+    const before = clockHands(CLOCK_BEFORE)
+    const after = clockHands(CLOCK_AFTER)
+    expect(after.minute % 360).toBe(0)
+    expect(after.hour).toBe(300)
+    // Forwards, and more than once round.
+    expect(after.minute - before.minute).toBeGreaterThan(360)
+    // The clock is in view each time he stands beside it.
+    for (const { camera } of OPENING.filter((stop) => stop.shot === 'rack')) {
+      const { x, y, zoom } = cameraView(camera)
+      expect((CLOCK.x + CLOCK.radius) * zoom + x).toBeLessThan(STAGE.width)
+      expect((CLOCK.y - CLOCK.radius) * zoom + y).toBeGreaterThan(0)
+    }
+  })
+
   it('never shows the edge of a painting, and keeps the desk above his words', () => {
-    for (const { camera, shot } of [{ camera: WIDE, shot: 'office' }, ...OPENING]) {
+    const views = OPENING.flatMap(({ shot, from, camera }) =>
+      [from, camera].flatMap((view) => (view ? [{ shot, camera: view }] : [])),
+    )
+    for (const { camera, shot } of [{ camera: WIDE, shot: 'office' }, ...views]) {
       const { x, y, zoom } = cameraView(camera)
       expect(x).toBeLessThanOrEqual(0)
       expect(y).toBeLessThanOrEqual(0)
