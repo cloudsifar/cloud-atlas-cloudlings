@@ -658,12 +658,11 @@ airfield, then the flight to Level 1, at every Start. It takes the place of the 
 wanted on 25 December. His office, the close-up at his desk, his open guide and the scene by the rack are in. He has the prompts for
 the rest, which work the same way: each set is one whole painting, and edits of it. As they come, in `verify-logs/`:
 
-| His file                    | What it is for                                                                                      |
-| --------------------------- | --------------------------------------------------------------------------------------------------- |
-| `airfield-1£`, `-2£`, `-3£` | `opening-oktas-drizzle`, `-explaining`, `-aboard`, and the jet                                      |
-| `airfield-empty£`           | `opening-airfield.webp`: what is left when the jet has gone                                         |
-| `jet£`                      | `segue.plane` (190 × 81, nose to the right), and `ui.opening.plane`                                 |
-| `professor-cloud£`          | `ui.guide.*` and `ui.narrator.*`: idle, pointing and pleased, from left to right. ADR 0077, item 13 |
+| His file                    | What it is for                                                      |
+| --------------------------- | ------------------------------------------------------------------- |
+| `airfield-1£`, `-2£`, `-3£` | `opening-oktas-drizzle`, `-explaining`, `-aboard`, and the jet      |
+| `airfield-empty£`           | `opening-airfield.webp`: what is left when the jet has gone         |
+| `jet£`                      | `segue.plane` (190 × 81, nose to the right), and `ui.opening.plane` |
 
 A pose is what is different between two paintings of a set, cut out with soft edges, in its place's box
 (`POSE_BOXES`). A knotted cord on the coat stand in `office£` was painted out, and the moustache in `oktas-office-3£`.
@@ -2205,3 +2204,6 @@ Two places where the brief's wording was made more exact:
 - **Session 5, continued: the server rack (31 December 2026, ADR 0077).** Simon's painting, cut to 16:9, with the game's own
   hands on the clock on top of it, at the painted angle. The two screens in sight still show their cities. Dreamy and alarmed came the same
   evening. His guide, which falls behind his words in the painting, is thrown in the air by the game instead.
+- **Session 5, continued: the new Professor Oktas in the levels (31 December 2026, ADR 0077).** Gemini kept giving back the
+  old face, so he is cut from three of Simon's paintings of the opening, with an ink line round him again, and put in the
+  cloud of the first pictures. Idle has his hands clasped, pointing is from the four screens, pleased is his welcome.

@@ -74,8 +74,8 @@ And, having agreed five changes to it:
 13. **The more serious drawing is the game's from now on** (31 December, once the close-ups had come). Simon had
     weighed a caricature of Professor Oktas in the levels against the more detailed man of the opening: "Yeah new Oktas
     is better", and "tonally the more serious art works better, which is why I'm also going to redo the aircraft, so
-    it's more of a private jet than the current illustration." So he is painting the professor in his cloud again, and
-    a jet for the flights and the airfield. A jet has no propeller to mind.
+    it's more of a private jet than the current illustration." So he is painting
+    a jet for the flights and the airfield. The professor in his cloud is cut from three paintings of the opening. A jet has no propeller to mind.
 
 **What he says about AWS.** "Some services belong to the whole world, not to one Region, and many of them are run
 from there": the control planes of IAM, Route 53 and CloudFront are in us-east-1

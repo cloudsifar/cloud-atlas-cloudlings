@@ -367,10 +367,10 @@ No code changes. If a picture fails to load, its placeholder is drawn instead.
 
 | Id | Size (px) | Anchor | Frames | Notes | Description | File |
 | --- | --- | --- | --- | --- | --- | --- |
-| `ui.narrator.idle` | 68 × 54 | 0.5, 0.5 | 1 |  | Professor Oktas, the narrator, beside the words in the bottom window: Simon's picture of 10 December 2026, rising from his cloud with a finger raised. Fitted inside the box without stretching. On a step that waits for the sky to change, he can be clicked (ADR 0047). | `professor-oktas.webp` |
-| `ui.guide.idle` | 180 × 142 | 0.5, 1 | 1 |  | Professor Oktas on his tour of the screen (Level 1, ADR 0072), as tall as a subnet: a finger raised, explaining. Simon's picture of 10 December 2026, the same as ui.narrator.idle but cut large. | `professor-guide-idle.webp` |
-| `ui.guide.pointing` | 180 × 142 | 0.5, 1 | 1 |  | Professor Oktas on his tour, pointing up at the part of the screen he is talking about; turned round to point the other way. Simon's sheet of 24 December 2026, cut large. | `professor-guide-pointing.webp` |
-| `ui.guide.pleased` | 180 × 142 | 0.5, 1 | 1 |  | Professor Oktas on his tour, both thumbs up: something done well, and his goodbye. Simon's sheet of 24 December 2026, cut large. | `professor-guide-pleased.webp` |
+| `ui.narrator.idle` | 68 × 54 | 0.5, 0.5 | 1 |  | Professor Oktas, the narrator, beside the words in the bottom window: his hands clasped, smiling. Fitted inside the box without stretching. On a step that waits for the sky to change, he can be clicked (ADR 0047). Cut from Simon's paintings of the opening (31 December 2026, ADR 0077), in the cloud of his first pictures. | `professor-oktas.webp` |
+| `ui.guide.idle` | 180 × 142 | 0.5, 1 | 1 |  | Professor Oktas on his tour of the screen (Level 1, ADR 0072), as tall as a subnet: his hands clasped, smiling. The same picture as ui.narrator.idle, but large. Cut from Simon's paintings of the opening (31 December 2026, ADR 0077), in the cloud of his first pictures. | `professor-guide-idle.webp` |
+| `ui.guide.pointing` | 180 × 142 | 0.5, 1 | 1 |  | Professor Oktas on his tour, an arm out to the part of the screen he is talking about; turned round to point the other way. Cut from Simon's paintings of the opening (31 December 2026, ADR 0077), in the cloud of his first pictures. | `professor-guide-pointing.webp` |
+| `ui.guide.pleased` | 180 × 142 | 0.5, 1 | 1 |  | Professor Oktas on his tour, arms wide: something done well, and his goodbye. Cut from Simon's paintings of the opening (31 December 2026, ADR 0077), in the cloud of his first pictures. | `professor-guide-pleased.webp` |
 
 ### The opening
 
@@ -428,8 +428,8 @@ No code changes. If a picture fails to load, its placeholder is drawn instead.
 
 | Id | Size (px) | Anchor | Frames | Notes | Description | File |
 | --- | --- | --- | --- | --- | --- | --- |
-| `ui.narrator.pointing` | 68 × 54 | 0.5, 0.5 | 1 |  | Professor Oktas, the narrator, pointing at something in the sky. The same box as ui.narrator.idle. | `professor-pointing.webp` |
-| `ui.narrator.pleased` | 68 × 54 | 0.5, 0.5 | 1 |  | Professor Oktas, the narrator, pleased, for a finished level. The same box as ui.narrator.idle. | `professor-pleased.webp` |
+| `ui.narrator.pointing` | 68 × 54 | 0.5, 0.5 | 1 |  | Professor Oktas, the narrator, an arm out to something in the sky. The same box as ui.narrator.idle. Cut from Simon's paintings of the opening (31 December 2026, ADR 0077), in the cloud of his first pictures. | `professor-pointing.webp` |
+| `ui.narrator.pleased` | 68 × 54 | 0.5, 0.5 | 1 |  | Professor Oktas, the narrator, arms wide, pleased, for a finished level. The same box as ui.narrator.idle. Cut from Simon's paintings of the opening (31 December 2026, ADR 0077), in the cloud of his first pictures. | `professor-pleased.webp` |
 | `ui.field-guide-book` | 48 × 48 | 0.5, 0.5 | 1 |  | The Field Guide to the Sky's book icon. | `field-guide-book.webp` |
 
 ### Start screen

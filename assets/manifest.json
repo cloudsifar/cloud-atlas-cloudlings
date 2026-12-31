@@ -3022,7 +3022,7 @@
       "anchor": [0.5, 0.5],
       "group": "Narrator and interface",
       "priority": 2,
-      "description": "Professor Oktas, the narrator, beside the words in the bottom window: Simon's picture of 10 December 2026, rising from his cloud with a finger raised. Fitted inside the box without stretching. On a step that waits for the sky to change, he can be clicked (ADR 0047)."
+      "description": "Professor Oktas, the narrator, beside the words in the bottom window: his hands clasped, smiling. Fitted inside the box without stretching. On a step that waits for the sky to change, he can be clicked (ADR 0047). Cut from Simon's paintings of the opening (31 December 2026, ADR 0077), in the cloud of his first pictures."
     },
     "construct.kms-halo": {
       "file": null,
@@ -3098,7 +3098,7 @@
       "anchor": [0.5, 0.5],
       "group": "Planned: not drawn yet",
       "priority": 3,
-      "description": "Professor Oktas, the narrator, pointing at something in the sky. The same box as ui.narrator.idle."
+      "description": "Professor Oktas, the narrator, an arm out to something in the sky. The same box as ui.narrator.idle. Cut from Simon's paintings of the opening (31 December 2026, ADR 0077), in the cloud of his first pictures."
     },
     "ui.narrator.pleased": {
       "file": "professor-pleased.webp",
@@ -3107,7 +3107,7 @@
       "anchor": [0.5, 0.5],
       "group": "Planned: not drawn yet",
       "priority": 3,
-      "description": "Professor Oktas, the narrator, pleased, for a finished level. The same box as ui.narrator.idle."
+      "description": "Professor Oktas, the narrator, arms wide, pleased, for a finished level. The same box as ui.narrator.idle. Cut from Simon's paintings of the opening (31 December 2026, ADR 0077), in the cloud of his first pictures."
     },
     "ui.guide.idle": {
       "file": "professor-guide-idle.webp",
@@ -3116,7 +3116,7 @@
       "anchor": [0.5, 1],
       "group": "Narrator and interface",
       "priority": 2,
-      "description": "Professor Oktas on his tour of the screen (Level 1, ADR 0072), as tall as a subnet: a finger raised, explaining. Simon's picture of 10 December 2026, the same as ui.narrator.idle but cut large."
+      "description": "Professor Oktas on his tour of the screen (Level 1, ADR 0072), as tall as a subnet: his hands clasped, smiling. The same picture as ui.narrator.idle, but large. Cut from Simon's paintings of the opening (31 December 2026, ADR 0077), in the cloud of his first pictures."
     },
     "ui.guide.pointing": {
       "file": "professor-guide-pointing.webp",
@@ -3125,7 +3125,7 @@
       "anchor": [0.5, 1],
       "group": "Narrator and interface",
       "priority": 2,
-      "description": "Professor Oktas on his tour, pointing up at the part of the screen he is talking about; turned round to point the other way. Simon's sheet of 24 December 2026, cut large."
+      "description": "Professor Oktas on his tour, an arm out to the part of the screen he is talking about; turned round to point the other way. Cut from Simon's paintings of the opening (31 December 2026, ADR 0077), in the cloud of his first pictures."
     },
     "ui.guide.pleased": {
       "file": "professor-guide-pleased.webp",
@@ -3134,7 +3134,7 @@
       "anchor": [0.5, 1],
       "group": "Narrator and interface",
       "priority": 2,
-      "description": "Professor Oktas on his tour, both thumbs up: something done well, and his goodbye. Simon's sheet of 24 December 2026, cut large."
+      "description": "Professor Oktas on his tour, arms wide: something done well, and his goodbye. Cut from Simon's paintings of the opening (31 December 2026, ADR 0077), in the cloud of his first pictures."
     },
     "ui.start-key-art": {
       "file": "start-key-art.webp",
