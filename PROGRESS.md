@@ -520,8 +520,7 @@ Running log. Newest state first; updated at the end of every milestone.
     ones after the flights from Levels 6 and 9, which go the same way.
 41. **The opening** (ADR 0077, 31 December 2026). Played in headless Chromium from Start to Level 1, with stand-ins.
     In Simon's paintings of the office he turns in his chair without the room moving, and the close-up at his desk takes
-    over from the wide shot without a jump. To see with the rest of his paintings: that the clock's hands sit on its
-    face. Not seen: another browser, or how long it takes to come up on a slow connection.
+    over from the wide shot without a jump. The clock's hands sit on its face. Not seen: another browser, or how long it takes to come up on a slow connection.
 
 ## Known issues
 
@@ -656,13 +655,12 @@ is new on the screen, more Cloudspotter cards, and what is going on. Once in eac
 
 **Built 31 December 2026, partly with stand-ins: the opening (ADR 0077).** Professor Oktas in his office, then at the
 airfield, then the flight to Level 1, at every Start. It takes the place of the one screen after Start that Simon
-wanted on 25 December. His office, the close-up at his desk and his open guide are in. He has the prompts for
+wanted on 25 December. His office, the close-up at his desk, his open guide and the scene by the rack are in. He has the prompts for
 the rest, which work the same way: each set is one whole painting, and edits of it. As they come, in `verify-logs/`:
 
 | His file                    | What it is for                                                                                      |
 | --------------------------- | --------------------------------------------------------------------------------------------------- |
-| `oktas-rack-1£`             | `opening-rack.webp`. Then set `CLOCK` from it: the game draws the clock's hands                     |
-| `oktas-rack-2£`, `-3£`      | `opening-oktas-dreaming`, `-alarmed`; `-musing` is then the painting itself                         |
+| `oktas-rack-2£`, `-3£`      | `opening-oktas-dreaming`, `-alarmed`. Edits of `rack-frame£`. Empty until then                      |
 | `airfield-1£`, `-2£`, `-3£` | `opening-oktas-drizzle`, `-explaining`, `-aboard`, and the jet                                      |
 | `airfield-empty£`           | `opening-airfield.webp`: what is left when the jet has gone                                         |
 | `jet£`                      | `segue.plane` (190 × 81, nose to the right), and `ui.opening.plane`                                 |
@@ -2205,3 +2203,5 @@ Two places where the brief's wording was made more exact:
   his four screens. He greets the player only once he has turned round. 1426 tests pass offline.
 - **Session 5, continued: the close-ups and the open guide (31 December 2026, ADR 0077).** Simon's six paintings. The camera
   goes in from the wide shot to the close-up without a jump. In the wide shot he now has the close-up's face.
+- **Session 5, continued: the server rack (31 December 2026, ADR 0077).** Simon's painting, cut to 16:9, with the game's own
+  hands on the clock on top of it, at the painted angle. The two screens in sight still show their cities.

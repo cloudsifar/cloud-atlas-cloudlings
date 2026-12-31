@@ -50,7 +50,7 @@ And, having agreed five changes to it:
    > interrupts himself while listing services as he has just noticed the time.
 
    So there is a third place, `rack`, between the guide and the airfield. The services come a few words at a time
-   (`musings`) while the hands of the mantelpiece clock run from ten to nine round to ten, and the clock strikes
+   (`musings`) while the hands of the clock on the rack run from ten to nine round to ten, and the clock strikes
    as he throws his hands up. A click while he is still listing interrupts him there. The game draws the hands, so
    the painted clock has none. Every service he lists has a card and is in a level.
 
@@ -84,10 +84,10 @@ covered by cloud, so eight are an overcast sky, and his name.
 
 **Consequences.**
 
-- **The office, the close-up and the open guide are Simon's.** The scenes by the rack and at the airfield are
-  stand-ins put together from his other art, but for the plane with him aboard. The paintings to replace them, and what each
-  is for, are in PROGRESS.md. `CLOCK` in `src/game/opening.ts` is where the clock's face is in the scene with the
-  rack, and must be set again for his.
+- **The office, the close-up, the open guide and the rack are Simon's.** The scene at the airfield is a stand-in put
+  together from his other art, but for the plane with him aboard. The paintings to replace it, and what each is for,
+  are in PROGRESS.md. `CLOCK_FACE`, `CITY_SCREENS` and `RACK_SCREENS` in `src/game/opening.ts` are where the clock and
+  the screens are in his paintings.
 - With reduced motion each change is a cut, his list of services is there at once, and the plane is simply gone.
 - Phones still get the message about a larger screen, as before.
 - Tests: `tests/game/opening.test.ts`. Played in headless Chromium, by mouse and by keyboard, slowly and

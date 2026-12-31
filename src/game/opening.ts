@@ -42,11 +42,6 @@ export const OPENING_PLACES: Record<OpeningShot, ArtId> = {
   airfield: 'ui.opening.airfield',
 }
 
-/**
- * The clock on his mantelpiece, painted without hands: they are drawn on it, so that they can run
- * on while he daydreams. Where the middle of its face is, and how far it is to the edge.
- */
-export const CLOCK = { x: 960, y: 252, radius: 44 }
 /** What it says as he gets to it, and once he looks: ten to nine, and ten o'clock. */
 export const CLOCK_BEFORE = { hours: 8, minutes: 50 }
 export const CLOCK_AFTER = { hours: 10, minutes: 0 }
@@ -67,7 +62,7 @@ export function clockHands({ hours, minutes }: { hours: number; minutes: number 
 export const POSE_BOXES: Record<Exclude<OpeningShot, 'guide'>, Rect> = {
   office: { x: 460, y: 220, width: 360, height: 420 },
   desk: { x: 270, y: 20, width: 730, height: 600 },
-  rack: { x: 390, y: 146, width: 460, height: 500 },
+  rack: { x: 600, y: 60, width: 480, height: 660 },
   airfield: { x: 868, y: 244, width: 250, height: 330 },
 }
 
@@ -136,6 +131,40 @@ export const CITY_SCREENS: { region: RegionCode; art: ArtId; glass: Glass }[] = 
       { x: 754.9, y: 317.8 },
     ],
   },
+]
+
+/** The two on the left are behind him by the rack too, each running out of the picture. */
+export const RACK_SCREENS: typeof CITY_SCREENS = [
+  {
+    ...CITY_SCREENS[0]!,
+    glass: [
+      { x: 1114.4, y: 98.8 },
+      { x: 1346.9, y: 104.9 },
+      { x: 1346.9, y: 254.1 },
+      { x: 1112.5, y: 253.1 },
+    ],
+  },
+  {
+    ...CITY_SCREENS[2]!,
+    glass: [
+      { x: 1115.0, y: 300.6 },
+      { x: 1346.9, y: 302.4 },
+      { x: 1346.9, y: 450.9 },
+      { x: 1115.6, y: 454.4 },
+    ],
+  },
+]
+
+/**
+ * The clock on top of his server rack, painted without hands: they are drawn on it, so that they can
+ * run on while he daydreams. It is seen at an angle, so this is the square round its face, as the
+ * painting has it.
+ */
+export const CLOCK_FACE: Glass = [
+  { x: 501.6, y: 82.8 },
+  { x: 550.9, y: 90.3 },
+  { x: 550.9, y: 147.2 },
+  { x: 501.6, y: 139.7 },
 ]
 
 /** A point of the office painting, where the camera sees it when it has gone in to his desk. */
@@ -236,16 +265,17 @@ export const OPENING: readonly OpeningStop[] = [
     // Simon, 31 December 2026: he "wanders to another part of the room holding the guide against
     // his chest, maybe standing next to a giant server rack, leaning his elbow against it".
     shot: 'rack',
-    pose: 'ui.opening.oktas-musing',
-    from: { x: 760, y: 330, zoom: 1.32 },
-    camera: { x: 610, y: 330, zoom: 1.26 },
+    // The painting has him so.
+    pose: null,
+    from: { x: 610, y: 316, zoom: 1.14 },
+    camera: WIDE,
     says: "You're going to learn all sorts of wonderful things...",
   },
   {
     // "and starts listing AWS services, slightly dreamy eyed." All of them are in the levels.
     shot: 'rack',
     pose: 'ui.opening.oktas-dreaming',
-    camera: { x: 660, y: 330, zoom: 1.12 },
+    camera: { x: 640, y: 321, zoom: 1.12 },
     says: "S3, which holds almost anything. Lambda, which only wakes when it's needed. And CloudFront, and DynamoDB, and Route 53, and EFS, which is rather lovely, and then there's...",
     daydream: true,
   },
@@ -253,7 +283,7 @@ export const OPENING: readonly OpeningStop[] = [
     // "He interrupts himself while listing services as he has just noticed the time."
     shot: 'rack',
     pose: 'ui.opening.oktas-alarmed',
-    camera: { x: 700, y: 300, zoom: 1.4 },
+    camera: { x: 650, y: 288, zoom: 1.25 },
     says: 'Goodness, is that the time? Our plane is waiting!',
     strikes: true,
   },

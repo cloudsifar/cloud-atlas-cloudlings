@@ -10,9 +10,9 @@ import { STAGE } from '../../src/game/layout'
 import {
   cameraView,
   CITY_SCREENS,
-  CLOCK,
   CLOCK_AFTER,
   CLOCK_BEFORE,
+  CLOCK_FACE,
   atTheDesk,
   clockHands,
   DESK_SCREENS,
@@ -24,6 +24,7 @@ import {
   OPENING_PLACES,
   OPENING_POSES,
   POSE_BOXES,
+  RACK_SCREENS,
   TURNING,
   WIDE,
 } from '../../src/game/opening'
@@ -113,7 +114,7 @@ describe('the opening', () => {
   })
 
   it('lays each picture on the glass of its screen, corner to corner', () => {
-    for (const { glass } of [...CITY_SCREENS, ...DESK_SCREENS]) {
+    for (const { glass } of [...CITY_SCREENS, ...DESK_SCREENS, ...RACK_SCREENS]) {
       const matrix = ontoGlass(glass, 160, 100)
       const lands = (x: number, y: number) => {
         // As CSS reads a matrix3d: column by column.
@@ -141,6 +142,8 @@ describe('the opening', () => {
     for (const { glass } of CITY_SCREENS.slice(0, 2))
       for (const corner of glass) expect(atTheDesk(corner).y).toBeLessThan(0)
     expect(DESK_SCREENS.map(({ region }) => region)).toEqual(['sa-east-1', 'ap-northeast-1'])
+    // By the rack it is the two on the left, as they hang in the office.
+    expect(RACK_SCREENS.map(({ region }) => region)).toEqual(['us-east-1', 'sa-east-1'])
   })
 
   it('has him daydream about services the levels teach, until the clock strikes', () => {
@@ -190,8 +193,11 @@ describe('the opening', () => {
     // The clock is in view each time he stands beside it.
     for (const { camera } of OPENING.filter((stop) => stop.shot === 'rack')) {
       const { x, y, zoom } = cameraView(camera)
-      expect((CLOCK.x + CLOCK.radius) * zoom + x).toBeLessThan(STAGE.width)
-      expect((CLOCK.y - CLOCK.radius) * zoom + y).toBeGreaterThan(0)
+      for (const corner of CLOCK_FACE) {
+        expect(corner.x * zoom + x).toBeGreaterThan(0)
+        expect(corner.x * zoom + x).toBeLessThan(STAGE.width)
+        expect(corner.y * zoom + y).toBeGreaterThan(0)
+      }
     }
   })
 

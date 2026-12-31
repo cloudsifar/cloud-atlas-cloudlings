@@ -7,9 +7,9 @@ import {
   artPicture,
   cameraView,
   CITY_SCREENS,
-  CLOCK,
   CLOCK_AFTER,
   CLOCK_BEFORE,
+  CLOCK_FACE,
   clockHands,
   DESK_FRAME,
   DESK_SCREENS,
@@ -21,6 +21,7 @@ import {
   OPENING_POSES,
   playSound,
   POSE_BOXES,
+  RACK_SCREENS,
   prefersReducedMotion,
   PROFESSOR_NAME,
   TURNING,
@@ -42,6 +43,8 @@ const FACING_MS = 380
 const GOING_IN_MS = 1500
 /** What is on a screen is drawn this size, large enough to be sharp close up, and laid on its glass. */
 const PICTURE = { width: 480, height: 300 }
+/** The clock's hands are drawn on a dial this wide, and then laid on the painted one. */
+const DIAL = 200
 /** One city, then the next. */
 const CITY_MS = 550
 /** One thing he thinks of, then the next, while he daydreams. */
@@ -97,8 +100,11 @@ export function mountOpening(root: HTMLElement, actions: OpeningActions): { dest
     return node
   }
   const screens = CITY_SCREENS.map(lit)
-  /** The lower two again, in the close-up. */
+  /** The lower two again, in the close-up, and the two on the left, by the rack. */
   const nearScreens = DESK_SCREENS.map((screen, index) => lit(screen, index + 2))
+  const rackScreens = RACK_SCREENS.map((screen, index) => lit(screen, index * 2))
+  // Their names would run out of the picture.
+  for (const screen of rackScreens) screen.classList.add('unnamed')
   const plane = h(
     'div',
     { class: 'opening-plane' },
@@ -108,17 +114,16 @@ export function mountOpening(root: HTMLElement, actions: OpeningActions): { dest
   const hands = { hour: h('div', { class: 'hour' }), minute: h('div', { class: 'minute' }) }
   const clock = h('div', { class: 'opening-clock' }, hands.hour, hands.minute)
   Object.assign(clock.style, {
-    left: `${CLOCK.x - CLOCK.radius}px`,
-    top: `${CLOCK.y - CLOCK.radius}px`,
-    width: `${CLOCK.radius * 2}px`,
-    height: `${CLOCK.radius * 2}px`,
+    width: `${DIAL}px`,
+    height: `${DIAL}px`,
+    transform: `matrix3d(${ontoGlass(CLOCK_FACE, DIAL, DIAL).join()})`,
   })
   function tell(time: typeof CLOCK_BEFORE): void {
     const { hour, minute } = clockHands(time)
     hands.hour.style.rotate = `${hour}deg`
     hands.minute.style.rotate = `${minute}deg`
   }
-  cameras.get('rack')!.append(clock)
+  cameras.get('rack')!.append(...rackScreens, clock)
   cameras.get('office')!.append(...screens)
   cameras.get('desk')!.append(...nearScreens)
   cameras.get('airfield')!.append(plane)
@@ -257,7 +262,8 @@ export function mountOpening(root: HTMLElement, actions: OpeningActions): { dest
           later(CITY_MS * (city + 1), () => screen.classList.add('lit')),
         )
       else if (OPENING.slice(0, index).some((each) => each.cities))
-        for (const screen of [...screens, ...nearScreens]) screen.classList.add('lit')
+        for (const screen of [...screens, ...nearScreens, ...rackScreens])
+          screen.classList.add('lit')
     }
     if (before !== 'airfield' && stop.shot === 'airfield') {
       // "at a suitable point, we fade to black in the office and fade in to an airport runway"
