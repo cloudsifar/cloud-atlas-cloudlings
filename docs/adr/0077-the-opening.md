@@ -36,7 +36,7 @@ And, having agreed five changes to it:
    painting, and in About, says that it
    isn't affiliated with or endorsed by AWS. So his speech needs no qualifications, but it promises only to "help
    to prepare you".
-6. **Pictures and a stylesheet, no canvas.** Each place is one painting under a camera (`cameraView`), with
+6. **Pictures and a stylesheet, no canvas.** Each place is a painting under a camera (`cameraView`), with
    whatever moves laid over it: his poses, his four screens, the plane. They are `ui.opening.*` in the
    manifest, and load with the rest of the interface.
 7. **His guide is open at blank pages.** The same painting is meant for the reward (`docs/LEVEL_PLANS.md`, "The
@@ -57,6 +57,16 @@ And, having agreed five changes to it:
 9. **He says "North Virginia".** Simon: "In speech it's more natural." It is so in everything Oktas says. Labels, the
    map and the cards keep "N. Virginia", as AWS writes it in the console.
 
+10. **Whole paintings, and only what moves is laid over them** (31 December, once Simon's office had come). He
+    painted the room once, with Professor Oktas's back to us, and then twice more with only the professor changed.
+    The room is in the same place in all three, to the pixel. So the first is the scene, and the others are cut
+    down to what is different in them, with soft edges (`POSE_BOXES`). His other scenes are to be painted so too.
+11. **A close-up at his desk.** Simon: "we essentially see him at his desk and a couple of screens (the top row should
+    be out of sight during the close up". The close-up is a painting of just what the camera sees when it has gone in
+    (`DESK_FRAME`), so it takes over without a jump. He names the cities in the wide shot, with all four screens.
+12. **The screens are laid on the painted glass.** They are painted at an angle, so each picture is given the
+    transform that takes its corners to the glass's (`ontoGlass`).
+
 **What he says about AWS.** "Some services belong to the whole world, not to one Region, and many of them are run
 from there": the control planes of IAM, Route 53 and CloudFront are in us-east-1
 ([AWS](https://docs.aws.amazon.com/whitepapers/latest/aws-fault-isolation-boundaries/global-services.html)). It is
@@ -65,11 +75,10 @@ covered by cloud, so eight are an overcast sky, and his name.
 
 **Consequences.**
 
-- **The pictures are stand-ins** put together from Simon's other art, but for the cities, the weather and the
-  plane with him aboard. The paintings to replace them, and the prompts he has for them, are in PROGRESS.md.
-  `CITY_SCREENS` and `DESK_Y` in `src/game/opening.ts` are where the screens and the desk are in the office
-  painting, and `CLOCK` is where the clock's face is in the one with the rack. All three must be set again for
-  his.
+- **The office is Simon's**, but for its close-up. The other pictures are stand-ins put together from his other
+  art, but for the cities, the weather and the plane with him aboard. The paintings to replace them, and what each
+  is for, are in PROGRESS.md. `CLOCK` in `src/game/opening.ts` is where the clock's face is in the scene with the
+  rack, and must be set again for his.
 - With reduced motion each change is a cut, his list of services is there at once, and the plane is simply gone.
 - Phones still get the message about a larger screen, as before.
 - Tests: `tests/game/opening.test.ts`. Played in headless Chromium, by mouse and by keyboard, slowly and

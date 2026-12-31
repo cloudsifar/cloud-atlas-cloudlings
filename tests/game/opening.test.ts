@@ -13,12 +13,17 @@ import {
   CLOCK,
   CLOCK_AFTER,
   CLOCK_BEFORE,
+  atTheDesk,
   clockHands,
+  DESK_SCREENS,
   DESK_Y,
+  FACING,
   musings,
+  ontoGlass,
   OPENING,
   OPENING_PLACES,
   OPENING_POSES,
+  POSE_BOXES,
   TURNING,
   WIDE,
 } from '../../src/game/opening'
@@ -33,21 +38,30 @@ describe('the opening', () => {
     const places = OPENING.map((stop) => stop.shot)
     expect(places.filter((place, index) => place !== places[index - 1])).toEqual([
       'office',
+      'desk',
+      // Out again to all four of his screens, and back.
+      'office',
+      'desk',
       'guide',
       'rack',
       'airfield',
     ])
-    expect(OPENING[0]!.pose).toBe('ui.opening.oktas-back')
+    expect(OPENING[2]!.shot).toBe('desk')
     expect(OPENING.find((stop) => stop.shot === 'guide')!.pose).toBeNull()
   })
 
   it('moves him with every click, and has him say something new', () => {
     // "The player clicks and he moves, with new text underneath him."
-    OPENING.slice(1).forEach((stop, index) => expect(stop.pose).not.toBe(OPENING[index]!.pose))
+    // With no picture laid over it, he is as he is in the painting of the place.
+    const seen = OPENING.map(({ pose, shot }) => pose ?? OPENING_PLACES[shot])
+    expect(new Set(seen).size).toBe(OPENING.length)
     expect(new Set(OPENING.map((stop) => stop.says)).size).toBe(OPENING.length)
     const poses = OPENING.flatMap((stop) => (stop.pose ? [stop.pose] : []))
-    expect(new Set(poses).size).toBe(poses.length)
-    expect([...OPENING_POSES].sort()).toEqual([...poses, TURNING].sort())
+    expect(OPENING_POSES.map(({ id }) => id).sort()).toEqual([...poses, TURNING].sort())
+    expect(OPENING_POSES.filter(({ shot }) => shot === 'office').map(({ id }) => id)).toEqual([
+      TURNING,
+      FACING,
+    ])
   })
 
   it('offers to help the player prepare, and promises no more than that', () => {
@@ -71,16 +85,45 @@ describe('the opening', () => {
     const named = journey.map((region) => stop.says.indexOf(spoken(region)))
     expect(Math.min(...named)).toBeGreaterThan(-1)
     expect([...named].sort((a, b) => a - b)).toEqual(named)
-    for (const { screen } of CITY_SCREENS) {
-      expect(screen.x).toBeGreaterThanOrEqual(0)
-      expect(screen.x + screen.width).toBeLessThanOrEqual(STAGE.width)
-      expect(screen.y + screen.height).toBeLessThan(DESK_Y)
-      expect(screen.width / screen.height).toBeCloseTo(16 / 9, 1)
-      // The camera has all four in view when he shows them.
-      const { x, zoom } = cameraView(stop.camera)
-      expect(screen.x * zoom + x).toBeGreaterThan(0)
-      expect((screen.x + screen.width) * zoom + x).toBeLessThan(STAGE.width)
+    // The camera has all four in view when he shows them, above his desk and his words.
+    const { x, y, zoom } = cameraView(stop.camera)
+    for (const corner of CITY_SCREENS.flatMap(({ glass }) => glass)) {
+      expect(corner.x * zoom + x).toBeGreaterThan(0)
+      expect(corner.x * zoom + x).toBeLessThan(STAGE.width)
+      expect(corner.y * zoom + y).toBeGreaterThan(0)
+      expect(corner.y).toBeLessThan(DESK_Y.office)
     }
+  })
+
+  it('lays each picture on the glass of its screen, corner to corner', () => {
+    for (const { glass } of [...CITY_SCREENS, ...DESK_SCREENS]) {
+      const matrix = ontoGlass(glass, 160, 100)
+      const lands = (x: number, y: number) => {
+        // As CSS reads a matrix3d: column by column.
+        const row = (at: number) => matrix[at]! * x + matrix[at + 4]! * y + matrix[at + 12]!
+        return { x: row(0) / row(3), y: row(1) / row(3) }
+      }
+      const corners = [lands(0, 0), lands(160, 0), lands(160, 100), lands(0, 100)]
+      corners.forEach((corner, index) => {
+        expect(corner.x).toBeCloseTo(glass[index]!.x, 6)
+        expect(corner.y).toBeCloseTo(glass[index]!.y, 6)
+      })
+    }
+  })
+
+  it('goes in from the office to just what the close-up at his desk is a painting of', () => {
+    // "we essentially see him at his desk and a couple of screens (the top row should be out of
+    // sight during the close up"
+    const inView = CITY_SCREENS.map(({ glass }) =>
+      glass.every((corner) => {
+        const { x, y } = atTheDesk(corner)
+        return x > 0 && x < STAGE.width && y > 0 && y < STAGE.height
+      }),
+    )
+    expect(inView).toEqual([false, false, true, true])
+    for (const { glass } of CITY_SCREENS.slice(0, 2))
+      for (const corner of glass) expect(atTheDesk(corner).y).toBeLessThan(0)
+    expect(DESK_SCREENS.map(({ region }) => region)).toEqual(['sa-east-1', 'ap-northeast-1'])
   })
 
   it('has him daydream about services the levels teach, until the clock strikes', () => {
@@ -146,7 +189,8 @@ describe('the opening', () => {
       expect(x + STAGE.width * zoom).toBeGreaterThanOrEqual(STAGE.width)
       expect(y + STAGE.height * zoom).toBeGreaterThanOrEqual(STAGE.height)
       // His words take the bottom 126 pixels at the most.
-      if (shot === 'office') expect(DESK_Y * zoom + y).toBeLessThan(STAGE.height - 126)
+      if (shot === 'office' || shot === 'desk')
+        expect(DESK_Y[shot] * zoom + y).toBeLessThan(STAGE.height - 126)
     }
   })
 
@@ -158,11 +202,16 @@ describe('the opening', () => {
   it('has a picture for every place, pose and city', () => {
     for (const id of [
       ...Object.values(OPENING_PLACES),
-      ...OPENING_POSES,
+      ...OPENING_POSES.map(({ id }) => id),
       ...CITY_SCREENS.map(({ art }) => art),
     ]) {
       expect(ART[id].file, id).not.toBeNull()
       expect(existsSync(`public/art/${ART[id].file}`), id).toBe(true)
+    }
+    // Each picture of him is drawn in its place's box.
+    for (const { id, shot } of OPENING_POSES) {
+      const { width, height } = POSE_BOXES[shot]
+      expect([ART[id].width, ART[id].height], id).toEqual([width, height])
     }
     // The two planes change places as he climbs in, so they are drawn in the same box.
     const box = (id: 'ui.opening.plane' | 'ui.opening.plane-waiting') => [

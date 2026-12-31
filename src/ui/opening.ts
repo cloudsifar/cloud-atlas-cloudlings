@@ -11,11 +11,16 @@ import {
   CLOCK_AFTER,
   CLOCK_BEFORE,
   clockHands,
+  DESK_FRAME,
+  DESK_SCREENS,
+  FACING,
   musings,
+  ontoGlass,
   OPENING,
   OPENING_PLACES,
   OPENING_POSES,
   playSound,
+  POSE_BOXES,
   prefersReducedMotion,
   PROFESSOR_NAME,
   TURNING,
@@ -31,6 +36,10 @@ import { h } from './dom'
 const FADE_MS = 700
 /** How long he is halfway round in his chair. */
 const TURNING_MS = 260
+/** The camera going in to his desk, before the close-up takes over. As in the stylesheet. */
+const GOING_IN_MS = 1500
+/** What is on a screen is drawn this size, in a stage's pixels, and then laid on its glass. */
+const PICTURE = { width: 160, height: 100 }
 /** One city, then the next. */
 const CITY_MS = 550
 /** One thing he thinks of, then the next, while he daydreams. */
@@ -58,33 +67,36 @@ export function mountOpening(root: HTMLElement, actions: OpeningActions): { dest
       attrs: { style: `background-image: var(--art-${id.replaceAll('.', '-')}, none)` },
     })
 
-  // ---- the three places, each a painting the size of the stage under a camera
+  // ---- the places, each a painting the size of the stage under a camera
   const cameras = new Map<OpeningShot, HTMLElement>()
   const shots = new Map<OpeningShot, HTMLElement>()
-  for (const shot of ['office', 'guide', 'rack', 'airfield'] as const) {
+  for (const shot of ['office', 'desk', 'guide', 'rack', 'airfield'] as const) {
     const camera = h('div', { class: 'opening-camera' }, pictured(OPENING_PLACES[shot], 'painting'))
     cameras.set(shot, camera)
     shots.set(shot, h('div', { class: `opening-shot ${shot}` }, camera))
   }
-  const screens = CITY_SCREENS.map(({ region, art, screen }, index) => {
-    const { x, y, width, height } = screen
+  const lit = ({ region, art, glass }: (typeof CITY_SCREENS)[number], index: number) => {
     const node = h(
       'div',
       { class: 'opening-screen' },
       h('div', { class: 'weather' }),
+      h('div', { class: 'weather far' }),
       pictured(art, 'city'),
       h('p', { textContent: REGION_NAMES[region] }),
     )
+    const { width, height } = PICTURE
     Object.assign(node.style, {
-      left: `${x}px`,
-      top: `${y}px`,
       width: `${width}px`,
       height: `${height}px`,
+      transform: `matrix3d(${ontoGlass(glass, width, height).join()})`,
     })
     // A different cloud going by on each: they are not all looking the same way.
     node.style.setProperty('--since', `${-3 - index * 5.3}s`)
     return node
-  })
+  }
+  const screens = CITY_SCREENS.map(lit)
+  /** The lower two again, in the close-up. */
+  const nearScreens = DESK_SCREENS.map((screen, index) => lit(screen, index + 2))
   const plane = h(
     'div',
     { class: 'opening-plane' },
@@ -106,15 +118,20 @@ export function mountOpening(root: HTMLElement, actions: OpeningActions): { dest
   }
   cameras.get('rack')!.append(clock)
   cameras.get('office')!.append(...screens)
+  cameras.get('desk')!.append(...nearScreens)
   cameras.get('airfield')!.append(plane)
-  const poses = new Map<ArtId, HTMLElement>()
-  for (const id of OPENING_POSES) {
-    // The one halfway round in his chair is in the office with the others.
-    const place = OPENING.find((stop) => stop.pose === id)?.shot ?? 'office'
-    const pose = pictured(id, `opening-pose in-${place}`)
-    poses.set(id, pose)
-    cameras.get(place)!.append(pose)
-  }
+  const poses = OPENING_POSES.map(({ id, shot }) => {
+    const node = pictured(id, 'opening-pose')
+    const { x, y, width, height } = POSE_BOXES[shot]
+    Object.assign(node.style, {
+      left: `${x}px`,
+      top: `${y}px`,
+      width: `${width}px`,
+      height: `${height}px`,
+    })
+    cameras.get(shot)!.append(node)
+    return { id, shot, node }
+  })
 
   // ---- his words, and the two ways on
   const words = h('p', { class: 'opening-words', attrs: { 'aria-live': 'polite' } })
@@ -189,8 +206,10 @@ export function mountOpening(root: HTMLElement, actions: OpeningActions): { dest
     void node.offsetWidth
     node.classList.remove('cut')
   }
-  function sit(id: ArtId | null): void {
-    for (const [each, pose] of poses) pose.classList.toggle('up', each === id)
+  /** How he is, in one place. In the others he stays as he was, while they fade. */
+  function sit(shot: OpeningShot, id: ArtId | null): void {
+    for (const pose of poses)
+      if (pose.shot === shot) pose.node.classList.toggle('up', pose.id === id)
   }
   function cut(to: OpeningShot): void {
     for (const [shot, node] of shots) node.classList.toggle('up', shot === to)
@@ -217,31 +236,34 @@ export function mountOpening(root: HTMLElement, actions: OpeningActions): { dest
 
   /** One stop on: he moves, the camera moves, and there is something new to read. */
   function show(index: number): void {
-    const before = OPENING[at]
+    const before = OPENING[at]?.shot
     const stop = OPENING[index]!
     hurry()
     at = index
     const arrive = () => {
       if (stop.from) jump(stop.shot, stop.from)
+      sit(stop.shot, stop.pose)
       cut(stop.shot)
       look(stop.shot, stop.camera)
       // The clock runs on while he daydreams, and strikes as he looks round.
       clock.classList.toggle('running', stop.daydream === true)
       if (stop.shot === 'rack') tell(stop.daydream || stop.strikes ? CLOCK_AFTER : CLOCK_BEFORE)
       if (stop.strikes) playSound('connected')
-      screens.forEach((screen, city) => {
-        if (!stop.cities) screen.classList.remove('lit')
-        else later(CITY_MS * (city + 1), () => screen.classList.add('lit'))
-      })
+      // City by city as he names them, and there from then on.
+      if (stop.cities)
+        screens.forEach((screen, city) =>
+          later(CITY_MS * (city + 1), () => screen.classList.add('lit')),
+        )
+      else if (OPENING.slice(0, index).some((each) => each.cities))
+        for (const screen of [...screens, ...nearScreens]) screen.classList.add('lit')
     }
-    if (before && before.shot !== 'airfield' && stop.shot === 'airfield') {
+    if (before !== 'airfield' && stop.shot === 'airfield') {
       // "at a suitable point, we fade to black in the office and fade in to an airport runway"
       busy = true
       panel.classList.add('away')
       black.classList.remove('gone')
       later(FADE_MS, () => {
         arrive()
-        sit(stop.pose)
         black.classList.add('gone')
         later(FADE_MS, () => {
           busy = false
@@ -250,11 +272,20 @@ export function mountOpening(root: HTMLElement, actions: OpeningActions): { dest
       })
       return
     }
-    arrive()
-    if (before?.pose === 'ui.opening.oktas-back') {
-      sit(TURNING)
-      later(TURNING_MS, () => sit(stop.pose))
-    } else sit(stop.pose)
+    if (before === 'office' && stop.shot === 'desk') {
+      // In to his desk, until the close-up is what the camera sees. He turns to us as it starts,
+      // if he had his back to us.
+      look('office', DESK_FRAME)
+      if (index === 1) {
+        sit('office', TURNING)
+        later(TURNING_MS, () => sit('office', FACING))
+      }
+      later(GOING_IN_MS, arrive)
+    } else {
+      // And out again from where it went in to.
+      if (before === 'desk' && stop.shot === 'office') jump('office', DESK_FRAME)
+      arrive()
+    }
     say()
   }
 
@@ -263,7 +294,7 @@ export function mountOpening(root: HTMLElement, actions: OpeningActions): { dest
     busy = true
     hurry()
     panel.classList.add('away')
-    sit(null)
+    sit('airfield', null)
     plane.classList.add('aboard')
     if (!still) playSound('flight')
     later(BOARDING_MS, () => plane.classList.add('taking-off'))
@@ -294,10 +325,9 @@ export function mountOpening(root: HTMLElement, actions: OpeningActions): { dest
   // ---- up out of the dark, once there is something to see
   cut('office')
   look('office', WIDE)
-  sit(OPENING[0]!.pose)
   const asked = performance.now()
   function begin(): void {
-    const ready = [OPENING_PLACES.office, OPENING[0]!.pose!].every((id) => artPicture(id))
+    const ready = [OPENING_PLACES.office, TURNING, FACING].every((id) => artPicture(id))
     if (!ready && performance.now() - asked < PATIENCE_MS) {
       const timer = window.setTimeout(begin, 100)
       timers.add(timer)

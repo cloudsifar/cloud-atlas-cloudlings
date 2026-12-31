@@ -519,8 +519,9 @@ Running log. Newest state first; updated at the end of every milestone.
     mouse and with Enter, skipped, not shown twice, and after the flight from Level 3 to Level 4. Not seen: the
     ones after the flights from Levels 6 and 9, which go the same way.
 41. **The opening** (ADR 0077, 31 December 2026). Played in headless Chromium from Start to Level 1, with stand-ins.
-    To see with Simon's paintings: that his chair doesn't jump from pose to pose, that the screens sit in their
-    frames, that the clock's hands sit on its face, and that the office is sharp close up. Not seen: another browser, or how long it takes to come up on
+    His office is Simon's painting, and he turns in his chair without the room moving. To see with the rest of his
+    paintings: that the close-up at his desk takes over from the wide shot without a jump, and that the clock's hands
+    sit on its face. Not seen: another browser, or how long it takes to come up on
     a slow connection.
 
 ## Known issues
@@ -654,24 +655,24 @@ called Cloudspotter cards.
 band of a dark screen, before the first step of Levels 4, 7 and 10: the Region, what its three levels teach, what
 is new on the screen, more Cloudspotter cards, and what is going on. Once in each Region.
 
-**Built 31 December 2026, with stand-ins: the opening (ADR 0077).** Professor Oktas in his office, then at the
+**Built 31 December 2026, partly with stand-ins: the opening (ADR 0077).** Professor Oktas in his office, then at the
 airfield, then the flight to Level 1, at every Start. It takes the place of the one screen after Start that Simon
-wanted on 25 December. He is painting the pictures, and has the prompts. As each comes, in `verify-logs/`:
+wanted on 25 December. His office is in, painted three times with only the professor changed. He has the prompts for
+the rest, which work the same way: each set is one whole painting, and edits of it. As they come, in `verify-logs/`:
 
-| His file          | What it replaces                                                                            |
-| ----------------- | ------------------------------------------------------------------------------------------- |
-| `office£`         | `opening-office.webp`. Then set `CITY_SCREENS` and `DESK_Y` (`src/game/opening.ts`) from it |
-| `oktas-office-1£` | `opening-oktas-back`, `-turning` and `-welcome`, left to right                              |
-| `oktas-office-2£` | `opening-oktas-leaning`, `-point` and `-weighing`                                           |
-| `oktas-office-3£` | `opening-oktas-screens` and `-guide`. A third picture, of his watch, is no longer needed    |
-| `guide-open£`     | `opening-guide-open.webp`                                                                   |
-| `airfield£`       | `opening-airfield.webp`                                                                     |
-| `plane-waiting£`  | `opening-plane-waiting.webp`, in the same box as `opening-plane.webp`                       |
-| `oktas-airfield£` | `opening-oktas-drizzle`, `-explaining` and `-aboard`                                        |
-| `office-rack£`    | `opening-rack.webp`. Then set `CLOCK` from it: the game draws the clock's hands             |
-| `oktas-rack£`     | `opening-oktas-musing`, `-dreaming` and `-alarmed`                                          |
+| His file                              | What it is for                                                                         |
+| ------------------------------------- | -------------------------------------------------------------------------------------- |
+| `oktas-office-1£`, `-2£`, again       | Without the moustache that Gemini gave him: `opening-oktas-turning`, `-welcome`        |
+| `oktas-close-1£`                      | `opening-desk.webp`, the close-up. Then set its two screens' glass (`DESK_SCREENS`)    |
+| `oktas-close-2£`, `-3£`, `-4£`, `-5£` | `opening-oktas-leaning`, `-point`, `-weighing` and `-guide`. Empty pictures until then |
+| `guide-open£`                         | `opening-guide-open.webp`                                                              |
+| `oktas-rack-1£`                       | `opening-rack.webp`. Then set `CLOCK` from it: the game draws the clock's hands        |
+| `oktas-rack-2£`, `-3£`                | `opening-oktas-dreaming`, `-alarmed`; `-musing` is then the painting itself            |
+| `airfield-1£`, `-2£`, `-3£`           | `opening-oktas-drizzle`, `-explaining`, `-aboard`, and the plane                       |
+| `airfield-empty£`                     | `opening-airfield.webp`: what is left when the plane has gone                          |
 
-All nine pictures of him in his chair share one box, his chair the same size in each, cut off at the desk's far edge.
+A pose is what is different between two paintings of a set, cut out with soft edges, in its place's box
+(`POSE_BOXES`). A knotted cord on the coat stand in `office£` was painted out.
 
 **To do: our levels against the exam guide (offered to Simon, 31 December 2026).** The CLF-C02 guide's four domains
 are cloud concepts, security, technology, and billing and support. The twelve levels haven't been compared with it
@@ -2202,3 +2203,6 @@ Two places where the brief's wording was made more exact:
 - **Session 5, continued: he daydreams by his server rack (31 December 2026, ADR 0077).** Simon's notes on the opening.
   Three more clicks between the guide and the airfield, with a mantelpiece clock that runs on and strikes. The start
   screen's line about AWS is white text on the painting. Professor Oktas says "North Virginia". 1423 tests pass offline.
+- **Session 5, continued: Simon's office (31 December 2026, ADR 0077).** His three paintings of the room are in. The
+  professor turns in his chair, the camera goes in to a close-up at his desk, and comes out again for the four cities on
+  his four screens. 1425 tests pass offline.
