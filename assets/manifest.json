@@ -171,7 +171,7 @@
       "repeat": "stretch",
       "group": "Sky constructs and effects",
       "priority": 2,
-      "description": "The S3 gateway endpoint: a glass pipe from the private subnets to the bucket, through the side of its bell jar if it has one (Simon's idea, ADR 0068). The painting is the same all along, so it is stretched to whatever length is needed. Level 4 calls it the skyway."
+      "description": "The S3 gateway endpoint: a glass pipe from the edge of the VPC to the bucket, through the side of its bell jar if it has one (Simon's idea, ADR 0068). The painting is the same all along, so it is stretched to whatever length is needed. Level 4 calls it the skyway."
     },
     "construct.tube-flange": {
       "file": "tube-flange.webp",
@@ -184,12 +184,12 @@
     },
     "construct.tube-collar": {
       "file": "tube-collar.webp",
-      "width": 12,
+      "width": 6,
       "height": 30,
       "anchor": [0.5, 0.5],
       "group": "Sky constructs and effects",
       "priority": 2,
-      "description": "The brass collar at each end of the pipe, seen edge-on."
+      "description": "The brass collar at each end of the pipe, seen edge-on. Half its first width: the plain middle was cut out (Simon, 1 January 2027)."
     },
     "construct.cirrus-thread": {
       "file": null,

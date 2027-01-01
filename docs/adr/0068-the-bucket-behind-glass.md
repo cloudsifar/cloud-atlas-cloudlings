@@ -36,7 +36,7 @@ The picture has to be true of S3:
    not a wall, and this is where the player can see it.
 4. **The pipe is the S3 gateway endpoint.** It is worked out from the route tables by the engine's
    own rule (`resolveRoute`), so it is there exactly when traffic would use it, jar or no jar. It
-   runs level from the edge of the private subnets, through a brass flange in the jar's side,
+   runs level from the edge of the VPC (item 8), through a brass flange in the jar's side,
    into the cloud. Uploads and their answers go along it.
 5. **A server whose role is refused gets as far as the flange.** The road is open; the permission
    is missing.
@@ -46,6 +46,16 @@ The picture has to be true of S3:
 7. **The narrator and the cards say so.** Level 3 names the glass, Level 4 calls the endpoint a
    glass pipe, and Level 8's last step says that the glass lowers. The cards for S3 and for the
    gateway endpoint say what the two stand for, under "Simplified in this game".
+
+8. **The pipe starts at the VPC's border, and each subnet that uses it says so** (1 January 2027).
+   It started at the edge of private subnet B, which made the endpoint look like B's. Simon asked
+   whether it should reach across to subnet A as well. Drawn that way, it covered the server the
+   player moves into B, and made the endpoint look like A's. An endpoint belongs to a VPC, and a
+   subnet uses it if its route table has the route, so a private subnet whose table has it is
+   labelled "✓ S3: routes to the gateway endpoint", as a public one is labelled for the Internet
+   Gateway. Simon chose that from three pictures, and had the brass collars cut to half their
+   width: the two fittings at the VPC's border stood too close.
+   <https://docs.aws.amazon.com/vpc/latest/privatelink/gateway-endpoints.html>
 
 **Consequences.**
 

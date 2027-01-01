@@ -89,6 +89,7 @@ import {
   spriteSize,
   STAGE,
   tubeOf,
+  endpointLabel,
   zoneAt,
   type DropZone,
   type Point,
@@ -888,6 +889,18 @@ function drawSubnetLabels(context: CanvasRenderingContext2D, model: SkyViewModel
         '#8a4b12',
       )
     caption(context, subnet.name, rect.x + 8, rect.y + 10, 11, 'left', '#57536a')
+    // A road to S3 is a fact about routing too: every private subnet whose table has it says so.
+    const endpoint = endpointLabel(scene, layout, subnet)
+    if (endpoint)
+      caption(
+        context,
+        endpoint,
+        rect.x + rect.width - 8,
+        rect.y + (acl !== undefined && !acl.isDefault ? 23 : 10),
+        10,
+        'right',
+        '#3c4a78',
+      )
     if (subnet.band === 'low') {
       // "Public" is a fact about routing, so the label follows the route table. It sits
       // in the corner away from the middle of the VPC, where a load balancer spanning
@@ -918,22 +931,20 @@ function drawSubnetLabels(context: CanvasRenderingContext2D, model: SkyViewModel
 // ---------------------------------------------------------------------------
 
 /**
- * The pipe's caption, drawn after the clouds: over its end in the private subnets, or, on
- * the long pipe that crosses Level 11's middle column, lettered on the glass itself.
+ * The pipe's caption, drawn after the clouds: under its mouth, on two lines, clear of a server
+ * in the middle of the subnet beside it; or, on the long pipe that crosses Level 11's middle
+ * column, lettered on the glass itself.
  */
 function drawTubeCaption(context: CanvasRenderingContext2D, model: SkyViewModel): void {
   const tube = tubeOf(model.scene, model.layout)
   if (!tube) return
-  const long = tube.to.x - tube.from.x > 200
-  caption(
-    context,
-    'S3 gateway endpoint',
-    long ? tube.from.x + 118 : tube.from.x + 14,
-    long ? tube.from.y : tube.from.y - 21,
-    11,
-    long ? 'center' : 'right',
-    '#3c4a78',
-  )
+  const { x, y } = tube.from
+  const colour = '#3c4a78'
+  if (tube.to.x - x > 200) caption(context, 'S3 gateway endpoint', x + 118, y, 11, 'center', colour)
+  else
+    ['S3 gateway', 'endpoint'].forEach((line, index) =>
+      caption(context, line, x - 16, y + 24 + index * 13, 11, 'right', colour),
+    )
 }
 
 /**

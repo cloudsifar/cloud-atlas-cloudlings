@@ -502,7 +502,7 @@
     "simplifications": [
       "The private subnets here share one route table, so one route serves them all.",
       "Endpoint policies, which can restrict what the endpoint may be used for, are left out.",
-      "In AWS you create the endpoint and choose route tables for it; here you add the route directly. In the sky it is a glass pipe from the private subnets to the bucket.",
+      "In AWS you create the endpoint and choose route tables for it; here you add the route directly. In the sky it is a glass pipe from the edge of the VPC to the bucket, and each subnet that uses it is labelled.",
       "A prefix list is named by its service here; in AWS it has an ID (pl-…) you look up in the Region."
     ],
     "awsDocs": [

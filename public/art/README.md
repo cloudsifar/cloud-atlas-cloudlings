@@ -404,7 +404,8 @@ Simon's pictures of 24 December 2026 (ADRs 0067 and 0068).
   that only the straight sides are ever stretched. A new jar needs them measured again.
 - `glass-tube.webp`, `tube-collar.webp`, `tube-flange.webp`: the gateway endpoint's pipe,
   stretched along its length, the brass at its two ends, and the flange where it goes through the
-  jar. The pipe's edges were darkened, or it was lost against Frankfurt's sky.
+  jar. The pipe's edges were darkened, or it was lost against Frankfurt's sky. The collar had the
+  plain middle cut out on 1 January 2027, which halved its width; its two rims are as painted.
 - `nacl-ribbon.webp`: one repeat of the ribbon, tiled round a subnet's fence.
 - `lightning-ground.webp`, `lightning-cloud.webp`: they were painted without the ink outline the
   rest has, so a dark indigo one and a stronger blue glow were added.

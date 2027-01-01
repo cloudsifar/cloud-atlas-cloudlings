@@ -2213,3 +2213,7 @@ Two places where the brief's wording was made more exact:
 - **Session 6: one route, two subnets (1 January 2027).** Simon changed private subnet B in Level 4, and the objective was met
   for A. Professor Oktas now says why, and that subnets often have a route table each; so does the gateway endpoint's
   card. A subnet's card says that a shared table or network ACL changes both. 1430 tests pass offline.
+- **Session 6: the endpoint belongs to the VPC (1 January 2027, ADR 0068 item 8).** The gateway endpoint's pipe started
+  at private subnet B, as if it were B's. It starts at the VPC's border now, and each private subnet whose route table
+  uses it says so. The collars are half as wide. Levels 4 and 11. 1431 tests pass offline. The drops of an upload from
+  subnet A still fly straight to the pipe, across B.

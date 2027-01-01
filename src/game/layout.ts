@@ -960,7 +960,7 @@ export function positionOfRef(
 // The bucket behind glass (ADR 0068; drawn by glass.ts)
 // ---------------------------------------------------------------------------
 
-/** The gateway endpoint's pipe: level, from the private subnets to the bucket's cloud. */
+/** The gateway endpoint's pipe: level, from the edge of the VPC to the bucket's cloud. */
 export type Tube = { from: Point; to: Point }
 
 /** The bell jar round a bucket's cloud: the outside of its glass, from the dome to the rim. */
@@ -991,9 +991,22 @@ export function usesS3Endpoint(scene: Scene, subnetId: string | undefined): bool
 }
 
 /**
+ * What a private subnet says if it uses the gateway endpoint, as a public one says that it routes to the
+ * Internet Gateway: shorter where the VPC is narrow. Null if its route table has no such route.
+ */
+export function endpointLabel(scene: Scene, layout: SceneLayout, subnet: Subnet): string | null {
+  if (subnet.band !== 'mid' || !usesS3Endpoint(scene, subnet.id)) return null
+  return layout.vpc.width < SKY.vpc.width ? '✓ S3 endpoint' : '✓ S3: routes to the gateway endpoint'
+}
+
+/**
  * Where the gateway endpoint's pipe runs, if a private subnet routes S3 traffic to one. It
  * is worked out from the routing rules, so it is there exactly when the engine would use it,
  * whether or not Block Public Access is on: an endpoint is a road, not a permission.
+ *
+ * It starts at the VPC's border, not at a subnet's (Simon, 1 January 2027): an endpoint belongs
+ * to the VPC, and a subnet uses it if its route table says so. Each that does is labelled
+ * (`endpointLabel`, drawn by render.ts).
  */
 export function tubeOf(scene: Scene, layout: SceneLayout): Tube | null {
   const bucket = resourcesOfKind(scene, 's3-bucket')[0]
@@ -1008,7 +1021,7 @@ export function tubeOf(scene: Scene, layout: SceneLayout): Tube | null {
   // clouds; otherwise through the private subnets' band, where the storm cloud is narrowest.
   const y = hasRegionColumn(scene) ? SKY.mid.top - 6 : first.y + first.height * 0.3
   return {
-    from: { x: Math.max(...cells.map((rect) => rect.x + rect.width)), y },
+    from: { x: layout.vpc.x + layout.vpc.width, y },
     to: { x: cloud.x + cloud.width * 0.32, y },
   }
 }

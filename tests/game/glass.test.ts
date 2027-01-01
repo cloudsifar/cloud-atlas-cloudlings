@@ -22,6 +22,7 @@ import {
   layoutScene,
   SKY,
   tubeOf,
+  endpointLabel,
 } from '../../src/game/layout'
 import { buildScript, type KiteScript } from '../../src/game/playback'
 import { createStore } from '../../src/game/store'
@@ -167,12 +168,45 @@ describe('the glass pipe', () => {
     })
     const layout = layoutScene(built)
     const tube = tubeOf(built, layout)!
-    // From the edge of the private subnets, level, into the bucket's cloud.
-    expect(tube.from.x).toBe(layout.subnets['private-b']!.x + layout.subnets['private-b']!.width)
+    // From the edge of the VPC, level, into the bucket's cloud. It was the edge of private
+    // subnet B, as if the endpoint were B's (Simon, 1 January 2027).
+    expect(tube.from.x).toBe(layout.vpc.x + layout.vpc.width)
+    for (const subnet of built.subnets)
+      expect(contains(layout.subnets[subnet.id]!, tube.from)).toBe(false)
     expect(tube.to.y).toBe(tube.from.y)
     expect(contains(layout.clouds['photos']!, tube.to)).toBe(true)
     const gone = removeRoute(built, 'rt-private', 's3')
     expect(tubeOf(gone, layoutScene(gone))).toBeNull()
+  })
+
+  // "Each subnet route table must have a route that sends traffic destined for the service to
+  // the gateway endpoint": https://docs.aws.amazon.com/vpc/latest/privatelink/gateway-endpoints.html
+  it('is named in every subnet whose route table uses it, and in no other', () => {
+    const labels = (scene: Scene) => {
+      const layout = layoutScene(scene)
+      return Object.fromEntries(
+        scene.subnets.map((subnet) => [subnet.id, endpointLabel(scene, layout, subnet)]),
+      )
+    }
+    const none = { 'public-a': null, 'public-b': null, 'private-a': null, 'private-b': null }
+    expect(labels(skyway.initialScene)).toEqual(none)
+    // One table, so one route names both.
+    const words = '✓ S3: routes to the gateway endpoint'
+    expect(labels(skyway.referenceSolution)).toEqual({
+      ...none,
+      'private-a': words,
+      'private-b': words,
+    })
+    // Were the two to have a table each, only the one with the route would be named.
+    const apart = structuredClone(skyway.referenceSolution)
+    apart.routeTables.push({ id: 'rt-private-b', name: 'Private route table B', routes: [] })
+    apart.subnets.find((subnet) => subnet.id === 'private-b')!.routeTableId = 'rt-private-b'
+    expect(labels(apart)).toEqual({ ...none, 'private-a': words })
+    expect(tubeOf(apart, layoutScene(apart))).toEqual(
+      tubeOf(skyway.referenceSolution, layoutScene(skyway.referenceSolution)),
+    )
+    // Level 11's VPC is narrow, and so are its words.
+    expect(labels(levelOf('rain-on-demand').referenceSolution)['private-a']).toBe('✓ S3 endpoint')
   })
 
   // Simon: "Does the skyway connect after s3 public access has been turned off?" It does.
