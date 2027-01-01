@@ -782,6 +782,53 @@ one at least.
 
 **Twenty of the cards have paintings of their own,** by Simon, the same day (`public/cards/README.md`).
 
+## The ending, after Level 12 (a note, not built)
+
+Simon, 1 January 2027:
+
+> I've thought of an animated sequence at the end of these 12 levels. We're back in Oktas office and Oktas is
+> wearing souvenirs from our trip around the world. He congratulates us on all we have learned. He points out that
+> riding in the jet was a rare treat, as actually a cloud engineer can deploy all these applications around the
+> world without having to travel anywhere. He points to the map on the screen behind him and we zoom in and see all
+> these other aws data centres popping up. He then gives a speech on deploying servers and databases and regional
+> failures, serving cloudlings around the world. From here we can spin up an EC2 in Australia, in China, in India,
+> in Canada, in the UAE and here in the UK, all from the command line. This is the beauty of the cloud. Global
+> coverage and scalability, operating workloads that are efficient and optimised, all from one engineer's laptop.
+> Flying on the jet is a nice visual for the game, but now we can work as a proper engineer in the cloud, with
+> endless possibilities.
+
+**The sequence, in his order:**
+
+1. Back in the office. Professor Oktas is wearing souvenirs of the trip. He congratulates us on what we have learned.
+2. The jet was a rare treat: a cloud engineer deploys all over the world without going anywhere.
+3. He points to the map on a screen behind him. We go in to it, and AWS's other Regions come up on it.
+4. His speech: servers and databases, what happens when a Region fails, serving Cloudlings all over the world. An EC2
+   instance in one country after another, from the command line.
+5. The beauty of the cloud: global reach and scale, from one engineer's laptop. Now we can work as a proper engineer.
+
+**To check, or for him to settle, before it is written:**
+
+- **China is not like the others.** Its two Regions, Beijing and Ningxia, need an AWS China account of their own: an
+  ordinary AWS account doesn't work there ([AWS in China](https://docs.amazonaws.cn/en_us/aws/latest/userguide/accounts-and-credentials.html)).
+  So "from here, in China" isn't true of the player's account. Either another country takes its place (Hong Kong,
+  Singapore, South Korea), or he says so in a line, which teaches something.
+- **The UAE Region was badly damaged in March 2026,** and in September AWS said that it couldn't recover what was held
+  only in one of its zones ([InfoQ](https://www.infoq.com/news/2026/09/aws-middle-east-data-loss/)). See how it stands
+  when this is built. It is a real case for his part on regional failures: several zones may not be enough, and a
+  copy in another Region is. Whether to name it is for him to say.
+- **Regions, not data centres.** AWS names its Regions, and doesn't say where the buildings are. The map shows the
+  Regions. Take the list from AWS on the day: it grows (Chile opened in December 2026).
+- **Newer Regions have to be switched on** for an account before they can be used. Check which of his countries have
+  only those.
+
+**Suggested, not agreed:** the twin of the opening (ADR 0077), with the same desk, the same screens and a click for each
+thing he says; a command typed on a screen as each Region lights up; one souvenir from each of the four Regions. It is
+for finishing Level 12, and the reward above is for finding every card, so the two must fit together whichever comes
+first. It must be skippable, and there to watch again.
+
+**Art it needs:** the professor at his desk in his souvenirs, as edits of `oktas-close-1£`. The world map is already
+painted, in colour and in grey.
+
 ## Open decisions
 
 1. **Decided: Tokyo's business** is Hatsuyuki Studio (ADR 0021).

@@ -600,6 +600,11 @@ slots to a page, eight pages for 72 cards, each slot filled as its card is found
 Professor Oktas for the last one. Noted, not to be started yet: `docs/LEVEL_PLANS.md`, "The card book and the
 reward". The deck grows nine cards at a time.
 
+**To do: the ending, after Level 12 (Simon, 1 January 2027).** Back in the office, with Professor Oktas in souvenirs of the
+trip: an engineer can deploy to the whole world from a laptop, without the jet. Noted, not to be started yet:
+`docs/LEVEL_PLANS.md`, "The ending, after Level 12". Two facts to settle first: China needs an account of its own, and
+how the UAE Region stands.
+
 **Playtest, Levels 1 to 3 (Simon, 30 December 2026).** "Scrolling, card behaviour all superb." "I'm very happy with
 region 1." He finished Level 3 and still had to hunt for its hidden card, "which is perfect level design".
 
