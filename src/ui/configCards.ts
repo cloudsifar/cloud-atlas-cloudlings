@@ -83,6 +83,7 @@ import {
   distributionActions,
   setDistributionAccess,
   setGroupPurchase,
+  whoUses,
   type GameState,
 } from '../game'
 import { canTakeOut, populationAt, REGION_NAMES } from '../levels'
@@ -400,7 +401,7 @@ function subnetCard(state: GameState, subnetId: string, actions: CardActions): H
       actions,
       `route-table:${table.id}`,
     ),
-    h('p', { class: 'note', textContent: `Used by: ${sharedWith.join(', ')}.` }),
+    h('p', { class: 'note', textContent: whoUses(sharedWith, locked) }),
     locked ? h('p', { class: 'locked-note', textContent: 'Locked in this level.' }) : null,
     ruleList(
       [
@@ -498,7 +499,7 @@ function networkAclSection(
     section.append(choose)
   }
   section.append(
-    h('p', { class: 'note', textContent: `Used by: ${usedBy.join(', ')}.` }),
+    h('p', { class: 'note', textContent: whoUses(usedBy, aclLocked) }),
     h('p', {
       class: 'note',
       textContent: acl.isDefault

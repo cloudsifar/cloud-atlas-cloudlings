@@ -3,6 +3,7 @@
 
 import type { CheckKind, FlowOutcome, Scene } from '../engine'
 import type { Kite, KiteRun } from '../levels'
+import { listOf } from './professor'
 
 export const CHECK_LABELS: Record<CheckKind, string> = {
   route: 'Route',
@@ -85,4 +86,15 @@ export function traceTitles(
     ? `${role.charAt(0).toUpperCase()}${role.slice(1)} · ${kind.toLowerCase()}`
     : kind
   return { heading: `${first}: ${landed}`, subtitle: `${lead} from ${where}` }
+}
+
+/**
+ * Whose route table or network ACL this is, for a subnet's card: a change made on one
+ * subnet's card changes every subnet that shares it. A locked one only says who shares it.
+ */
+export function whoUses(subnets: readonly string[], locked: boolean): string {
+  if (subnets.length === 1) return `Used by ${listOf(subnets)} alone.`
+  const shared = `Shared by ${listOf(subnets)}`
+  if (locked) return `${shared}.`
+  return `${shared}: a change here changes ${subnets.length === 2 ? 'both' : 'them all'}.`
 }

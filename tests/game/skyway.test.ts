@@ -20,9 +20,10 @@ import { costOfScene, failingStep, type Scene } from '../../src/engine'
 import { moveToSubnet, removeResource, setInstanceSize, setRoute } from '../../src/game/edits'
 import { fateOf, STATION_BOARD } from '../../src/game/crowdPlayback'
 import { layoutScene, readoutOnBoard, skyExtrasOf } from '../../src/game/layout'
+import { whoUses } from '../../src/game/labels'
 import { wellArchitectedShortfalls } from '../../src/game/starShortfalls'
 import { createStore, narrationTextFor, type Store } from '../../src/game/store'
-import { inCrowd, LEVELS, runLevel } from '../../src/levels'
+import { FACT_CARDS, inCrowd, LEVELS, runLevel } from '../../src/levels'
 import { openSky, withPictures } from './skyRecorder'
 
 const level = LEVELS.find((candidate) => candidate.slug === 'skyway')
@@ -127,6 +128,30 @@ describe('Level 4 played through', () => {
     expect(run.objectives.every((objective) => objective.met)).toBe(true)
     expect(run.starCount).toBe(3)
     expect(stepId(store)).toBe('wrap')
+  })
+
+  it('says that one route served both private subnets because they share a route table', () => {
+    // Simon, 1 January 2027: "If we make a change to private subnet B it affects private subnet A.
+    // This is because they share a route table. But that is not always the case". Each subnet has one
+    // table, and an endpoint's route goes into the tables chosen for it:
+    // https://docs.aws.amazon.com/vpc/latest/privatelink/gateway-endpoints.html
+    const tables = level.initialScene.subnets
+      .filter((subnet) => subnet.id.startsWith('private'))
+      .map((subnet) => subnet.routeTableId)
+    expect(tables).toEqual(['rt-private', 'rt-private'])
+    const said = level.narration.find((step) => step.id === 'skyway-flown')!.text
+    expect(said).toContain('because here they share a [route table](card:route-table)')
+    expect(said).toContain('Where each has its own, each needs the route.')
+    // And each subnet's card says so before anything is changed.
+    expect(whoUses(['Private subnet A', 'Private subnet B'], false)).toBe(
+      'Shared by Private subnet A and Private subnet B: a change here changes both.',
+    )
+    expect(whoUses(['A', 'B', 'C'], false)).toBe(
+      'Shared by A, B and C: a change here changes them all.',
+    )
+    expect(whoUses(['A', 'B', 'C'], true)).toBe('Shared by A, B and C.')
+    expect(whoUses(['Public subnet A'], false)).toBe('Used by Public subnet A alone.')
+    expect(FACT_CARDS['gateway-endpoint']!.points!.join(' ')).toContain('a route table each')
   })
 
   it('keeps the uploads on the public road until the route is added', () => {

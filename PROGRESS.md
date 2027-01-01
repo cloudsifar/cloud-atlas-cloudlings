@@ -2210,3 +2210,6 @@ Two places where the brief's wording was made more exact:
   jet makes the flights between Regions. A finger that the first cut of him in his cloud had lost is back.
 - **Session 5, continued: hidden cards in the results (31 December 2026, ADR 0074).** "Cards from this level" gains each
   hidden card as it is found. Simon had found four from the VPC card and seen none of them there. 1429 tests pass offline.
+- **Session 6: one route, two subnets (1 January 2027).** Simon changed private subnet B in Level 4, and the objective was met
+  for A. Professor Oktas now says why, and that subnets often have a route table each; so does the gateway endpoint's
+  card. A subnet's card says that a shared table or network ACL changes both. 1430 tests pass offline.
