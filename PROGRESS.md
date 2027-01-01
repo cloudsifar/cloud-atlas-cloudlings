@@ -2216,4 +2216,4 @@ Two places where the brief's wording was made more exact:
 - **Session 6: the endpoint belongs to the VPC (1 January 2027, ADR 0068 item 8).** The gateway endpoint's pipe started
   at private subnet B, as if it were B's. It starts at the VPC's border now, and each private subnet whose route table
   uses it says so. The collars are half as wide. Levels 4 and 11. 1431 tests pass offline. The drops of an upload from
-  subnet A still fly straight to the pipe, across B.
+  subnet A still fly straight to the pipe, across B: Simon is happy with that, since they are seen to travel.

@@ -55,6 +55,8 @@ The picture has to be true of S3:
    labelled "✓ S3: routes to the gateway endpoint", as a public one is labelled for the Internet
    Gateway. Simon chose that from three pictures, and had the brass collars cut to half their
    width: the two fittings at the VPC's border stood too close.
+   An upload's drops still cross subnet B on their way from A. Simon decided to leave that: they are
+   seen to travel across it, where the pipe looked joined to it.
    <https://docs.aws.amazon.com/vpc/latest/privatelink/gateway-endpoints.html>
 
 **Consequences.**
