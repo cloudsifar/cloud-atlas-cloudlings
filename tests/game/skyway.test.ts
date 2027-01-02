@@ -177,9 +177,9 @@ describe('Level 4 played through', () => {
       const run = runLevel(level, scene)
       const members = run.kiteRuns.filter((each) => inCrowd(each.kite, level.crowd!))
       expect(members.length).toBe(level.crowd!.kitesPerTick)
-      for (const tick of run.crowd!.ticks)
+      for (const index of run.crowd!.ticks.keys())
         members.forEach(({ kite, result }, member) =>
-          expect(fateOf(member, tick) === 'delivered', `${name}: ${kite.name}`).toBe(
+          expect(fateOf(run.crowd!, member, index) === 'delivered', `${name}: ${kite.name}`).toBe(
             result.outcome === 'delivered',
           ),
         )

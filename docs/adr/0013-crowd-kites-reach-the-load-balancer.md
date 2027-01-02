@@ -18,6 +18,7 @@ ground" (`src/game/crowdPlayback.ts`, `memberViewAt`; `src/game/render.ts`, `dra
     reaches the load balancer just as the minute it counts begins.
 - With room, the kite stays attached and its string stays taut. Now and then data rains
   back on its Cloudling.
+  (ADR 0078: first come, first served, and it rains for as long as the kite is connected.)
 - With no room, the kite is knocked loose and falls to the ground beside its Cloudling
   over `FALL` (half a minute). Its string goes slack and its Cloudling droops. It lies
   there while there is no room, then rises and attaches again once new instances are

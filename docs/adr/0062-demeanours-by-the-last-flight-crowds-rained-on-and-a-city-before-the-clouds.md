@@ -53,7 +53,8 @@ What was found:
    showers keep real time, not the crowd's: a quiet minute of Level 12's night passes in a
    tenth of a second. The answers fall through the internet gateway to the horizon as faint
    rain, or from CloudFront while Route 53 has failed over to it. A crowd shares about 700
-   streaks between its showers, where a Cloudling alone has 90.
+   streaks between its showers, where a Cloudling alone has 90. (Superseded by ADR 0078: it rains
+   for as long as the kite is connected.)
 6. **After the rain a happy Cloudling hops now and then,** each in its own time. It used to
    go back to pose 1 at the first change; held for minutes, jumping without a pause would be
    tiring to watch. With reduced motion, none.

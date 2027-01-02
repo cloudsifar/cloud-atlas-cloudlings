@@ -2217,3 +2217,7 @@ Two places where the brief's wording was made more exact:
   at private subnet B, as if it were B's. It starts at the VPC's border now, and each private subnet whose route table
   uses it says so. The collars are half as wide. Levels 4 and 11. 1431 tests pass offline. The drops of an upload from
   subnet A still fly straight to the pipe, across B: Simon is happy with that, since they are seen to travel.
+- **Session 6: first come, first served (2 January 2027, ADR 0078).** Simon found Level 5's first flight chaotic: kites
+  that had got through fell and rose again, and the rain came in bursts. A kite that connects now stays up, and it rains
+  for as long as it does: a shower for the first four, a deluge when there is no more room, a shower again as they
+  leave, and a dry sky before step 2. Levels 6 and 12 follow the same rules. 1434 tests pass offline.

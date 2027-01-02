@@ -131,6 +131,8 @@ import {
   type CrowdFrame,
   type FleetView,
   crowdShower,
+  rainEasing,
+  rainWeight,
   RISE_TICKS,
 } from './crowdPlayback'
 import { dealLooks } from './crowdLooks'
@@ -2415,8 +2417,11 @@ function drawFall(
   time: number,
   alpha: number,
   hostile = false,
+  /** How many answers are falling together: a crowd's make a wider, thicker fall. */
+  answers = 1,
 ): void {
   if (!from) return
+  const more = Math.min(1, Math.max(0, answers - 4) / 16)
   const colour = hostile ? DROP_GREY : DROP_BLUE
   // The whole way down, so the rain keeps its places while the fall reaches the horizon.
   const period = Math.max(1, SKY.horizonY - from.y)
@@ -2424,8 +2429,8 @@ function drawFall(
     x: from.x,
     top: from.y,
     bottom: to.y,
-    spread: 18,
-    count: 18,
+    spread: 18 + 14 * more,
+    count: Math.round(18 + 34 * more),
     time,
     colour,
     alpha: alpha * 0.5,
@@ -2440,8 +2445,11 @@ function drawFall(
     drawSplashes(context, from.x, SKY.horizonY, 16, 5, time, alpha * 0.5, 3, 0.5)
 }
 
-/** A shower on one Cloudling: where it stands, how hard it rains, and how many streaks. */
-type Shower = { feet: Point; strength: number; streaks: number }
+/**
+ * A shower on one Cloudling: where it stands, how hard it rains, and how many streaks; and how
+ * heavy they are, 0 to 1, in a crowd whose rain is heavier the more of them are connected.
+ */
+type Shower = { feet: Point; strength: number; streaks: number; weight: number }
 
 /**
  * The showers on answered Cloudlings (ADR 0054), a crowd's among them: each a soft-edged
@@ -2462,18 +2470,27 @@ function drawShowers(
       feet: script.cloudling,
       strength: showerStrength(script, model.elapsed, runEnd),
       streaks: SHOWER_STREAKS,
+      weight: 1,
     })),
     ...crowdShowers,
   ]
-  for (const { feet, strength, streaks } of showers) {
+  const spread = 56
+  for (const { feet, strength, streaks, weight: heavy } of showers) {
     if (strength <= 0) continue
     const { x } = feet
     const top = SKY.high.top
     const bottom = feet.y + 6
-    const spread = 56
+    // Where many stand close, their washes lie one over another: each is thinner there, so the
+    // faces still show through a deluge.
+    const close = showers.reduce(
+      (sum, other) => sum + (Math.abs(other.feet.x - x) < spread ? other.strength : 0),
+      0,
+    )
     // A faint grey wash of rain over the Cloudling, heaviest at the ground and fading up
     // into the sky and out to the sides, so neighbouring showers run into one another.
-    const washed = strength * Math.min(1, (1.4 * streaks) / SHOWER_STREAKS)
+    const washed =
+      (strength * Math.min(1, (1.4 * streaks) / SHOWER_STREAKS) * (0.6 + 0.4 * heavy)) /
+      Math.max(1, close) ** 0.55
     context.save()
     context.translate(x, bottom)
     context.scale(1, 5.5)
@@ -2492,7 +2509,8 @@ function drawShowers(
       time: model.time + x * 7,
       colour: [70, 118, 188],
       alpha: 0.85 * strength,
-      length: 15,
+      length: 11 + 4 * heavy,
+      width: 1.1 + 0.2 * heavy,
       slant: 0.22,
       speed: 0.55,
       flecks: true,
@@ -2510,7 +2528,7 @@ function drawShowers(
 /** Streaks of rain in one Cloudling's shower; fewer each where a crowd's run together. */
 const SHOWER_STREAKS = 90
 /** About as many streaks as a whole crowd's showers draw between them. */
-const CROWD_STREAKS = 700
+const CROWD_STREAKS = 1300
 
 /**
  * Between the hops of a Cloudling that got its answer, once the rain has stopped; and between
@@ -3075,13 +3093,13 @@ function drawKiteAndCloudling(
 /**
  * A crowd run, one minute at a time (ADRs 0012 and 0013). Each Cloudling keeps one kite
  * up while it stays, on a long string all the way to the load balancer, as kites reach
- * their cloud in every other level. A kite with room stays attached there, and its
- * Cloudling gets its shower, and another now and then as more data comes (ADR 0062). A kite
- * with no room is knocked loose, falls to the ground beside its Cloudling and lies there
- * until there is room, then rises and attaches again; its Cloudling droops meanwhile. Newcomers walk on and send their kites
- * up; leavers reel theirs in and walk off. Who gets which fate comes from the engine's
- * counts (crowdPlayback.ts); nothing is decided here. Returns the showers falling on them,
- * and how each named Cloudling stands, for its bubble's face.
+ * their cloud in every other level. A kite that connects stays attached there, and rain falls
+ * on its Cloudling for as long as it does, heavier the more are connected (ADR 0078). One
+ * that finds no room is turned away, falls to the ground beside its Cloudling and lies there
+ * until there is room, then rises and attaches; its Cloudling droops meanwhile. Newcomers walk
+ * on and send their kites up; leavers reel theirs in and walk off. Who gets which fate comes
+ * from the engine's counts (crowdPlayback.ts); nothing is decided here. Returns the showers
+ * falling on them, and how each named Cloudling stands, for its bubble's face.
  */
 function drawCrowd(
   context: CanvasRenderingContext2D,
@@ -3194,14 +3212,21 @@ function drawCrowd(
         : rain.answered && view!.fate === 'delivered'
     const mood: Mood = lost ? 'droop' : answered ? 'cheer' : 'idle'
     if (regular) moods[regular.id] = mood
-    if (rain.strength > 0 && !lost) showers.push({ feet, strength: rain.strength, streaks: 0 })
+    if (rain.strength > 0 && !lost)
+      showers.push({ feet, strength: rain.strength, streaks: 0, weight: 1 })
     const away = stranded || own?.sameBusiness === false
     const at = away ? inHand : lerp(lerp(inHand, up, view!.aloft), fallen, sag)
-    return { member, view: view!, at, sag: away ? 0 : sag, mood, rained: rain.strength > 0 }
+    return { member, view: view!, at, sag: away ? 0 : sag, mood, fresh: rain.fresh }
   })
-  for (const shower of showers)
-    shower.streaks = Math.round(Math.min(SHOWER_STREAKS, CROWD_STREAKS / showers.length))
-  for (const { member, view, at, sag, mood, rained } of placed) {
+  const raining = showers.reduce((sum, { strength }) => sum + strength, 0)
+  const weight = rainWeight(record, raining)
+  for (const shower of showers) {
+    shower.weight = weight
+    shower.streaks = Math.round(
+      Math.min(SHOWER_STREAKS * (0.45 + 0.55 * weight), CROWD_STREAKS / Math.max(1, raining)),
+    )
+  }
+  for (const { member, view, at, sag, mood, fresh } of placed) {
     context.save()
     context.globalAlpha = view.opacity
     // A long string, taut while the kite is attached, slack once it has fallen.
@@ -3218,7 +3243,8 @@ function drawCrowd(
       looks[member] ? lookOf(looks[member], 'friendly') : 'friendly',
       mood,
       costume,
-      poseTime(model, mood, member, rained),
+      // It jumps for joy when its answer comes, then hops now and then in the rain.
+      poseTime(model, mood, member, fresh),
       model.level.region,
       cast[member],
       cloudlingShadow(model),
@@ -3332,7 +3358,10 @@ function drawCrowdFall(
   const gate = gateway && !failoverId ? model.layout.clouds[gateway.id] : undefined
   const x = centreOf(gate ?? rect).x
   const underside = { x, y: rect.y + rect.height - 10 }
-  drawFall(context, underside, { x, y: SKY.horizonY }, model.time, 1)
+  // Thicker the more are answered, and it eases off with the day's last showers (ADR 0078).
+  const easing = model.people ? rainEasing(model.people, model.elapsed) : 1
+  const answers = Math.max(frame.tick.delivered, frame.tick.backSoon)
+  drawFall(context, underside, { x, y: SKY.horizonY }, model.time, easing, false, answers)
 }
 
 /** The distribution the crowd's address fails over to, if its record has one (Level 12). */

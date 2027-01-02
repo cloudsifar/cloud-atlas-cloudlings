@@ -10,9 +10,10 @@
 // The pace is deliberately slow (ADR 0012): a minute lasts 1.25 s on screen, and the
 // level's groups arrive four minutes (5 s) apart. Each Cloudling keeps one kite up for
 // as long as it stays, on a long string all the way to the load balancer, as kites
-// reach their cloud in every other level (ADR 0013). A kite with room stays attached;
-// a kite with no room is knocked loose and falls to the ground, and rises again when
-// there is room. New arrivals walk on and send their kites up before they count;
+// reach their cloud in every other level (ADR 0013). First come, first served: a kite that
+// connects stays connected, and rain falls on its Cloudling for as long as it does; one that
+// arrives to no room is turned away, falls to the ground, and rises again if room is made
+// (ADR 0078). New arrivals walk on and send their kites up as their first minute begins;
 // leavers reel their kites in and walk off.
 
 import {
@@ -50,6 +51,12 @@ export const WALK_TICKS = 2
 export const RISE_TICKS = 0.6
 /** Share of a minute a kite takes to fall when it is knocked loose, or to rise again. */
 export const FALL = 0.5
+/**
+ * A group comes and goes together, but not in step: each of its kites goes up, and is reeled
+ * in, up to this share of a minute after the first, so the rain swells and thins.
+ */
+const STRAGGLE = 0.4
+const straggle = (member: number): number => ((member * 0.618034) % 1) * STRAGGLE
 /** Within a minute: kites rise or sag, and the dial's needle moves, until this fraction. */
 export const SETTLE = 0.35
 /**
@@ -332,32 +339,95 @@ const ease = (amount: number): number => {
 }
 
 /**
- * The fate of crowd member `member` on this tick, or null if they are not there.
- * Members 0 to demand−1 are present. Timed-out kites are spread evenly through the
- * crowd, so a shortfall shows everywhere rather than at one end of the field.
+ * The fate of crowd member `member` in the record's minute `index`, or null if they are not
+ * there. Members 0 to demand - 1 are present, in the order they came.
+ *
+ * The engine counts how many kites were answered each minute; whose they were is settled
+ * here, first come, first served (Simon, 2 January 2027: "successful kites should remain up.
+ * They have a connection so the data is flowing"). Whoever was answered the minute before
+ * still is, as long as the count allows, and any room left goes to those who have waited
+ * longest. Until then the failures were dealt out afresh every minute, so kites that had got
+ * through fell, and rose again, for no reason a player could see.
  */
-export function fateOf(member: number, tick: TickRecord): CrowdFate | null {
-  if (member >= tick.demand) return null
-  const failed = tick.dropped + tick.blocked
-  // Those only asking are the crowd's last members (Level 4's two visitors), and their kites
-  // can get through while the others' uploads fail: each side's failures stay on its side.
-  const asking = tick.asking ?? { demand: 0, delivered: 0, blocked: 0 }
-  const askingFailed = asking.demand - asking.delivered
-  const others = tick.demand - asking.demand
-  return member < others
-    ? spreadFate(member, others, failed - askingFailed, tick.blocked - asking.blocked)
-    : spreadFate(member - others, asking.demand, askingFailed, asking.blocked)
+export function fateOf(record: CrowdRecord, member: number, index: number): CrowdFate | null {
+  return fatesOf(record)[index]?.[member] ?? null
 }
 
-/** One of `count` kites, `failures` of which fail, spread evenly; `blocked` of those by a control. */
-function spreadFate(member: number, count: number, failures: number, blocked: number): CrowdFate {
-  // The same even spreading a line-drawing routine uses: member m fails when the
-  // running share of failures steps up between m and m + 1.
-  const before = Math.floor((member * failures) / count)
-  const after = Math.floor(((member + 1) * failures) / count)
-  if (after === before) return 'delivered'
-  // Among the failures, the first share were stopped by a control, the rest got no answer.
-  return before < blocked ? 'blocked' : 'timed-out'
+/** Every member's fate, minute by minute. Kept per record: the sky asks every frame. */
+function fatesOf(record: CrowdRecord): CrowdFate[][] {
+  const known = fatesCache.get(record)
+  if (known) return known
+  const fates: CrowdFate[][] = []
+  for (const tick of record.ticks) {
+    const before = fates.at(-1) ?? []
+    // Those only asking are the crowd's last members (Level 4's two visitors), and their kites
+    // can get through while the others' uploads fail: each side's failures stay on its side.
+    const asking = tick.asking ?? { demand: 0, delivered: 0, blocked: 0 }
+    const others = tick.demand - asking.demand
+    const failed = tick.dropped + tick.blocked - (asking.demand - asking.delivered)
+    const all = Array.from({ length: tick.demand }, (_, member) => member)
+    const now: CrowdFate[] = []
+    settle(now, before, all.slice(0, others), others - failed, tick.blocked - asking.blocked)
+    settle(now, before, all.slice(others), asking.delivered, asking.blocked)
+    fates.push(now)
+  }
+  fatesCache.set(record, fates)
+  return fates
+}
+const fatesCache = new WeakMap<CrowdRecord, CrowdFate[][]>()
+
+/**
+ * Settles who among `members` is answered this minute, given `before`, last minute's fates:
+ * `answered` of them are. Of the rest, the first `blocked` were stopped by a control.
+ */
+function settle(
+  fates: CrowdFate[],
+  before: CrowdFate[],
+  members: number[],
+  answered: number,
+  blocked: number,
+): void {
+  const connected = members.filter((member) => before[member] === 'delivered')
+  const waiting = members.filter((member) => before[member] !== 'delivered')
+  const lost = Math.max(0, connected.length - answered)
+  const through = new Set([
+    // Room was lost (a zone failed): the kites knocked loose are spread evenly through the
+    // connected ones, as their servers were.
+    ...connected.filter(
+      (_, place) =>
+        Math.floor((place * lost) / connected.length) ===
+        Math.floor(((place + 1) * lost) / connected.length),
+    ),
+    ...waiting.slice(0, Math.max(0, answered - connected.length)),
+  ])
+  let stopped = 0
+  for (const member of members)
+    fates[member] = through.has(member)
+      ? 'delivered'
+      : stopped++ < blocked
+        ? 'blocked'
+        : 'timed-out'
+}
+
+/** How many of the crowd are answered in the minute they are most: the rain at its heaviest. */
+function mostAnswered(record: CrowdRecord): number {
+  const known = mostCache.get(record)
+  if (known !== undefined) return known
+  const answered = (fates: CrowdFate[]) => fates.filter((fate) => fate === 'delivered').length
+  const most = Math.max(0, ...fatesOf(record).map(answered))
+  mostCache.set(record, most)
+  return most
+}
+const mostCache = new WeakMap<CrowdRecord, number>()
+
+/**
+ * How heavy the rain is over a crowd, 0 to 1, when `raining` of its members are rained on:
+ * 1 at the most that are ever connected at once. So it is a shower for the first few, a
+ * deluge with no room for more, and a shower again as they leave (Simon, 2 January 2027).
+ */
+export function rainWeight(record: CrowdRecord, raining: number): number {
+  const most = mostAnswered(record)
+  return most > 0 ? Math.min(1, raining / most) : 0
 }
 
 /**
@@ -495,69 +565,90 @@ export function memberVisits(
  * The stretches of the run in which a member's kite is up and answered, in real
  * milliseconds since the run began: from when it reaches the load balancer, or rises again
  * once there is room, until it is knocked loose or reeled in.
+ * `leaves` tells the last from the others: its Cloudling went home connected.
  */
-export function answeredSpells(
-  record: CrowdRecord,
-  member: number,
-): { from: number; to: number }[] {
+export type AnsweredSpell = { from: number; to: number; leaves: boolean }
+
+export function answeredSpells(record: CrowdRecord, member: number): AnsweredSpell[] {
   let known = spellsCache.get(record)
   if (!known) spellsCache.set(record, (known = new Map()))
   const cached = known.get(member)
   if (cached) return cached
   const played = playedTicks(record)
-  const spells: { from: number; to: number }[] = []
+  const spells: AnsweredSpell[] = []
   for (const { arrive, leave } of memberVisits(record, member)) {
     let from: number | null = null
     const until = Math.min(leave ?? played, played)
     for (let index = arrive; index < until; index++) {
-      const answered = fateOf(member, record.ticks[index]!) === 'delivered'
+      const answered = fateOf(record, member, index) === 'delivered'
       if (answered && from === null)
-        from = index + (index === 0 ? RISE_TICKS : index > arrive ? FALL : 0)
+        from = index + (index === 0 ? RISE_TICKS : index > arrive ? FALL : straggle(member))
       if (!answered && from !== null) {
-        spells.push({ from, to: index })
+        spells.push({ from, to: index, leaves: false })
         from = null
       }
     }
-    if (from !== null)
-      spells.push({ from, to: leave !== null && leave < played ? leave : Infinity })
+    if (from === null) continue
+    const leaves = leave !== null && leave < played
+    spells.push({ from, to: leaves ? leave + straggle(member) : Infinity, leaves })
   }
-  const real = spells.map(({ from, to }) => ({
+  const real = spells.map(({ from, to, leaves }) => ({
     from: crowdRealTime(record, from * TICK_DURATION),
     to: to === Infinity ? Infinity : crowdRealTime(record, to * TICK_DURATION),
+    leaves,
   }))
   known.set(member, real)
   return real
 }
-const spellsCache = new WeakMap<CrowdRecord, Map<number, { from: number; to: number }[]>>()
+const spellsCache = new WeakMap<CrowdRecord, Map<number, AnsweredSpell[]>>()
 
-/** From the start of one of an answered member's showers to the start of its next. */
-export const SHOWER_CYCLE = 3 * SHOWER_LENGTH
+/** How long the rain takes to thin out over a Cloudling whose kite is being reeled in. */
+export const RAIN_TAIL = 900
+/** At the end of the day the last of the rain eases off over this long… */
+const RAIN_EASES = 1000
+/** …and the sky is dry for this long before the run lands. */
+const DRY_BEFORE_LANDING = 400
 
 /**
- * The rain on a crowd member `elapsed` real milliseconds into the run, 0 to 1, and whether
- * it has had its answer (Simon, 23 December 2026: "give 4 5 6 and 12 the new showers"). As
- * for everyone else (ADR 0054), a shower falls a second after its answer; then, for as long
- * as its kite stays up and answered, another now and then, as more data comes, if there is
- * time for all of it before the run lands. Real time, not the crowd's: a quiet minute at the
- * festival goes by in a tenth of a second.
+ * How much of its rain a run still has, 1 until the end of the day, `elapsed` real milliseconds
+ * in. The day's last rain eases off and stops before the run lands; on a day that never
+ * changes it stops as the run lands (ADR 0075).
+ */
+export function rainEasing(record: CrowdRecord, elapsed: number): number {
+  const left = crowdRealDuration(record) - elapsed
+  const easing = isSteady(record) ? left / SHOWER_FADE : (left - DRY_BEFORE_LANDING) / RAIN_EASES
+  return Math.min(1, Math.max(0, easing))
+}
+
+/**
+ * The rain on a crowd member `elapsed` real milliseconds into the run, 0 to 1; whether it has
+ * had its answer; and whether that is fresh enough to jump for joy about. As for everyone
+ * else (ADR 0054), rain starts a second after its answer. Then it goes on for as long as the
+ * kite is connected, since the data does (ADR 0078), and thins out as the kite is reeled in
+ * or the day ends. Real time, not the crowd's: a quiet minute at the festival goes by in a
+ * tenth of a second.
  */
 export function crowdShower(
   record: CrowdRecord,
   member: number,
   elapsed: number,
-): { strength: number; answered: boolean } {
+): { strength: number; answered: boolean; fresh: boolean } {
   const spell = answeredSpells(record, member).find(
-    ({ from, to }) => elapsed >= from && elapsed < to,
+    ({ from, to, leaves }) => elapsed >= from && elapsed < to + (leaves ? RAIN_TAIL : 0),
   )
   const since = spell ? elapsed - spell.from - SHOWER_DELAY : -1
-  if (!spell || since < 0) return { strength: 0, answered: false }
-  const phase = since % SHOWER_CYCLE
-  const another = since >= SHOWER_CYCLE
-  if (another && elapsed - phase + SHOWER_LENGTH > crowdRealDuration(record))
-    return { strength: 0, answered: true }
-  const left = Math.min(SHOWER_LENGTH - phase, spell.to - elapsed)
-  const strength = Math.max(0, Math.min(1, phase / SHOWER_FADE, left / SHOWER_FADE))
-  return { strength, answered: true }
+  // No rain either for one who left before it came.
+  if (!spell || since < 0 || spell.to - spell.from <= SHOWER_DELAY)
+    return { strength: 0, answered: false, fresh: false }
+  const strength = Math.min(
+    1,
+    since / SHOWER_FADE,
+    spell.leaves
+      ? (spell.to + RAIN_TAIL - elapsed) / RAIN_TAIL
+      : (spell.to - elapsed) / SHOWER_FADE,
+    rainEasing(record, elapsed),
+  )
+  return { strength: Math.max(0, strength), answered: true, fresh: since < SHOWER_LENGTH }
 }
 
 /**
@@ -566,10 +657,10 @@ export function crowdShower(
  * - The regulars are at their places from the start; their kites float up to the load
  *   balancer during the first minute.
  * - A newcomer walks in from the nearer edge, each a little after the one before, then
- *   sends its kite up, so the kite reaches the load balancer just as the minute it
- *   counts begins.
- * - On each minute a kite takes that minute's fate: with room it stays attached; with no
- *   room it falls to the ground beside its Cloudling; when room comes back it rises again.
+ *   sends its kite up, so the kite reaches the load balancer as the first minute it counts
+ *   begins, or a little after.
+ * - A kite with room is attached, and stays so (`fateOf`). One that finds none is turned away
+ *   and falls to the ground beside its Cloudling; if room is made for it, it rises again.
  * - A leaver reels its kite in, then walks back out, fading.
  */
 export function memberViewAt(
@@ -584,6 +675,7 @@ export function memberViewAt(
   const finished = time >= record.ticks.length * TICK_DURATION
   const edgeX = spot.x < (SKY.left + SKY.right) / 2 ? SKY.left - 24 : SKY.right + 24
   const stagger = ((member * 7) % 5) * 0.08
+  const late = straggle(member)
   const walkTo = (from: number, to: number, amount: number): Point => ({
     x: from + (to - from) * ease(amount),
     y: spot.y,
@@ -594,7 +686,7 @@ export function memberViewAt(
     if (visit.arrive > 0) {
       // Walking on, kite in hand…
       const start = Math.max(0, visit.arrive - WALK_TICKS + stagger)
-      const sendUp = visit.arrive - RISE_TICKS
+      const sendUp = visit.arrive - RISE_TICKS + late
       if (minute >= start && minute < sendUp) {
         const amount = (minute - start) / (sendUp - start)
         return {
@@ -607,7 +699,7 @@ export function memberViewAt(
         }
       }
       // …then, standing at its place, sending the kite up to the load balancer.
-      if (minute >= sendUp && minute < visit.arrive) {
+      if (minute >= sendUp && minute < visit.arrive + late) {
         return {
           feet: spot,
           walking: false,
@@ -621,12 +713,11 @@ export function memberViewAt(
     // Leaving: the kite is reeled in from wherever it is, then the Cloudling walks off.
     if (visit.leave !== null && minute >= visit.leave) {
       const away = minute - visit.leave
-      const walkStart = RISE_TICKS + stagger
+      const walkStart = RISE_TICKS + late
       const walkEnd = WALK_TICKS + RISE_TICKS
       if (away >= walkEnd) continue
-      const reel = ease(away / RISE_TICKS)
-      const last = record.ticks[visit.leave - 1]
-      const lastSag = last ? sagOf(fateOf(member, last)) : 0
+      const reel = ease((away - late) / RISE_TICKS)
+      const lastSag = sagOf(fateOf(record, member, visit.leave - 1))
       const amount = Math.max(0, (away - walkStart) / (walkEnd - walkStart))
       return {
         feet: walkTo(spot.x, edgeX, amount),
@@ -639,8 +730,7 @@ export function memberViewAt(
     }
     // Standing at its place with its kite up.
     if (minute >= visit.arrive && (visit.leave === null || minute < visit.leave)) {
-      const tick = record.ticks[index]!
-      const fate = fateOf(member, tick) ?? 'delivered'
+      const fate = fateOf(record, member, index) ?? 'delivered'
       // The regulars' kites go up during the first minute; their fate shows once they arrive.
       if (visit.arrive === 0 && index === 0 && !finished && progress < RISE_TICKS) {
         return {
@@ -652,10 +742,9 @@ export function memberViewAt(
           opacity: 1,
         }
       }
-      const previous = index > visit.arrive ? record.ticks[index - 1]! : null
       // A kite that has just reached the load balancer starts out attached.
-      const sagBefore = previous ? sagOf(fateOf(member, previous)) : 0
-      const settleFrom = visit.arrive === 0 && index === 0 ? RISE_TICKS : 0
+      const sagBefore = index > visit.arrive ? sagOf(fateOf(record, member, index - 1)) : 0
+      const settleFrom = index > visit.arrive ? 0 : index === 0 ? RISE_TICKS : late
       const settle = finished ? 1 : ease((progress - settleFrom) / FALL)
       return {
         feet: spot,
@@ -1232,7 +1321,7 @@ function membersWith(record: CrowdRecord, matches: (fate: CrowdFate | null) => b
   const biggest = Math.max(0, ...record.ticks.map((tick) => tick.demand))
   let count = 0
   for (let member = 0; member < biggest; member++) {
-    if (record.ticks.some((tick) => matches(fateOf(member, tick)))) count += 1
+    if (record.ticks.some((_, index) => matches(fateOf(record, member, index)))) count += 1
   }
   return count
 }
@@ -1245,9 +1334,10 @@ function membersWith(record: CrowdRecord, matches: (fate: CrowdFate | null) => b
 export type CrowdCue = { sound: SoundId; volume: number }
 
 /**
- * The sounds of one minute, only for what changed: a cheer as newcomers' kites go up,
+ * The sounds of one minute, only for what changed: a cheer as more kites are answered,
  * a groan when more kites time out, the bell when an alarm goes into ALARM, and a
- * shimmer when new instances start serving. A steady minute is quiet.
+ * shimmer when new instances start serving. A steady minute is quiet, and so is a group
+ * that arrives to no room, but for its groan.
  */
 export function cuesForTick(
   tick: TickRecord,
@@ -1255,11 +1345,11 @@ export function cuesForTick(
 ): { at: number; cue: CrowdCue }[] {
   const cues: { at: number; cue: CrowdCue }[] = []
   const share = (count: number) => Math.min(1, 0.35 + count / 30)
-  const arrived = previous ? tick.demand - previous.demand : 0
-  if (arrived > 0) {
+  const gained = previous ? answeredIn(tick) - answeredIn(previous) : 0
+  if (gained > 0) {
     cues.push({
       at: 0.1,
-      cue: { sound: arrived >= 6 ? 'crowd-cheer' : 'cheer', volume: share(arrived) },
+      cue: { sound: gained >= 6 ? 'crowd-cheer' : 'cheer', volume: share(gained) },
     })
   }
   const newlyDropped = tick.dropped - (previous?.dropped ?? 0)
@@ -1303,6 +1393,9 @@ export function cuesForTick(
     cues.push({ at: 0.1, cue: { sound: 'failover', volume: 0.9 } })
   return cues
 }
+
+/** How many kites got an answer in a minute, the back-soon page among them (Level 12). */
+const answeredIn = (tick: TickRecord): number => tick.demand - tick.dropped - tick.blocked
 
 /** The cues whose moment falls in the half-open interval (from, to], in run time. */
 export function crowdCuesBetween(record: CrowdRecord, from: number, to: number): CrowdCue[] {

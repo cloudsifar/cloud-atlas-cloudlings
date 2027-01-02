@@ -27,11 +27,13 @@ import {
   memberVisits,
   membersTimedOut,
   RISE_TICKS,
-  SHOWER_CYCLE,
+  RAIN_TAIL,
+  rainEasing,
+  rainWeight,
   TICK_DURATION,
   WALK_TICKS,
 } from '../../src/game/crowdPlayback'
-import { SHOWER_DELAY, SHOWER_LENGTH } from '../../src/game/playback'
+import { SHOWER_DELAY, SHOWER_FADE, SHOWER_LENGTH } from '../../src/game/playback'
 import { LEVELS, MAX_CROWD, runLevel } from '../../src/levels'
 
 const level = LEVELS.find((candidate) => candidate.id === 5)!
@@ -111,13 +113,47 @@ describe('one Cloudling in the crowd', () => {
     )!
     // It reached the load balancer, then fell…
     expect(memberViewAt(record, member, spot, at(6, 0.01))!.sag).toBeLessThan(0.1)
-    expect(memberViewAt(record, member, spot, at(6, 0.6))?.sag).toBe(1)
+    // …by the end of the minute: a group's kites go up, and fall, a little after one another.
+    expect(memberViewAt(record, member, spot, at(6, 0.95))?.sag).toBe(1)
     // …lay on the ground while there was no room…
     expect(memberViewAt(record, member, spot, at(7, 0.6))?.sag).toBe(1)
     // …and rose to attach again once new instances were serving.
     const rising = memberViewAt(record, member, spot, at(8, 0.2))!.sag
     expect(rising > 0 && rising < 1).toBe(true)
     expect(memberViewAt(record, member, spot, at(8, 0.6))?.sag).toBe(0)
+  })
+
+  it('a kite that has connected stays up: first come, first served', () => {
+    // Simon, 2 January 2027: "During the sequence successful kites come down then go up again".
+    const fates = (record: typeof solved, member: number) =>
+      record.ticks.map((_, index) => fateOf(record, member, index))
+    for (let member = 0; member < 40; member++) {
+      const mine = fates(unsolved, member).filter((fate) => fate !== null)
+      // Ten have room, and keep it until they go home; the thirty who come after never do.
+      expect(new Set(mine)).toEqual(new Set([member < 10 ? 'delivered' : 'timed-out']))
+      const sags = unsolved.ticks.map(
+        (_, index) => memberViewAt(unsolved, member, spot, at(index, 0.95))?.sag ?? 0,
+      )
+      if (member < 10) expect(Math.max(...sags)).toBe(0)
+    }
+    // In any crowd, a minute that answers as many as the last, or more, drops nobody; and the
+    // engine's counts are kept to the kite.
+    for (const each of LEVELS.filter((candidate) => candidate.crowd))
+      for (const scene of [each.initialScene, each.referenceSolution]) {
+        const record = runLevel(each, scene, each.narration.length - 1).crowd!
+        record.ticks.forEach((tick, index) => {
+          const now = Array.from({ length: tick.demand }, (_, m) => fateOf(record, m, index))
+          const count = (fate: string) => now.filter((mine) => mine === fate).length
+          expect(count('timed-out')).toBe(tick.dropped)
+          expect(count('blocked')).toBe(tick.blocked)
+          const before = index > 0 ? record.ticks[index - 1]! : null
+          const held = now.filter((_, m) => before && fateOf(record, m, index - 1) === 'delivered')
+          if (count('delivered') < held.length) return
+          for (const [m, fate] of now.entries())
+            if (before && fateOf(record, m, index - 1) === 'delivered')
+              expect(fate).toBe('delivered')
+        })
+      }
   })
 
   it('a kite with no room sags; with room it flies', () => {
@@ -158,31 +194,62 @@ describe('the rain on a crowd', () => {
         expect(crowdRealTime(record, crowdClock(record, time))).toBeCloseTo(time, 3)
   })
 
-  it('falls a second after an answer, for as long as a shower lasts, then now and then', () => {
-    let showers = 0
-    let again = 0
+  it('falls from a second after an answer, without a break, until the kite comes down', () => {
+    // Simon, 2 January 2027: "there are bursts of rain, then a deluge then a dribble then a
+    // deluge. […] successful kites should remain up. They have a connection so the data is
+    // flowing." It used to fall for 2.4 seconds in every 7.2.
+    let long = 0
     for (const { record } of runs)
       for (const member of membersOf(record))
-        for (const { from, to } of answeredSpells(record, member)) {
+        for (const { from, to, leaves } of answeredSpells(record, member)) {
           expect(to).toBeGreaterThan(from)
-          const raining = (after: number) => crowdShower(record, member, from + after).strength > 0
-          const lasts = (after: number) => from + after < to
-          if (lasts(SHOWER_DELAY - 1)) expect(raining(SHOWER_DELAY - 1)).toBe(false)
-          if (!lasts(SHOWER_DELAY + SHOWER_LENGTH)) continue
-          showers++
-          expect(raining(SHOWER_DELAY + SHOWER_LENGTH / 2)).toBe(true)
-          const dry = SHOWER_DELAY + SHOWER_LENGTH + 1
-          if (lasts(dry)) expect(raining(dry)).toBe(false)
-          const next = SHOWER_DELAY + SHOWER_CYCLE + SHOWER_LENGTH / 2
-          // Another only when there is time for all of it before the run lands (ADR 0075).
-          const inTime = from + SHOWER_DELAY + SHOWER_CYCLE + SHOWER_LENGTH
-          if (lasts(next + SHOWER_LENGTH) && from + next < crowdRealDuration(record)) {
-            expect(raining(next)).toBe(inTime <= crowdRealDuration(record))
-            if (inTime <= crowdRealDuration(record)) again++
-          }
+          const rain = (time: number) => crowdShower(record, member, time).strength
+          if (to - from > SHOWER_DELAY) expect(rain(from + SHOWER_DELAY - 1)).toBe(0)
+          // The day's last rain eases off before the run lands.
+          let eases = crowdRealDuration(record)
+          while (rainEasing(record, eases) < 1) eases -= 20
+          const steady = Math.min(to - SHOWER_FADE, eases)
+          for (let time = from + SHOWER_DELAY + SHOWER_FADE; time < steady; time += 90)
+            expect(rain(time)).toBeCloseTo(1, 6)
+          if (steady - from > SHOWER_DELAY + 3 * SHOWER_LENGTH) long++
+          // It thins out over one who goes home connected, and has stopped for one cut off.
+          if (!Number.isFinite(to) || to - from <= SHOWER_DELAY + SHOWER_FADE) continue
+          if (leaves && to < eases) expect(rain(to + 1)).toBeGreaterThan(0.9)
+          if (leaves) expect(rain(to + RAIN_TAIL)).toBe(0)
+          else expect(rain(to)).toBe(0)
         }
-    expect(showers).toBeGreaterThan(50)
-    expect(again).toBeGreaterThan(20)
+    expect(long).toBeGreaterThan(40)
+  })
+
+  it('swells to a deluge as they connect and thins to a shower as they leave (Level 5)', () => {
+    // "When its just the 4 we start with there is a steady shower which eventually stops
+    // before we reach step 2."
+    const raining = (record: typeof solved, time: number) =>
+      membersOf(record).reduce((sum, m) => sum + crowdShower(record, m, time).strength, 0)
+    for (const [record, most] of [
+      [unsolved, 10],
+      [solved, 40],
+    ] as const) {
+      const at5 = (minute: number) => raining(record, crowdRealTime(record, at(minute)))
+      // Four, then nine; as many as there is room for while the forty are there; nine; four.
+      expect([1.9, 5, 13.9, 20, 25].map(at5)).toEqual([4, 9, most, 9, 4])
+      expect(rainWeight(record, most)).toBe(1)
+      expect(rainWeight(record, 4)).toBe(4 / most)
+      // It never stops in between: up once to its height, and down once.
+      const lands = crowdRealDuration(record)
+      let height = 0
+      let falling = false
+      for (let time = at(1.9); time < lands; time += 50) {
+        const now = raining(record, time)
+        if (time < at(26)) expect(now).toBeGreaterThan(3.99)
+        if (now < height - 0.01) falling = true
+        if (falling) expect(now).toBeLessThanOrEqual(height + 0.01)
+        height = now
+      }
+      // And the sky is dry before the run lands.
+      expect(raining(record, lands - 300)).toBe(0)
+      expect(raining(record, lands - 700)).toBeGreaterThan(0)
+    }
   })
 
   it('falls once on a week that never changes, and the run lands as it ends (Level 4)', () => {
@@ -193,7 +260,7 @@ describe('the rain on a crowd', () => {
       const lands = crowdRealDuration(record)
       expect(lands).toBeLessThan(4500)
       for (const member of membersOf(record)) {
-        if (fateOf(member, record.ticks[0]!) !== 'delivered') continue
+        if (fateOf(record, member, 0) !== 'delivered') continue
         let started = 0
         let raining = false
         let last = 0
@@ -220,7 +287,13 @@ describe('the rain on a crowd', () => {
           expect(strength).toBeGreaterThanOrEqual(0)
           expect(strength).toBeLessThanOrEqual(1)
           if (strength > 0) expect(answered).toBe(true)
-          if (view && view.fate !== 'delivered') {
+          // One going home (it has no fate any more) still has the last of its own rain.
+          const going =
+            view?.fate === null &&
+            answeredSpells(record, member).some(
+              ({ from, to, leaves }) => leaves && time >= from && time < to + RAIN_TAIL,
+            )
+          if (view && view.fate !== 'delivered' && !going) {
             waiting++
             expect(strength).toBe(0)
           }
@@ -305,7 +378,8 @@ describe('the CloudWatch log', () => {
   it('counts the Cloudlings whose kites timed out, not kite-minutes', () => {
     expect(membersTimedOut(solved)).toBe(0)
     const timedOut = membersTimedOut(unsolved)
-    expect(timedOut > 0 && timedOut <= MAX_CROWD).toBe(true)
+    // Everyone who came after the ten there was room for.
+    expect(timedOut).toBe(30)
   })
 })
 
@@ -313,6 +387,14 @@ describe('sound', () => {
   it('is quiet in a steady minute: cues only mark changes', () => {
     // Minute 5 changes nothing: same crowd, same fleet, no alarm.
     expect(crowdCuesBetween(solved, at(5), at(6) - 1)).toEqual([])
+  })
+
+  it('cheers for those who get through, not for a group that finds no room', () => {
+    const sounds = (record: typeof solved, minute: number) =>
+      crowdCuesBetween(record, at(minute) - 1, at(minute, 0.5)).map((cue) => cue.sound)
+    expect(sounds(solved, 10)).toContain('crowd-cheer')
+    expect(sounds(unsolved, 10)).not.toContain('crowd-cheer')
+    expect(sounds(unsolved, 10)).toContain('crowd-groan')
   })
 
   it('rings the bell when the alarm goes into ALARM', () => {
